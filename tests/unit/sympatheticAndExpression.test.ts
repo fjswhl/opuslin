@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Midi } from '@tonejs/midi';
-import { SympatheticResonanceEngine, pianoPartialFreq } from '../../src/engine/sympatheticResonance';
+import {
+  SympatheticResonanceEngine,
+  applyOfflineSympatheticResonance,
+  buildOfflineResonanceEvents,
+  pianoPartialFreq,
+} from '../../src/engine/sympatheticResonance';
+import type { SimpleNote } from '../../src/engine/arpeggio';
+import type { PedalDepthEvent } from '../../src/engine/performance/playback';
 import { interpret, naturalStyle, timeChange } from '../../src/engine/performance/interpretation';
 import type { Performance, TempoAnchor } from '../../src/engine/performance/types';
 
@@ -192,6 +199,130 @@ describe('SympatheticResonanceEngine v2', () => {
     expect(shortFelt).toBeGreaterThan(0);
     expect(shortFelt).toBeGreaterThan(longFelt * 2.0);
     expect(shortFelt).toBeLessThan(1e-2);
+  });
+
+  it('builds sample-ordered offline resonance events with pedal depth and same-frame tie-breaking', () => {
+    const sr = 44100;
+    const leadIn = 0.05;
+    const notes: SimpleNote[] = [
+      { p: 36, s: 0.0, d: 0.1, v: 96 },
+      { p: 60, s: 0.1, d: 0.02, v: 84, unaCorda: 0.8 }, // duration clamped to 0.06s
+      { p: 42, s: 0.05, d: 0.2, v: 100, ch: 9 }, // percussion skipped
+    ];
+    const pedals: PedalDepthEvent[] = [
+      { time: 0.1, down: true, depth: 0.65 },
+      { time: 0.0, down: true, depth: 1.0 },
+    ];
+
+    const events = buildOfflineResonanceEvents(notes, pedals, sr, leadIn);
+    expect(events.some((e) => e.type !== 'pedal' && e.midi === 42)).toBe(false);
+
+    // Strictly monotonic by frame
+    for (let i = 1; i < events.length; i++) {
+      expect(events[i].frame).toBeGreaterThanOrEqual(events[i - 1].frame);
+    }
+
+    // At t = 0.1 + 0.05 = 0.15s: noteOff(36) -> pedal(0.65) -> noteOn(60, unaCorda=true)
+    const frame015 = Math.round(0.15 * sr);
+    const at015 = events.filter((e) => e.frame === frame015);
+    expect(at015).toEqual([
+      { frame: frame015, type: 'noteOff', midi: 36, unaCorda: false },
+      { frame: frame015, type: 'pedal', depth: 0.65 },
+      { frame: frame015, type: 'noteOn', midi: 60, vel: 84, unaCorda: true },
+    ]);
+
+    // Short noteOff clamped to 0.06s minimum duration
+    const noteOff60 = events.find((e) => e.type === 'noteOff' && e.midi === 60);
+    expect(noteOff60).toEqual({
+      frame: Math.round((0.1 + leadIn + 0.06) * sr),
+      type: 'noteOff',
+      midi: 60,
+      unaCorda: true,
+    });
+  });
+
+  it('matches SympatheticResonanceEngine output bit-for-bit in offline 128-sample block processing', async () => {
+    const sr = 44100;
+    const leadIn = 0.05;
+    const totalSamples = 128 * 45 + 37; // Non-128-multiple tail length
+    const notes: SimpleNote[] = [
+      { p: 36, s: 0.0, d: 0.04, v: 96 }, // C2 bass released early while pedaled
+      { p: 60, s: 0.03, d: 0.12, v: 88 }, // C4 coupled overtone
+      { p: 67, s: 0.05, d: 0.1, v: 82, unaCorda: 0.6 },
+    ];
+    const pedals: PedalDepthEvent[] = [
+      { time: 0.0, down: true, depth: 0.9 },
+      { time: 0.09, down: false, depth: 0.15 },
+    ];
+    const resonanceAmount = 0.55;
+
+    const fC4 = pianoPartialFreq(60, 1);
+    const fG4 = pianoPartialFreq(67, 1);
+    const dryL = new Float32Array(totalSamples);
+    const dryR = new Float32Array(totalSamples);
+    for (let i = 0; i < totalSamples; i++) {
+      const t = i / sr;
+      const env = Math.exp(-t * 3.0);
+      dryL[i] = 0.22 * env * (Math.sin(2 * Math.PI * fC4 * t) + 0.6 * Math.sin(2 * Math.PI * fG4 * t));
+      dryR[i] = 0.2 * env * (Math.sin(2 * Math.PI * fC4 * t + 0.1) + 0.65 * Math.sin(2 * Math.PI * fG4 * t));
+    }
+
+    // Reference direct SympatheticResonanceEngine pass
+    const refL = dryL.slice();
+    const refR = dryR.slice();
+    const refEvents = buildOfflineResonanceEvents(notes, pedals, sr, leadIn);
+    const refEng = new SympatheticResonanceEngine(sr, 36);
+    let evIdx = 0;
+    for (let pos = 0; pos < totalSamples; pos += 128) {
+      const end = Math.min(pos + 128, totalSamples);
+      while (evIdx < refEvents.length && refEvents[evIdx].frame < end) {
+        const ev = refEvents[evIdx++];
+        if (ev.type === 'noteOn') refEng.noteOn(ev.midi, ev.vel, ev.unaCorda);
+        else if (ev.type === 'noteOff') refEng.noteOff(ev.midi, ev.unaCorda);
+        else refEng.setPedalDepth(ev.depth);
+      }
+      refEng.mixInto(refL.subarray(pos, end), refR.subarray(pos, end), end - pos, resonanceAmount);
+    }
+
+    // Helper under test with periodic yield spy
+    const outL = dryL.slice();
+    const outR = dryR.slice();
+    let yields = 0;
+    await applyOfflineSympatheticResonance(outL, outR, {
+      sampleRate: sr,
+      notes,
+      pedalEvents: pedals,
+      leadInSec: leadIn,
+      resonanceAmount,
+      yieldEveryBlocks: 16,
+      onYield: async () => {
+        yields++;
+      },
+    });
+
+    expect(yields).toBe(2); // 46 blocks total -> yields after block 16 and block 32
+    expect(outL).toEqual(refL);
+    expect(outR).toEqual(refR);
+
+    // Ensure resonance actually modified the dry signal
+    let wetDiff = 0;
+    for (let i = 0; i < totalSamples; i++) {
+      wetDiff += Math.abs(outL[i] - dryL[i]) + Math.abs(outR[i] - dryR[i]);
+    }
+    expect(wetDiff).toBeGreaterThan(1.0);
+
+    // No-op when resonanceAmount <= 0.001
+    const bypassL = dryL.slice();
+    const bypassR = dryR.slice();
+    await applyOfflineSympatheticResonance(bypassL, bypassR, {
+      sampleRate: sr,
+      notes,
+      pedalEvents: pedals,
+      leadInSec: leadIn,
+      resonanceAmount: 0.001,
+    });
+    expect(bypassL).toEqual(dryL);
+    expect(bypassR).toEqual(dryR);
   });
 });
 

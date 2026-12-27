@@ -24,6 +24,7 @@ export async function publicLimit(req:Request, path:string, env:Protection) {
     : path.startsWith('/p/') ? 'shared'
     : path.startsWith('/recordings/') ? 'audio'
     : /^\/(performance-)?packs\//.test(path) ? 'pack'
+    : path.startsWith('/playlists/') || path.startsWith('/editor/') ? 'seo'
     : path.startsWith('/api/') ? 'account'
     : 'binary';
   const limiter = group==='pack' || group==='audio' || req.headers.has('Range') && group==='binary'

@@ -530,6 +530,8 @@
   "导入乐谱": "Imported score",
   "该 MIDI 文件中没有找到可用的钢琴音符（可能仅包含打击乐轨道或为空文件）。": "No playable piano notes found. The MIDI may be empty or contain only percussion.",
   "无效的 .mxl 压缩文件（未找到 ZIP 目录尾）。": "Invalid .mxl archive: ZIP directory not found.",
+  "无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。": "Invalid .mxl archive: corrupted or out-of-bounds ZIP structure.",
+  "压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。": "This .mxl archive exceeds safety limits (too many entries or decompressed size too large).",
   "压缩包 .mxl 中未找到有效的 MusicXML 乐谱文件。": "No valid MusicXML score found in this .mxl archive.",
   "MusicXML 文件解析失败，请检查 XML 格式是否完整。": "Couldn’t parse MusicXML. Check that the XML is complete.",
   "MusicXML 导入": "MusicXML import",
@@ -1481,6 +1483,7 @@
   "声音与声场": "Sound & hall",
   "打开演奏室": "Open Studio",
   "返回播放页": "Back to player",
+  "返回听音扒谱": "Return to Transcribe",
   "专注研谱": "Focus score",
   "退出专注": "Show console",
   "保存": "Save",
@@ -1604,5 +1607,7 @@
   "重置视角": "Reset view",
   "琴槌击弦": "Hammer strike",
   "泛音共振": "Sympathetic resonance",
-  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Tap or glide across strings and keys to play; drag background to orbit, scroll to zoom"
+  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Tap or glide across strings and keys to play; drag background to orbit, scroll to zoom",
+  "重试音色": "Retry sound",
+  "重试 Rubato": "Retry Rubato"
 }

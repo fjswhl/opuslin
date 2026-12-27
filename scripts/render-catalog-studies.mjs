@@ -16,7 +16,7 @@ if (!directory) throw Error('Pass the directory containing original-score MIDI e
 const { Midi } = tone;
 const studies = JSON.parse(readFileSync('catalog/studies.json'));
 const buffer = (file) => Uint8Array.from(readFileSync(file)).buffer;
-const piano = SoundBankLoader.fromArrayBuffer(buffer('public/soundfonts/abbey_steinway_d.sf2'));
+const piano = SoundBankLoader.fromArrayBuffer(buffer('public/soundfonts/abbey_steinway_d_v3.sf3'));
 for (const { score, first, last, comparison } of studies) {
   const midi = new Midi(buffer(join(directory, score + '.mid')));
   // These excerpts are from the opening section, before any meter changes or repeats.

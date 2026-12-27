@@ -33,7 +33,6 @@ const BLOCK_SIZE = 128;
 const BLOCKS_PER_CONV = CONV_BLOCK / BLOCK_SIZE; // 8 x 128 = 1024 frames
 const RESUME_CHANNEL = 10;
 const WARMUP_CHANNEL = 15;
-const SF3_PREDECODE_MAX_BYTES = 10 * 1024 * 1024;
 
 // Segment lengths (all exact multiples of CONV_BLOCK = 1024 frames):
 // - Seg 0: 6 * 1024 on mobile (~0.128 s -> ~25 ms render, instant start!) / 8 * 1024 on desktop
@@ -162,7 +161,7 @@ let resonanceAmount = 0.55;
 let reverbWet = 0.28;
 
 let activeMultiChannel = false;
-let activeBankPredecoded = false;
+let bankLoaded = false;
 const warmedKeys = new Set<string>();
 const channelPrograms = new Int16Array(16).fill(-1);
 
@@ -196,7 +195,7 @@ function postMain(msg: unknown, transfer?: Transferable[]) {
 }
 
 function prewarmUpcoming(startIdx: number) {
-  if (!synth || activeBankPredecoded || activeMultiChannel || !notes.length) return;
+  if (!synth || !bankLoaded || activeMultiChannel || !notes.length) return;
   const maxPairs = compactDevice ? 48 : 72;
   const startNote = notes[Math.min(Math.max(0, startIdx), notes.length - 1)];
   const horizon = (startNote?.s ?? 0) + (compactDevice ? 25 : 40);
@@ -527,21 +526,9 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       if (!synth) throw new Error('Synthesizer not initialized');
       const bank = SoundBankLoader.fromArrayBuffer(msg.buffer);
       if (!msg.multiChannel) smoothPianoSoundBank(bank);
-      const isCompactPcm = !msg.multiChannel && msg.buffer.byteLength <= SF3_PREDECODE_MAX_BYTES;
-      if (isCompactPcm) {
-        for (const s of bank.samples) {
-          const pcm = s.getAudioData();
-          // De-click SF3 Ogg-Vorbis priming DC/step offsets at sample 0 (0.67 ms half-cosine)
-          if (pcm.length >= 32 && Math.abs(pcm[0]) > 0.0003) {
-            for (let i = 0; i < 32; i++) {
-              pcm[i] *= 0.5 * (1 - Math.cos((Math.PI * i) / 32));
-            }
-          }
-        }
-      }
       synth.soundBankManager.addSoundBank(bank, 'main', 0);
+      bankLoaded = true;
       activeMultiChannel = Boolean(msg.multiChannel);
-      activeBankPredecoded = isCompactPcm;
       warmedKeys.clear();
       lastKeyStrikeSec.fill(-10);
       keyRepeatRun.fill(0);
@@ -569,7 +556,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
         synth.controllerChange(ch, 72, activeMultiChannel ? 64 : releaseCC[i]);
         synth.controllerChange(ch, 73, activeMultiChannel ? 64 : 112);
       }
-      if (!activeMultiChannel && !activeBankPredecoded) {
+      if (!activeMultiChannel) {
         synth.programChange(WARMUP_CHANNEL, 0);
         synth.controllerChange(WARMUP_CHANNEL, 7, 0);
         synth.controllerChange(WARMUP_CHANNEL, 11, 0);
@@ -590,6 +577,9 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     notes = msg.notes;
     duration = msg.duration;
     pedalEvents = msg.pedalEvents;
+    if (!playing && !activeMultiChannel) {
+      prewarmUpcoming(0);
+    }
     return;
   }
 
@@ -704,7 +694,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       if (depth > 0.02) symp?.setPedalDepth(depth);
     }
 
-    if (!activeBankPredecoded && !activeMultiChannel) {
+    if (!activeMultiChannel) {
       prewarmUpcoming(lo);
     }
 

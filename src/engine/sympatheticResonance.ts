@@ -1,4 +1,5 @@
-import { registerDamperTau, UNDAMPED_TREBLE_MIDI } from './performance/playback';
+import { registerDamperTau, UNDAMPED_TREBLE_MIDI, type PedalDepthEvent } from './performance/playback';
+import type { SimpleNote } from './arpeggio';
 
 const MAX_SYMP_SLOTS = 36;
 
@@ -855,5 +856,128 @@ export class SympatheticResonanceEngine {
     this.inputHpR = inHpR;
     this.bodyHpL = bHpL;
     this.bodyHpR = bHpR;
+  }
+}
+
+export type OfflineResonanceEvent =
+  | { frame: number; type: 'noteOn'; midi: number; vel: number; unaCorda: boolean }
+  | { frame: number; type: 'noteOff'; midi: number; unaCorda: boolean }
+  | { frame: number; type: 'pedal'; depth: number };
+
+export interface OfflineSympatheticResonanceOptions {
+  sampleRate: number;
+  notes: readonly SimpleNote[];
+  pedalEvents: readonly PedalDepthEvent[];
+  leadInSec?: number;
+  resonanceAmount: number;
+  maxSlots?: number;
+  blockSize?: number;
+  yieldEveryBlocks?: number;
+  onYield?: () => Promise<void>;
+}
+
+const OFFLINE_EVENT_ORDER: Record<OfflineResonanceEvent['type'], number> = {
+  noteOff: 0,
+  pedal: 1,
+  noteOn: 2,
+};
+
+/**
+ * Converts a performance note list and pedal stream into sample-frame-sorted
+ * sympathetic resonance events for offline rendering.
+ */
+export function buildOfflineResonanceEvents(
+  notes: readonly SimpleNote[],
+  pedalEvents: readonly PedalDepthEvent[],
+  sampleRate: number,
+  leadInSec = 0,
+): OfflineResonanceEvent[] {
+  const events: OfflineResonanceEvent[] = [];
+  for (const n of notes) {
+    if (n.ch === 9) continue;
+    const tOn = n.s + leadInSec;
+    const tOff = tOn + Math.max(0.06, n.d);
+    const unaCorda = (n.unaCorda ?? 0) >= 0.45;
+    events.push({
+      frame: Math.max(0, Math.round(tOn * sampleRate)),
+      type: 'noteOn',
+      midi: n.p,
+      vel: n.v,
+      unaCorda,
+    });
+    events.push({
+      frame: Math.max(0, Math.round(tOff * sampleRate)),
+      type: 'noteOff',
+      midi: n.p,
+      unaCorda,
+    });
+  }
+  for (const pev of pedalEvents) {
+    const depth = typeof pev.depth === 'number' ? pev.depth : pev.down ? 1 : 0;
+    events.push({
+      frame: Math.max(0, Math.round((pev.time + leadInSec) * sampleRate)),
+      type: 'pedal',
+      depth,
+    });
+  }
+  events.sort(
+    (a, b) => a.frame - b.frame || OFFLINE_EVENT_ORDER[a.type] - OFFLINE_EVENT_ORDER[b.type],
+  );
+  return events;
+}
+
+const defaultYieldToEventLoop = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Runs `SympatheticResonanceEngine` directly in-place over stereo dry PCM buffers
+ * in fixed 128-sample blocks, dispatching sample-accurate note and pedal events
+ * at block boundaries and yielding periodically to keep the UI responsive.
+ */
+export async function applyOfflineSympatheticResonance(
+  left: Float32Array,
+  right: Float32Array,
+  options: OfflineSympatheticResonanceOptions,
+): Promise<void> {
+  const totalSamples = Math.min(left.length, right.length);
+  const {
+    sampleRate,
+    notes,
+    pedalEvents,
+    leadInSec = 0,
+    resonanceAmount,
+    maxSlots = MAX_SYMP_SLOTS,
+    blockSize = 128,
+    yieldEveryBlocks = 512,
+    onYield = defaultYieldToEventLoop,
+  } = options;
+
+  if (resonanceAmount <= 0.001 || totalSamples <= 0) return;
+
+  const events = buildOfflineResonanceEvents(notes, pedalEvents, sampleRate, leadInSec);
+  const engine = new SympatheticResonanceEngine(sampleRate, maxSlots);
+  const step = Math.max(1, Math.round(blockSize));
+  const yieldInterval = Math.max(0, Math.round(yieldEveryBlocks));
+
+  let evIdx = 0;
+  let blockCount = 0;
+  for (let pos = 0; pos < totalSamples; pos += step) {
+    const blockEnd = Math.min(pos + step, totalSamples);
+    while (evIdx < events.length && events[evIdx].frame < blockEnd) {
+      const ev = events[evIdx++];
+      if (ev.type === 'noteOn') {
+        engine.noteOn(ev.midi, ev.vel, ev.unaCorda);
+      } else if (ev.type === 'noteOff') {
+        engine.noteOff(ev.midi, ev.unaCorda);
+      } else {
+        engine.setPedalDepth(ev.depth);
+      }
+    }
+    const blockLen = blockEnd - pos;
+    engine.mixInto(left.subarray(pos, blockEnd), right.subarray(pos, blockEnd), blockLen, resonanceAmount);
+    blockCount++;
+    if (yieldInterval > 0 && blockCount % yieldInterval === 0 && blockEnd < totalSamples) {
+      await onYield();
+    }
   }
 }

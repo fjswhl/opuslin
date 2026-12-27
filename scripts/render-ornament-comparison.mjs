@@ -18,7 +18,7 @@ async function readBuffer(path) {
   const bytes = await readFile(path);
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 }
-const piano = SoundBankLoader.fromArrayBuffer(await readBuffer('public/soundfonts/abbey_steinway_d.sf2'));
+const piano = SoundBankLoader.fromArrayBuffer(await readBuffer('public/soundfonts/abbey_steinway_d_v3.sf3'));
 
 async function excerpt(path, start, end) {
   const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });

@@ -530,6 +530,8 @@
   "导入乐谱": "Partition importée",
   "该 MIDI 文件中没有找到可用的钢琴音符（可能仅包含打击乐轨道或为空文件）。": "Aucune note de piano exploitable détectée. Le fichier MIDI est peut-être vide ou ne contient que des percussions.",
   "无效的 .mxl 压缩文件（未找到 ZIP 目录尾）。": "Archive .mxl invalide : répertoire ZIP introuvable.",
+  "无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。": "Archive .mxl invalide : structure ZIP corrompue ou hors limites.",
+  "压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。": "Cette archive .mxl dépasse les limites de sécurité (trop d’entrées ou taille décompressée trop grande).",
   "压缩包 .mxl 中未找到有效的 MusicXML 乐谱文件。": "Aucune partition MusicXML valide trouvée dans cette archive .mxl.",
   "MusicXML 文件解析失败，请检查 XML 格式是否完整。": "Impossible d’analyser le fichier MusicXML. Vérifiez que le XML est complet.",
   "MusicXML 导入": "Import MusicXML",
@@ -1481,6 +1483,7 @@
   "声音与声场": "Son et salle",
   "打开演奏室": "Ouvrir le studio",
   "返回播放页": "Retour au lecteur",
+  "返回听音扒谱": "Retour à la transcription",
   "专注研谱": "Focus partition",
   "退出专注": "Afficher le panneau",
   "保存": "Enregistrer",
@@ -1604,5 +1607,7 @@
   "重置视角": "Réinitialiser la vue",
   "琴槌击弦": "Frappe du marteau",
   "泛音共振": "Résonance sympathique",
-  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Cliquez ou glissez sur les cordes et touches pour jouer ; faites glisser le fond pour pivoter, molette pour zoomer"
+  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Cliquez ou glissez sur les cordes et touches pour jouer ; faites glisser le fond pour pivoter, molette pour zoomer",
+  "重试音色": "Réessayer le son",
+  "重试 Rubato": "Réessayer Rubato"
 }

@@ -1,8 +1,8 @@
 import type * as Ort from 'onnxruntime-web/wasm';
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
-import { ortWasmPath, packedAsset, unpackAsset } from '../assetPacks';
+import { unpackAsset } from '../assetPacks';
 import graphs from './graphs.json';
-import type { Backend, LocalModel, Progress } from './types';
+import type { LocalModel, Progress } from './types';
 
 // Each worker owns one backend. Construct tensors with the same ORT build as its sessions.
 let ort: typeof Ort;
@@ -33,26 +33,23 @@ export function generator(seed: number) {
 
 export async function loadGraphs(
   model: LocalModel,
-  backend: Backend,
+  backend: 'WASM',
   progress: Progress,
   read = unpackAsset,
   graphNames?: string[],
 ) {
-  ort = backend === 'WebGPU' ? await import('onnxruntime-web') : await import('onnxruntime-web/wasm');
+  ort = await import('onnxruntime-web/wasm');
   ort.env.wasm.numThreads =
     typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated
       ? Math.min(2, Math.max(1, Math.floor((navigator.hardwareConcurrency || 2) / 2)))
       : 1;
-  const binaryPath = backend === 'WebGPU' ? ortWasmPath : wasmUrl;
   if (!import.meta.env.SSR) {
-    const wasmHref = new URL(binaryPath, location.origin).href;
+    const wasmHref = new URL(wasmUrl, location.origin).href;
     ort.env.wasm.wasmPaths =
-      backend === 'WASM' && ort.env.wasm.numThreads > 1
+      ort.env.wasm.numThreads > 1
         ? { mjs: new URL('/ort/ort-wasm-simd-threaded.mjs', location.origin).href, wasm: wasmHref }
         : { wasm: wasmHref };
   }
-  const runtimePack = backend === 'WebGPU' && await packedAsset(ortWasmPath);
-  if (runtimePack) ort.env.wasm.wasmBinary = await unpackAsset(runtimePack);
   const sessions = new Map<string, Ort.InferenceSession>();
   const allow = graphNames ? new Set(graphNames) : null;
   const selected = Object.entries(graphs).filter(
@@ -87,7 +84,6 @@ export async function loadGraphs(
     }
   }
   await Promise.all(Array.from({ length: 3 }, load));
-  ort.env.wasm.wasmBinary = undefined;
   return (name: string, feeds: Feeds) => sessions.get(name)!.run(feeds);
 }
 export type Run = Awaited<ReturnType<typeof loadGraphs>>;

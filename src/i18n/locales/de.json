@@ -530,6 +530,8 @@
   "导入乐谱": "Importierte Partitur",
   "该 MIDI 文件中没有找到可用的钢琴音符（可能仅包含打击乐轨道或为空文件）。": "Keine spielbaren Klaviernoten gefunden. Das MIDI ist möglicherweise leer oder enthält nur Schlagzeugspuren.",
   "无效的 .mxl 压缩文件（未找到 ZIP 目录尾）。": "Ungültiges .mxl-Archiv: ZIP-Verzeichnis nicht gefunden.",
+  "无效的 .mxl 压缩文件（ZIP 结构损坏或越界）。": "Ungültiges .mxl-Archiv: beschädigte oder ungültige ZIP-Struktur.",
+  "压缩包 .mxl 超出安全限制（文件数量过多或解压后过大）。": "Dieses .mxl-Archiv überschreitet die Sicherheitsgrenzen (zu viele Einträge oder entpackte Größe zu groß).",
   "压缩包 .mxl 中未找到有效的 MusicXML 乐谱文件。": "In diesem .mxl-Archiv wurde keine gültige MusicXML-Partitur gefunden.",
   "MusicXML 文件解析失败，请检查 XML 格式是否完整。": "MusicXML konnte nicht gelesen werden. Bitte prüfe, ob die XML-Datei vollständig ist.",
   "MusicXML 导入": "MusicXML-Import",
@@ -1481,6 +1483,7 @@
   "声音与声场": "Klang & Raum",
   "打开演奏室": "Studio öffnen",
   "返回播放页": "Zum Player",
+  "返回听音扒谱": "Zur Audio-Transkription",
   "专注研谱": "Fokus Partitur",
   "退出专注": "Konsole zeigen",
   "保存": "Speichern",
@@ -1604,5 +1607,7 @@
   "重置视角": "Ansicht zurücksetzen",
   "琴槌击弦": "Hammeranschlag",
   "泛音共振": "Obertonresonanz",
-  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Saiten oder Tasten zum Spielen berühren; Hintergrund ziehen zum Drehen, Scrollen zum Zoomen"
+  "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Saiten oder Tasten zum Spielen berühren; Hintergrund ziehen zum Drehen, Scrollen zum Zoomen",
+  "重试音色": "Klang erneut laden",
+  "重试 Rubato": "Rubato erneut laden"
 }

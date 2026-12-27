@@ -7,7 +7,6 @@ import {
   type ReturnPage,
 } from './navigation';
 import { readRoute, watchNavigation } from './routeMotion';
-import { SiteFooter } from './components/SiteFooter';
 import { RecordHeader } from './components/records/RecordHeader';
 import { LoadingStatus } from './components/ui/loading-status';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -32,7 +31,7 @@ import { BrowseBack } from './components/repertoire/browseReturn';
 import { composerName, label, useComposers } from './engine/presets';
 import { followEditorLink, useScoreStore, type AlbumPlayback } from './store/useScoreStore';
 import {
-  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, IdentifyPanel, Library, Listening, MyPerformances, Picks, Playlists, Repertoire, Stand, StudioBar,
+  About, AccountLibrary, AlbumBrowser, Browse, Composers, DiscoverShowcase, IdentifyPanel, Library, Listening, MyPerformances, Picks, Playlists, Repertoire, SiteFooter, Stand, StudioBar,
   TranscribePanel, Workspace, prepareRoute,
 } from './routes';
 
@@ -430,7 +429,11 @@ export function App() {
           </Suspense>
         )}
       </main>
-      {showFooter && <SiteFooter compact={compactFooter} about={page === 'about'} />}
+      {showFooter && (
+        <Suspense fallback={<footer className="site-footer site-footer-placeholder" data-compact={compactFooter} aria-hidden="true" />}>
+          <SiteFooter compact={compactFooter} about={page === 'about'} />
+        </Suspense>
+      )}
       {showBar &&
         (studioPlayer ? (
           <Suspense fallback={null}>

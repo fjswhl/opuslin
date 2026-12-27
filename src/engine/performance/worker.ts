@@ -10,7 +10,7 @@ import { applyWrittenPedals } from './pedaling';
 import { generator, loadGraphs, ModelPackError, type Run } from './runtime';
 import { predict } from './predict';
 import { RubatoWebGpuEngineV9 } from './rubatoWebGpuV9';
-import type { Backend, LocalModel, Progress, Update, WorkerMessage } from './types';
+import type { LocalModel, Progress, Update, WorkerMessage } from './types';
 
 // Keep loaded sessions warm inside the worker so consecutive pieces and style
 // switches skip WASM initialization, cache decompression and ONNX compilation.
@@ -18,7 +18,7 @@ let loadedKey = '';
 let loadedRun: Promise<Run> | null = null;
 let loadedRubatoGpu: Promise<RubatoWebGpuEngineV9> | null = null;
 
-function getGraphs(model: LocalModel, backend: Backend, progress: Progress): Promise<Run> {
+function getGraphs(model: LocalModel, backend: 'WASM', progress: Progress): Promise<Run> {
   const key = model + ':' + backend;
   if (loadedKey === key && loadedRun) return loadedRun;
   loadedKey = key;

@@ -75,6 +75,18 @@ describe('worker/limits', () => {
     expect(blocked?.headers.get('Retry-After')).toBe('60');
     expect(await blocked?.json()).toEqual({ code: 'rate_limited' });
 
+    // D1-backed SPA SEO routes hit PUBLIC_READS under "seo:<ip>"
+    const playlistReq = new Request('https://opuslin.uk/playlists/classical-essentials', {
+      headers: { 'CF-Connecting-IP': '203.0.113.5' },
+    });
+    expect(await publicLimit(playlistReq, '/playlists/classical-essentials', env)).toBeUndefined();
+    const editorReq = new Request('https://opuslin.uk/editor/probe-0', {
+      headers: { 'CF-Connecting-IP': '203.0.113.5' },
+    });
+    const seoBlocked = await publicLimit(editorReq, '/editor/probe-0', env);
+    expect(seoBlocked?.status).toBe(429);
+    expect(publicReads.calls).toContain('seo:203.0.113.5');
+
     // Non-range binary hits LARGE_FILES, while Range binary routes to PACK_READS
     const binaryReq = new Request('https://opuslin.uk/soundfonts/piano.sf2', {
       headers: { 'CF-Connecting-IP': '203.0.113.5' },

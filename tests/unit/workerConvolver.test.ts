@@ -120,6 +120,97 @@ describe('WorkerHallConvolver (NUPOLA)', () => {
       }
     }
   });
+
+  it('keeps Stage 2 unallocated for short IRs (<= 8192) and clears tail partitions when replaced by a shorter IR', () => {
+    const sr = 48000;
+    const shortIrLen = 4096;
+    const shortIrL = new Float32Array(shortIrLen);
+    const shortIrR = new Float32Array(shortIrLen);
+    shortIrL[0] = 0.4;
+    shortIrL[2048] = 0.25;
+    shortIrR[0] = 0.3;
+    shortIrR[3000] = 0.2;
+
+    const conv = new WorkerHallConvolver(sr);
+    conv.setImpulseResponse(shortIrL, shortIrR, sr);
+    expect(conv.ready).toBe(true);
+
+    // Stage 2 stage & buffers must remain unallocated for IR length <= 8192
+    const internal = conv as unknown as {
+      tailStage: unknown;
+      tailInL: Float32Array | null;
+      tailInR: Float32Array | null;
+      tailOutL: Float32Array | null;
+      tailOutR: Float32Array | null;
+    };
+    expect(internal.tailStage).toBeNull();
+    expect(internal.tailInL).toBeNull();
+    expect(internal.tailInR).toBeNull();
+    expect(internal.tailOutL).toBeNull();
+    expect(internal.tailOutR).toBeNull();
+
+    // Verify exact linear convolution on short IR
+    const totalSamples = CONV_BLOCK * 6;
+    const dryL = new Float32Array(totalSamples);
+    const dryR = new Float32Array(totalSamples);
+    dryL[0] = 0.8;
+    dryR[0] = -0.6;
+    const bufL = new Float32Array(dryL);
+    const bufR = new Float32Array(dryR);
+    for (let off = 0; off < totalSamples; off += CONV_BLOCK) {
+      conv.processBlock1024InPlace(bufL, bufR, off, 0.75);
+    }
+    const scale = computeWebAudioIrScale(shortIrL, shortIrR, sr);
+    const hpL = apply90HzHighpass(dryL, sr);
+    const hpR = apply90HzHighpass(dryR, sr);
+    let maxErr = 0;
+    for (const n of [0, 512, 2048, 3000, 5000]) {
+      let wetL = 0;
+      let wetR = 0;
+      const limit = Math.min(n, shortIrLen - 1);
+      for (let k = 0; k <= limit; k++) {
+        wetL += hpL[n - k] * shortIrL[k] * scale;
+        wetR += hpR[n - k] * shortIrR[k] * scale;
+      }
+      maxErr = Math.max(
+        maxErr,
+        Math.abs(bufL[n] - (dryL[n] + wetL * 0.75)),
+        Math.abs(bufR[n] - (dryR[n] + wetR * 0.75)),
+      );
+    }
+    expect(maxErr).toBeLessThan(1e-5);
+
+    // Load a long IR (> 8192) to allocate Stage 2, then replace with a short IR
+    const longIrL = new Float32Array(12000);
+    const longIrR = new Float32Array(12000);
+    longIrL[0] = 0.5;
+    longIrL[9000] = 0.5;
+    longIrR[0] = 0.5;
+    longIrR[9000] = 0.5;
+    conv.setImpulseResponse(longIrL, longIrR, sr);
+    expect(internal.tailStage).not.toBeNull();
+
+    // Replace with a 1-sample short IR and verify no tail impulse leaks at sample 9000
+    const tinyIrL = new Float32Array([0.5]);
+    const tinyIrR = new Float32Array([0.5]);
+    conv.setImpulseResponse(tinyIrL, tinyIrR, sr);
+
+    const outL = new Float32Array(CONV_BLOCK * 12);
+    const outR = new Float32Array(CONV_BLOCK * 12);
+    outL[0] = 1;
+    outR[0] = 1;
+    for (let off = 0; off < outL.length; off += CONV_BLOCK) {
+      conv.processBlock1024InPlace(outL, outR, off, 1);
+    }
+    for (let i = 8192; i < outL.length; i++) {
+      expect(Math.abs(outL[i])).toBeLessThan(1e-5);
+      expect(Math.abs(outR[i])).toBeLessThan(1e-5);
+    }
+
+    // Empty IR resets ready state
+    conv.setImpulseResponse(new Float32Array(0), new Float32Array(0), sr);
+    expect(conv.ready).toBe(false);
+  });
 });
 
 describe('WorkerMasterLimiter', () => {
