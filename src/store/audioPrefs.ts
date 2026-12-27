@@ -1,11 +1,17 @@
 import {
+  AUDIO_PREFS_KEY,
+  DEFAULT_HALL_ID,
+  DEFAULT_RESONANCE_AMOUNT,
+  DEFAULT_REVERB_WET,
   DEFAULT_RUBATO_CFG,
   DEFAULT_RUBATO_STYLE_ID,
+  DEFAULT_TIMBRE_ID,
+} from '../engine/audioDefaults';
+import {
   isRubatoStyleId,
   type RubatoStyleId,
 } from '../engine/performance/rubatoStyles';
 import {
-  DEFAULT_TIMBRE_ID,
   HALL_IR_PRESETS,
   PIANO_PRESETS,
 } from '../engine/pianoAudio';
@@ -15,10 +21,7 @@ import {
   type MetronomeMode,
 } from '../engine/metronome';
 
-export const AUDIO_PREFS_KEY = 'pianora.audioPrefs.v1';
-
-export const DEFAULT_REVERB_WET = 0.28;
-export const DEFAULT_RESONANCE_AMOUNT = 0.55;
+export { AUDIO_PREFS_KEY, DEFAULT_REVERB_WET, DEFAULT_RESONANCE_AMOUNT };
 export const DEFAULT_METRONOME_ENABLED = DEFAULT_METRONOME_SETTINGS.enabled;
 export const DEFAULT_METRONOME_MODE: MetronomeMode = DEFAULT_METRONOME_SETTINGS.mode;
 export const DEFAULT_METRONOME_VOLUME = DEFAULT_METRONOME_SETTINGS.volume;
@@ -42,7 +45,7 @@ const VALID_HALL_IDS = new Set(HALL_IR_PRESETS.map((h) => h.id));
 
 export const DEFAULT_AUDIO_PREFS: AudioPrefs = {
   activeTimbreId: DEFAULT_TIMBRE_ID,
-  activeHallId: HALL_IR_PRESETS[0].id,
+  activeHallId: DEFAULT_HALL_ID,
   reverbWet: DEFAULT_REVERB_WET,
   resonanceAmount: DEFAULT_RESONANCE_AMOUNT,
   rubatoStyleId: DEFAULT_RUBATO_STYLE_ID,
@@ -71,7 +74,7 @@ export function validateAudioPrefs(raw: unknown): AudioPrefs {
   const activeHallId =
     typeof record.activeHallId === 'string' && VALID_HALL_IDS.has(record.activeHallId)
       ? record.activeHallId
-      : HALL_IR_PRESETS[0].id;
+      : DEFAULT_HALL_ID;
   const reverbWet = clampFinite(record.reverbWet, 0, 0.65, DEFAULT_REVERB_WET);
   const resonanceAmount = clampFinite(record.resonanceAmount, 0, 1, DEFAULT_RESONANCE_AMOUNT);
   const rubatoStyleId =

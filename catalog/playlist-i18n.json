@@ -1,0 +1,1026 @@
+{
+  "chopin-poetry-and-dances": {
+    "en": {
+      "title": "Chopin: Nocturnes, Waltzes & Poetry",
+      "tagline": "Step past the five most-played hits into the vast, intimate world of the Poet of the Piano",
+      "description": "Chopin’s legacy reaches far beyond the E-flat Nocturne and the “Minute” Waltz. These sixteen defining solo works span deeply felt Nocturnes from Op. 15 to Op. 62, brilliant waltzes, the standalone Op. 45 Prelude, the Second Impromptu and Second Ballade, movements from the B-flat Minor and B Minor Sonatas, the Andante spianato and Grande polonaise brillante, and the Third Scherzo."
+    },
+    "zh-TW": {
+      "title": "蕭邦典藏 · 夜曲、圓舞與詩篇",
+      "tagline": "繞開最常被循環的五首名曲，深入「鋼琴詩人」遼闊而細膩的精神版圖",
+      "description": "蕭邦留給鋼琴的遠不止《降 E 大調夜曲》與《小狗圓舞曲》。本歌單精選十六首極具代表性的蕭邦獨奏傑作，涵蓋 Op. 15 至 Op. 62 的深情夜曲、華麗圓舞曲、Op. 45 獨立前奏曲、第二即興曲與第二敘事曲、降 B 小調與 B 小調奏鳴曲樂章，以及《平靜的行板與華麗大波蘭舞曲》與第三詼諧曲。"
+    },
+    "ja": {
+      "title": "ショパン名品選・夜想曲、ワルツと詩篇",
+      "tagline": "定番の5曲の先へ——「ピアノの詩人」の広大で繊細な精神世界をたどる",
+      "description": "ショパンが遺した宝は《変ホ長調ノクターン》や《子犬のワルツ》だけではありません。Op. 15 から Op. 62 までの深い夜想曲、華麗なる円舞曲、独立した前奏曲 Op. 45、即興曲第2番・バラード第2番、変ロ短調・ロ短調ソナタの楽章、さらに《アンダンテ・スピアナートと華麗なる大ポロネーズ》やスケルツォ第3番まで厳選した16曲です。"
+    },
+    "ko": {
+      "title": "쇼팽 걸작선 · 녹턴, 왈츠와 시편",
+      "tagline": "가장 자주 듣는 대표곡 다섯 편을 넘어, ‘피아노의 시인’이 펼쳐낸 깊고 섬세한 내면 세계로",
+      "description": "쇼팽이 피아노에 남긴 유산은 E♭ 장조 녹턴과 《강아지 왈츠》에 그치지 않습니다. Op. 15부터 Op. 62에 이르는 서정적 녹턴, 화려한 왈츠, 독립 전주곡 Op. 45, 즉흥곡 2번과 발라드 2번, B♭ 단조·B 단조 소나타 악장, 《안단테 스피아나토와 화려한 대폴로네이즈》와 스케르초 3번까지 대표 독주곡 16편을 엄선했습니다."
+    },
+    "de": {
+      "title": "Chopin · Nocturnes, Walzer & Poesie",
+      "tagline": "Jenseits der fünf meistgespielten Hits hinein in die weite, feinfühlige Welt des Klavierpoeten",
+      "description": "Chopins Klavierwerk reicht weit über das Es-Dur-Nocturne und den „Minutenwalzer“ hinaus. Sechzehn wegweisende Solostücke spannen den Bogen von innigen Nocturnes op. 15 bis op. 62 über brillante Walzer, das einzelne Prélude op. 45, das 2. Impromptu und die 2. Ballade bis zu Sätzen der b-Moll- und h-Moll-Sonate, Andante spianato und Grande Polonaise brillante sowie dem 3. Scherzo."
+    },
+    "fr": {
+      "title": "Chopin · Nocturnes, valses et poésie",
+      "tagline": "Au-delà des cinq pages les plus jouées, l’univers vaste et nuancé du poète du piano",
+      "description": "L’héritage de Chopin dépasse de loin le Nocturne en mi bémol et la Valse « Minute ». Ces seize chefs-d’œuvre pour piano solo embrassent les Nocturnes de l’op. 15 à l’op. 62, les Grandes Valses, le Prélude isolé op. 45, les Deuxièmes Impromptu et Ballade, des mouvements des Sonates en si bémol mineur et en si mineur, l’Andante spianato et Grande Polonaise brillante et le Troisième Scherzo."
+    }
+  },
+  "beethoven-sonatas-and-bagatelles": {
+    "en": {
+      "title": "Beethoven: Sonatas & Bagatelles",
+      "tagline": "From youthful daring through heroic brilliance to late concentration across Beethoven’s keyboard world",
+      "description": "Beethoven’s thirty-two piano sonatas are celebrated as the “New Testament” of piano literature, while his rondos and bagatelles brim with equal wit and tenderness. Journey from the Op. 2 No. 3 Sonata, the “Pathétique” Finale, and the “Tempest” Allegretto through “The Hunt,” the “Waldstein” Rondo, the “Appassionata,” and the “Hammerklavier,” closing with “Rage Over a Lost Penny” and the late Op. 126 Bagatelles."
+    },
+    "zh-TW": {
+      "title": "貝多芬 · 奏鳴曲與小品精粹",
+      "tagline": "從早期銳意、中期輝煌到晚期凝練，全面聆聽貝多芬鍵盤世界",
+      "description": "貝多芬的三十二首鋼琴奏鳴曲被譽為鋼琴文獻的「新約聖經」，而他的迴旋曲與小品集同樣藏滿機鋒與柔情。從 Op. 2 第三奏鳴曲、《悲愴》終曲與《暴風雨》第三樂章出發，途經《狩獵》《華德斯坦》終曲、《熱情》第一樂章與《槌子鍵琴》，再以《遺失一分錢的憤怒》與晚期小品 Op. 126 收束。"
+    },
+    "ja": {
+      "title": "ベートーヴェン・ソナタとバガテル精選",
+      "tagline": "初期の鋭気、中期の輝き、後期の凝縮まで——ベートーヴェンの鍵盤世界を一望する",
+      "description": "ピアノ音楽の「新約聖書」と称される32曲のソナタに加え、ロンドやバガテルにも機知と優しさが息づいています。Op. 2 の第3ソナタ、《悲愴》終楽章、《テンペスト》第3楽章から出発し、《狩》《ワルトシュタイン》終曲、《熱情》第1楽章、《ハンマークラヴィーア》を経て、《失われた小銭への怒り》と後期バガテル Op. 126 で締めくくります。"
+    },
+    "ko": {
+      "title": "베토벤 · 소나타와 바가텔 정선",
+      "tagline": "초기의 패기와 중기의 찬란함, 후기의 응축까지 베토벤 건반 세계의 전모",
+      "description": "베토벤의 32곡 피아노 소나타는 건반 문헌의 ‘신약성서’로 불리며, 그의 론도와 바가텔에도 재치와 다정함이 가득합니다. Op. 2 제3소나타, 《비창》 피날레, 《템페스트》 3악장에서 출발해 《사냥》, 《발트슈타인》 론도, 《열정》 1악장, 《함머클라비어》를 거쳐 《잃어버린 동전에 대한 분노》와 후기 바가텔 Op. 126으로 마무리합니다."
+    },
+    "de": {
+      "title": "Beethoven · Sonaten & Bagatellen",
+      "tagline": "Von früher Kühnheit über mittlere Größe bis zur späten Verdichtung am Klavier",
+      "description": "Beethovens 32 Klaviersonaten gelten als das „Neue Testament“ der Klavierliteratur, doch auch seine Rondos und Bagatellen sprühen vor Geist und Zärtlichkeit. Der Bogen führt von op. 2 Nr. 3, dem Finale der „Pathétique“ und dem „Sturm“-Allegretto über „Die Jagd“, „Waldstein“, „Appassionata“ und „Hammerklavier“ bis zu „Die Wut über den verlorenen Groschen“ und den späten Bagatellen op. 126."
+    },
+    "fr": {
+      "title": "Beethoven · Sonates et bagatelles",
+      "tagline": "De l’élan de jeunesse aux sommets héroïques et à l’épure tardive du clavier beethovénien",
+      "description": "Si les trente-deux sonates de Beethoven forment le « Nouveau Testament » du piano, ses rondos et bagatelles recèlent autant d’esprit que de tendresse. De la Sonate op. 2 n° 3, du finale de la « Pathétique » et de la « Tempête » jusqu’à « La Chasse », la « Waldstein », l’« Appassionata » et la « Hammerklavier », le parcours s’achève sur « La Colère pour un sou perdu » et les Bagatelles op. 126."
+    }
+  },
+  "mozart-keyboard-gems": {
+    "en": {
+      "title": "Mozart: Sonatas & Keyboard Gems",
+      "tagline": "Spring-clear operatic cantabile paired with the bottomless Classical tension beneath a smile",
+      "description": "Mozart’s piano music always breathes like the opera stage, shaped with crystalline phrasing. This collection surveys his early, middle, and late sonatas — from Mannheim and Paris highlights K. 282, K. 309, the K. 310 slow movement, and K. 311 to Viennese peaks K. 330, K. 333, the K. 457 Adagio, K. 533/494, K. 570, and K. 576 — plus the D-major Rondo K. 485, the Bachian Gigue K. 574, and Thalberg’s Lacrimosa transcription."
+    },
+    "zh-TW": {
+      "title": "莫札特 · 奏鳴曲與鍵盤珍寶",
+      "tagline": "清澈如泉的歌劇歌唱性，與微笑背後深不可測的古典張力",
+      "description": "莫札特的鋼琴音樂總帶著歌劇舞台的呼吸感與水晶般的晶瑩分句。本歌單縱覽他早、中、晚三期的奏鳴曲精華——從曼海姆與巴黎時期的 K. 282、K. 309、K. 310 慢樂章與 K. 311，到維也納黃金年代的 K. 330、K. 333、K. 457 柔板、K. 533/494、K. 570 與 K. 576，更收錄 D 大調迴旋曲 K. 485、巴哈風格吉格 K. 574 及塔爾貝格改編的《安魂曲·落淚之日》。"
+    },
+    "ja": {
+      "title": "モーツァルト・ソナタと鍵盤の宝石",
+      "tagline": "泉のように澄んだオペラの歌心と、微笑みの奥に宿る古典の張り詰めた緊張感",
+      "description": "モーツァルトのピアノ音楽には、オペラ舞台の呼吸と水晶のようなフレージングが息づいています。マンハイム・パリ期の K. 282、K. 309、K. 310 緩徐楽章、K. 311 から、ウィーン黄金期の K. 330、K. 333、K. 457 アダージョ、K. 533/494、K. 570、K. 576 までを俯瞰し、ロンド ニ長調 K. 485、バッハ風ジーグ K. 574、タールベルク編曲の《レクイエム》〈ラクリモーサ〉も収録しました。"
+    },
+    "ko": {
+      "title": "모차르트 · 소나타와 건반 보석선",
+      "tagline": "샘물처럼 맑은 오페라적 노래와 미소 뒤에 숨은 고전주의의 깊은 긴장감",
+      "description": "모차르트의 피아노 음악은 오페라 무대의 호흡과 수정처럼 투명한 프레이징을 품고 있습니다. 만하임·파리 시절의 K. 282, K. 309, K. 310 느린 악장, K. 311부터 빈 황금기의 K. 330, K. 333, K. 457 아다지오, K. 533/494, K. 570, K. 576까지 아우르며, D 장조 론도 K. 485, 바흐풍 지그 K. 574, 탈베르크 편곡 《레퀴엠》 〈라크리모사〉까지 담았습니다."
+    },
+    "de": {
+      "title": "Mozart · Sonaten & Klavierjuwelen",
+      "tagline": "Quellklare Opernkantabilität und die abgründige klassische Spannung hinter dem Lächeln",
+      "description": "Mozarts Klaviermusik atmet stets wie die Opernbühne und besticht durch kristallklare Phrasierung. Die Auswahl umfasst frühe, mittlere und späte Sonaten – von Mannheim und Paris (KV 282, KV 309, KV 310, KV 311) bis zu den Wiener Gipfeln KV 330, KV 333, dem Adagio aus KV 457, KV 533/494, KV 570 und KV 576 – ergänzt um das Rondo D-Dur KV 485, die bachische Gigue KV 574 und Thalbergs Lacrimosa-Transkription."
+    },
+    "fr": {
+      "title": "Mozart · Sonates et joyaux du clavier",
+      "tagline": "Un cantabile d’opéra limpide et la tension classique insondable cachée derrière un sourire",
+      "description": "La musique pour piano de Mozart respire comme une scène d’opéra, sculptée par un phrasé cristallin. Ce parcours traverse ses sonates de jeunesse, de maturité et de la fin — de Mannheim et Paris (K. 282, K. 309, mouvement lent de la K. 310, K. 311) aux sommets viennois K. 330, K. 333, Adagio de la K. 457, K. 533/494, K. 570 et K. 576 — enrichi du Rondo en ré majeur K. 485, de la Gigue K. 574 et du Lacrimosa transcrit par Thalberg."
+    }
+  },
+  "schumann-poet-and-carnival": {
+    "en": {
+      "title": "Schumann: Butterflies, Carnival & Forest",
+      "tagline": "Florestan’s ardor and Eusebius’s reverie woven into literary poetry on the keys",
+      "description": "No composer blended literary fantasy and dual persona as vividly as Robert Schumann. Opening with the fluttering dances of Papillons, Op. 2, this set moves through the dazzling Toccata, Op. 7, the poetic tribute to Chopin from Carnaval, Paganini caprice studies, the Op. 28 Romances, and Forest Scenes, before gently closing the book with “The Poet Speaks” from Kinderszenen."
+    },
+    "zh-TW": {
+      "title": "舒曼 · 蝴蝶、狂歡與森林詩",
+      "tagline": "佛羅雷斯坦的熾熱與歐塞比烏斯的沉思，在黑白琴鍵上化作文學詩篇",
+      "description": "沒有哪位作曲家像羅伯特·舒曼一樣，把文學幻想與雙重人格編織得如此鮮活。歌單從翩翩起舞的《蝴蝶》Op. 2 啟幕，接連呈現炫技驚人的《觸技曲》Op. 7、《狂歡節》中向蕭邦致敬的詩段、帕格尼尼隨想曲改編練習、Op. 28 浪漫曲與《森林情景》，最後在《童年情景》終曲《詩人的話》中悄然合上書頁。"
+    },
+    "ja": {
+      "title": "シューマン・蝶々、謝肉祭と森の詩",
+      "tagline": "フロレスタンの情熱とオイゼビウスの瞑想が、鍵盤の上で文学の詩篇へと姿を変える",
+      "description": "ロベルト・シューマンほど、文学的幻想と二重人格を生き生きと音に織り込んだ作曲家はいません。軽やかに舞う《蝶々》Op. 2 で幕を開け、圧巻の《トッカータ》Op. 7、《謝肉祭》のショパンへのオマージュ、パガニーニのカプリースによる練習曲、ロマンス Op. 28、《森の情景》を巡り、《子供の情景》終曲〈詩人のお話〉で静かに本を閉じます。"
+    },
+    "ko": {
+      "title": "슈만 · 나비, 사육제와 숲의 시",
+      "tagline": "플로레스탄의 열정과 오이제비우스의 사색이 건반 위 문학 시편으로 피어나다",
+      "description": "로베르트 슈만만큼 문학적 환상과 이중 자아를 생생하게 엮어낸 작곡가는 드뭅니다. 나풀거리는 《나비》 Op. 2로 막을 열어 화려한 《토카타》 Op. 7, 《사육제》 속 쇼팽에게 바치는 시적인 단상, 파가니니 카프리스 연습곡, 로망스 Op. 28과 《숲의 정경》을 지나 《어린이 정경》의 마지막 곡 〈시인의 이야기〉로 조용히 책장을 덮습니다."
+    },
+    "de": {
+      "title": "Schumann · Papillons, Carnaval & Waldszenen",
+      "tagline": "Florestans Glut und Eusebius’ Versunkenheit als literarische Klavierpoesie",
+      "description": "Kein Komponist verwob literarische Fantasie und doppeltes Ich so lebendig wie Robert Schumann. Nach den tänzerischen Papillons op. 2 folgen die virtuose Toccata op. 7, die poetische Chopin-Hommage aus Carnaval, Paganini-Studien, die Romanzen op. 28 und Stücke aus den Waldszenen, bis „Der Dichter spricht“ aus den Kinderszenen das Buch leise schließt."
+    },
+    "fr": {
+      "title": "Schumann · Papillons, Carnaval et forêt",
+      "tagline": "L’ardeur de Florestan et la rêverie d’Eusebius métamorphosées en poésie pianistique",
+      "description": "Nul compositeur n’a tissé la fantaisie littéraire et le double visage de l’âme avec autant de vie que Robert Schumann. Des danses ailées des Papillons op. 2 à la fulgurante Toccata op. 7, de l’hommage à Chopin du Carnaval aux études d’après Paganini, aux Romances op. 28 et aux Scènes de la forêt, le livre se referme doucement sur « Le Poète parle » des Scènes d’enfants."
+    }
+  },
+  "brahms-and-schubert-lyricism": {
+    "en": {
+      "title": "Schubert & Brahms: Autumn Songs of Vienna",
+      "tagline": "An intimate Viennese dialogue across half a century, from wandering song to late soliloquy",
+      "description": "Schubert poured the soul of the German Lied into the keyboard, and Brahms deepened that lyricism with burnished, autumnal harmonies. The first half gathers Schubert’s D. 935 Impromptus, Moments musicaux, the E-flat Piano Trio Andante, and Liszt’s “Erlkönig”; the second enters the private inner sanctuary of Brahms’s Op. 76, Op. 79, and Op. 116–119 Intermezzi and Rhapsodies."
+    },
+    "zh-TW": {
+      "title": "舒伯特與布拉姆斯 · 維也納秋歌",
+      "tagline": "相隔半個世紀的維也納深情對話，從漫遊的歌唱走向暮年獨白",
+      "description": "舒伯特把德奧藝術歌曲的靈魂注入鋼琴，布拉姆斯則以醇厚渾樸的和聲把這份抒情推向深秋般的哲思。前半程匯聚舒伯特 D. 935 即興曲、《音樂瞬間》、降 E 大調鋼琴三重奏行板與李斯特改編的《魔王》；後半程步入布拉姆斯 Op. 76、Op. 79、Op. 116–119 間奏曲與狂想曲的內心秘境。"
+    },
+    "ja": {
+      "title": "シューベルト＆ブラームス・ウィーンの秋歌",
+      "tagline": "半世紀を隔てたウィーンの深い対話——さすらいの歌から晩年の独白へ",
+      "description": "ドイツ・リートの魂をピアノへ注いだシューベルトと、重厚な和声でその抒情を晩秋の思索へ高めたブラームス。前半はシューベルトの即興曲 D. 935、《楽興の時》、変ホ長調ピアノ三重奏曲のアンダンテ、リスト編曲の《魔王》を、後半はブラームス Op. 76、Op. 79、Op. 116〜119 の間奏曲とラプソディの深い内面世界をたどります。"
+    },
+    "ko": {
+      "title": "슈베르트 & 브람스 · 빈의 가을 노래",
+      "tagline": "반세기를 사이에 둔 빈의 깊은 대화, 방랑하는 노래에서 만년의 독백으로",
+      "description": "슈베르트는 독일 예술가곡의 영혼을 피아노에 불어넣었고, 브람스는 중후한 화성으로 그 서정을 늦가을의 사색으로 깊게 이끌었습니다. 전반부에는 슈베르트 즉흥곡 D. 935, 《악흥의 순간》, E♭ 장조 피아노 삼중주 안단테와 리스트 편곡 《마왕》을, 후반부에는 브람스 Op. 76, Op. 79, Op. 116–119 간주곡과 랩소디의 내밀한 세계를 담았습니다."
+    },
+    "de": {
+      "title": "Schubert & Brahms · Wiener Herbstgesänge",
+      "tagline": "Ein inniger Wiener Dialog über ein halbes Jahrhundert – vom Wanderlied zum späten Selbstgespräch",
+      "description": "Schubert verlieh dem Klavier die Seele des deutschen Liedes, und Brahms verdichtete diese Lyrik mit dunkler, herbstlicher Harmonik. Die erste Hälfte vereint Schuberts Impromptus D. 935, Moments musicaux, das Andante aus dem Es-Dur-Klaviertrio und Liszts „Erlkönig“; die zweite öffnet die stille Innenwelt von Brahms’ Intermezzi und Rhapsodien op. 76, op. 79 sowie op. 116–119."
+    },
+    "fr": {
+      "title": "Schubert et Brahms · Chants d’automne viennois",
+      "tagline": "Un dialogue viennois à un demi-siècle d’intervalle, du chant errant au monologue tardif",
+      "description": "Schubert insuffla l’âme du Lied au piano, et Brahms prolongea ce lyrisme par des harmonies ambrées d’automne. La première partie rassemble les Impromptus D. 935, les Moments musicaux, l’Andante du Trio en mi bémol et le « Roi des aulnes » transcrit par Liszt ; la seconde plonge dans l’intimité des Intermezzi et Rhapsodies op. 76, op. 79 et op. 116–119 de Brahms."
+    }
+  },
+  "liszt-pilgrim-and-transcendence": {
+    "en": {
+      "title": "Liszt: Transcendence & Pilgrimage",
+      "tagline": "From thunderous transcendental peaks to quiet spiritual benediction and sonata epic",
+      "description": "Liszt reinvented the nineteenth-century piano recital, yet beyond dazzling fireworks lies devout meditation and astonishing poetry. Here are icons from the Transcendental Études, S. 139 (Paysage, Mazeppa, Feux follets, Ricordanza, Harmonies du soir), Paganini Études, Gnomenreigen, Swiss and Italian pages from Années de pèlerinage, the Figaro Fantasy, Bénédiction de Dieu dans la solitude, and his crowning B Minor Sonata."
+    },
+    "zh-TW": {
+      "title": "李斯特 · 超技練習與旅行歲月",
+      "tagline": "從雷霆萬鈞的超技巔峰，走向沉靜深邃的孤寂祝福與奏鳴史詩",
+      "description": "李斯特用一台鋼琴重塑了十九世紀的音樂會格局，但炫技之外更有虔誠的哲思與驚人的詩意。本歌單集結《超技練習曲》S. 139（《風景》《馬捷帕》《鬼火》《回憶》《黃昏的和諧》）、《帕格尼尼大練習曲》《侏儒舞》《旅行歲月》瑞士與義大利名篇、《費加洛幻想曲》《孤獨中神的祝福》及皇冠之作《B 小調奏鳴曲》。"
+    },
+    "ja": {
+      "title": "リスト・超絶技巧と巡礼の年",
+      "tagline": "雷鳴のごとき技巧の頂から、静謐なる神の祝福とソナタの叙事詩へ",
+      "description": "一台のピアノで19世紀のリサイタルを変革したリスト。その圧倒的技巧の奥には深い祈りと詩情が宿ります。《超絶技巧練習曲》S. 139（〈風景〉〈マゼッパ〉〈鬼火〉〈回想〉〈夕べの調べ〉）、パガニーニ大練習曲、〈小人の踊り〉、《巡礼の年》スイス・イタリア編、《フィガロ幻想曲》、〈孤独の中の神の祝福〉、そして至高の《ロ短調ソナタ》を結集しました。"
+    },
+    "ko": {
+      "title": "리스트 · 초절기교와 순례의 해",
+      "tagline": "천둥 같은 비르투오소의 정점에서 고요한 신의 축복과 장대한 소나타 서사로",
+      "description": "피아노 한 대로 19세기 독주회의 역사를 바꾼 리스트는 눈부신 기교 너머 경건한 철학과 깊은 시정을 품었습니다. 《초절기교 연습곡》 S. 139(〈풍경〉〈마제파〉〈도깨비불〉〈회상〉〈저녁의 화음〉), 파가니니 대연습곡, 〈난쟁이의 춤〉, 《순례의 해》 스위스·이탈리아 명편, 《피가로 환상곡》, 〈고독 속의 신의 축복〉, 그리고 절정인 《B 단조 소나타》를 모았습니다."
+    },
+    "de": {
+      "title": "Liszt · Transzendenz & Pilgerjahre",
+      "tagline": "Von donnernder Virtuosität zu stiller geistlicher Einkehr und dem Epos der h-Moll-Sonate",
+      "description": "Liszt revolutionierte den Klavierabend des 19. Jahrhunderts, doch hinter dem Feuerwerk wohnen tiefe Poesie und Andacht. Die Auswahl vereint Schlüsselwerke aus den Études d’exécution transcendante S. 139 (Paysage, Mazeppa, Feux follets, Ricordanza, Harmonies du soir), Paganini-Etüden, Gnomenreigen, Schweizer und italienische Blätter der Années de pèlerinage, die Figaro-Fantasie, Bénédiction de Dieu dans la solitude und die krönende h-Moll-Sonate."
+    },
+    "fr": {
+      "title": "Liszt · Transcendance et pèlerinage",
+      "tagline": "Des cimes fulgurantes de la virtuosité jusqu’à la bénédiction intérieure et l’épopée de la Sonate",
+      "description": "Liszt réinventa le récital de piano au XIXe siècle, mais au-delà de l’éclat flamboyant vivent une ferveur mystique et une poésie saisissante. Ce programme réunit les Études d’exécution transcendante S. 139 (Paysage, Mazeppa, Feux follets, Ricordanza, Harmonies du soir), les Études d’après Paganini, la Ronde des lutins, les Années de pèlerinage, la Fantaisie sur Figaro, Bénédiction de Dieu dans la solitude et la Sonate en si mineur."
+    }
+  },
+  "debussy-and-ravel-masterworks": {
+    "en": {
+      "title": "Debussy & Ravel: French Piano Jewels",
+      "tagline": "Impressionism beyond Clair de lune: luminous suites and finely crafted miracles of color",
+      "description": "Where Debussy lets harmony breathe like mist and shimmering water, Ravel polishes every overtone with the precision of a Swiss watchmaker. Explore their essential repertoire together: Debussy’s Suite bergamasque Prelude, Pour le piano Prelude and Toccata, Hommage à Rameau, L’isle joyeuse, Danseuses de Delphes, and La terrasse des audiences du clair de lune, alongside Ravel’s Sonatine, Gaspard de la nuit, Le Tombeau de Couperin, and La Valse."
+    },
+    "zh-TW": {
+      "title": "德布西與拉威爾 · 法蘭西鋼琴瑰寶",
+      "tagline": "超越《月光》的印象派全貌：晶瑩的組曲、精雕細琢的聲色奇蹟",
+      "description": "如果說德布西讓和聲像薄霧與水光一樣自由呼吸，拉威爾則像瑞士鐘錶匠般把每一粒泛音打磨到極致。本歌單收錄兩人的核心代表作：德布西《貝加馬斯克》前奏曲、《為鋼琴而作》前奏曲與觸技曲、《向拉摩致敬》《歡樂島》《德爾斐的舞女》與《月光下的露台》，搭配拉威爾《小奏鳴曲》《夜之加斯帕》《庫普蘭之墓》與《圓舞曲》。"
+    },
+    "ja": {
+      "title": "ドビュッシー＆ラヴェル・フランスの至宝",
+      "tagline": "《月の光》を超えて広がる印象派の全貌——光彩あふれる組曲と緻密な音色の奇跡",
+      "description": "霧や水光のように和音を自由に呼吸させたドビュッシーと、スイスの時計職人のように倍音の一つ一つを磨き上げたラヴェル。《ベルガマスク組曲》前奏曲、《ピアノのために》前奏曲とトッカータ、〈ラモーを讃えて〉、《喜びの島》、〈デルフィの舞姫たち〉、〈月の光が降りそそぐテラス〉に、ラヴェルの《ソナチネ》《夜のガスパール》《クープランの墓》《ラ・ヴァルス》を並べました。"
+    },
+    "ko": {
+      "title": "드뷔시 & 라벨 · 프랑스 피아노 보석",
+      "tagline": "《달빛》 너머 인상주의의 전모 — 투명한 모음곡과 정교하게 세공된 음색의 기적",
+      "description": "드뷔시가 안개와 물빛처럼 화성을 자유롭게 숨 쉬게 했다면, 라벨은 스위스 시계 장인처럼 배음 하나하나를 정교하게 다듬었습니다. 드뷔시의 《베르가마스크》 전주곡, 《피아노를 위하여》 전주곡과 토카타, 〈라모를 찬양하며〉, 《기쁨의 섬》, 〈델피의 무희들〉, 〈달빛 내리는 테라스〉에 라벨의 《소나티네》, 《밤의 가스파르》, 《쿠프랭의 무덤》, 《라 발스》를 짝지었습니다."
+    },
+    "de": {
+      "title": "Debussy & Ravel · Französische Klavierjuwelen",
+      "tagline": "Impressionismus jenseits von Clair de lune: schimmernde Suiten und feinste Klangkunst",
+      "description": "Lässt Debussy die Harmonik wie Nebel und Wasserlicht atmen, so schleift Ravel jeden Oberton mit der Präzision eines Schweizer Uhrmachers. Hier begegnen sich ihre Kernwerke: Debussys Suite bergamasque, Prélude und Toccata aus Pour le piano, Hommage à Rameau, L’isle joyeuse, Danseuses de Delphes und La terrasse des audiences du clair de lune neben Ravels Sonatine, Gaspard de la nuit, Le Tombeau de Couperin und La Valse."
+    },
+    "fr": {
+      "title": "Debussy et Ravel · Joyaux du piano français",
+      "tagline": "L’impressionnisme au-delà du Clair de lune : suites cristallines et miracles de couleurs",
+      "description": "Tandis que Debussy laisse l’harmonie respirer comme la brume et les reflets d’eau, Ravel cisèle chaque harmonique avec la précision d’un horloger suisse. Retrouvez leurs pages cardinales : Prélude de la Suite bergamasque, Pour le piano, Hommage à Rameau, L’Isle joyeuse, Danseuses de Delphes et La Terrasse des audiences du clair de lune, en regard de la Sonatine, Gaspard de la nuit, Le Tombeau de Couperin et La Valse."
+    }
+  },
+  "rachmaninoff-and-tchaikovsky-soul": {
+    "en": {
+      "title": "Rachmaninoff & Tchaikovsky: Russian Soul",
+      "tagline": "Sweeping melodies, resonant bells, and ardent pulse from Russian piano’s defining pair",
+      "description": "From Tchaikovsky’s poignant melodic arcs to Rachmaninoff’s surging textures and cathedral bells, these two masters shaped the world’s image of Russian Romantic piano. Enjoy Rachmaninoff’s Op. 23 and Op. 32 Preludes (including the beloved G Major and B Minor), Moments musicaux Op. 16, and Études-Tableaux alongside Tchaikovsky’s Dumka and solo-piano pages from the Fifth and Sixth Symphonies and Swan Lake."
+    },
+    "zh-TW": {
+      "title": "拉赫曼尼諾夫與柴可夫斯基 · 俄派深情",
+      "tagline": "廣袤旋律、沉厚和聲與熾烈心跳，聆聽俄羅斯鋼琴最具感染力的雙星",
+      "description": "從柴可夫斯基如泣如訴的旋律線條，到拉赫曼尼諾夫如浪濤奔湧的織體與教堂鐘鳴，兩位大師定義了世人對俄羅斯浪漫鋼琴的全部想像。歌單精選拉赫曼尼諾夫 Op. 23、Op. 32（含 G 大調與 B 小調名篇）、《音樂瞬間》Op. 16 與《音畫練習曲》，並串聯柴可夫斯基《杜姆卡》、第五與第六交響曲及《天鵝湖》鋼琴華章。"
+    },
+    "ja": {
+      "title": "ラフマニノフ＆チャイコフスキー・ロシアの魂",
+      "tagline": "雄大な旋律、重厚な和声、燃える鼓動——ロシア・ピアノを象徴する二大巨匠",
+      "description": "胸を打つチャイコフスキーの歌線から、大波のようにうねる響きと教会の鐘を鳴らすラフマニノフまで、ロシア・ロマン派ピアノの真髄を描く16曲。ラフマニノフの前奏曲 Op. 23・Op. 32（ト長調・ロ短調の名篇を含む）、《楽興の時》Op. 16、《音の絵》に、チャイコフスキー《ドゥムカ》、交響曲第5番・第6番、そして《白鳥の湖》のピアノ名編曲を繋ぎました。"
+    },
+    "ko": {
+      "title": "라흐마니노프 & 차이콥스키 · 러시아의 영혼",
+      "tagline": "광활한 선율과 깊은 화성, 뜨거운 고동 — 러시아 낭만 피아노를 대표하는 두 거장",
+      "description": "애절하게 흐르는 차이콥스키의 선율에서 파도처럼 밀려오는 화성과 성당 종소리의 라흐마니노프까지, 두 거장이 러시아 낭만 피아노의 모든 상상을 완성했습니다. 라흐마니노프 전주곡 Op. 23·Op. 32(G 장조와 B 단조 명곡 포함), 《악흥의 순간》 Op. 16, 《회화적 연습곡》에 차이콥스키 《둠카》, 교향곡 5·6번 및 《백조의 호수》 피아노 명장면을 엮었습니다."
+    },
+    "de": {
+      "title": "Rachmaninow & Tschaikowski · Russische Seele",
+      "tagline": "Weite Melodien, dunkle Glockenklänge und leidenschaftlicher Puls zweier russischer Meister",
+      "description": "Von Tschaikowskis seelenvollen Melodiebögen bis zu Rachmaninows wogender Klangpracht und tiefen Kirchenglocken prägten diese beiden Meister unser Bild russischer Klavierromantik. Versammelt sind Rachmaninows Préludes op. 23 und op. 32 (darunter die berühmten Stücke in G-Dur und h-Moll), Moments musicaux op. 16 und Études-Tableaux neben Tschaikowskis Dumka sowie Klavierfassungen aus der 5. und 6. Sinfonie und Schwanensee."
+    },
+    "fr": {
+      "title": "Rachmaninov et Tchaïkovski · Âme russe",
+      "tagline": "Mélodies amples, harmonies profondes et battement ardent des deux grands maîtres russes",
+      "description": "Des lignes chantantes et déchirantes de Tchaïkovski aux vagues sonores et cloches de cathédrale de Rachmaninov, ces deux géants incarnent tout l’imaginaire du piano romantique russe. Retrouvez les Préludes op. 23 et op. 32 (dont ceux en sol majeur et en si mineur), les Moments musicaux op. 16 et les Études-Tableaux de Rachmaninov, avec la Dumka, les 5e et 6e Symphonies et Le Lac des cygnes de Tchaïkovski."
+    }
+  },
+  "spring-breeze-and-blossoms": {
+    "en": {
+      "title": "Spring Breeze & Blossoms",
+      "tagline": "Soaring larks and thawing streams — bright, airy piano music to welcome the season",
+      "description": "Spring lives in rippling arpeggios and crisp woodland trills. Begin with Tchaikovsky’s “March: Song of the Lark” and “May: Starlit Nights” alongside Schumann’s May and Spring songs, then drift through Mendelssohn’s sparkling Songs Without Words, Grieg’s Springdans and Sylph, Liszt’s Forest Murmurs, Debussy’s Printemps, and fresh seasonal miniatures by Burgmüller, Moszkowski, and Stojowski."
+    },
+    "zh-TW": {
+      "title": "春日微風 · 花開與林間鳥鳴",
+      "tagline": "雲雀飛起、溪水初融，用清透輕盈的琴音迎接滿園春色",
+      "description": "春天的聲音藏在跳動的分解和弦與林間清脆的顫音裡。從柴可夫斯基《三月·雲雀之歌》和《五月·白夜》、舒曼《五月》與《春之歌》出發，穿過孟德爾頌清澈的《無詞歌》、葛利格《春舞》與《仙女》、李斯特《森林的細語》、德布西《春》以及布爾格彌勒、莫什科夫斯基與斯托約夫斯基的春日小品，讓空氣裡滿是新綠氣息。"
+    },
+    "ja": {
+      "title": "春のそよ風・花開く森と鳥の歌",
+      "tagline": "ひばりが舞い、小川が解ける——澄みわたる軽やかな響きで迎える春色",
+      "description": "春の息吹は弾む分散和音と森の軽やかなトリルの中にあります。チャイコフスキー《3月・ひばりの歌》と《5月・白夜》、シューマンの〈五月〉〈春の歌〉から出発し、メンデルスゾーンの瑞々しい《無言歌》、グリーグ〈春の踊り〉〈妖精〉、リスト〈森のささやき〉、ドビュッシー《春》、ブルグミュラーやモシュコフスキ、ストヨフスキの春の小品が新緑の空気を運びます。"
+    },
+    "ko": {
+      "title": "봄바람과 꽃잎 · 숲속의 새소리",
+      "tagline": "종달새가 날아오르고 시냇물이 녹는 계절, 맑고 산뜻한 피아노로 맞이하는 봄빛",
+      "description": "봄의 소리는 경쾌한 아르페지오와 숲속의 맑은 트릴 속에 숨어 있습니다. 차이콥스키 《3월·종달새의 노래》와 《5월·백야》, 슈만의 〈오월〉과 〈봄의 노래〉로 문을 열어 멘델스존의 투명한 《무언가》, 그리그의 〈봄의 춤〉과 〈요정〉, 리스트 〈숲의 속삭임〉, 드뷔시 《봄》, 부르크뮐러·모슈코프스키·스토요프스키의 봄 소품으로 싱그러운 신록을 채웁니다."
+    },
+    "de": {
+      "title": "Frühlingsbrise & Blütenklang",
+      "tagline": "Aufsteigende Lerchen und schmelzende Bäche – helle, luftige Klaviermusik für den Frühling",
+      "description": "Der Frühling wohnt in perlenden Arpeggien und frischen Waldtrillern. Von Tschaikowskis „Lied der Lerche“ und „Weiße Nächte“ sowie Schumanns Mai- und Frühlingsliedern geht es durch Mendelssohns lichte Lieder ohne Worte, Griegs Springdans und Sylfide, Liszts Waldesrauschen, Debussys Printemps und heitere Frühlingsstücke von Burgmüller, Moszkowski und Stojowski."
+    },
+    "fr": {
+      "title": "Brise de printemps et fleurs",
+      "tagline": "Alouettes dans le ciel et ruisseaux dégelés : un piano limpide pour accueillir le printemps",
+      "description": "Le printemps respire dans les arpèges dansants et les trilles des bois. Des chants de mars et mai de Tchaïkovski et des pages printanières de Schumann jusqu’aux Romances sans paroles de Mendelssohn, aux danses et sylphides de Grieg, aux Murmures de la forêt de Liszt, au Printemps de Debussy et aux miniatures de Burgmüller, Moszkowski et Stojowski, l’air s’emplit de jeune verdure."
+    }
+  },
+  "summer-sea-and-sunlight": {
+    "en": {
+      "title": "Summer Sea & Sunlight",
+      "tagline": "Sparkling waves, midsummer storms, and warm breezes on a sunlit keyboard",
+      "description": "Summer piano glides effortlessly between sunlit water and high-noon heat: Vivaldi’s fiery “Summer” Presto, shimmering ripples in Debussy’s Ondine, Les fées sont d’exquises danseuses, and Mouvement, Mendelssohn’s Third Venetian Boat Song, Grieg’s Sailor’s Song and Summer’s Eve, Tchaikovsky’s July and August, plus Wyman’s luminous Silvery Waves and Moszkowski’s Venetian Sketch."
+    },
+    "zh-TW": {
+      "title": "盛夏碧波 · 陽光、清風與蟬鳴",
+      "tagline": "波光瀲灩的湖海、烈日雷雨與微風吹拂的仲夏夜",
+      "description": "盛夏的鋼琴在波光與熱浪之間自由流轉：韋瓦第《四季·夏》的熾烈急板、德布西《水妖》《善舞的仙女》與《運動》裡閃爍的漣漪、孟德爾頌《第三威尼斯船歌》、葛利格《水手之歌》與《夏日之夜》、柴可夫斯基《七月》與《八月》，還有威曼清澈動人的《銀波》與莫什科夫斯基的《威尼斯素描》。"
+    },
+    "ja": {
+      "title": "真夏の碧波・陽光と潮風",
+      "tagline": "きらめく湖海、真夏の雷雨、そして涼やかな風が吹き抜ける仲夏の夜",
+      "description": "盛夏のピアノは光る波間と熱気のあいだを軽やかに行き交います。ヴィヴァルディ《四季・夏》の激しいプレスト、ドビュッシー〈オンディーヌ〉〈妖精たちはあでやかな踊り子〉〈運動〉のきらめく波紋、メンデルスゾーン〈ヴェネツィアの舟歌 第3番〉、グリーグ〈水夫の歌〉〈夏の夕べ〉、チャイコフスキー《7月》《8月》、ワイマン《銀波》とモシュコフスキ〈ヴェネツィアのスケッチ〉まで。"
+    },
+    "ko": {
+      "title": "한여름 푸른 물결 · 햇살과 바람",
+      "tagline": "반짝이는 물빛과 한낮의 소나기, 미풍이 스치는 한여름 밤의 피아노",
+      "description": "한여름의 피아노는 눈부신 파도와 열기 사이를 자유롭게 오갑니다. 비발디 《사계·여름》의 강렬한 프레스토, 드뷔시 〈물의 요정〉〈요정들은 우아한 무희〉〈운동〉에 일렁이는 물결, 멘델스존 〈베네치아의 뱃노래 3번〉, 그리그 〈선원의 노래〉〈여름밤〉, 차이콥스키 《7월》《8월》, 그리고 와이먼의 맑은 《은파》와 모슈코프스키의 〈베네치아 스케치〉를 모았습니다."
+    },
+    "de": {
+      "title": "Sommermeer & Sonnenlicht",
+      "tagline": "Glitzernde Wellen, Sommergewitter und eine laue Brise in der Mittsommernacht",
+      "description": "Sommerliche Klaviermusik bewegt sich frei zwischen Wellenglanz und Hitze: Vivaldis feuriges „Sommer“-Presto, schillernde Lichtreflexe in Debussys Ondine, Les fées sont d’exquises danseuses und Mouvement, Mendelssohns drittes Venezianisches Gondellied, Griegs Matrosenlied und Sommerabend, Tschaikowskis Juli und August sowie Wymans perlendes Silvery Waves und Moszkowskis Esquisse vénitienne."
+    },
+    "fr": {
+      "title": "Mer d’été et soleil",
+      "tagline": "Flots scintillants, orages estivaux et brise tiède des nuits de plein été",
+      "description": "Le piano d’été oscille entre reflets d’eau et éclats de chaleur : le Presto incandescent de « L’Été » de Vivaldi, les ondulations lumineuses d’Ondine, des Fées sont d’exquises danseuses et de Mouvement de Debussy, la troisième Barcarolle vénitienne de Mendelssohn, les pages marines de Grieg, Juillet et Août de Tchaïkovski, ainsi que Silvery Waves de Wyman et l’Esquisse vénitienne de Moszkowski."
+    }
+  },
+  "autumn-gold-and-melancholy": {
+    "en": {
+      "title": "Autumn Gold & Whispers",
+      "tagline": "Cool amber evenings cradling fallen leaves in the gentlest melancholy",
+      "description": "Autumn belongs naturally to the piano’s warm middle register and unhurried sighs. Lyapunov’s Chant d’automne, Moszkowski’s En Automne, MacDowell’s In Autumn, and Debussy’s Feuilles mortes and Cloches à travers les feuilles sketch the golden woods, interwoven with Chopin’s A-minor Mazurka, Schumann’s Lonely Flowers, Tchaikovsky’s “September: The Hunt,” late Brahms intermezzi, and Grieg’s Melancholy and Vanished Days."
+    },
+    "zh-TW": {
+      "title": "秋日私語 · 落葉、微風與金黃",
+      "tagline": "微涼琥珀色的傍晚，用最溫柔的哀愁收藏滿地金黃",
+      "description": "秋天天生屬於鋼琴的中音區與緩板嘆息。歌單以李亞普諾夫《秋之歌》、莫什科夫斯基《秋日》、麥克道威爾《秋日》與德布西《枯葉》《穿過樹葉的鐘聲》繪出秋林剪影，再織入蕭邦 A 小調瑪祖卡、舒曼《孤獨的花》、柴可夫斯基《九月·狩獵》、布拉姆斯晚期深秋間奏曲以及葛利格《憂鬱》與《逝去的日子》。"
+    },
+    "ja": {
+      "title": "秋のささやき・落ち葉と黄金色",
+      "tagline": "涼やかな琥珀色の夕暮れ、やさしい哀愁とともに黄金の季節を閉じ込めて",
+      "description": "秋はピアノの豊かな中音域と穏やかなため息のためにある季節です。リャプノフ《秋の歌》、モシュコフスキ《秋に》、マクダウェル《秋に》、ドビュッシー〈枯葉〉〈葉ずえを渡る鐘〉が紅葉の林を描き出し、ショパンのイ短調マズルカ、シューマン〈孤独な花〉、チャイコフスキー《9月・狩り》、ブラームス晩年の間奏曲、グリーグ〈メランコリー〉〈過ぎ去りし日々〉へと連なります。"
+    },
+    "ko": {
+      "title": "가을의 속삭임 · 낙엽과 황금빛",
+      "tagline": "서늘한 호박빛 저녁, 가장 부드러운 애수로 품어 안는 황금빛 계절",
+      "description": "가을은 본래 피아노의 따뜻한 중음역과 느린 탄식에 어울리는 계절입니다. 랴푸노프 《가을의 노래》, 모슈코프스키 《가을에》, 맥도웰 《가을에》, 드뷔시 〈낙엽〉과 〈나뭇잎을 스치는 종소리〉로 가을 숲을 그린 뒤 쇼팽 A 단조 마주르카, 슈만 〈외로운 꽃〉, 차이콥스키 《9월·사냥》, 브람스 후기 간주곡, 그리그 〈우울〉과 〈지나간 날들〉을 엮었습니다."
+    },
+    "de": {
+      "title": "Herbstgold & stille Melancholie",
+      "tagline": "Kühle bernsteinfarbene Abende voller fallender Blätter und zarter Wehmut",
+      "description": "Der Herbst gehört wie selbstverständlich der warmen Mittellage und den ruhigen Seufzern des Klaviers. Ljapunows Chant d’automne, Moszkowskis En Automne, MacDowells In Autumn sowie Debussys Feuilles mortes und Cloches à travers les feuilles zeichnen herbstliche Wälder, verwoben mit Chopins a-Moll-Mazurka, Schumanns Einsamen Blumen, Tschaikowskis „September: Die Jagd“, späten Brahms-Intermezzi und Griegs Melancholie und Entschwundenen Tagen."
+    },
+    "fr": {
+      "title": "Or d’automne et murmures",
+      "tagline": "Soirs frais couleur d’ambre, feuilles mortes et douce mélancolie",
+      "description": "L’automne appelle naturellement le registre médium et les soupirs lents du piano. Chant d’automne de Liapounov, En Automne de Moszkowski, In Autumn de MacDowell et Feuilles mortes ou Cloches à travers les feuilles de Debussy dessinent les bois dorés, entrelacés avec la Mazurka en la mineur de Chopin, les Fleurs solitaires de Schumann, Septembre de Tchaïkovski, les derniers Intermezzi de Brahms et la Mélancolie de Grieg."
+    }
+  },
+  "winter-snowfall-and-hearth": {
+    "en": {
+      "title": "Winter Snowfall & Hearth",
+      "tagline": "Snow drifting past the window, firelight inside — winter fairytales and festive bells",
+      "description": "Crisp frost and fireside warmth meet on one winter album: Bach–Busoni’s Advent chorale “Nun komm, der Heiden Heiland” opens the evening, followed by Tchaikovsky’s Nutcracker highlights and “Winter Morning,” Schumann’s “By the Fireside,” “Wintertime,” and “New Year’s Eve,” Mendelssohn’s Op. 72 Christmas Pieces, Scharwenka’s Skaters, Liszt’s blizzard-swept Chasse-neige, and a romantic Jingle Bells."
+    },
+    "zh-TW": {
+      "title": "冬日初雪 · 壁爐、鈴聲與聖誕夜",
+      "tagline": "窗外雪花紛飛、屋裡爐火微暖，奏響冬日童話與節慶鐘聲",
+      "description": "把冬天的清冽與暖意裝進同一張歌單：以巴哈-布梭尼降臨節聖詠《來吧，異邦人的救主》拉開冬夜序幕，緊接柴可夫斯基《胡桃鉗》裝飾聖誕樹、糖果王國與雙人舞、《冬日的早晨》，舒曼《爐火旁》《冬日時光》與《除夕之歌》，孟德爾頌聖誕小品 Op. 72，沙爾文卡《滑冰者》，李斯特暴雪般的《掃雪》以及浪漫版《鈴兒響叮噹》。"
+    },
+    "ja": {
+      "title": "冬の初雪・暖炉とクリスマスの鐘",
+      "tagline": "窓の外に舞う雪と暖炉のぬくもり——冬のおとぎ話と祝祭の響き",
+      "description": "冬の凛とした冷気と温もりを一枚に。バッハ＝ブゾーニの降誕節コラール《いざ来ませ、異邦人の救い主よ》で幕を開け、チャイコフスキー《くるみ割り人形》のクリスマスツリー飾り・お菓子の国・パ・ド・ドゥと〈冬の朝〉、シューマン〈炉端にて〉〈冬の日々〉〈大晦日の歌〉、メンデルスゾーンのクリスマス小品 Op. 72、シャルヴェンカ〈スケーター〉、リストの吹雪〈雪かき〉、ロマンティックな〈ジングルベル〉まで。"
+    },
+    "ko": {
+      "title": "겨울 첫눈 · 벽난로와 크리스마스의 종",
+      "tagline": "창밖의 흩날리는 눈과 따뜻한 벽난로, 겨울 동화와 축제의 종소리",
+      "description": "겨울의 청량함과 온기를 한데 담았습니다. 바흐-부소니의 대림절 코랄 《오소서, 이방인의 구세주여》로 겨울밤을 열고, 차이콥스키 《호두까기 인형》의 크리스마스트리 장식·과자의 나라·파드되와 〈겨울 아침〉, 슈만 〈벽난로 가에서〉〈겨울날〉〈섣달그믐의 노래〉, 멘델스존 크리스마스 소품 Op. 72, 샤르벤카 〈스케이트 타는 사람들〉, 리스트의 눈보라 〈눈 치우기〉와 낭만 편곡 〈징글벨〉로 이어집니다."
+    },
+    "de": {
+      "title": "Winterschnee & Kaminfeuer",
+      "tagline": "Draußen Schneegestöber, drinnen warmes Feuer – Wintermärchen und festlicher Glockenklang",
+      "description": "Winterkälte und Kaminwärme in einer Playlist: Bach-Busonis Adventschoral „Nun komm, der Heiden Heiland“ eröffnet den Abend, gefolgt von Tschaikowskis Nussknacker-Höhepunkten und „Wintermorgen“, Schumanns „Am Kamin“, „Winterzeit“ und „Silvesterlied“, Mendelssohns Kinderstücken op. 72, Scharwenkas Schlittschuhläufern, Liszts schneestürmischem Chasse-neige und einem romantischen Jingle Bells."
+    },
+    "fr": {
+      "title": "Neige d’hiver et coin du feu",
+      "tagline": "Flocons derrière la vitre et chaleur de l’âtre : contes d’hiver et cloches de fête",
+      "description": "Toute la fraîcheur et la douceur de l’hiver réunies : le choral de l’Avent de Bach–Busoni ouvre la veillée, suivi du Casse-Noisette et du Matin d’hiver de Tchaïkovski, d’Au coin du feu, Temps d’hiver et Chant de la Saint-Sylvestre de Schumann, des Pièces de Noël op. 72 de Mendelssohn, des Patineurs de Scharwenka, de Chasse-neige de Liszt et d’un Jingle Bells romantique."
+    }
+  },
+  "candlelight-dinner-elegance": {
+    "en": {
+      "title": "Candlelight Dinner Elegance",
+      "tagline": "Velvet nocturnes, serenades, and soft French romance to dress an intimate evening",
+      "description": "Sixteen velvet-toned piano pieces chosen for candlelit dinners, unhurried drinks, and late conversation. Free of harsh fortes, this refined sequence blends silky nocturnes by Field and Glinka, Chopin’s tender Op. 15 and Op. 62 singing lines, Liszt’s “Hohe Liebe,” Paderewski’s beloved Nocturne, Moszkowski’s Valse tendre, and Mendelssohn’s Duetto — letting the candlelight sway at its own unhurried pace."
+    },
+    "zh-TW": {
+      "title": "燭光晚餐 · 絲絨琴聲與微醺夜色",
+      "tagline": "溫潤綿長的夜曲、小夜曲與法式柔情，為晚餐佐上恰到好處的格調",
+      "description": "專為燭光晚餐、微醺小酌與精緻夜談挑選的十六首絲絨質感鋼琴曲：沒有突兀的高音轟鳴，只有費爾德與葛令卡如絲順滑的夜曲、蕭邦 Op. 15 與 Op. 62 的溫柔歌唱、李斯特《崇高的愛》、帕德雷夫斯基的經典夜曲、莫什科夫斯基《溫柔圓舞曲》與孟德爾頌《二重唱》，讓燈影搖曳得更從容。"
+    },
+    "ja": {
+      "title": "キャンドル・ディナー・ベルベットの夜想曲",
+      "tagline": "温かな夜想曲、セレナーデ、柔らかな余韻が食卓に上品な彩りを添える",
+      "description": "キャンドルライトのディナーや語らいの夜にふさわしい、ベルベットのような質感の16曲。耳を驚かせる強奏を避け、フィールドとグリンカの絹のように滑らかなノクターン、ショパン Op. 15・Op. 62 の優しい歌心、リスト《崇高な愛》、パデレフスキの名ノクターン、モシュコフスキ《優美なワルツ》、メンデルスゾーン《二重唱》が灯影を穏やかに揺らします。"
+    },
+    "ko": {
+      "title": "촛불 저녁 식사 · 벨벳 피아노와 밤빛",
+      "tagline": "부드러운 녹턴과 세레나데, 은은한 우아함으로 저녁 식탁에 격조를 더하다",
+      "description": "촛불 아래의 저녁 식사와 느긋한 대화를 위해 고른 벨벳 질감의 피아노 16곡. 거슬리는 강음 없이 필드와 글린카의 비단결 같은 녹턴, 쇼팽 Op. 15·Op. 62의 다정한 노래, 리스트 《숭고한 사랑》, 파데레프스키의 대표 녹턴, 모슈코프스키 《부드러운 왈츠》, 멘델스존 《이중창》이 은은한 불빛을 더욱 여유롭게 비춥니다."
+    },
+    "de": {
+      "title": "Candlelight-Dinner · Samtene Klavierklänge",
+      "tagline": "Warme Nocturnes, Serenaden und sanfte Eleganz für einen stilvollen Abend",
+      "description": "Sechzehn samtene Klavierstücke für Abende bei Kerzenschein, gutem Wein und langen Gesprächen – ganz ohne schrille Ausbrüche. Seidige Nocturnes von Field und Glinka verbinden sich mit Chopins zarten Gesängen aus op. 15 und op. 62, Liszts „Hoher Liebe“, Paderewskis berühmtem Nocturne, Moszkowskis Valse tendre und Mendelssohns Duetto zu müheloser Abendstimmung."
+    },
+    "fr": {
+      "title": "Dîner aux chandelles · Velours au piano",
+      "tagline": "Nocturnes soyeux, sérénades et tendresse raffinée pour habiller la soirée",
+      "description": "Seize pages au toucher de velours choisies pour un dîner aux chandelles, un verre partagé et les conversations tardives. Sans éclats brusques, les nocturnes de Field et Glinka, les lignes chantantes des op. 15 et op. 62 de Chopin, « Hohe Liebe » de Liszt, le célèbre Nocturne de Paderewski, la Valse tendre de Moszkowski et le Duetto de Mendelssohn accompagnent la flamme avec grâce."
+    }
+  },
+  "paris-cafe-sunday": {
+    "en": {
+      "title": "Paris Café Sunday",
+      "tagline": "Satie’s dry wit, Debussy’s playful wink, and lazy Left Bank elegance",
+      "description": "A slow Sunday afternoon on the Left Bank calls for French piano touched with breezy irony and charm. This set pairs Satie’s tongue-in-cheek waltzes, Le Piccadilly, and Gnossienne No. 2 with Debussy’s Minstrels, Général Lavine, and Suite bergamasque dances, Ravel’s affectionate pastiches À la manière de…, Chopin’s Parisian waltzes, and salon postcards from Moszkowski and Grieg."
+    },
+    "zh-TW": {
+      "title": "巴黎街角 · 慵懶週日咖啡館",
+      "tagline": "薩提的幽默、德布西的俏皮與蒙馬特午後的法式優雅閒適",
+      "description": "星期天午後的左岸街角，最適合帶著一點輕盈機智與慵懶微風的法國鋼琴。歌單集合薩提幽默反諷的《高雅圓舞曲》《皮卡迪利》與《第二玄秘曲》、德布西《遊吟藝人》《拉維納將軍》與《貝加馬斯克》舞曲、拉威爾致敬大師的《仿作兩首》、蕭邦旅居巴黎寫就的圓舞曲，以及莫什科夫斯基與葛利格筆下的巴黎沙龍剪影。"
+    },
+    "ja": {
+      "title": "パリの街角・気ままな日曜カフェ",
+      "tagline": "サティの機知、ドビュッシーの遊び心、モンマルトルの午後を彩るフレンチ・シック",
+      "description": "日曜の午後、左岸のカフェに似合うのは軽妙なエスプリと心地よい気だるさ。サティの皮肉めいたワルツや《ピカデリー》《グノシエンヌ第2番》、ドビュッシー〈ミンストレル〉〈ラヴィーヌ将軍〉《ベルガマスク組曲》の舞曲、ラヴェルの《…風に》、パリ時代のショパンのワルツ、さらにモシュコフスキとグリーグが描くパリのサロン風景を集めました。"
+    },
+    "ko": {
+      "title": "파리의 길모퉁이 · 나른한 일요일 카페",
+      "tagline": "사티의 유머와 드뷔시의 재치, 몽마르트르 오후의 프렌치 여유",
+      "description": "일요일 오후 파리 좌안 카페에는 가벼운 재치와 나른한 바람을 품은 프랑스 피아노가 제격입니다. 사티의 익살스러운 왈츠·《피카딜리》·《그노시엔느 2번》, 드뷔시 〈음유시인〉〈라빈 장군〉과 《베르가마스크》 무곡, 라벨의 오마주 《…풍으로》, 파리 시절 쇼팽의 왈츠, 그리고 모슈코프스키와 그리그가 그린 파리 살롱 스케치를 담았습니다."
+    },
+    "de": {
+      "title": "Pariser Café · Gemütlicher Sonntag",
+      "tagline": "Saties trockener Humor, Debussys Witz und Pariser Nachmittags-Eleganz",
+      "description": "Ein langsamer Sonntagnachmittag am linken Seine-Ufer verlangt nach französischem Esprit am Klavier. Saties augenzwinkernde Walzer, Le Piccadilly und Gnossienne Nr. 2 treffen auf Debussys Minstrels, Général Lavine und Tänze der Suite bergamasque, Ravels geistreiche Stilkopien À la manière de…, Chopins Pariser Walzer sowie Salonskizzen von Moszkowski und Grieg."
+    },
+    "fr": {
+      "title": "Café parisien · Dimanche paresseux",
+      "tagline": "L’humour de Satie, l’espièglerie de Debussy et la nonchalance d’un après-midi à Montmartre",
+      "description": "Un dimanche après-midi Rive gauche appelle un piano français plein de finesse et de légèreté. Retrouvez l’ironie tendre de Satie (Le Piccadilly, Gnossienne n° 2 et ses valses), Minstrels, Général Lavine et les danses bergamasques de Debussy, les pastiches À la manière de… de Ravel, les valses parisiennes de Chopin ainsi que les clins d’œil parisiens de Moszkowski et Grieg."
+    }
+  },
+  "heroic-energy-and-drive": {
+    "en": {
+      "title": "Heroic Energy & Drive",
+      "tagline": "Rousing fanfares, triumphal marches, and symphonic momentum to fire up your day",
+      "description": "Need a burst of resolve to beat procrastination or power into a big moment? Every track here brims with clarity, grit, and forward drive: solo-piano blasts of Beethoven’s “Eroica,” Fifth Finale, and exuberant Seventh Finale, Wagner’s Ride of the Valkyries and Meistersinger Prelude, Rossini’s William Tell, Chopin’s “Military” Polonaise, Liszt’s Eroica and Rákóczi March, plus marches by Elgar and Sousa."
+    },
+    "zh-TW": {
+      "title": "燃情時刻 · 英雄交響與進擊動能",
+      "tagline": "昂揚的號角、凱旋進行曲與滾燙交響氣勢，瞬間拉滿行動能量",
+      "description": "需要提神衝刺、告別拖延或為重要時刻鼓氣？本歌單專挑明朗、剛毅、推進力十足的英雄篇章：貝多芬《英雄》《命運》終曲與《第七交響曲》狂歡終章、華格納《女武神的騎行》與《紐倫堡的名歌手》序曲、羅西尼《威廉·泰爾》、蕭邦《軍隊波蘭舞曲》、李斯特《英雄》與《拉科齊進行曲》，以及艾爾加《威風凜凜》與蘇沙進行曲。"
+    },
+    "ja": {
+      "title": "英雄のエネルギー・高鳴る交響と前進力",
+      "tagline": "高らかなファンファーレ、凱旋行進曲、熱い交響の勢いで一気にスイッチを入れる",
+      "description": "気持ちを奮い立たせたい時や勝負の前の後押しに。明快で力強い推進力にあふれる英雄的名曲を集めました。ベートーヴェン《英雄》《運命》終楽章・《交響曲第7番》終楽章、ワーグナー《ワルキューレの騎行》と《ニュルンベルクのマイスタージンガー》前奏曲、ロッシーニ《ウィリアム・テル》、ショパン《軍隊ポロネーズ》、リスト〈英雄〉と《ラコッツィ行進曲》、エルガー《威風堂々》やスーザの行進曲まで。"
+    },
+    "ko": {
+      "title": "영웅의 에너지 · 교향적 기세와 추진력",
+      "tagline": "드높은 팡파르와 개선 행진곡, 뜨거운 교향적 에너지로 행동력을 끌어올리다",
+      "description": "집중력과 결단력이 필요한 순간을 위해 선명하고 힘찬 영웅의 장을 모았습니다. 베토벤 《영웅》, 《운명》 피날레, 《교향곡 7번》 환희의 종악장, 바그너 〈발퀴레의 기행〉과 《뉘른베르크의 명가수》 전주곡, 로시니 《윌리엄 텔》, 쇼팽 《군대 폴로네이즈》, 리스트 〈영웅〉과 《라코치 행진곡》, 엘가 《위풍당당》과 수자의 행진곡이 기세를 끌어올립니다."
+    },
+    "de": {
+      "title": "Heroische Energie & Tatendrang",
+      "tagline": "Schmetternde Fanfaren, Triumphmärsche und sinfonischer Schwung für volle Fahrt",
+      "description": "Frische Entschlossenheit gegen Aufschieberitis oder Auftrieb für große Momente: Diese Auswahl versammelt klare, mitreißende Heldenstücke – Beethovens „Eroica“, das Finale der Fünften und der Siebten, Wagners Walkürenritt und Meistersinger-Vorspiel, Rossinis Wilhelm Tell, Chopins „Militär-Polonaise“, Liszts Eroica und Rákóczi-Marsch sowie Märsche von Elgar und Sousa."
+    },
+    "fr": {
+      "title": "Élan héroïque et énergie",
+      "tagline": "Fanfares éclatantes, marches triomphales et souffle symphonique pour passer à l’action",
+      "description": "Besoin d’un sursaut d’énergie pour avancer ou aborder un grand moment ? Cette sélection réunit des pages franches et conquérantes : l’« Héroïque », le finale de la Cinquième et de la Septième de Beethoven, la Chevauchée des Walkyries et le Prélude des Maîtres Chanteurs de Wagner, Guillaume Tell de Rossini, la Polonaise « Militaire » de Chopin, Eroica et la Marche de Rákóczi de Liszt, sans oublier Elgar et Sousa."
+    }
+  },
+  "midnight-mystery-and-noir": {
+    "en": {
+      "title": "Midnight Mystery & Noir",
+      "tagline": "Suspense, ghostly glow, and abyssal echoes — piano literature’s darkest cinematic aesthetic",
+      "description": "After midnight, certain melodies unlock a hidden theater of shadows. Step from Mussorgsky’s Night on Bald Mountain, Gnomus, and Catacombs and Liszt’s stark Unstern!, Schlaflos!, and Third Mephisto Waltz into Alkan’s Gothic Prelude, Schumann’s Haunted Spot, Debussy’s Brouillards and Canope, Vierne’s Sur une tombe, and Chopin’s wind-swept graveyard Finale to the Second Sonata."
+    },
+    "zh-TW": {
+      "title": "午夜迷霧 · 暗影、鐘聲與哥德幻象",
+      "tagline": "懸疑、幽光與深淵迴響，潛入鋼琴文獻裡最具電影感的暗黑美學",
+      "description": "夜深人靜時，有些旋律會打開一扇通往神秘劇場的暗門。從穆索斯基《荒山之夜》《侏儒》與《地下墓穴》、李斯特《凶星！》《失眠！》與《第三梅菲斯特圓舞曲》，到阿爾康哥德風格前奏曲、舒曼《凶險之地》、德布西《霧》與《古甕》、維爾納《墓前》和蕭邦彷彿墓地狂風的《第二奏鳴曲終曲》，步步扣人心弦。"
+    },
+    "ja": {
+      "title": "真夜中の霧・影と鐘のゴシック幻想",
+      "tagline": "サスペンス、幽玄な光、深淵の響き——ピアノ文献が秘める最も映画的な暗黒美学",
+      "description": "深夜の静寂の中、神秘の劇場への隠し扉を開く旋律があります。ムソルグスキー《禿山の一夜》《こびと》《カタコンベ》、リスト《不吉な星！》《眠れぬ夜！》《メフィスト・ワルツ第3番》から、アルカンのゴシック風前奏曲、シューマン〈呪われた場所〉、ドビュッシー〈霧〉〈カノープ〉、ヴィエルヌ〈墓前にて〉、そして墓場を吹き抜ける風のようなショパン第2ソナタ終楽章まで。"
+    },
+    "ko": {
+      "title": "한밤의 안개 · 그림자, 종소리와 고딕 환상",
+      "tagline": "서스펜스와 유령빛, 심연의 울림 — 피아노 문헌 속 가장 영화적인 다크 미학",
+      "description": "깊은 밤 고요 속에서 어떤 선율은 신비로운 어둠의 극장으로 향하는 비밀 문을 엽니다. 무소륵스키 《민둥산의 하룻밤》〈난쟁이〉〈지하 묘지〉, 리스트 《흉성!》《불면!》《메피스토 왈츠 3번》에서 알캉의 고딕풍 전주곡, 슈만 〈저주받은 장소〉, 드뷔시 〈안개〉〈카노프〉, 비에른 〈무덤 앞에서〉, 그리고 묘지의 광풍 같은 쇼팽 2번 소나타 피날레까지 숨 막히게 이어집니다."
+    },
+    "de": {
+      "title": "Mitternachtsnebel & Gothic Noir",
+      "tagline": "Spannung, fahl schimmerndes Licht und Abgrundklänge – die dunkle, filmische Seite des Klaviers",
+      "description": "Nach Mitternacht öffnen manche Klänge eine verborgene Tür ins Schattentheater. Von Mussorgskis Nacht auf dem kahlen Berge, Gnomus und Katakomben sowie Liszts Unstern!, Schlaflos! und dem 3. Mephisto-Walzer führt der Weg über Alkans gotisches Prélude, Schumanns Verrufene Stelle, Debussys Brouillards und Canope, Viernes Sur une tombe bis zum geisterhaften Finale von Chopins 2. Sonate."
+    },
+    "fr": {
+      "title": "Brumes de minuit et clair-obscur",
+      "tagline": "Suspense, lueurs fantomatiques et échos d’abîme : l’esthétique noire du piano",
+      "description": "À l’heure silencieuse de minuit, certaines pages ouvrent une porte dérobée vers un théâtre d’ombres. D’Une nuit sur le mont Chauve, Gnomus et Catacombes de Moussorgski aux sombres Unstern!, Schlaflos! et Troisième Méphisto-Valse de Liszt, jusqu’au Prélude gothique d’Alkan, au Lieu maudit de Schumann, à Brouillards et Canope de Debussy, Sur une tombe de Vierne et au finale spectral de la Deuxième Sonate de Chopin."
+    }
+  },
+  "polish-mazurkas-and-polonaises": {
+    "en": {
+      "title": "Soul of Poland: Mazurkas & Polonaises",
+      "tagline": "From Ogiński’s “Farewell to the Homeland” to Chopin, Moniuszko, and Paderewski’s national rhythms",
+      "description": "The mazurka carries the syncopated sigh of the countryside, while the polonaise stands tall with aristocratic pride. Drawing on Opuslin’s rich Fryderyk Chopin Institute collection, this playlist opens with Ogiński’s beloved “Farewell to the Homeland,” threads through Chopin’s mazurkas and F-sharp Minor Polonaise, and extends to Kurpiński, Moniuszko, Paderewski, Zarębski, Stojowski, Scharwenka, and Blumenfeld."
+    },
+    "zh-TW": {
+      "title": "波蘭之魂 · 瑪祖卡與波蘭舞曲",
+      "tagline": "從奧金斯基《告別祖國》到蕭邦、莫紐什科與帕德雷夫斯基的民族律動",
+      "description": "瑪祖卡藏著鄉野的切分嘆息，波蘭舞曲則挺立著貴族的驕傲脊梁。依託 Opuslin 豐富的波蘭國家蕭邦研究院曲庫，本歌單以奧金斯基家喻戶曉的《告別祖國》開篇，串起蕭邦多時期瑪祖卡與升 F 小調波蘭舞曲，再延伸至庫爾平斯基、莫紐什科、帕德雷夫斯基、札倫布斯基、斯托約夫斯基、沙爾文卡與布盧門費爾德。"
+    },
+    "ja": {
+      "title": "ポーランドの魂・マズルカとポロネーズ",
+      "tagline": "オギンスキ《祖国への別れ》からショパン、モニューシュコ、パデレフスキの民族リズムへ",
+      "description": "マズルカは郷土の切ないシンコペーションを宿し、ポロネーズは誇り高き威厳を刻みます。Opuslin のポーランド国立ショパン研究所蔵書を活かし、オギンスキの名作《祖国への別れ》で幕を開け、ショパン各期のマズルカと嬰ヘ短調ポロネーズから、クルピンスキ、モニューシュコ、パデレフスキ、ザレンプスキ、ストヨフスキ、シャルヴェンカ、ブルーメンフェルトへと繋ぎます。"
+    },
+    "ko": {
+      "title": "폴란드의 영혼 · 마주르카와 폴로네이즈",
+      "tagline": "오긴스키 《조국에의 이별》부터 쇼팽, 모니우슈코, 파데레프스키의 민족 리듬까지",
+      "description": "마주르카에는 고향 들판의 당김음 탄식이, 폴로네이즈에는 귀족의 당당한 기개가 깃들어 있습니다. Opuslin의 폴란드 국립 쇼팽 연구소 소장본을 바탕으로 오긴스키의 명곡 《조국에의 이별》로 문을 열고, 쇼팽 각 시기의 마주르카와 F♯ 단조 폴로네이즈를 지나 쿠르핀스키, 모니우슈코, 파데레프스키, 자렝브스키, 스토요프스키, 샤르벤카, 블루멘펠트로 이어집니다."
+    },
+    "de": {
+      "title": "Seele Polens · Mazurken & Polonaisen",
+      "tagline": "Von Ogińskis „Abschied vom Vaterland“ zu Chopin, Moniuszko und Paderewski",
+      "description": "In der Mazurka schwingt der synkopische Seufzer des Landes, in der Polonaise stolze Würde. Gestützt auf den reichen Bestand des Warschauer Fryderyk-Chopin-Instituts auf Opuslin eröffnet Ogińskis berühmter „Abschied vom Vaterland“ den Bogen über Chopins Mazurken und die fis-Moll-Polonaise bis zu Kurpiński, Moniuszko, Paderewski, Zarębski, Stojowski, Scharwenka und Blumenfeld."
+    },
+    "fr": {
+      "title": "Âme polonaise · Mazurkas et polonaises",
+      "tagline": "De l’« Adieu à la patrie » d’Ogiński aux rythmes nationaux de Chopin, Moniuszko et Paderewski",
+      "description": "La mazurka porte le soupir syncopé des campagnes, la polonaise la fière noblesse de tout un peuple. Puisant dans le riche fonds de l’Institut national Frédéric-Chopin sur Opuslin, ce programme s’ouvre sur l’« Adieu à la patrie » d’Ogiński, traverse les mazurkas et la Polonaise en fa dièse mineur de Chopin, puis rejoint Kurpiński, Moniuszko, Paderewski, Zarębski, Stojowski, Scharwenka et Blumenfeld."
+    }
+  },
+  "russian-romantic-golden-age": {
+    "en": {
+      "title": "Russian Romantic Golden Age",
+      "tagline": "From Glinka, Balakirev, and Mussorgsky to Lyapunov, Medtner, and Scriabin",
+      "description": "Between the mid-nineteenth and early twentieth centuries, Russian piano music produced a treasury of ardent, mystical art. Departing from Glinka’s “The Lark” (in Balakirev’s transcription), travel through the legendary demands of Islamey, Mussorgsky’s “The Old Castle,” and lyrical nocturnes by Rimsky-Korsakov, Lyadov, and Lyapunov, on to Scriabin, Medtner’s Fairy Tales, and Rachmaninoff’s D-flat Major Prelude."
+    },
+    "zh-TW": {
+      "title": "俄羅斯浪漫黃金時代 · 遼闊與詩魂",
+      "tagline": "從葛令卡、巴拉基列夫與穆索斯基，到李亞普諾夫、梅特納與史克里亞賓",
+      "description": "十九世紀中葉至二十世紀初，俄羅斯鋼琴誕生了無數熾烈而神秘的藝術珍寶。從葛令卡《雲雀》（巴拉基列夫改編）啟程，歷經被稱為「世上最難鋼琴曲之一」的《伊斯拉美》、穆索斯基《古堡》、林姆斯基-高沙可夫、李亞多夫與李亞普諾夫的抒情夜色，再到史克里亞賓、梅特納童話與拉赫曼尼諾夫《降 D 大調前奏曲》。"
+    },
+    "ja": {
+      "title": "ロシア・ロマン派黄金時代・大地の詩魂",
+      "tagline": "グリンカ、バラキレフ、ムソルグスキーからリャプノフ、メトネル、スクリャービンへ",
+      "description": "19世紀半ばから20世紀初頭、ロシアのピアノ音楽は情熱と神秘に満ちた名宝を数多く生み出しました。グリンカ《ひばり》（バラキレフ編）に始まり、至難の名作《イスラメイ》、ムソルグスキー〈古城〉、リムスキー＝コルサコフやリャードフ、リャプノフの叙情的な夜色を経て、スクリャービン、メトネルのおとぎ話、ラフマニノフ《変ニ長調前奏曲》へ至ります。"
+    },
+    "ko": {
+      "title": "러시아 낭만 황금기 · 광활함과 시혼",
+      "tagline": "글린카, 발라키레프, 무소륵스키에서 랴푸노프, 메트네르, 스크랴빈까지",
+      "description": "19세기 중엽부터 20세기 초까지 러시아 피아노는 뜨겁고 신비로운 보석 같은 걸작들을 꽃피웠습니다. 글린카 《종달새》(발라키레프 편곡)에서 출발해 최고난도 명곡 《이슬라메이》, 무소륵스키 〈고성〉, 림스키코르사코프·랴도프·랴푸노프의 서정적 밤빛을 지나 스크랴빈, 메트네르의 동화, 라흐마니노프 《D♭ 장조 전주곡》으로 이어집니다."
+    },
+    "de": {
+      "title": "Goldenes Zeitalter der russischen Romantik",
+      "tagline": "Von Glinka, Balakirew und Mussorgski bis zu Ljapunow, Medtner und Skrjabin",
+      "description": "Zwischen Mitte des 19. und Beginn des 20. Jahrhunderts schuf die russische Klavierschule Schätze voller Glut und Mystik. Von Glinkas „Lerche“ (arr. Balakirew) über das legendär schwere Islamey, Mussorgskis „Altes Schloss“ sowie lyrische Nachtstücke von Rimski-Korsakow, Ljadow und Ljapunow führt der Weg zu Skrjabin, Medtners Märchen und Rachmaninows Prélude Des-Dur."
+    },
+    "fr": {
+      "title": "Âge d’or romantique russe",
+      "tagline": "De Glinka, Balakirev et Moussorgski jusqu’à Liapounov, Medtner et Scriabine",
+      "description": "Du milieu du XIXe au début du XXe siècle, le piano russe enfanta d’innombrables joyaux ardents et mystérieux. De « L’Alouette » de Glinka transcrite par Balakirev jusqu’à la redoutable Islamey, au « Vieux Château » de Moussorgski et aux pages nocturnes de Rimski-Korsakov, Liadov et Liapounov, le voyage mène à Scriabine, aux Contes de Medtner et au Prélude en ré bémol majeur de Rachmaninov."
+    }
+  },
+  "italian-opera-and-cantabile": {
+    "en": {
+      "title": "Italian Opera & Bel Canto Piano",
+      "tagline": "From Verdi’s La Traviata, Puccini, and Mascagni to the singing lineage of Scarlatti and Respighi",
+      "description": "Italy is the homeland of bel canto, and even on eighty-eight keys its melodies float like stage arias. Featuring the Brindisi and highlights from Verdi’s La Traviata, Puccini’s “O mio babbino caro,” Mascagni’s Cavalleria rusticana Intermezzo, and dazzling Rossini and Donizetti opera paraphrases, this set also traces the vocal tradition back to Cimarosa, Scarlatti’s cantabile sonatas, and Respighi’s solemn Gregorian Preludes."
+    },
+    "zh-TW": {
+      "title": "義大利歌劇與如歌詠嘆 · 琴鍵美聲",
+      "tagline": "從威爾第《茶花女》、普契尼與馬斯卡尼，到史卡拉第與雷斯皮基的歌唱傳統",
+      "description": "義大利是美聲歌劇的故鄉，即便只剩八十八個琴鍵，旋律也總像詠嘆調般在空中綿延。本歌單收錄威爾第《茶花女》飲酒歌與經典選段、普契尼《我親愛的爸爸》、馬斯卡尼《鄉村騎士》間奏曲、羅西尼與董尼采第歌劇華彩改編，並回溯奇馬羅薩、史卡拉第的歌唱奏鳴曲與雷斯皮基莊嚴的《葛利果聖歌前奏曲》。"
+    },
+    "ja": {
+      "title": "イタリア・オペラとカンタービレ・鍵盤のベルカント",
+      "tagline": "ヴェルディ《椿姫》、プッチーニ、マスカーニからスカルラッティとレスピーギの歌の伝統へ",
+      "description": "ベルカント・オペラの故郷イタリアでは、88鍵の上でも旋律がアリアのように空へ伸びていきます。ヴェルディ《椿姫》の乾杯の歌や名場面、プッチーニ〈私のお父さん〉、マスカーニ《カヴァレリア・ルスティカーナ》間奏曲、ロッシーニとドニゼッティの華麗なパラフレーズに加え、チマローザ、スカルラッティの歌うソナタ、レスピーギ《グレゴリオ聖歌による前奏曲》まで収録しました。"
+    },
+    "ko": {
+      "title": "이탈리아 오페라와 칸타빌레 · 건반 위 벨칸토",
+      "tagline": "베르디 《라 트라비아타》, 푸치니, 마스카니부터 스카를라티와 레스피기의 노래하는 전통까지",
+      "description": "벨칸토 오페라의 본고장 이탈리아의 선율은 여든여덟 개의 건반 위에서도 아리아처럼 공중을 수놓습니다. 베르디 《라 트라비아타》 축배의 노래와 명장면, 푸치니 〈오 사랑하는 나의 아버지〉, 마스카니 《카발레리아 루스티카나》 간주곡, 로시니와 도니체티의 화려한 오페라 편곡에 더해 치마로사·스카를라티의 노래하는 소나타와 레스피기의 장엄한 《그레고리오 성가 전주곡》을 엮었습니다."
+    },
+    "de": {
+      "title": "Italienische Oper & Belcanto am Klavier",
+      "tagline": "Von Verdis La Traviata, Puccini und Mascagni bis zur Gesangstradition von Scarlatti und Respighi",
+      "description": "Italien ist die Heimat des Belcanto – selbst auf achtundachtzig Tasten schweben die Melodien wie Opernarien. Neben dem Brindisi und Szenen aus Verdis La Traviata, Puccinis „O mio babbino caro“, Mascagnis Intermezzo aus Cavalleria rusticana und brillanten Paraphrasen nach Rossini und Donizetti blickt die Auswahl auf Cimarosa, Scarlattis sangliche Sonaten und Respighis feierliche Gregorianische Präludien zurück."
+    },
+    "fr": {
+      "title": "Opéra italien et bel canto au piano",
+      "tagline": "De La Traviata de Verdi, Puccini et Mascagni à la lignée chantante de Scarlatti et Respighi",
+      "description": "Berceau du bel canto, l’Italie fait chanter le piano comme un air d’opéra. Ce programme réunit le Brindisi et des pages de La Traviata de Verdi, « O mio babbino caro » de Puccini, l’Intermezzo de Cavalleria rusticana de Mascagni et de brillantes paraphrases sur Rossini et Donizetti, tout en remontant aux sonates chantantes de Cimarosa et Scarlatti et aux Préludes grégoriens de Respighi."
+    }
+  },
+  "baroque-fugues-and-counterpoint": {
+    "en": {
+      "title": "Baroque Fugues & Counterpoint",
+      "tagline": "Subjects weaving and pursuing across voices with the precision of a Gothic cathedral",
+      "description": "The fugue is Western music’s most absorbing architectural art: a single concise subject enters voice by voice, multiplying through inversion, stretto, and modulation. Spanning Bach’s Well-Tempered Clavier Books I & II, the Chromatic Fugue, B-A-C-H and Albinoni fugues, The Art of Fugue, and Liszt’s transcription of the Great G-minor Organ Fugue, this set also showcases Handel, Scarlatti’s “Cat’s Fugue,” Frescobaldi, Buxtehude, and Pachelbel."
+    },
+    "zh-TW": {
+      "title": "巴洛克賦格與對位藝術 · 精密織體",
+      "tagline": "主題在高低聲部間交錯追逐，聽見如哥德大教堂般嚴密的複調美學",
+      "description": "賦格是西方音樂最迷人的智力建築：一個簡短主題依次進入各個聲部，在倒影、緊縮與轉調中生發萬千變化。歌單橫跨巴哈《平均律》第一與第二冊、《半音階賦格》、B-A-C-H 主題賦格、阿爾比諾尼主題賦格、《賦格的藝術》與李斯特改編的 G 小調管風琴大賦格，並並列韓德爾、史卡拉第《貓的賦格》、弗雷斯科巴爾迪、布克斯特胡德與帕海貝爾。"
+    },
+    "ja": {
+      "title": "バロック・フーガと対位法・緻密なる多声建築",
+      "tagline": "主題が高低の声部を行き交い追いかけ合う、ゴシック大聖堂のごときポリフォニーの美",
+      "description": "フーガは西洋音楽で最も魅惑的な知の建築です。短い主題が各声部に次々と現れ、反行・ストレット・転調のうちに無限の変化を織り上げます。バッハ《平均律》第1・2巻、《半音階的フーガ》、B-A-C-H主題やアルビノーニ主題のフーガ、《フーガの技法》、リスト編ト短調オルガン大フーガに加え、ヘンデル、スカルラッティ《猫のフーガ》、フレスコバルディ、ブクステフーデ、パッヘルベルを並べて聴き比べます。"
+    },
+    "ko": {
+      "title": "바로크 푸가와 대위법 · 정밀한 다성 건축",
+      "tagline": "고딕 대성당처럼 치밀하게 얽히며 추격하는 성부들의 대위법 미학",
+      "description": "푸가는 서양 음악에서 가장 매혹적인 지적 건축물입니다. 짧은 주제가 성부마다 차례로 등장해 전위·스트레토·전조를 거치며 천변만화합니다. 바흐 《평균율》 1·2권, 《반음계적 푸가》, B-A-C-H 및 알비노니 주제 푸가, 《푸가의 기법》, 리스트 편곡 G 단조 오르간 대푸가와 함께 헨델, 스카를라티 《고양이 푸가》, 프레스코발디, 북스테후데, 파헬벨을 나란히 담았습니다."
+    },
+    "de": {
+      "title": "Barocke Fugen & Kontrapunkt",
+      "tagline": "Themen im vielstimmigen Wettstreit – streng gebaut wie eine gotische Kathedrale",
+      "description": "Die Fuge ist das faszinierendste Gedankenbauwerk der abendländischen Musik: Ein kurzes Thema durchwandert alle Stimmen in Umkehrung, Engführung und Modulation. Von Bachs Wohltemperiertem Klavier I & II, der Chromatischen Fuge, den Fugen über B-A-C-H und Albinoni, der Kunst der Fuge und Liszts Fassung der großen g-Moll-Orgelfuge spannt sich der Bogen zu Händel, Scarlattis „Katzenfuge“, Frescobaldi, Buxtehude und Pachelbel."
+    },
+    "fr": {
+      "title": "Fugues baroques et contrepoint",
+      "tagline": "Sujets qui s’entrelacent et se poursuivent avec la rigueur d’une cathédrale gothique",
+      "description": "La fugue demeure la plus fascinante architecture de l’esprit musical : un bref sujet entre voix par voix, se renverse, se resserre et module à l’infini. Du Clavier bien tempéré (livres I et II), de la Fugue chromatique, des fugues sur B-A-C-H et Albinoni, de L’Art de la fugue et de la Grande Fugue pour orgue en sol mineur transcrite par Liszt jusqu’à Haendel, la « Fugue du chat » de Scarlatti, Frescobaldi, Buxtehude et Pachelbel."
+    }
+  },
+  "art-of-theme-and-variations": {
+    "en": {
+      "title": "The Art of Theme & Variations",
+      "tagline": "From La Folia and the Goldberg Variations to Beethoven’s Diabelli and Brahms’s transformations",
+      "description": "How many lives can one humble melody or bass line live in the hands of a master? This collection charts three centuries of musical metamorphosis: from Frescobaldi’s Folia, Buxtehude, Bach’s Goldberg Variations, and Handel’s “Harmonious Blacksmith” to Mozart, Beethoven’s 32 Variations in C Minor, “Eroica,” and Diabelli Variations, and Romantic reinventions by Schubert, Chopin, Glinka, and Brahms."
+    },
+    "zh-TW": {
+      "title": "變奏曲的藝術 · 同一主題的千面人生",
+      "tagline": "從佛利亞古舞與《郭德堡》，到貝多芬《迪亞貝利》與布拉姆斯的蛻變奇蹟",
+      "description": "一條簡樸的旋律或低音線條，能在大師手下幻化出多少種命運？這張歌單縱貫三個世紀的變奏曲傳奇：從弗雷斯科巴爾迪《佛利亞》、布克斯特胡德、巴哈《郭德堡》與韓德爾《快樂的鐵匠》，走向莫札特、貝多芬《C 小調三十二段變奏曲》《英雄變奏曲》與《迪亞貝利》，再聽舒伯特、蕭邦、葛令卡與布拉姆斯的浪漫變形。"
+    },
+    "ja": {
+      "title": "変奏曲の芸術・ひとつの主題が巡る千の表情",
+      "tagline": "フォリアや《ゴルトベルク》から、ベートーヴェン《ディアベリ》とブラームスの変貌へ",
+      "description": "ひとつの素朴な旋律やバスが、巨匠の手によってどれほど豊かな運命を辿るのか。フレスコバルディ《フォリア》、ブクステフーデ、バッハ《ゴルトベルク変奏曲》、ヘンデル《調子のよい鍛冶屋》から、モーツァルト、ベートーヴェン《ハ短調の32の変奏曲》《エロイカ変奏曲》《ディアベリ変奏曲》、さらにシューベルト、ショパン、グリンカ、ブラームスのロマン的変奏まで三世紀を巡ります。"
+    },
+    "ko": {
+      "title": "변주곡의 예술 · 한 주제의 천 가지 표정",
+      "tagline": "폴리아와 《골드베르크》에서 베토벤 《디아벨리》와 브람스의 경이로운 변신까지",
+      "description": "소박한 선율이나 베이스 하나가 거장의 손끝에서 얼마나 다채로운 운명으로 변모할 수 있을까요? 프레스코발디 《폴리아》, 북스테후데, 바흐 《골드베르크》, 헨델 《유쾌한 대장장이》에서 출발해 모차르트, 베토벤 《C 단조 32개의 변주곡》《에로이카 변주곡》《디아벨리 변주곡》을 거쳐 슈베르트, 쇼팽, 글린카, 브람스의 낭만적 변주로 세 세기를 가로지릅니다."
+    },
+    "de": {
+      "title": "Die Kunst der Variationen",
+      "tagline": "Von La Folia und den Goldberg-Variationen bis zu Beethovens Diabelli und Brahms",
+      "description": "Wie viele Schicksale kann eine schlichte Melodie oder Basslinie in Meisterhand durchlaufen? Diese Auswahl durchmisst drei Jahrhunderte der Variationskunst: von Frescobaldis Folia, Buxtehude, Bachs Goldberg-Variationen und Händels „Harmonischem Grobschmied“ über Mozart sowie Beethovens c-Moll-, „Eroica“- und Diabelli-Variationen bis zu romantischen Verwandlungen von Schubert, Chopin, Glinka und Brahms."
+    },
+    "fr": {
+      "title": "L’Art du thème et variations",
+      "tagline": "De la Folia et des Variations Goldberg aux Variations Diabelli de Beethoven et à Brahms",
+      "description": "Combien de vies un thème tout simple ou une ligne de basse peut-il connaître sous les doigts des maîtres ? Ce panorama parcourt trois siècles de métamorphoses : de la Folia de Frescobaldi, Buxtehude, les Variations Goldberg de Bach et « L’Harmonieux Forgeron » de Haendel à Mozart, aux 32 Variations en do mineur, « Eroica » et Diabelli de Beethoven, puis aux variations romantiques de Schubert, Chopin, Glinka et Brahms."
+    }
+  },
+  "dance-suites-through-centuries": {
+    "en": {
+      "title": "Dance Suites Through the Centuries",
+      "tagline": "Allemande, Sarabande, Gigue, Tarantella, and neoclassical dances across three centuries",
+      "description": "The piano suite grew out of European court dances of the sixteenth through eighteenth centuries, continually reborn in the Romantic and modern eras. Start with Versailles dances by Couperin and Rameau, Bach’s Partitas, French and English Suites, and a Handel Gigue; move through Schubert’s German Dances and Chopin’s Bolero and Tarantelle; and finish with neo-Baroque suites by Grieg (Holberg), Paderewski, Moszkowski, and Kosenko."
+    },
+    "zh-TW": {
+      "title": "舞曲組曲巡禮 · 從宮廷到近代",
+      "tagline": "阿勒曼德、薩拉班德、吉格、塔朗泰拉與新古典古舞曲的百年演變",
+      "description": "西方鋼琴組曲源自十六至十八世紀的歐洲宮廷舞步，並在浪漫派與二十世紀不斷煥發新生。從庫普蘭與拉摩的凡爾賽舞曲、巴哈《帕蒂塔》《法國組曲》《英國組曲》與韓德爾吉格起步，跨越舒伯特德意志舞曲、蕭邦《波萊羅》與《塔朗泰拉》，直至葛利格《霍爾堡組曲》、帕德雷夫斯基、莫什科夫斯基與科森科的復古組曲。"
+    },
+    "ja": {
+      "title": "舞曲組曲の巡礼・宮廷から近代へ",
+      "tagline": "アルマンド、サラバンド、ジーグ、タランテラから新古典の古風な舞曲まで",
+      "description": "西洋のピアノ組曲は16〜18世紀の宮廷舞踏から生まれ、ロマン派や20世紀にも新たな命を吹き込まれました。クープランとラモーのヴェルサイユの舞曲、バッハのパルティータ・フランス組曲・イギリス組曲、ヘンデルのジーグから出発し、シューベルトのドイツ舞曲、ショパン《ボレロ》《タランテラ》を経て、グリーグ《ホルベアの時代から》、パデレフスキ、モシュコフスキ、コセンコの古風な組曲へと至ります。"
+    },
+    "ko": {
+      "title": "무곡 모음곡 순례 · 궁정에서 근대까지",
+      "tagline": "알르망드, 사라방드, 지그, 타란텔라와 신고전 고풍 무곡의 수세기 변천사",
+      "description": "서양 피아노 모음곡은 16~18세기 유럽 궁정 춤에서 비롯되어 낭만주의와 20세기에도 끊임없이 되살아났습니다. 쿠프랭과 라모의 베르사유 무곡, 바흐 파르티타·프랑스 모음곡·영국 모음곡, 헨델의 지그로 출발해 슈베르트 독일 춤곡, 쇼팽 《볼레로》와 《타란텔라》를 거쳐 그리그 《홀베르그 모음곡》, 파데레프스키, 모슈코프스키, 코센코의 고풍 모음곡으로 이어집니다."
+    },
+    "de": {
+      "title": "Tanzsuiten durch die Jahrhunderte",
+      "tagline": "Allemande, Sarabande, Gigue, Tarantella und neoklassizistische Tänze im Wandel der Zeit",
+      "description": "Aus höfischen Tänzen des 16. bis 18. Jahrhunderts gewachsen, erlebte die Klaviersuite in Romantik und Moderne immer neue Wiedergeburten. Von Couperins und Rameaus Versailler Tänzen, Bachs Partiten, Französischen und Englischen Suiten und einer Händel-Gigue geht die Reise über Schuberts Deutsche Tänze sowie Chopins Bolero und Tarantelle bis zu Griegs Holberg-Suite, Paderewski, Moszkowski und Kosenko."
+    },
+    "fr": {
+      "title": "Suites de danses à travers les siècles",
+      "tagline": "Allemande, sarabande, gigue, tarentelle et suites néoclassiques d’hier à aujourd’hui",
+      "description": "Née des pas de cour des XVIe au XVIIIe siècles, la suite pour clavier n’a cessé de se réinventer à l’époque romantique puis moderne. Des danses versaillaises de Couperin et Rameau, des Partitas et Suites de Bach et d’une Gigue de Haendel jusqu’aux Danses allemandes de Schubert, au Boléro et à la Tarentelle de Chopin, puis aux suites rétrospectives de Grieg (Holberg), Paderewski, Moszkowski et Kosenko."
+    }
+  },
+  "british-and-american-heritage": {
+    "en": {
+      "title": "British & American Piano Heritage",
+      "tagline": "Transatlantic piano voices: English countryside, New England woods, and New Orleans blues",
+      "description": "Two centuries of British, Irish, and American piano memory in one transatlantic crossing. Begin with Elgar’s stately marches and Smallwood’s English Harebell, sail west to MacDowell’s Woodland Sketches, Foster’s Soirée Polka, Florence Price’s African American classical miniatures, and Sousa’s marches, and arrive in the modern city with Joplin’s tender “Solace,” Turpin, Krell, Jelly Roll Morton’s blues, and Gershwin’s Third Prelude."
+    },
+    "zh-TW": {
+      "title": "英美鋼琴風華 · 從鄉野到百老匯",
+      "tagline": "橫跨大西洋的英語世界琴聲：愛爾蘭夜色、新英格蘭林地與紐奧良爵士藍調",
+      "description": "把英國、愛爾蘭與美國近兩百年的鋼琴記憶收進一次跨海航程：先從艾爾加威嚴的進行曲與斯莫爾伍德的英倫風鈴草起步，越過大西洋來到麥克道威爾《林地素描》、佛斯特《晚會波爾卡》、普萊斯承載非裔美國古典精神的樂章與蘇沙軍樂，最後在喬普林溫柔的《慰藉》、特平、克雷爾、莫頓藍調與蓋希文第三前奏曲裡駛向現代都會。"
+    },
+    "ja": {
+      "title": "英米ピアノの系譜・田園からブロードウェイへ",
+      "tagline": "大西洋を越える響き——英国の田園、ニューイングランドの森、ニューオーリンズのブルース",
+      "description": "英国・アイルランド・米国の約200年にわたるピアノの記憶をたどる大西洋横断の旅。エルガーの威厳ある行進曲とスモールウッドの英国風小品から海を渡り、マクダウェル《森のスケッチ》、フォスター《ソワレ・ポルカ》、フローレンス・プライスのアフリカ系アメリカ人クラシック作品、スーザの行進曲を経て、ジョプリン《ソラス》、ターピン、クレル、モートンのブルース、ガーシュウィン第3前奏曲の都会へと至ります。"
+    },
+    "ko": {
+      "title": "영미 피아노의 풍경 · 전원부터 브로드웨이까지",
+      "tagline": "대서양을 가로지르는 영어권의 선율 — 영국 전원, 뉴잉글랜드의 숲, 뉴올리언스 블루스",
+      "description": "영국·아일랜드·미국의 200년 피아노 기억을 한 번의 대서양 횡단에 담았습니다. 엘가의 위엄 있는 행진곡과 스몰우드의 영국 소품으로 출발해 바다 건너 맥도웰 《숲속의 스케치》, 포스터 《수아레 폴카》, 플로렌스 프라이스의 아프리카계 미국인 클래식 악장과 수자의 행진곡을 지나, 조플린의 다정한 《위로》, 터핀, 크렐, 모턴의 블루스, 거슈윈 전주곡 3번의 현대 도시로 향합니다."
+    },
+    "de": {
+      "title": "Britische & amerikanische Klaviertradition",
+      "tagline": "Klänge über den Atlantik: englische Landschaft, Neuenglands Wälder und New-Orleans-Blues",
+      "description": "Zwei Jahrhunderte britischer, irischer und amerikanischer Klaviergeschichte auf einer Atlantikreise: Von Elgars feierlichen Märschen und Smallwoods „Harebell“ geht es hinüber zu MacDowells Woodland Sketches, Fosters Soirée Polka, Florence Prices afroamerikanischen Klavierstücken und Sousas Märschen, bis Joplins zartes „Solace“, Turpin, Krell, Mortons Blues und Gershwins drittes Prélude in die moderne Metropole führen."
+    },
+    "fr": {
+      "title": "Patrimoine pianistique anglo-américain",
+      "tagline": "D’une rive à l’autre de l’Atlantique : campagne anglaise, forêts de Nouvelle-Angleterre et blues",
+      "description": "Deux siècles de mémoire pianistique britannique, irlandaise et américaine en une traversée. Des marches solennelles d’Elgar et de The Harebell de Smallwood, cap à l’ouest vers les Woodland Sketches de MacDowell, la Soirée Polka de Foster, les pièces classiques afro-américaines de Florence Price et les marches de Sousa, avant de gagner la ville moderne avec Solace de Joplin, Turpin, Krell, le blues de Morton et le Troisième Prélude de Gershwin."
+    }
+  },
+  "rare-virtuoso-and-salon-gems": {
+    "en": {
+      "title": "Rare Virtuoso & Salon Gems",
+      "tagline": "Sparkling hidden treasures by Moszkowski, Weber, Alkan, Saint-Saëns, and Bohemian masters",
+      "description": "Step off the standard recital trail to uncover connoisseur showpieces: Moszkowski’s scintillating Étincelles, Die Jongleurin, and Guitarre, Weber’s unstoppable Perpetuum mobile, Alkan’s crackling Toccatina, Godowsky’s magical Renaissance recasting of Rameau, plus Saint-Saëns, Thalberg, Szymanowski’s Second Sonata, Zarębski’s glittering Valse-Caprice, and Dvořák’s Silhouettes."
+    },
+    "zh-TW": {
+      "title": "沙龍華彩與炫技奇珍 · 遺珠拾萃",
+      "tagline": "莫什科夫斯基、韋伯、阿爾康、聖桑與波希米亞名家的璀璨冷門瑰寶",
+      "description": "走出常規音樂會節目單，去發掘真正令內行拍案叫絕的珍稀曲目：莫什科夫斯基火花四濺的《火花》《雜耍女郎》與《西班牙吉他》、韋伯永不停歇的《無窮動》、阿爾康《小觸技曲》、拉摩經戈多夫斯基魔術般改寫的《文藝復興》舞曲、聖桑、塔爾貝格、席曼諾夫斯基第二奏鳴曲、札倫布斯基《華麗圓舞隨想曲》與德弗札克《剪影》。"
+    },
+    "ja": {
+      "title": "サロン華彩とヴィルトゥオーゾ秘宝選",
+      "tagline": "モシュコフスキ、ウェーバー、アルカン、サン＝サーンス、ボヘミアの名匠が遺した隠れた珠玉",
+      "description": "定番プログラムの外側に輝く、通をも唸らせる珠玉の秘曲集。モシュコフスキのきらめく《火花》《女軽業師》《ギター》、ウェーバーの止まらない《無窮動》、アルカン《トッカティーナ》、ゴドフスキーが魔法のように編み直したラモー《ルネサンス》舞曲、さらにサン＝サーンス、タールベルク、シマノフスキ第2ソナタ、ザレンプスキ《華麗なるワルツ・カプリス》、ドヴォルザーク《シルエット》まで。"
+    },
+    "ko": {
+      "title": "살롱의 화려함과 숨은 비르투오소 명곡",
+      "tagline": "모슈코프스키, 베버, 알캉, 생상스와 보헤미아 거장들의 찬란한 숨은 보석",
+      "description": "익숙한 연주회 레퍼토리를 벗어나 애호가들이 무릎을 치는 진귀한 명곡을 발굴합니다. 모슈코프스키의 눈부신 《불꽃》《저글러》《스페인 기타》, 베버의 쉼 없는 《무궁동》, 알캉 《토카티나》, 고도프스키가 마법처럼 재탄생시킨 라모 《르네상스》 무곡, 그리고 생상스, 탈베르크, 시마노프스키 소나타 2번, 자렝브스키 《화려한 왈츠 카프리스》, 드보르자크 《실루엣》을 담았습니다."
+    },
+    "de": {
+      "title": "Virtuose Raritäten & Salonjuwelen",
+      "tagline": "Funkelnde Geheimtipps von Moszkowski, Weber, Alkan, Saint-Saëns und böhmischen Meistern",
+      "description": "Abseits des üblichen Konzertprogramms warten faszinierende Kleinodien für Kenner: Moszkowskis sprühende Étincelles, Die Jongleurin und Guitarre, Webers rastloses Perpetuum mobile, Alkans Toccatina, Godowskys zauberhafte Renaissance-Bearbeitungen nach Rameau, dazu Saint-Saëns, Thalberg, Szymanowskis 2. Sonate, Zarębskis funkelnde Valse-Caprice und Dvořáks Silhouetten."
+    },
+    "fr": {
+      "title": "Raretés virtuoses et perles de salon",
+      "tagline": "Trésors méconnus de Moszkowski, Weber, Alkan, Saint-Saëns et des maîtres de Bohême",
+      "description": "Sortez des programmes habituels pour découvrir des pages de connaisseurs : les pétillantes Étincelles, La Jongleuse et Guitarre de Moszkowski, l’inarrêtable Perpetuum mobile de Weber, la Toccatina d’Alkan, les danses de Rameau transfigurées par Godowsky, sans oublier Saint-Saëns, Thalberg, la Deuxième Sonate de Szymanowski, la Valse-Caprice de Zarębski et les Silhouettes de Dvořák."
+    }
+  },
+  "grade-1-3-first-recital": {
+    "en": {
+      "title": "Grades 1–3: First Recital Pieces",
+      "tagline": "Sixteen expressive early-grade gems built to shine on a first concert stage",
+      "description": "Tailored for young learners and adult beginners in their first one to three years, this set gathers sixteen beloved exam and student-recital favorites: Bach’s Anna Magdalena Notebook, Handel’s Aylesford Pieces, Mozart’s childhood minuets, Beethoven’s Écossaise, Burgmüller’s La candeur and Innocence, Schumann’s Sicilienne, Tchaikovsky’s The Sick Doll, and bright pieces by Gurlitt, Marston, and Streabbog."
+    },
+    "zh-TW": {
+      "title": "考級 1–3 級 · 初階登台曲集",
+      "tagline": "精選 1 至 3 級最有表現力的音樂會小曲，讓第一次上台自信發光",
+      "description": "面向學琴一至三年的琴童與成人初階愛好者，挑選十六首在國內外考級與學生音樂會上常演不衰的經典小曲：巴哈《安娜筆記本》、韓德爾《艾爾斯福德》、莫札特童年小步舞曲、貝多芬《蘇格蘭舞曲》、布爾格彌勒《坦誠》與《天真》、舒曼《西西里舞曲》、柴可夫斯基《生病的洋娃娃》與古利特、馬斯頓、施特雷博格的明快小品。"
+    },
+    "ja": {
+      "title": "グレード1〜3・初めての発表会レパートリー",
+      "tagline": "初級でも表現力豊かに映える16曲——初めてのステージで自信を持って輝こう",
+      "description": "ピアノ歴1〜3年の子どもたちや大人の初心者に向けて、検定や発表会で長く愛される16曲を厳選。バッハ《アンナ・マグダレーナの音楽帳》、ヘンデル《アイルズフォード小品集》、モーツァルト幼少期のメヌエット、ベートーヴェン《エコセーズ》、ブルグミュラー〈素直な心〉〈無邪気〉、シューマン〈シチリア風に〉、チャイコフスキー〈病気のお人形〉、グルリット、マーストン、ストリーボッグの明快な小品を収めました。"
+    },
+    "ko": {
+      "title": "그레이드 1–3 · 첫 발표회 레퍼토리",
+      "tagline": "초급 단계에서 가장 빛나는 표현력의 소품 16곡, 첫 무대의 자신감을 키우다",
+      "description": "피아노를 배운 지 1~3년 된 어린이와 성인 입문자를 위해 급수 시험과 학생 발표회에서 꾸준히 사랑받는 16곡을 모았습니다. 바흐 《안나 막달레나 노트》, 헨델 《에일스퍼드 소품집》, 모차르트 어린 시절 미뉴에트, 베토벤 《에코세즈》, 부르크뮐러 〈솔직함〉〈천진난만〉, 슈만 〈시칠리아풍〉, 차이콥스키 〈아픈 인형〉, 구를리트·마스턴·스트리보그의 산뜻한 소품이 담겼습니다."
+    },
+    "de": {
+      "title": "Stufe 1–3 · Erstes Vorspielprogramm",
+      "tagline": "Sechzehn ausdrucksstarke Anfangsstücke für einen selbstbewussten ersten Auftritt",
+      "description": "Für Kinder und erwachsene Einsteiger der ersten drei Lernjahre versammelt diese Auswahl sechzehn beliebte Prüfungs- und Vorspielklassiker: Bachs Anna-Magdalena-Notenbüchlein, Händels Aylesford-Stücke, Mozarts frühe Menuette, Beethovens Écossaise, Burgmüllers La candeur und Innocence, Schumanns Sicilianisch, Tschaikowskis Die kranke Puppe sowie muntere Stücke von Gurlitt, Marston und Streabbog."
+    },
+    "fr": {
+      "title": "Niveaux 1–3 · Premières pièces d’audition",
+      "tagline": "Seize petites pièces expressives des premiers degrés pour briller dès la première scène",
+      "description": "Pensé pour les jeunes élèves et débutants adultes des trois premières années, ce recueil réunit seize classiques d’examens et d’auditions : le Petit Livre d’Anna Magdalena Bach, les Pièces d’Aylesford de Haendel, les menuets d’enfance de Mozart, l’Écossaise de Beethoven, La Candeur et Innocence de Burgmüller, la Sicilienne de Schumann, La Poupée malade de Tchaïkovski ainsi que Gurlitt, Marston et Streabbog."
+    }
+  },
+  "grade-4-5-intermediate-showcase": {
+    "en": {
+      "title": "Grades 4–5: Intermediate Showcase",
+      "tagline": "Move past getting the notes right into expressive, colorful intermediate repertoire",
+      "description": "Grades 4 and 5 mark the golden leap from playing the right notes to making real music. This program gathers Bach’s Little Preludes and French Suites, classic Haydn and Mozart sonata movements, Clementi and Beethoven, Burgmüller’s Ave Maria and The Swallow, Mendelssohn, Grieg’s Watchman’s Song and Waltz, Tchaikovsky’s Italian Song, Dvořák, and Chopin’s B-minor Waltz."
+    },
+    "zh-TW": {
+      "title": "考級 4–5 級 · 中階表現力曲集",
+      "tagline": "跨越入門門檻，用結構清晰、色彩鮮明的中級代表作磨練音樂表達",
+      "description": "4 至 5 級是鋼琴學習從「彈對音」邁向「會表達」的黃金階段。歌單精選巴哈《小前奏曲》與《法國組曲》、海頓與莫札特經典奏鳴曲樂章、克萊門蒂與貝多芬、布爾格彌勒《聖母頌》與《燕子》、孟德爾頌、葛利格《守夜人之歌》與《圓舞曲》、柴可夫斯基《義大利歌曲》、德弗札克以及蕭邦《B 小調圓舞曲》。"
+    },
+    "ja": {
+      "title": "グレード4〜5・中級表現力レパートリー",
+      "tagline": "入門を越え、明快な構成と豊かな色彩で音楽表現を磨く中級代表作",
+      "description": "グレード4〜5は「正しく弾く」から「音楽として語る」へと飛躍する黄金期です。バッハ《小前奏曲》と《フランス組曲》、ハイドンとモーツァルトの名ソナタ楽章、クレメンティとベートーヴェン、ブルグミュラー〈アヴェ・マリア〉〈つばめ〉、メンデルスゾーン、グリーグ〈夜警の歌〉〈ワルツ〉、チャイコフスキー〈イタリアの歌〉、ドヴォルザーク、ショパン《ロ短調ワルツ》を厳選しました。"
+    },
+    "ko": {
+      "title": "그레이드 4–5 · 중급 표현력 레퍼토리",
+      "tagline": "입문 단계를 넘어, 뚜렷한 형식과 색채의 중급 대표곡으로 음악적 표현력을 다지다",
+      "description": "4~5급은 ‘악보를 맞게 치는 단계’에서 ‘음악을 표현하는 단계’로 도약하는 황금기입니다. 바흐 《작은 전주곡》과 《프랑스 모음곡》, 하이든과 모차르트 고전 소나타 악장, 클레멘티와 베토벤, 부르크뮐러 〈아베 마리아〉〈제비〉, 멘델스존, 그리그 〈야경꾼의 노래〉〈왈츠〉, 차이콥스키 〈이탈리아 노래〉, 드보르자크, 쇼팽 《B 단조 왈츠》를 엄선했습니다."
+    },
+    "de": {
+      "title": "Stufe 4–5 · Ausdrucksstarke Mittelstufe",
+      "tagline": "Über die ersten Grundlagen hinaus zu klaren Formen und lebendiger Klanggestaltung",
+      "description": "Die Stufen 4 und 5 bilden den goldenen Schritt vom bloßen Treffen der Noten zum echten Musizieren. Versammelt sind Bachs Kleine Präludien und Französische Suiten, klassische Sonatensätze von Haydn und Mozart, Clementi und Beethoven, Burgmüllers Ave Maria und Die Schwalbe, Mendelssohn, Griegs Wächterlied und Walzer, Tschaikowskis Italienisches Lied, Dvořák sowie Chopins h-Moll-Walzer."
+    },
+    "fr": {
+      "title": "Niveaux 4–5 · Répertoire intermédiaire",
+      "tagline": "Franchir le cap des débuts et affiner l’expression sur des œuvres colorées et structurées",
+      "description": "Les niveaux 4 et 5 marquent l’étape charnière où jouer juste laisse place à l’interprétation. Retrouvez les Petits Préludes et Suites françaises de Bach, des mouvements de sonates de Haydn et Mozart, Clementi et Beethoven, Ave Maria et L’Hirondelle de Burgmüller, Mendelssohn, le Chant du veilleur et la Valse de Grieg, la Chanson italienne de Tchaïkovski, Dvořák et la Valse en si mineur de Chopin."
+    }
+  },
+  "grade-6-8-exam-cornerstones": {
+    "en": {
+      "title": "Grades 6–8: Exam Cornerstones",
+      "tagline": "Frequent ABRSM and conservatory Grade 6–8 pillars across Baroque, Classical, Romantic, and Impressionist styles",
+      "description": "Sixteen landmark pieces at the heart of Grade 6–8 exams and advanced recitals: Bach’s Well-Tempered Clavier G-major Prelude and Partita No. 1 Minuets, Scarlatti’s K. 9 and K. 113, Haydn’s sparkling D-major Sonata Hob. XVI:37, Mozart’s K. 332 and K. 333, Beethoven’s Op. 2 No. 1, Op. 10 No. 2, and Op. 14 No. 1, alongside Chopin, Mendelssohn, Brahms, Grieg’s Little Bird, and Debussy’s Doctor Gradus ad Parnassum."
+    },
+    "zh-TW": {
+      "title": "考級 6–8 級 · 高階必考經典",
+      "tagline": "英皇與音樂學院 6 至 8 級高頻名作，橫跨巴洛克、古典、浪漫與印象派",
+      "description": "集合 6 至 8 級鋼琴考級與獨奏會中最具代表性的十六部基石曲目：巴哈《平均律》G 大調前奏曲與《第一帕蒂塔》小步舞曲、史卡拉第 K. 9 與 K. 113、海頓 D 大調名作 Hob. XVI:37、莫札特 K. 332 與 K. 333、貝多芬 Op. 2 No. 1、Op. 10 No. 2 與 Op. 14 No. 1，以及蕭邦、孟德爾頌、布拉姆斯、葛利格《小鳥》與德布西《格拉杜斯博士》。"
+    },
+    "ja": {
+      "title": "グレード6〜8・上級検定の定番名曲",
+      "tagline": "英国王立音楽検定（ABRSM）や音大グレード6〜8の頻出作品——バロックから印象派まで",
+      "description": "グレード6〜8の検定や上級リサイタルの中核をなす16曲。バッハ《平均律》ト長調前奏曲と《パルティータ第1番》メヌエット、スカルラッティ K. 9・K. 113、ハイドン ニ長調ソナタ Hob. XVI:37、モーツァルト K. 332・K. 333、ベートーヴェン Op. 2 No. 1・Op. 10 No. 2・Op. 14 No. 1 に加え、ショパン、メンデルスゾーン、ブラームス、グリーグ〈小鳥〉、ドビュッシー〈グラドゥス・アド・パルナッスム博士〉を収めました。"
+    },
+    "ko": {
+      "title": "그레이드 6–8 · 고급 필수 명곡",
+      "tagline": "ABRSM과 음악원 6~8급 빈출 레퍼토리 — 바로크, 고전, 낭만, 인상주의를 아우르다",
+      "description": "6~8급 피아노 시험과 고급 독주회의 중심이 되는 대표 레퍼토리 16곡을 모았습니다. 바흐 《평균율》 G 장조 전주곡과 《파르티타 1번》 미뉴에트, 스카를라티 K. 9·K. 113, 하이든 D 장조 소나타 Hob. XVI:37, 모차르트 K. 332·K. 333, 베토벤 Op. 2 No. 1·Op. 10 No. 2·Op. 14 No. 1, 그리고 쇼팽, 멘델스존, 브람스, 그리그 〈작은 새〉, 드뷔시 〈그라두스 아드 파르나숨 박사〉까지 담았습니다."
+    },
+    "de": {
+      "title": "Stufe 6–8 · Klassiker für Prüfungen",
+      "tagline": "Häufig gewählte ABRSM- und Konservatoriumswerke von Barock bis Impressionismus",
+      "description": "Sechzehn Schlüsselwerke für Prüfungen der Stufen 6 bis 8 und anspruchsvolle Vorspiele: Bachs Präludium G-Dur aus dem Wohltemperierten Klavier und Menuette aus der 1. Partita, Scarlatti K. 9 und K. 113, Haydns D-Dur-Sonate Hob. XVI:37, Mozart KV 332 und KV 333, Beethoven op. 2 Nr. 1, op. 10 Nr. 2 und op. 14 Nr. 1 sowie Chopin, Mendelssohn, Brahms, Griegs Vöglein und Debussys Doctor Gradus ad Parnassum."
+    },
+    "fr": {
+      "title": "Niveaux 6–8 · Grands classiques d’examen",
+      "tagline": "Incontournables des niveaux 6 à 8 de l’ABRSM et des conservatoires, du baroque à l’impressionnisme",
+      "description": "Seize pierres angulaires des examens et récitals de niveaux 6 à 8 : le Prélude en sol majeur du Clavier bien tempéré et les Menuets de la 1re Partita de Bach, Scarlatti K. 9 et K. 113, la Sonate en ré majeur Hob. XVI:37 de Haydn, Mozart K. 332 et K. 333, Beethoven op. 2 n° 1, op. 10 n° 2 et op. 14 n° 1, ainsi que Chopin, Mendelssohn, Brahms, Oisillon de Grieg et Doctor Gradus ad Parnassum de Debussy."
+    }
+  },
+  "lyrical-touch-and-pedaling": {
+    "en": {
+      "title": "Lyrical Touch & Pedaling Studio",
+      "tagline": "Slow down, listen to sustain and voicing, and cultivate a singing tone that truly breathes",
+      "description": "What moves listeners most is rarely speed, but a singing touch and clean, breathing pedaling. Built for tone and cantabile study, this collection refines fingertip control through Mendelssohn’s Songs Without Words, Chopin’s B-minor Prelude and G-minor Nocturne, Field’s Nocturne, Schumann’s Pleading Child, Grieg’s Elegy, Brahms’s F-major Romance, Liszt’s Fourth and Fifth Consolations, and Debussy’s Sarabande."
+    },
+    "zh-TW": {
+      "title": "歌唱觸鍵與踏板 · 音色修習",
+      "tagline": "放慢速度、專注傾聽延音與聲部層次，練出「會呼吸」的鋼琴音色",
+      "description": "真正打動聽眾的往往不是速度，而是如歌的觸鍵與乾淨的踏板呼吸。本歌單專為音色與歌唱性訓練編排：透過孟德爾頌《無詞歌》、蕭邦 B 小調前奏曲與 G 小調夜曲、費爾德夜曲、舒曼《懇求的孩子》、葛利格《悲歌》、布拉姆斯《F 大調浪漫曲》、李斯特第四與第五《安慰曲》以及德布西《薩拉班德》，打磨指尖控制力。"
+    },
+    "ja": {
+      "title": "歌うタッチとペダリング・音色スタジオ",
+      "tagline": "テンポを落とし、響きと声部の層に耳を澄ませて「呼吸する音色」を育てる",
+      "description": "聴き手の心を本当に動かすのは速さではなく、歌うタッチと澄んだペダルの呼吸です。音色とカンタービレを磨くために、メンデルスゾーン《無言歌》、ショパンのロ短調前奏曲とト短調ノクターン、フィールドのノクターン、シューマン〈おねだり〉、グリーグ〈悲歌〉、ブラームス《ロマンス ヘ長調》、リスト《コンソレーション》第4・5番、ドビュッシー〈サラバンド〉で指先のコントロールを養います。"
+    },
+    "ko": {
+      "title": "노래하는 터치와 페달링 · 음색 수련",
+      "tagline": "속도를 늦추고 울림과 성부의 결에 귀 기울여 ‘숨 쉬는 피아노 음색’을 길러내다",
+      "description": "청중의 마음을 울리는 힘은 속도가 아니라 노래하는 터치와 맑은 페달의 호흡에 있습니다. 음색과 칸타빌레 훈련을 위해 멘델스존 《무언가》, 쇼팽 B 단조 전주곡과 G 단조 녹턴, 필드 녹턴, 슈만 〈조르는 아이〉, 그리그 〈비가〉, 브람스 《F 장조 로망스》, 리스트 《위안》 4·5번, 드뷔시 〈사라방드〉로 손끝의 섬세한 감각을 다듬습니다."
+    },
+    "de": {
+      "title": "Sanglicher Anschlag & Pedaltechnik",
+      "tagline": "Tempo drosseln, Nachklang und Stimmführung lauschen – für einen atmenden Klavierton",
+      "description": "Was Zuhörer wirklich berührt, ist selten Tempo, sondern ein singender Anschlag und sauberes, atmendes Pedal. Dieses Programm schult Klangkultur und Fingerspitzengefühl mit Mendelssohns Liedern ohne Worte, Chopins h-Moll-Prélude und g-Moll-Nocturne, Field, Schumanns Bittendem Kind, Griegs Elegie, Brahms’ Romanze F-Dur, Liszts Consolations Nr. 4 und 5 sowie Debussys Sarabande."
+    },
+    "fr": {
+      "title": "Toucher chantant et art de la pédale",
+      "tagline": "Ralentir, écouter la résonance et les plans sonores pour sculpter un son qui respire",
+      "description": "Ce qui touche vraiment l’auditeur tient rarement à la vitesse, mais à un toucher chantant et à une pédale limpide. Conçue pour travailler la sonorité et le cantabile, cette sélection affine le contrôle des doigts avec les Romances sans paroles de Mendelssohn, le Prélude en si mineur et le Nocturne en sol mineur de Chopin, Field, l’Enfant qui supplie de Schumann, l’Élégie de Grieg, la Romance en fa majeur de Brahms, les Consolations nos 4 et 5 de Liszt et la Sarabande de Debussy."
+    }
+  },
+  "left-hand-and-accompaniment": {
+    "en": {
+      "title": "Left-Hand Independence & Voicing",
+      "tagline": "Conquer weak fingers, agile accompaniment, and left-hand melody until both hands speak as equals",
+      "description": "The left hand is often the real bottleneck at the piano — anchoring bass lines and Alberti figures one moment, singing the main melody the next. This progressive sequence links Beyer’s left-hand touch, Czerny’s School of the Left Hand, Op. 399, and four Op. 740 left-hand studies with Bach’s Two-Part Inventions, Burgmüller’s Inquiétude, Brahms’s finger exercises, Chopin’s G-major Prelude and Op. 10 No. 9, culminating in Scriabin’s iconic C-sharp Minor Prelude for the Left Hand."
+    },
+    "zh-TW": {
+      "title": "左手獨立與聲部控制 · 專題訓練",
+      "tagline": "攻克弱指、跑動伴奏與左手歌唱，讓兩隻手真正平起平坐",
+      "description": "左手常常是練琴瓶頸所在，既要穩住低音與阿爾貝蒂伴奏，又要隨時接過主旋律。本專題循序串聯拜爾左手觸鍵、徹爾尼《左手學校》Op. 399 與 Op. 740 四首左手專練、巴哈《二部創意曲》、布爾格彌勒《不安》、布拉姆斯手指練習、蕭邦 G 大調前奏曲與 Op. 10 No. 9，最後登上史克里亞賓經典的《升 C 小調左手前奏曲》。"
+    },
+    "ja": {
+      "title": "左手の独立と声部コントロール・集中レッスン",
+      "tagline": "弱い指、駆ける伴奏、左手の歌心を鍛え、両手を対等なパートナーへ",
+      "description": "ピアノ上達の壁になりやすい左手——低音やアルベルティ・バスを支えつつ、いつでも主旋律を歌う自在さが求められます。バイエルの左手タッチ、ツェルニー《左手のための練習曲》Op. 399 と Op. 740 の左手専練4曲、バッハ《2声のインヴェンション》、ブルグミュラー〈気がかり〉、ブラームスの指の練習、ショパンのト長調前奏曲と Op. 10 No. 9 を経て、スクリャービン名作《左手のための前奏曲 嬰ハ短調》へ挑みます。"
+    },
+    "ko": {
+      "title": "왼손 독립과 성부 제어 · 집중 트레이닝",
+      "tagline": "약한 손가락과 기민한 반주, 왼손의 노래를 정복해 양손을 동등한 주역으로",
+      "description": "왼손은 흔히 피아노 연습의 병목이 됩니다. 저음과 알베르티 반주를 안정적으로 받치면서도 언제든 주선율을 노래할 수 있어야 하죠. 바이엘 왼손 터치, 체르니 《왼손을 위한 연습곡》 Op. 399와 Op. 740 왼손 집중 4곡, 바흐 《2성 인벤션》, 부르크뮐러 〈불안〉, 브람스 손가락 연습, 쇼팽 G 장조 전주곡과 Op. 10 No. 9를 거쳐 스크랴빈의 명작 《왼손을 위한 C♯ 단조 전주곡》에 도달합니다."
+    },
+    "de": {
+      "title": "Linke Hand & Stimmführung · Fokus-Training",
+      "tagline": "Schwache Finger, bewegliche Begleitungen und linke Melodie auf Augenhöhe mit der Rechten",
+      "description": "Oft ist die linke Hand der eigentliche Engpass beim Üben – sie trägt Bass und Alberti-Figuren und übernimmt im nächsten Moment die Melodie. Dieser Aufbau verbindet Beyers Linkshand-Übung, Czernys Schule der linken Hand op. 399 und vier Linkshand-Etüden aus op. 740 mit Bachs Zweistimmigen Inventionen, Burgmüllers Inquiétude, Brahms’ Übungen, Chopins G-Dur-Prélude und op. 10 Nr. 9 bis zu Skrjabins berühmtem Prélude cis-Moll für die linke Hand."
+    },
+    "fr": {
+      "title": "Indépendance de la main gauche",
+      "tagline": "Dompter les doigts faibles, les accompagnements agiles et le chant à gauche d’égal à égal",
+      "description": "La main gauche constitue souvent le vrai défi du pianiste : soutenir la basse et les batteries d’Alberti tout en sachant reprendre le chant. Ce parcours progressif relie Beyer, l’École de la main gauche op. 399 et quatre études de l’op. 740 de Czerny aux Inventions à deux voix de Bach, à l’Inquiétude de Burgmüller, aux exercices de Brahms, au Prélude en sol majeur et à l’op. 10 n° 9 de Chopin, jusqu’au célèbre Prélude pour la main gauche en do dièse mineur de Scriabine."
+    }
+  },
+  "daily-sight-reading-miniatures": {
+    "en": {
+      "title": "Daily Sight-Reading Miniatures",
+      "tagline": "Ten minutes a day with sixteen crisp one-to-two-page miniatures across eras and keys",
+      "description": "The secret to fluent sight-reading isn’t grinding through huge scores, but reading one short, stylistically fresh piece every day. Here are sixteen compact, cleanly engraved miniatures spanning Czerny’s 160 Eight-Measure Exercises, Clementi’s preludes across keys, short dances by Bach and Handel, Mozart’s London Sketchbook, Haydn, Beethoven Op. 119, Schubert’s German Dances, Schumann, Tchaikovsky, Bartók, and Scriabin."
+    },
+    "zh-TW": {
+      "title": "每日視奏打卡 · 精短鍵盤小品",
+      "tagline": "每天十分鐘，用十六首一到兩頁的短小精品跨越各時代與調性",
+      "description": "練好視奏的秘訣不是死磕長曲，而是每天讀一首短小而風格各異的新譜。本歌單精挑十六首篇幅緊致、譜面清爽的迷你作品：徹爾尼《160 首八小節練習曲》、克萊門蒂各調前奏曲、巴哈與韓德爾短小舞曲、莫札特《倫敦筆記本》、海頓、貝多芬 Op. 119、舒伯特德意志舞曲、舒曼、柴可夫斯基、巴爾托克與史克里亞賓。"
+    },
+    "ja": {
+      "title": "毎日の初見チャレンジ・極短ピアノ小品",
+      "tagline": "1日10分、1〜2ページの短い名品16曲で時代と調性を軽やかに横断",
+      "description": "初見上達の秘訣は長い大曲に挑むことではなく、毎日短く表情の異なる新譜を読むこと。ツェルニー《160の8小節の練習曲》、クレメンティ各調の前奏曲、バッハとヘンデルの小さな舞曲、モーツァルト《ロンドン小品集》、ハイドン、ベートーヴェン Op. 119、シューベルトのドイツ舞曲、シューマン、チャイコフスキー、バルトーク、スクリャービンまで、見通しのよいミニチュア16曲を揃えました。"
+    },
+    "ko": {
+      "title": "매일 초견 챌린지 · 짧은 건반 소품",
+      "tagline": "하루 10분, 한두 쪽 분량의 알찬 소품 16곡으로 여러 시대와 조성을 넘나들다",
+      "description": "초견 실력을 키우는 비결은 긴 대곡과 씨름하는 것이 아니라 매일 짧고 개성 다른 새 악보를 읽는 것입니다. 체르니 《160개의 8마디 연습곡》, 클레멘티 여러 조성의 전주곡, 바흐와 헨델의 짧은 무곡, 모차르트 《런던 스케치북》, 하이든, 베토벤 Op. 119, 슈베르트 독일 춤곡, 슈만, 차이콥스키, 바르토크, 스크랴빈까지 간결하고 명료한 미니 소품 16곡을 선별했습니다."
+    },
+    "de": {
+      "title": "Tägliches Vom-Blatt-Spiel · Miniaturen",
+      "tagline": "Zehn Minuten am Tag mit sechzehn kurzen Stücken durch verschiedene Epochen und Tonarten",
+      "description": "Das Geheimnis sicheren Vom-Blatt-Spiels liegt nicht in langen Brocken, sondern in täglich einem kurzen, stilistisch neuen Stück. Sechzehn kompakte, übersichtliche Miniaturen reichen von Czernys 160 achttaktigen Übungen, Clementis Präludien, kleinen Tänzen von Bach und Händel sowie Mozarts Londoner Skizzenbuch über Haydn, Beethoven op. 119 und Schubert bis zu Schumann, Tschaikowski, Bartók und Skrjabin."
+    },
+    "fr": {
+      "title": "Déchiffrage quotidien · Miniatures",
+      "tagline": "Dix minutes par jour sur seize brèves pièces d’une à deux pages à travers styles et tonalités",
+      "description": "Le secret d’un bon déchiffrage ne tient pas aux longues partitions, mais à la lecture quotidienne d’une pièce courte et variée. Ces seize miniatures concises et claires réunissent les 160 Exercices de huit mesures de Czerny, les préludes de Clementi, de brèves danses de Bach et Haendel, le Cahier de Londres de Mozart, Haydn, Beethoven op. 119, les Danses allemandes de Schubert, Schumann, Tchaïkovski, Bartók et Scriabine."
+    }
+  },
+  "rhythm-and-dance-articulation": {
+    "en": {
+      "title": "Rhythm, Dance & Crisp Articulation",
+      "tagline": "Sharp dotted rhythms, syncopation, springy staccato, and dance accents that make every beat bounce",
+      "description": "Great piano playing needs more than accurate pitches — it needs contagious rhythmic vitality. Focused on crisp staccato, dance accents, 6/8 lilt, and syncopated groove, this workshop moves from Scarlatti, Bach’s Bourrées, Haydn’s Presto finale, and a Mozart rondo to Czerny’s nimble staccato, Burgmüller’s The Chase and La styrienne, Schumann’s Knight Rupert, Grieg’s Halling, Bartók’s folk dances, and Joplin’s syncopated ragtime."
+    },
+    "zh-TW": {
+      "title": "節奏律動與舞曲斷奏 · 彈跳課堂",
+      "tagline": "精準的附點、切分、跳躍斷奏與舞曲重音，讓每一拍都充滿彈性",
+      "description": "好的鋼琴演奏不僅音準流暢，更要有撲面而來的節奏生命力。本歌單專攻斷奏顆粒、舞曲重音、6/8 拍搖曳與切分律動：從史卡拉第、巴哈《布列舞曲》、海頓急板終曲與莫札特迴旋曲，到徹爾尼輕巧斷奏、布爾格彌勒《狩獵》與《施蒂里亞舞曲》、舒曼《魯普雷希特》、葛利格《哈林舞曲》、巴爾托克民間舞曲與喬普林切分節奏。"
+    },
+    "ja": {
+      "title": "リズム感と舞曲スタッカート・弾むレッスン",
+      "tagline": "キレのある付点、シンコペーション、軽快なスタッカートと舞曲のアクセントで毎拍に弾力を",
+      "description": "良いピアノ演奏には正確さだけでなく、あふれるリズムの生命力が欠かせません。粒立ちのよいスタッカート、舞曲のアクセント、6/8拍子の揺らぎ、シンコペーションを徹底強化。スカルラッティ、バッハ《ブーレ》、ハイドンのプレスト終曲、モーツァルトのロンドから、ツェルニーの軽妙なスタッカート、ブルグミュラー〈狩り〉〈スティリエンヌ〉、シューマン〈クネヒト・ループレヒト〉、グリーグ〈ハリング〉、バルトーク民俗舞曲、ジョプリンのラグタイムまで。"
+    },
+    "ko": {
+      "title": "리듬감과 무곡 스타카토 · 탄력 레슨",
+      "tagline": "정확한 부점과 당김음, 경쾌한 스타카토와 춤곡 악센트로 매 박자에 생기를 불어넣다",
+      "description": "좋은 피아노 연주는 정확한 음정과 흐름을 넘어 살아 숨 쉬는 리듬의 생명력을 품어야 합니다. 또렷한 스타카토, 무곡의 강세, 6/8박자의 리듬감, 당김음을 집중 훈련하는 레슨: 스카를라티, 바흐 《부레》, 하이든 프레스토 피날레, 모차르트 론도에서 체르니의 경쾌한 스타카토, 부르크뮐러 〈사냥〉〈스티리엔느〉, 슈만 〈루프레히트 기사〉, 그리그 〈할링〉, 바르토크 민속 무곡, 조플린의 래그타임까지 담았습니다."
+    },
+    "de": {
+      "title": "Rhythmus, Tanz & knackige Artikulation",
+      "tagline": "Präzise Punktierungen, Synkopen, federndes Staccato und Tanzakzente voller Schwung",
+      "description": "Gutes Klavierspiel lebt nicht nur von richtigen Tönen, sondern von mitreißender rhythmischer Spannkraft. Im Fokus stehen perlendes Staccato, Tanzakzente, wiegender 6/8-Takt und Synkopen: von Scarlatti, Bachs Bourrées, Haydns Presto-Finale und einem Mozart-Rondo über Czernys leichtes Staccato, Burgmüllers Jagd und La styrienne, Schumanns Knecht Ruprecht und Griegs Halling bis zu Bartóks Volkstänzen und Joplins Ragtime."
+    },
+    "fr": {
+      "title": "Rythme, danses et staccato bondissant",
+      "tagline": "Rythmes pointés, syncopes, staccato léger et accents de danse pour donner du rebond à chaque temps",
+      "description": "Bien jouer du piano exige plus que des notes justes : une vitalité rythmique communicative. Dédié au staccato perlé, aux accents dansants, au balancement à 6/8 et aux syncopes, cet atelier va de Scarlatti, des Bourrées de Bach, du finale Presto de Haydn et d’un rondo de Mozart au staccato de Czerny, à La Chasse et La Styrienne de Burgmüller, au Père Fouettard de Schumann, au Halling de Grieg, aux danses de Bartók et au ragtime de Joplin."
+    }
+  },
+  "bedtime-lullabies-for-little-ears": {
+    "en": {
+      "title": "Bedtime Lullabies for Little Ears",
+      "tagline": "Gently swaying cradlesongs and bedtime tales to guide little listeners into sweet dreams",
+      "description": "Sixteen tender lullabies and bedtime miniatures handpicked for peaceful family nights. Keeping away from sudden loud chords or hurried passages, the collection centers on Grieg’s two classic Norwegian cradlesongs, Burgmüller’s Berceuse, Schumann’s Slumber Song, and Tchaikovsky’s “Mama” and “Nanny’s Story,” enriched with gentle pages by Moniuszko, Blumenfeld, Moszkowski, Liszt, Fauré, Ravel’s “Petit Poucet,” and Debussy’s “The Little Shepherd.”"
+    },
+    "zh-TW": {
+      "title": "寶貝睡前搖籃曲 · 溫柔伴眠",
+      "tagline": "柔和搖曳的搖籃曲與睡前童話，輕聲哄小小耳朵進入甜美夢鄉",
+      "description": "專為親子睡前儀式精挑的十六首搖籃曲與溫柔童話小品：全曲避開驚擾的強奏與急促音型，以葛利格兩首經典的挪威搖籃曲、布爾格彌勒《搖籃曲》、舒曼《催眠歌》、柴可夫斯基《媽媽》與《保姆的故事》為主調，配以莫紐什科、布盧門費爾德、莫什科夫斯基、李斯特、佛瑞、拉威爾《小拇指》與德布西《小牧童》。"
+    },
+    "ja": {
+      "title": "おやすみ前の子守唄・小さな耳へのやさしい眠り",
+      "tagline": "ゆったり揺れる子守唄とおとぎ話で、小さな耳を穏やかな夢の世界へ",
+      "description": "親子の就寝前のひとときのために選んだ、やさしい子守唄とおとぎ話の小品16曲。驚かせる強奏やせわしない音型を避け、グリーグのノルウェーの子守唄2曲、ブルグミュラー《子守唄》、シューマン《まどろみの歌》、チャイコフスキー〈ママ〉〈乳母のお話〉を軸に、モニューシュコ、ブルーメンフェルト、モシュコフスキ、リスト、フォーレ、ラヴェル《親指小僧》、ドビュッシー《小さな羊飼い》を添えました。"
+    },
+    "ko": {
+      "title": "아기를 위한 잠자리 자장가 · 다정한 꿈결",
+      "tagline": "포근히 흔들리는 자장가와 잠자리 동화, 작은 귀를 달콤한 꿈나라로 이끌다",
+      "description": "아이와 함께하는 잠자리 의식을 위해 고른 다정한 자장가와 동화 소품 16곡. 깜짝 놀랄 강음이나 급박한 음형을 피하고, 그리그의 노르웨이 자장가 두 편, 부르크뮐러 《자장가》, 슈만 《자장가》, 차이콥스키 〈엄마〉와 〈유모의 이야기〉를 중심으로 모니우슈코, 블루멘펠트, 모슈코프스키, 리스트, 포레, 라벨 《엄지동자》, 드뷔시 《작은 목동》을 어우렀습니다."
+    },
+    "de": {
+      "title": "Gute-Nacht-Wiegenlieder für kleine Ohren",
+      "tagline": "Sanft wiegende Schlaflieder und Abendmärchen, die kleine Zuhörer behutsam ins Traumland begleiten",
+      "description": "Sechzehn zarte Wiegenlieder und ruhige Märchenstücke für das abendliche Einschlafritual – ganz ohne aufschreckende Forte-Stellen oder Hast. Im Mittelpunkt stehen Griegs zwei klassische norwegische Wiegenlieder, Burgmüllers Berceuse, Schumanns Schlummerlied sowie Tschaikowskis „Mama“ und „Märchen der Kinderfrau“, ergänzt durch Moniuszko, Blumenfeld, Moszkowski, Liszt, Fauré, Ravels „Petit Poucet“ und Debussys „The Little Shepherd“."
+    },
+    "fr": {
+      "title": "Berceuses du soir pour petites oreilles",
+      "tagline": "Berceuses douces et contes du coucher pour accompagner les enfants vers de beaux rêves",
+      "description": "Seize tendres berceuses et miniatures choisies pour le rituel du coucher en famille, sans éclats brusques ni passages agités. Autour des deux berceuses norvégiennes de Grieg, de la Berceuse de Burgmüller, du Schlummerlied de Schumann et de « Maman » et « Conte de la bonne » de Tchaïkovski s’ajoutent de douces pages de Moniuszko, Blumenfeld, Moszkowski, Liszt, Fauré, « Petit Poucet » de Ravel et « Le Petit Berger » de Debussy."
+    }
+  }
+}

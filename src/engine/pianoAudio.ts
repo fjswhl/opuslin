@@ -1,4 +1,11 @@
-import { isCompactAudioDevice, playbackContext } from './playbackContext';
+import {
+  DEFAULT_HALL_ID,
+  DEFAULT_RESONANCE_AMOUNT,
+  DEFAULT_REVERB_WET,
+  DEFAULT_TIMBRE_ID,
+} from './audioDefaults';
+import { primeMediaSessionAudio } from './mediaSession';
+import { configureAudioSession, isCompactAudioDevice, playbackContext } from './playbackContext';
 import { loadKeyBank, type KeyBank } from './keyBank';
 import { finishStart } from '../store/playbackMetrics';
 import {
@@ -38,6 +45,26 @@ const SOFT_CLIP_DRIVE = 4.0;
 const MOBILE_IR_MAX_SEC = 1.4;
 const DESKTOP_IR_MAX_SEC = 2.6;
 const NORMAL_LOOKAHEAD_SEC = 6.0;
+const HIDDEN_LOOKAHEAD_SEC = 18.0;
+const HIDDEN_LOOKAHEAD_COMPACT_SEC = 15.0;
+const PREVIEW_LOOKAHEAD_SEC = 0.65;
+const PREVIEW_HIDDEN_LOOKAHEAD_SEC = 4.0;
+const PREVIEW_MAX_VOICES = 96;
+const PREVIEW_HIDDEN_MAX_VOICES = 144;
+
+type AudioContextStateEx = AudioContextState | 'interrupted';
+type TimerHandle = ReturnType<typeof globalThis.setTimeout>;
+
+function isDocumentHidden(): boolean {
+  return typeof document !== 'undefined' && Boolean(document.hidden);
+}
+
+function unrefTimer(id: TimerHandle): TimerHandle {
+  if (typeof id === 'object' && id !== null && 'unref' in id) {
+    (id as { unref?: () => void }).unref?.();
+  }
+  return id;
+}
 
 let softClipCurveCache: Float32Array<ArrayBuffer> | undefined;
 
@@ -258,7 +285,7 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
 export const GM_TIMBRE_ID = 'musescore_general_gm';
 
 /** Timbre preselected on load: Abbey Road Steinway D 5-Layer Expanded (~8.8 MB SF3). */
-export const DEFAULT_TIMBRE_ID = 'abbey_steinway_d';
+export { DEFAULT_TIMBRE_ID };
 
 export const DEFAULT_TIMBRE =
   PIANO_PRESETS.find((preset) => preset.id === DEFAULT_TIMBRE_ID) ?? PIANO_PRESETS[0];
@@ -281,6 +308,36 @@ async function downloadSf2(
   return (await downloadBytes(url, onProgress)).buffer;
 }
 
+export type PianoPlaybackEventType =
+  | 'play'
+  | 'pause'
+  | 'stop'
+  | 'seek'
+  | 'track'
+  | 'end'
+  | 'interrupted'
+  | 'resumed'
+  | 'position';
+
+export type PianoPlaybackReason =
+  | 'user'
+  | 'system'
+  | 'interrupted'
+  | 'suspended'
+  | 'ended'
+  | 'seek'
+  | 'track'
+  | 'clock';
+
+export interface PianoPlaybackSnapshot {
+  event: PianoPlaybackEventType;
+  reason: PianoPlaybackReason;
+  isPlaying: boolean;
+  currentTime: number;
+  duration: number;
+  interrupted: boolean;
+}
+
 export class StudioGrandPianoPlayer {
   // Unified Master Acoustic AudioContext & Chain
   // Engine A (preview): lazy dryBus -> hallConvolver -> limiter -> softClipper -> destination (disconnected during SF2/SF3!)
@@ -298,7 +355,7 @@ export class StudioGrandPianoPlayer {
   // Real Concert Hall IR cache (raw ArrayBuffer for both live & offline contexts)
   private irRawCache = new Map<string, ArrayBuffer>();
   private irDecodedCache = new Map<string, { sampleRate: number; left: Float32Array; right: Float32Array }>();
-  public activeHallId = 'musikverein';
+  public activeHallId = DEFAULT_HALL_ID;
 
   // Engine A: Instant Lightweight Preview Key Bank (bundled stereo samples)
   private activeVoices: ActivePreviewVoice[] = [];
@@ -321,21 +378,30 @@ export class StudioGrandPianoPlayer {
   private genScheduledSongEnd = 0;
   private genEndedScheduled = false;
   private genEndAudioTime = 0;
-  private segPumpTimer: number | null = null;
-  private paramResyncTimer: number | null = null;
+  private segPumpTimer: TimerHandle | null = null;
+  private paramResyncTimer: TimerHandle | null = null;
   public underrunCount = 0;
   public scheduledSegmentCount = 0;
 
   private cachedOriginMs: number | null = null;
   private originSpeakerCalibrated = false;
   private calibratedLatencySec: number | null = null;
-  private calibTimers: number[] = [];
-  private idleSuspendTimer: number | null = null;
+  private calibTimers: TimerHandle[] = [];
+  private idleSuspendTimer: TimerHandle | null = null;
   private clockListeners = new Set<() => void>();
   private pulseListeners = new Set<(pulse: MetronomePulse | null) => void>();
   private readonly metronome = new ScoreMetronomeScheduler((pulse) => this.notifyPulse(pulse));
   private readonly countIn = new CountInRunner((pulse) => this.notifyPulse(pulse));
-  private metroTimer: number | null = null;
+  private metroTimer: TimerHandle | null = null;
+  private playbackListeners = new Set<(snapshot: PianoPlaybackSnapshot) => void>();
+  private boundCtx: AudioContext | null = null;
+  private visibilityAttached = false;
+  private startingPlayback = false;
+  private selfSuspending = false;
+  private interruptedWhilePlaying = false;
+  private resumeOnEndAfterInterruption?: () => void;
+  private previewScheduleFn: (() => void) | null = null;
+  private previewScheduledUntilSec = 0;
 
   // Retain just the active bank for offline WAV export. Released instruments
   // can be reconstructed from the verified, compressed parts on disk.
@@ -349,11 +415,11 @@ export class StudioGrandPianoPlayer {
   public ready = false;
   public isPlaying = false;
 
-  private reverbWet = 0.28;
-  private resonanceAmount = 0.55;
+  private reverbWet = DEFAULT_REVERB_WET;
+  private resonanceAmount = DEFAULT_RESONANCE_AMOUNT;
   private offsetSec = 0;
   private startAudioSec = 0;
-  private timer: number | null = null;
+  private timer: TimerHandle | null = null;
   private nextIdx = 0;
   private pedalEvents: PedalEvent[] = [];
   private lastScheduledSec = -1;
@@ -364,6 +430,163 @@ export class StudioGrandPianoPlayer {
   onScoreEnd?: () => void;
   private playRequest = 0;
 
+  private readonly handleContextStateChange = () => {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const state = ctx.state as AudioContextStateEx;
+    if (state === 'interrupted') {
+      if (this.isPlaying || this.startingPlayback) {
+        const savedOnEnd = this.onEnd;
+        if (this.isPlaying) {
+          this.offsetSec = this.clampTrackTime(this.getCurrentTime());
+        }
+        this.playRequest++;
+        this.startingPlayback = false;
+        this.isPlaying = false;
+        this.interruptedWhilePlaying = true;
+        this.resumeOnEndAfterInterruption = savedOnEnd;
+        this.teardownActivePlayback(false);
+        this.notifyClock();
+        this.notifyPlayback('interrupted', 'interrupted');
+      }
+      return;
+    }
+
+    if (state === 'suspended') {
+      if (this.selfSuspending) return;
+      if (this.isPlaying || this.startingPlayback) {
+        if (this.isPlaying) {
+          this.offsetSec = this.clampTrackTime(this.getCurrentTime());
+        }
+        this.playRequest++;
+        this.startingPlayback = false;
+        this.isPlaying = false;
+        this.interruptedWhilePlaying = false;
+        this.resumeOnEndAfterInterruption = undefined;
+        this.teardownActivePlayback(false);
+        this.notifyClock();
+        this.notifyPlayback('interrupted', 'suspended');
+      } else if (this.interruptedWhilePlaying) {
+        // Interruption ended without OS auto-resume (e.g. another app took focus);
+        // stay cleanly paused until the user explicitly resumes.
+        this.interruptedWhilePlaying = false;
+        this.resumeOnEndAfterInterruption = undefined;
+      }
+      return;
+    }
+
+    if (state === 'running') {
+      if (
+        !this.isPlaying &&
+        !this.startingPlayback &&
+        this.interruptedWhilePlaying &&
+        this.notes.length > 0 &&
+        this.ready
+      ) {
+        this.interruptedWhilePlaying = false;
+        const resumeOnEnd = this.resumeOnEndAfterInterruption;
+        this.resumeOnEndAfterInterruption = undefined;
+        void this.playInternal(this.offsetSec, resumeOnEnd, undefined, 'resumed', 'system');
+      }
+      return;
+    }
+
+    if (state === 'closed') {
+      const wasActive = this.isPlaying || this.startingPlayback;
+      if (this.isPlaying) {
+        this.offsetSec = this.clampTrackTime(this.getCurrentTime());
+      }
+      this.playRequest++;
+      this.startingPlayback = false;
+      this.isPlaying = false;
+      this.interruptedWhilePlaying = false;
+      this.resumeOnEndAfterInterruption = undefined;
+      this.teardownActivePlayback(false);
+      this.detachContextListener();
+      this.resetPreviewGraphRefs();
+      this.ctx = null;
+      if (wasActive) {
+        this.notifyClock();
+        this.notifyPlayback('interrupted', 'system');
+      }
+    }
+  };
+
+  private readonly handleVisibilityChange = () => {
+    if (!this.isPlaying) return;
+    if (isDocumentHidden()) {
+      // Pre-buffer extra audio runway immediately as the screen locks or tab hides.
+      if (this.activeEngine === 'sf2') {
+        this.pumpMoreSegments();
+      } else {
+        this.previewScheduleFn?.();
+      }
+      return;
+    }
+    if (this.ctx) {
+      if (this.activeEngine === 'sf2' && this.streamClockReady) {
+        this.updateOriginFromClock(this.ctx, this.genAnchorAudioTime, this.genAnchorSongSec, true);
+        this.pumpMoreSegments();
+      } else if (this.activeEngine === 'preview') {
+        this.updateOriginFromClock(this.ctx, this.startAudioSec, this.offsetSec, true);
+        this.previewScheduleFn?.();
+      }
+      this.notifyClock();
+      this.notifyPlayback('position', 'clock');
+    }
+  };
+
+  private resetPreviewGraphRefs() {
+    this.dryBus = null;
+    this.previewOutput = null;
+    this.previewConnected = false;
+    this.hallConvolver = null;
+    this.hallWetGain = null;
+    this.previewInitPromise = null;
+  }
+
+  private attachContextListener(ctx: AudioContext) {
+    if (this.boundCtx === ctx) return;
+    this.detachContextListener();
+    if (typeof ctx.addEventListener === 'function') {
+      ctx.addEventListener('statechange', this.handleContextStateChange);
+      this.boundCtx = ctx;
+    }
+  }
+
+  private detachContextListener() {
+    if (this.boundCtx && typeof this.boundCtx.removeEventListener === 'function') {
+      this.boundCtx.removeEventListener('statechange', this.handleContextStateChange);
+    }
+    this.boundCtx = null;
+  }
+
+  private setVisibilityListener(active: boolean) {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    if (active && !this.visibilityAttached) {
+      document.addEventListener('visibilitychange', this.handleVisibilityChange);
+      this.visibilityAttached = true;
+    } else if (!active && this.visibilityAttached) {
+      document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+      this.visibilityAttached = false;
+    }
+  }
+
+  private clampTrackTime(sec: number): number {
+    if (!Number.isFinite(sec) || sec <= 0) return 0;
+    const dur = Number.isFinite(this.duration) && this.duration > 0 ? this.duration : 0;
+    return dur > 0 ? Math.min(sec, dur) : sec;
+  }
+
+  private getSf2LookaheadSec(): number {
+    if (!isDocumentHidden()) return NORMAL_LOOKAHEAD_SEC;
+    return isCompactAudioDevice() ? HIDDEN_LOOKAHEAD_COMPACT_SEC : HIDDEN_LOOKAHEAD_SEC;
+  }
+
+  private getPreviewLookaheadSec(): number {
+    return isDocumentHidden() ? PREVIEW_HIDDEN_LOOKAHEAD_SEC : PREVIEW_LOOKAHEAD_SEC;
+  }
+
   // =========================================================================
   // Master Acoustic Chain Initialization (Real Hall IR + True-Peak Limiter)
   // =========================================================================
@@ -371,8 +594,52 @@ export class StudioGrandPianoPlayer {
   // player where no SoundFont, effects or transport have been initialized.
   audioContext(): AudioContext {
     this.clearIdleSuspend();
-    if (!this.isPlaying) this.scheduleIdleSuspend(25000);
-    return this.ctx ??= playbackContext();
+    if (this.ctx && (this.ctx.state as AudioContextStateEx) === 'closed') {
+      this.detachContextListener();
+      this.resetPreviewGraphRefs();
+      this.ctx = null;
+    }
+    const ctx = (this.ctx ??= playbackContext());
+    this.attachContextListener(ctx);
+    if (!this.isPlaying && !this.startingPlayback) this.scheduleIdleSuspend(25000);
+    return ctx;
+  }
+
+  getDuration(): number {
+    return Number.isFinite(this.duration) && this.duration > 0 ? this.duration : 0;
+  }
+
+  getPlaybackSnapshot(
+    event: PianoPlaybackEventType = this.isPlaying ? 'play' : 'pause',
+    reason: PianoPlaybackReason = 'user',
+  ): PianoPlaybackSnapshot {
+    return {
+      event,
+      reason,
+      isPlaying: this.isPlaying,
+      currentTime: this.clampTrackTime(this.getCurrentTime()),
+      duration: this.getDuration(),
+      interrupted:
+        this.interruptedWhilePlaying ||
+        (this.ctx?.state as AudioContextStateEx | undefined) === 'interrupted',
+    };
+  }
+
+  subscribePlayback(listener: (snapshot: PianoPlaybackSnapshot) => void): () => void {
+    this.playbackListeners.add(listener);
+    return () => {
+      this.playbackListeners.delete(listener);
+    };
+  }
+
+  private notifyPlayback(event: PianoPlaybackEventType, reason: PianoPlaybackReason) {
+    if (this.playbackListeners.size === 0) return;
+    const snapshot = this.getPlaybackSnapshot(event, reason);
+    for (const listener of this.playbackListeners) {
+      try {
+        listener(snapshot);
+      } catch { /* ignore subscriber errors */ }
+    }
   }
 
   subscribeClock(listener: () => void): () => void {
@@ -432,12 +699,12 @@ export class StudioGrandPianoPlayer {
 
   private startMetroTimer() {
     this.stopMetroTimer();
-    this.metroTimer = window.setInterval(() => this.pumpMetronome(), 50);
+    this.metroTimer = unrefTimer(globalThis.setInterval(() => this.pumpMetronome(), 50));
   }
 
   private stopMetroTimer() {
     if (this.metroTimer !== null) {
-      window.clearInterval(this.metroTimer);
+      globalThis.clearInterval(this.metroTimer);
       this.metroTimer = null;
     }
   }
@@ -450,6 +717,16 @@ export class StudioGrandPianoPlayer {
       return;
     }
     this.metronome.scheduleAhead(this.ctx, this.startAudioSec, this.offsetSec);
+  }
+
+  dispose() {
+    this.stop(false);
+    this.clearIdleSuspend();
+    this.detachContextListener();
+    this.setVisibilityListener(false);
+    this.clockListeners.clear();
+    this.pulseListeners.clear();
+    this.playbackListeners.clear();
   }
 
   private estimateSpeakerOriginMs(
@@ -510,39 +787,50 @@ export class StudioGrandPianoPlayer {
   }
 
   private clearCalibTimers() {
-    for (const id of this.calibTimers) window.clearTimeout(id);
+    for (const id of this.calibTimers) globalThis.clearTimeout(id);
     this.calibTimers.length = 0;
   }
 
   private scheduleFastCalibration() {
     this.clearCalibTimers();
-    if (typeof window === 'undefined' || this.originSpeakerCalibrated) return;
+    if (this.originSpeakerCalibrated) return;
     for (const delay of [35, 90, 170]) {
-      this.calibTimers.push(window.setTimeout(() => {
+      this.calibTimers.push(unrefTimer(globalThis.setTimeout(() => {
         if (this.isPlaying && this.streamClockReady && this.ctx && !this.originSpeakerCalibrated &&
             this.updateOriginFromClock(this.ctx, this.genAnchorAudioTime, this.genAnchorSongSec)) {
           this.notifyClock();
         }
-      }, delay));
+      }, delay)));
     }
   }
 
   private clearIdleSuspend() {
     if (this.idleSuspendTimer !== null) {
-      window.clearTimeout(this.idleSuspendTimer);
+      globalThis.clearTimeout(this.idleSuspendTimer);
       this.idleSuspendTimer = null;
     }
   }
 
   private scheduleIdleSuspend(delayMs = 25000) {
     this.clearIdleSuspend();
-    if (typeof window === 'undefined') return;
-    this.idleSuspendTimer = window.setTimeout(() => {
+    if (this.isPlaying || this.startingPlayback) return;
+    this.idleSuspendTimer = unrefTimer(globalThis.setTimeout(() => {
       this.idleSuspendTimer = null;
-      if (!this.isPlaying && this.activeVoices.length === 0 && this.ctx?.state === 'running') {
-        void this.ctx.suspend().catch(() => {});
+      if (
+        !this.isPlaying &&
+        !this.startingPlayback &&
+        this.activeVoices.length === 0 &&
+        this.ctx?.state === 'running'
+      ) {
+        this.selfSuspending = true;
+        void this.ctx
+          .suspend()
+          .catch(() => {})
+          .finally(() => {
+            this.selfSuspending = false;
+          });
       }
-    }, delayMs);
+    }, delayMs));
   }
 
   private async ensureAudioContext(): Promise<AudioContext> {
@@ -693,13 +981,13 @@ export class StudioGrandPianoPlayer {
 
   private scheduleParamResync() {
     if (!this.isPlaying || this.activeEngine !== 'sf2') return;
-    if (this.paramResyncTimer !== null) window.clearTimeout(this.paramResyncTimer);
-    this.paramResyncTimer = window.setTimeout(() => {
+    if (this.paramResyncTimer !== null) globalThis.clearTimeout(this.paramResyncTimer);
+    this.paramResyncTimer = unrefTimer(globalThis.setTimeout(() => {
       this.paramResyncTimer = null;
       if (this.isPlaying && this.activeEngine === 'sf2') {
         void this.play(this.getCurrentTime(), this.onEnd);
       }
-    }, 120);
+    }, 120));
   }
 
   async loadHallIr(hallId: string): Promise<HallIrSpec> {
@@ -789,8 +1077,16 @@ export class StudioGrandPianoPlayer {
     src.stop(stopAt + 0.01);
 
     if (trackLive) {
-      // Cap live preview voices gracefully at 96 so dense pedaled passages never overload Web Audio
-      if (this.activeVoices.length >= 96) {
+      // Prune already-ended voices before enforcing voice cap (important when hidden timers are throttled)
+      const nowAudio = targetCtx.currentTime;
+      for (let i = this.activeVoices.length - 1; i >= 0; i--) {
+        if (this.activeVoices[i].stopAt <= nowAudio) {
+          this.activeVoices.splice(i, 1);
+        }
+      }
+      const maxVoices = isDocumentHidden() ? PREVIEW_HIDDEN_MAX_VOICES : PREVIEW_MAX_VOICES;
+      // Cap live preview voices gracefully so dense pedaled passages never overload Web Audio
+      if (this.activeVoices.length >= maxVoices) {
         const oldest = this.activeVoices.shift()!;
         try {
           oldest.gain.gain.cancelScheduledValues(startTime);
@@ -804,6 +1100,17 @@ export class StudioGrandPianoPlayer {
       src.onended = () => {
         const idx = this.activeVoices.indexOf(vObj);
         if (idx !== -1) this.activeVoices.splice(idx, 1);
+        if (this.isPlaying && this.activeEngine === 'preview' && isDocumentHidden()) {
+          const curSong =
+            this.offsetSec +
+            Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec);
+          if (
+            this.previewScheduledUntilSec < curSong + PREVIEW_HIDDEN_LOOKAHEAD_SEC * 0.6 ||
+            curSong >= this.duration
+          ) {
+            this.previewScheduleFn?.();
+          }
+        }
       };
     }
   }
@@ -900,6 +1207,7 @@ export class StudioGrandPianoPlayer {
       if (!this.originSpeakerCalibrated) this.scheduleFastCalibration();
     } else if (originChanged) {
       this.notifyClock();
+      if (hadUnderrun) this.notifyPlayback('position', 'clock');
     }
 
     this.scheduledSources.push(src);
@@ -916,9 +1224,7 @@ export class StudioGrandPianoPlayer {
       try { src.disconnect(); } catch {}
       if (myGen !== this.streamGeneration || !this.isPlaying) return;
       if (isEnded) {
-        this.stop(true);
-        this.onEnd?.();
-        this.onScoreEnd?.();
+        this.finishNaturalEnd();
         return;
       }
       this.pumpMoreSegments();
@@ -932,14 +1238,15 @@ export class StudioGrandPianoPlayer {
     }
     if (this.genEndedScheduled) {
       if (this.ctx.currentTime >= this.genEndAudioTime + 0.05) {
-        this.stop(true);
-        this.onEnd?.();
-        this.onScoreEnd?.();
+        this.finishNaturalEnd();
       }
       return;
     }
-    const curSong = this.getCurrentTime();
-    const target = curSong + NORMAL_LOOKAHEAD_SEC;
+    const rawAudioSong = this.streamClockReady
+      ? this.genAnchorSongSec + Math.max(0, this.ctx.currentTime - this.genAnchorAudioTime)
+      : this.offsetSec;
+    const curSong = Math.max(this.getCurrentTime(), rawAudioSong);
+    const target = curSong + this.getSf2LookaheadSec();
     if (this.genScheduledSongEnd < target) {
       this.synthWorker.postMessage({
         type: 'renderUntil',
@@ -952,7 +1259,9 @@ export class StudioGrandPianoPlayer {
   private async ensureSynthWorker(): Promise<Worker> {
     const ctx = await this.ensureAudioContext();
     if (this.synthWorker) {
-      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+      if ((ctx.state as AudioContextStateEx) !== 'running' && ctx.state !== 'closed') {
+        void ctx.resume().catch(() => {});
+      }
       if (this.syncedHallId !== this.activeHallId) {
         await this.syncHallIrToWorker(ctx, this.synthWorker, this.activeHallId).catch(() => {});
       }
@@ -1106,6 +1415,8 @@ export class StudioGrandPianoPlayer {
     const prevPresetId = this.activePresetId;
     const prevReady = this.ready;
     this.activePresetId = spec.id;
+    this.interruptedWhilePlaying = false;
+    this.resumeOnEndAfterInterruption = undefined;
     this.releaseAll();
 
     try {
@@ -1162,6 +1473,8 @@ export class StudioGrandPianoPlayer {
     onStatus?: (loading: boolean, text: DisplayText) => void,
   ): Promise<string> {
     const gen = ++this.loadGeneration;
+    this.interruptedWhilePlaying = false;
+    this.resumeOnEndAfterInterruption = undefined;
     this.releaseAll();
     this.ready = false;
     const shortName = file.name.replace(/\.(sf2|sf3|dls)$/i, '').slice(0, 24);
@@ -1180,11 +1493,14 @@ export class StudioGrandPianoPlayer {
   setTrack(notes: SimpleNote[], duration: number, pedals?: readonly Pedal[]) {
     this.notes = notes;
     this.pedalEvents = resolvePedalEvents(notes, pedals);
-    this.duration = duration;
-    if (this.offsetSec > duration) this.offsetSec = 0;
+    this.duration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+    if (this.offsetSec > this.duration) this.offsetSec = 0;
+    this.interruptedWhilePlaying = false;
+    this.resumeOnEndAfterInterruption = undefined;
     this.syncedTrackRef = null;
     if (this.synthWorker) this.syncTrackToWorker();
     this.notifyClock();
+    this.notifyPlayback('track', 'track');
   }
 
   /**
@@ -1199,11 +1515,13 @@ export class StudioGrandPianoPlayer {
     pedals?: readonly Pedal[],
   ) {
     const sameLength = notes.length === this.notes.length;
+    const prevDuration = this.duration;
     const curSec = this.getCurrentTime();
-    const warpedSec = warp ? Math.min(duration, warp(curSec)) : undefined;
+    const nextDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+    const warpedSec = warp ? Math.min(nextDuration, warp(curSec)) : undefined;
     this.notes = notes;
     this.pedalEvents = resolvePedalEvents(notes, pedals);
-    this.duration = duration;
+    this.duration = nextDuration;
     this.syncedTrackRef = this.synthWorker ? notes : null;
 
     if (warpedSec !== undefined) {
@@ -1214,8 +1532,14 @@ export class StudioGrandPianoPlayer {
       this.metronome.resetToSongTime(warpedSec);
       if (this.isPlaying) this.pumpMetronome();
       this.notifyClock();
+      this.notifyPlayback('track', 'track');
     } else if (silentBeforeSec !== undefined) {
       this.notifyClock();
+      if (Math.abs(nextDuration - prevDuration) > 0.05) {
+        this.notifyPlayback('track', 'track');
+      }
+    } else if (Math.abs(nextDuration - prevDuration) > 0.05) {
+      this.notifyPlayback('track', 'track');
     }
 
     if (this.synthWorker && this.activeEngine === 'sf2') {
@@ -1285,13 +1609,14 @@ export class StudioGrandPianoPlayer {
   seek(sec: number) {
     this.countIn.cancel();
     const wasPlaying = this.isPlaying;
-    this.offsetSec = Math.max(0, Math.min(sec, this.duration));
+    this.offsetSec = this.clampTrackTime(sec);
     if (wasPlaying) {
       this.streamClockReady = false;
       this.cachedOriginMs = null;
       this.metronome.cancelScheduled();
     }
     this.notifyClock();
+    this.notifyPlayback('seek', 'seek');
     if (wasPlaying) void this.play(this.offsetSec, this.onEnd);
   }
 
@@ -1308,12 +1633,12 @@ export class StudioGrandPianoPlayer {
     this.metronome.stop();
 
     if (this.segPumpTimer !== null) {
-      window.clearInterval(this.segPumpTimer);
+      globalThis.clearInterval(this.segPumpTimer);
       this.segPumpTimer = null;
     }
     this.clearCalibTimers();
     if (this.paramResyncTimer !== null) {
-      window.clearTimeout(this.paramResyncTimer);
+      globalThis.clearTimeout(this.paramResyncTimer);
       this.paramResyncTimer = null;
     }
 
@@ -1333,18 +1658,19 @@ export class StudioGrandPianoPlayer {
         s.onended = null;
         try { s.stop(now + 0.022); } catch {}
       }
-      window.setTimeout(() => {
+      unrefTimer(globalThis.setTimeout(() => {
         try { oldBus.disconnect(); } catch {}
         for (const s of oldSources) {
           try { s.disconnect(); } catch {}
         }
-      }, 60);
+      }, 60));
     }
 
     if (this.ctx && this.activeVoices.length > 0) {
       const now = this.ctx.currentTime;
       for (const v of this.activeVoices) {
         try {
+          v.src.onended = null;
           v.gain.gain.cancelScheduledValues(now);
           v.gain.gain.setValueAtTime(v.gain.gain.value, now);
           v.gain.gain.linearRampToValueAtTime(0, now + 0.04);
@@ -1357,164 +1683,290 @@ export class StudioGrandPianoPlayer {
     this.synthWorker?.postMessage({ type: 'stop', generation: this.streamGeneration });
   }
 
-  stop(resetZero = false) {
-    this.playRequest++;
+  private teardownActivePlayback(keepVisibilityListener: boolean) {
     this.countIn.cancel();
-    this.isPlaying = false;
     if (this.timer !== null) {
-      window.clearInterval(this.timer);
+      globalThis.clearInterval(this.timer);
       this.timer = null;
     }
+    this.previewScheduleFn = null;
+    this.previewScheduledUntilSec = 0;
     this.releaseAll();
+    if (!keepVisibilityListener) {
+      this.setVisibilityListener(false);
+    }
+  }
+
+  private stopInternal(
+    resetZero: boolean,
+    event: PianoPlaybackEventType,
+    reason: PianoPlaybackReason,
+  ) {
+    this.playRequest++;
+    this.startingPlayback = false;
+    this.isPlaying = false;
+    this.interruptedWhilePlaying = false;
+    this.resumeOnEndAfterInterruption = undefined;
+    this.teardownActivePlayback(false);
     if (resetZero) this.offsetSec = 0;
     this.scheduleIdleSuspend(25000);
     this.notifyClock();
+    this.notifyPlayback(event, reason);
+  }
+
+  private finishNaturalEnd() {
+    if (!this.isPlaying) return;
+    const onEnd = this.onEnd;
+    this.stopInternal(true, 'end', 'ended');
+    onEnd?.();
+    this.onScoreEnd?.();
+  }
+
+  stop(resetZero = false) {
+    this.stopInternal(resetZero, 'stop', 'user');
   }
 
   pause() {
-    if (!this.isPlaying) return;
-    this.offsetSec = this.getCurrentTime();
-    this.stop(false);
+    if (!this.isPlaying && !this.startingPlayback) return;
+    if (this.isPlaying) {
+      this.offsetSec = this.clampTrackTime(this.getCurrentTime());
+    }
+    this.stopInternal(false, 'pause', 'user');
   }
 
   async play(fromSec?: number, onEnd?: () => void, isCurrent?: () => boolean) {
+    return this.playInternal(fromSec, onEnd, isCurrent, 'play', 'user');
+  }
+
+  private async playInternal(
+    fromSec: number | undefined,
+    onEnd: (() => void) | undefined,
+    isCurrent: (() => boolean) | undefined,
+    startEvent: 'play' | 'resumed',
+    startReason: PianoPlaybackReason,
+  ) {
     if (!this.notes.length || !this.ready) return;
     this.clearIdleSuspend();
+    this.interruptedWhilePlaying = false;
+    this.resumeOnEndAfterInterruption = undefined;
+    configureAudioSession();
+    // Synchronously prime the OS MediaSession keepalive <audio> and kick off AudioContext
+    // resume inside the calling user gesture BEFORE any `await` yields the microtask queue.
+    if (startEvent === 'play') {
+      try {
+        primeMediaSessionAudio();
+      } catch { /* ignore keepalive priming failures */ }
+    }
+    if (this.ctx && (this.ctx.state as AudioContextStateEx) !== 'running' && this.ctx.state !== 'closed') {
+      void this.ctx.resume().catch(() => {});
+    }
     const request = ++this.playRequest;
-    const ctx =
-      this.activeEngine === 'sf2'
-        ? await this.ensureAudioContext()
-        : await this.ensurePreviewChain();
-    if (ctx.state === 'suspended') await ctx.resume();
+    this.startingPlayback = true;
+    let started = false;
+    try {
+      const ctx =
+        this.activeEngine === 'sf2'
+          ? await this.ensureAudioContext()
+          : await this.ensurePreviewChain();
+      if (request !== this.playRequest || (isCurrent && !isCurrent())) return;
 
-    if (request !== this.playRequest || (isCurrent && !isCurrent())) return;
-    this.onEnd = onEnd;
-    this.stop(false);
-    this.clearIdleSuspend();
-    const activePlayGen = this.playRequest;
-    this.offsetSec = fromSec !== undefined ? Math.max(0, Math.min(fromSec, this.duration)) : this.offsetSec;
-    if (this.offsetSec >= this.duration || this.offsetSec < 0) this.offsetSec = 0;
-
-    // Engine B (SF2/SF3): 100% off-thread Worker synthesis + native C++ AudioBufferSourceNode segments!
-    if (this.activeEngine === 'sf2') {
-      // Disconnect preview graph if it was used earlier so ConvolverNode burns 0% real-time CPU!
-      this.setPreviewConnected(false);
-      const worker = await this.ensureSynthWorker();
-      if (activePlayGen !== this.playRequest || (isCurrent && !isCurrent())) return;
-      if (this.syncedTrackRef !== this.notes) this.syncTrackToWorker();
-
-      const gen = ++this.streamGeneration;
-      const segBus = ctx.createGain();
-      segBus.gain.value = 1.0;
-      segBus.connect(ctx.destination);
-      this.activeSegBus = segBus;
-      this.scheduledSources = [];
-      this.genScheduledFrames = 0;
-      this.genScheduledSongEnd = this.offsetSec;
-      this.genEndedScheduled = false;
-      this.genEndAudioTime = 0;
-      this.genAnchorSongSec = this.offsetSec;
-      this.genAnchorAudioTime = ctx.currentTime;
-      this.streamClockReady = false;
-      this.cachedOriginMs = null;
-      this.originSpeakerCalibrated = false;
-      this.underrunCount = 0;
-      this.scheduledSegmentCount = 0;
-      this.isPlaying = true;
-
-      worker.postMessage({
-        type: 'play',
-        generation: gen,
-        offsetSec: this.offsetSec,
-        targetSongSec: this.offsetSec + NORMAL_LOOKAHEAD_SEC,
-      });
-
-      this.segPumpTimer = window.setInterval(() => this.pumpMoreSegments(), 500);
-      this.startMetroTimer();
-      this.notifyClock();
-      return;
-    }
-
-    // Engine A (Preview key bank): hardware Web Audio clock scheduling (zero setTimeout!)
-    this.setPreviewConnected(true);
-    let lo = 0;
-    let hi = this.notes.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (this.notes[mid].s < this.offsetSec - 0.01) lo = mid + 1;
-      else hi = mid;
-    }
-    this.nextIdx = lo;
-    const held: SimpleNote[] = [];
-    const seen = new Set<number>();
-    for (let i = lo - 1; i >= 0; i--) {
-      const note = this.notes[i];
-      const key = note.p;
-      if (note.ch === 9 || seen.has(key)) continue;
-      seen.add(key);
-      if (note.s + note.d > this.offsetSec) held.push(note);
-    }
-
-    this.lastScheduledSec = this.offsetSec - 0.02;
-    this.startAudioSec = ctx.currentTime + 0.015;
-    this.cachedOriginMs = null;
-    this.originSpeakerCalibrated = false;
-    this.updateOriginFromClock(ctx, this.startAudioSec, this.offsetSec);
-    this.isPlaying = true;
-    this.metronome.resetToSongTime(this.offsetSec);
-    this.startMetroTimer();
-    this.pumpMetronome();
-    this.notifyClock();
-
-    const LOOKAHEAD = 0.65;
-    const INTERVAL_MS = 120;
-    let signaledStart = false;
-
-    const schedule = () => {
-      if (!this.isPlaying || !this.ctx || !this.dryBus) return;
-      const nowAudio = this.ctx.currentTime;
-      const songSec = this.offsetSec + Math.max(0, nowAudio - this.startAudioSec);
-      this.updateOriginFromClock(this.ctx, this.startAudioSec, this.offsetSec);
-      const horizon = songSec + LOOKAHEAD;
-
-      while (held.length || (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon)) {
-        const resumed = held.pop();
-        const n = resumed ?? this.notes[this.nextIdx++];
-        if (n.s > this.lastScheduledSec) this.lastScheduledSec = n.s;
-        if (n.ch === 9) continue;
-
-        const elapsed = resumed ? Math.max(0, songSec - n.s) : 0;
-        const dur = resumed ? n.d - elapsed : Math.max(0.06, n.d);
-        if (dur <= 0.01) continue;
-        const targetAudio = resumed
-          ? Math.max(nowAudio + 0.005, this.startAudioSec)
-          : Math.max(nowAudio + 0.005, this.startAudioSec + (n.s - this.offsetSec));
-
-        this.triggerPreviewNote(
-          this.ctx,
-          this.dryBus,
-          n.p,
-          Math.max(1, Math.min(127, n.v)),
-          targetAudio,
-          dur,
-          true,
-          n.pedalRelease,
-          elapsed,
-        );
-        if (!signaledStart) {
-          signaledStart = true;
-          finishStart('score');
+      if ((ctx.state as AudioContextStateEx) !== 'running') {
+        configureAudioSession();
+        try {
+          await ctx.resume();
+        } catch {
+          if (request === this.playRequest) {
+            this.startingPlayback = false;
+            this.isPlaying = false;
+            this.teardownActivePlayback(false);
+            this.notifyClock();
+            this.notifyPlayback('interrupted', 'system');
+          }
+          return;
         }
       }
 
-      if (songSec >= this.duration + 1.5) {
-        this.stop(true);
-        this.onEnd?.();
-        this.onScoreEnd?.();
+      if (request !== this.playRequest || (isCurrent && !isCurrent())) return;
+
+      const postResumeState = ctx.state as AudioContextStateEx;
+      if (postResumeState !== 'running') {
+        this.startingPlayback = false;
+        this.isPlaying = false;
+        this.teardownActivePlayback(false);
+        this.notifyClock();
+        this.notifyPlayback(
+          'interrupted',
+          postResumeState === 'interrupted' ? 'interrupted' : 'suspended',
+        );
+        return;
       }
-    };
-    this.timer = window.setInterval(schedule, INTERVAL_MS);
-    schedule();
+
+      this.onEnd = onEnd;
+      // Cleanly tear down previous timers/sources without emitting a false stop/pause event
+      // or arming idle-suspend during seeks, style switches, or resyncs.
+      this.teardownActivePlayback(true);
+      this.clearIdleSuspend();
+
+      const nextOffset =
+        fromSec !== undefined ? this.clampTrackTime(fromSec) : this.offsetSec;
+      this.offsetSec = nextOffset >= this.duration || nextOffset < 0 ? 0 : nextOffset;
+
+      // Engine B (SF2/SF3): 100% off-thread Worker synthesis + native C++ AudioBufferSourceNode segments!
+      if (this.activeEngine === 'sf2') {
+        // Disconnect preview graph if it was used earlier so ConvolverNode burns 0% real-time CPU!
+        this.setPreviewConnected(false);
+        const worker = await this.ensureSynthWorker();
+        if (request !== this.playRequest || (isCurrent && !isCurrent())) return;
+        if ((ctx.state as AudioContextStateEx) !== 'running') {
+          this.startingPlayback = false;
+          this.isPlaying = false;
+          this.teardownActivePlayback(false);
+          this.notifyClock();
+          this.notifyPlayback(
+            'interrupted',
+            (ctx.state as AudioContextStateEx) === 'interrupted' ? 'interrupted' : 'suspended',
+          );
+          return;
+        }
+        if (this.syncedTrackRef !== this.notes) this.syncTrackToWorker();
+
+        const gen = ++this.streamGeneration;
+        const segBus = ctx.createGain();
+        segBus.gain.value = 1.0;
+        segBus.connect(ctx.destination);
+        this.activeSegBus = segBus;
+        this.scheduledSources = [];
+        this.genScheduledFrames = 0;
+        this.genScheduledSongEnd = this.offsetSec;
+        this.genEndedScheduled = false;
+        this.genEndAudioTime = 0;
+        this.genAnchorSongSec = this.offsetSec;
+        this.genAnchorAudioTime = ctx.currentTime;
+        this.streamClockReady = false;
+        this.cachedOriginMs = null;
+        this.originSpeakerCalibrated = false;
+        this.underrunCount = 0;
+        this.scheduledSegmentCount = 0;
+        this.clearIdleSuspend();
+        this.startingPlayback = false;
+        this.isPlaying = true;
+        started = true;
+        this.setVisibilityListener(true);
+
+        worker.postMessage({
+          type: 'play',
+          generation: gen,
+          offsetSec: this.offsetSec,
+          targetSongSec: this.offsetSec + this.getSf2LookaheadSec(),
+        });
+
+        this.segPumpTimer = unrefTimer(globalThis.setInterval(() => this.pumpMoreSegments(), 500));
+        this.startMetroTimer();
+        this.notifyClock();
+        this.notifyPlayback(startEvent, startReason);
+        return;
+      }
+
+      // Engine A (Preview key bank): hardware Web Audio clock scheduling (zero setTimeout!)
+      this.setPreviewConnected(true);
+      let lo = 0;
+      let hi = this.notes.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (this.notes[mid].s < this.offsetSec - 0.01) lo = mid + 1;
+        else hi = mid;
+      }
+      this.nextIdx = lo;
+      const held: SimpleNote[] = [];
+      const seen = new Set<number>();
+      for (let i = lo - 1; i >= 0; i--) {
+        const note = this.notes[i];
+        const key = note.p;
+        if (note.ch === 9 || seen.has(key)) continue;
+        seen.add(key);
+        if (note.s + note.d > this.offsetSec) held.push(note);
+      }
+
+      this.lastScheduledSec = this.offsetSec - 0.02;
+      this.startAudioSec = ctx.currentTime + 0.015;
+      this.cachedOriginMs = null;
+      this.originSpeakerCalibrated = false;
+      this.updateOriginFromClock(ctx, this.startAudioSec, this.offsetSec);
+      this.clearIdleSuspend();
+      this.startingPlayback = false;
+      this.isPlaying = true;
+      started = true;
+      this.metronome.resetToSongTime(this.offsetSec);
+      this.startMetroTimer();
+      this.pumpMetronome();
+      this.setVisibilityListener(true);
+      this.notifyClock();
+      this.notifyPlayback(startEvent, startReason);
+
+      const INTERVAL_MS = 120;
+      let signaledStart = false;
+
+      const schedule = () => {
+        if (!this.isPlaying || !this.ctx || !this.dryBus) return;
+        const nowAudio = this.ctx.currentTime;
+        const songSec = this.offsetSec + Math.max(0, nowAudio - this.startAudioSec);
+        this.updateOriginFromClock(this.ctx, this.startAudioSec, this.offsetSec);
+        const horizon = songSec + this.getPreviewLookaheadSec();
+        this.previewScheduledUntilSec = Math.max(this.previewScheduledUntilSec, horizon);
+
+        while (held.length || (this.nextIdx < this.notes.length && this.notes[this.nextIdx].s <= horizon)) {
+          const resumed = held.pop();
+          const n = resumed ?? this.notes[this.nextIdx++];
+          if (n.s > this.lastScheduledSec) this.lastScheduledSec = n.s;
+          if (n.ch === 9) continue;
+
+          const elapsed = resumed ? Math.max(0, songSec - n.s) : 0;
+          const dur = resumed ? n.d - elapsed : Math.max(0.06, n.d);
+          if (dur <= 0.01) continue;
+          const targetAudio = resumed
+            ? Math.max(nowAudio + 0.005, this.startAudioSec)
+            : Math.max(nowAudio + 0.005, this.startAudioSec + (n.s - this.offsetSec));
+
+          this.triggerPreviewNote(
+            this.ctx,
+            this.dryBus,
+            n.p,
+            Math.max(1, Math.min(127, n.v)),
+            targetAudio,
+            dur,
+            true,
+            n.pedalRelease,
+            elapsed,
+          );
+          if (!signaledStart) {
+            signaledStart = true;
+            finishStart('score');
+          }
+        }
+
+        if (songSec >= this.duration + 1.5) {
+          this.finishNaturalEnd();
+        }
+      };
+      this.previewScheduleFn = schedule;
+      this.timer = unrefTimer(globalThis.setInterval(schedule, INTERVAL_MS));
+      schedule();
+    } catch (err) {
+      if (request === this.playRequest && this.isPlaying) {
+        this.isPlaying = false;
+        this.teardownActivePlayback(false);
+        this.notifyClock();
+        this.notifyPlayback('interrupted', 'system');
+      }
+      throw err;
+    } finally {
+      if (request === this.playRequest) {
+        this.startingPlayback = false;
+        if (!started && !this.isPlaying) {
+          this.scheduleIdleSuspend(25000);
+        }
+      }
+    }
   }
 
   // =========================================================================
