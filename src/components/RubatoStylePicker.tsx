@@ -89,14 +89,15 @@ export function RubatoStylePicker({
   const cfgSliderId = `${idPrefix}-cfg`;
   const controlsDisabled = disabled || switching !== null;
   const isSidebar = variant === 'sidebar';
+  const TitleTag = isSidebar ? 'h2' : 'h3';
 
   return (
     <section className={`rubato-picker rubato-picker--${variant}`} aria-label={t('演奏气质')}>
       <div className="rubato-head">
-        <h3 className="rubato-title">
+        <TitleTag className="rubato-title">
           <SlurPhraseIcon size={isSidebar ? 15 : 16} />
           <span>{t('演奏气质')}</span>
-        </h3>
+        </TitleTag>
         {switching && (
           <span className="rubato-status" role="status" aria-live="polite">
             <LoaderCircle className="spin" aria-hidden="true" />

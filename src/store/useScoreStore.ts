@@ -1,6 +1,6 @@
 import { message, errorText, type DisplayText } from '../i18n';
 import { create } from 'zustand';
-import { getPreset, label, composerName, type ScorePreset } from '../engine/presets';
+import type { ScorePreset } from '../engine/presets';
 import { isDirectScoreFile, parseDirectScoreFile } from '../engine/scoreFormat';
 import type { ImportedScoreData } from '../engine/scoreImport';
 import { nextPlaybackMode, readPlaybackMode, savePlaybackMode } from '../engine/playbackMode';
@@ -24,17 +24,21 @@ type CachedPreset = string | { originalFile: File; parsed: ImportedScoreData };
 const sources = new Map<string, CachedPreset>();
 const inflightSources = new Map<string, Promise<CachedPreset>>();
 
-function materializePreset(preset: ScorePreset, entry: CachedPreset) {
+function materializePreset(
+  preset: ScorePreset,
+  entry: CachedPreset,
+  helpers: Pick<typeof import('../engine/presets'), 'label' | 'composerName'>,
+) {
   if (typeof entry === 'string') return { lyCode: entry, importedScore: null, originalFile: null };
   return {
     originalFile: entry.originalFile,
     importedScore: {
       ...entry.parsed,
       get title() {
-        return label(preset, 'name');
+        return helpers.label(preset, 'name');
       },
       get composer() {
-        return composerName(preset.composer);
+        return helpers.composerName(preset.composer);
       },
     },
     lyCode: '',
@@ -43,11 +47,13 @@ function materializePreset(preset: ScorePreset, entry: CachedPreset) {
 
 // Reading a catalogue score must not replace the editor's current take or queue.
 export async function loadPresetSource(preset: ScorePreset, signal?: AbortSignal) {
+  const helpers = await import('../engine/presets');
+  signal?.throwIfAborted();
   const cached = sources.get(preset.url);
   if (cached !== undefined) {
     sources.delete(preset.url);
     sources.set(preset.url, cached);
-    return materializePreset(preset, cached);
+    return materializePreset(preset, cached, helpers);
   }
   let job = inflightSources.get(preset.url);
   if (!job) {
@@ -69,7 +75,7 @@ export async function loadPresetSource(preset: ScorePreset, signal?: AbortSignal
   }
   const entry = await job;
   signal?.throwIfAborted();
-  return materializePreset(preset, entry);
+  return materializePreset(preset, entry, helpers);
 }
 
 // Keep the whole order, including the chosen edition of each track. Skipping
@@ -269,6 +275,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       playbackMode: h.albumPlayback?.mode ?? state.playbackMode,
     }));
     try {
+      const { getPreset } = await import('../engine/presets');
       const preset = await getPreset(id);
       if (request !== revision) return;
       set({ selectedPreset: preset });

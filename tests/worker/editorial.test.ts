@@ -28,7 +28,8 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     // 1. Full list returns 24 published sets in curated order with chopin-nocturnes first and no scoreIds bloat
     const listResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/sets'), env, ctx);
     expect(listResp.status).toBe(200);
-    expect(listResp.headers.get('cache-control')).toContain('s-maxage=300');
+    expect(listResp.headers.get('cache-control')).toContain('max-age=0');
+    expect(listResp.headers.get('cache-control')).toContain('s-maxage=60');
     const listBody = (await listResp.json()) as CuratedSetListResponse;
     expect(listBody.source).toBe('d1');
     expect(listBody.total).toBe(24);
@@ -61,7 +62,7 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       ctx,
     );
     expect(headResp.status).toBe(200);
-    expect(headResp.headers.get('cache-control')).toContain('s-maxage=300');
+    expect(headResp.headers.get('cache-control')).toContain('s-maxage=60');
     expect(await headResp.text()).toBe('');
 
     // 2. Featured filter returns 8 featured sets spanning 8 distinct composers while keeping total=24
@@ -168,7 +169,7 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       ctx,
     );
     expect(chopinResp.status).toBe(200);
-    expect(chopinResp.headers.get('cache-control')).toContain('s-maxage=300');
+    expect(chopinResp.headers.get('cache-control')).toContain('s-maxage=60');
     const chopinDetail = (await chopinResp.json()) as CuratedSetDetail;
     expect(chopinDetail.id).toBe('chopin-nocturnes');
     expect(chopinDetail.volumeCount).toBe(10);
@@ -255,7 +256,8 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       ctx,
     );
     expect(listResp.status).toBe(200);
-    expect(listResp.headers.get('cache-control')).toContain('s-maxage=300');
+    expect(listResp.headers.get('cache-control')).toContain('max-age=0');
+    expect(listResp.headers.get('cache-control')).toContain('s-maxage=60');
     const listBody = (await listResp.json()) as CuratedGuideListResponse;
     expect(listBody.source).toBe('d1');
     expect(listBody.total).toBe(20);

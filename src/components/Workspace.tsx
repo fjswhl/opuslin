@@ -10,16 +10,17 @@ import {
   standRoute,
 } from '../navigation';
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { isCacheEligibleWithStoredPrefs } from '../engine/audioCache';
+import { ensureLivePlaybackBridge } from '../engine/livePlaybackBridge';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { LoadingStatus } from './ui/loading-status';
+import { usePlaybackStore } from '../store/playbackStore';
 import { followEditorLink, useScoreStore } from '../store/useScoreStore';
 import { useStudioStore } from '../store/useStudioStore';
 import { ScoreSidebar } from './ScoreSidebar';
 import { StudioPanel } from '../routes';
-import { StudioBar } from './TransportBar';
-import { useSpaceShortcut } from '../lib/spaceShortcut';
 
 const RecentGenerations = lazy(() =>
   import('./RecentGenerations').then((m) => ({ default: m.RecentGenerations })),
@@ -29,11 +30,16 @@ export default function Workspace({
   page,
   shareId,
   publishableKey,
+  listenScoreId,
 }: {
   page: 'editor' | 'studio';
   shareId: string | null;
   publishableKey: string | null;
+  listenScoreId?: string;
 }) {
+  useEffect(() => {
+    ensureLivePlaybackBridge();
+  }, []);
   const [shared, setShared] = useState<{ id: string; error?: DisplayText } | null>(null);
   const [sharedAttempt, setSharedAttempt] = useState(0);
   useEffect(() => {
@@ -56,14 +62,29 @@ export default function Workspace({
                 unpackNotation(sheet),
               );
         if (controller.signal.aborted) return;
+        const sharedTitle = decodeURIComponent(response.headers.get('X-Pianora-Title') ?? '');
+        const sharedTakeLabel = decodeURIComponent(response.headers.get('X-Pianora-Take') ?? '');
         useStudioStore
           .getState()
-          .openPerformanceMidi(
-            bytes,
-            decodeURIComponent(response.headers.get('X-Pianora-Title') ?? ''),
-            decodeURIComponent(response.headers.get('X-Pianora-Take') ?? ''),
-            notation,
-          );
+          .openPerformanceMidi(bytes, sharedTitle, sharedTakeLabel, notation);
+        const dur = useStudioStore.getState().getActiveTrackData().duration;
+        if (!standRoute() && currentPage() === 'studio') {
+          usePlaybackStore.getState().syncActiveSession({
+            piece: {
+              scoreId: shareId,
+              title: sharedTitle || t('演奏室'),
+              artist: sharedTakeLabel || t('演奏室'),
+              href: `/studio/${shareId}`,
+              source: 'shared',
+            },
+            backend: 'live',
+            duration: dur,
+            queue: null,
+            playing: false,
+            waiting: false,
+            activateMediaSession: false,
+          });
+        }
         setShared({ id: shareId });
       } catch (error) {
         if (!controller.signal.aborted) setShared({ id: shareId, error: errorText(error) });
@@ -77,9 +98,20 @@ export default function Workspace({
   const busy = useStudioStore((s) => s.busy);
   useEffect(() => {
     const source = useScoreStore.getState();
+    let targetId = source.selectedPresetId;
     if (page === 'editor') {
-      const urlId = editorPageId();
-      if (urlId) {
+      const urlId = listenScoreId ?? editorPageId();
+      if (listenScoreId) {
+        targetId = listenScoreId;
+        const same =
+          source.selectedPresetId === listenScoreId &&
+          (source.loading ||
+            Boolean(source.lyCode) ||
+            Boolean(source.importedScore) ||
+            source.selectedPreset?.id === listenScoreId);
+        if (!same) void source.selectPreset(listenScoreId, false);
+      } else if (urlId) {
+        targetId = urlId;
         followEditorLink(urlId, location.search);
       } else if (
         !source.lyCode &&
@@ -94,25 +126,26 @@ export default function Workspace({
         } catch {
           /* Storage can be disabled in private browsing. */
         }
+        targetId = id;
         void source.selectPreset(id);
       } else if (isPublicScoreId(source.selectedPresetId)) {
         replaceUrl(editorHref(source.selectedPresetId));
       }
     }
     const studio = useStudioStore.getState();
-    // Default to the selected piano timbre (Abbey Road Steinway D) on cold editor entry.
-    // Do not override an instrument the musician already loaded or a multichannel score.
-    if (!studio.pianoLoading && page === 'editor' && !studio.pianoReady) {
+    const skipEagerTimbre = Boolean(
+      page === 'editor' &&
+        !source.originalFile &&
+        !source.requestedShift &&
+        !source.openTranspose &&
+        isCacheEligibleWithStoredPrefs(targetId),
+    );
+    // Default to the selected piano timbre (Abbey Road Steinway D) on cold editor entry
+    // for non-cached scores; skip eager SF3 download when pre-generated cache applies.
+    if (!skipEagerTimbre && !studio.pianoLoading && page === 'editor' && !studio.pianoReady) {
       void studio.switchTimbre(studio.activeTimbreId, false);
     }
-  }, [page]);
-  useSpaceShortcut(() => useStudioStore.getState().togglePlay(), {
-    enabled: () => {
-      if ((page === 'editor' && !document.getElementById('playBtn')) || standRoute()) return false;
-      const { scoreMidi, busy, streamingReady } = useStudioStore.getState();
-      return Boolean(scoreMidi && (!busy || streamingReady));
-    },
-  });
+  }, [page, listenScoreId]);
   if (page === 'studio' && shareId) {
     if (shared?.id !== shareId) return <LoadingStatus>{t('正在打开演奏…')}</LoadingStatus>;
     if (shared.error) {
@@ -188,12 +221,5 @@ export default function Workspace({
       {page === 'studio' && !shareId && <RecentGenerations hasSession={Boolean(takes.length)} />}
     </Suspense>
   );
-  // The audio session can already be playing when the studio chunk is cold.
-  // Keep the transport mounted even if Suspense needs to show its fallback.
-  return (
-    <>
-      {content}
-      {page === 'studio' && takes.length > 0 && <StudioBar />}
-    </>
-  );
+  return content;
 }

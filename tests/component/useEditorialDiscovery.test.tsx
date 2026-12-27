@@ -239,6 +239,95 @@ describe('editorialCatalog localization and fetchers', () => {
     await expect(fetchCuratedSets({ featured: true })).rejects.toThrow('Invalid sets payload');
     await expect(fetchCuratedGuides({ featured: true })).rejects.toThrow('Invalid guides payload');
   });
+
+  it('does not cache 404 details, supports bypassCache with reload, true LRU, and pianora:sw-updated invalidation', async () => {
+    const detail: CuratedSetDetail = {
+      ...SAMPLE_SET,
+      scoreIds: ['bach_goldberg_aria'],
+    };
+
+    // 1. 404 on detail is NOT cached -> retry fetches fresh response
+    let detailCalls = 0;
+    const detailFetch = vi.fn().mockImplementation(() => {
+      detailCalls += 1;
+      if (detailCalls === 1) return Promise.resolve(new Response(null, { status: 404 }));
+      return Promise.resolve(jsonResponse(detail));
+    });
+    globalThis.fetch = detailFetch as typeof fetch;
+
+    expect(await fetchCuratedSetDetail('bach-goldberg')).toBeNull();
+    const recovered = await fetchCuratedSetDetail('bach-goldberg');
+    expect(recovered?.id).toBe('bach-goldberg');
+    expect(detailFetch).toHaveBeenCalledTimes(2);
+    expect(detailFetch).toHaveBeenNthCalledWith(1, '/api/catalog/sets/bach-goldberg');
+
+    // 2. bypassCache skips in-memory cache and uses { cache: 'reload' }
+    await fetchCuratedSetDetail('bach-goldberg', undefined, { bypassCache: true });
+    expect(detailFetch).toHaveBeenCalledTimes(3);
+    expect(detailFetch).toHaveBeenLastCalledWith('/api/catalog/sets/bach-goldberg', {
+      cache: 'reload',
+    });
+
+    // 3. pianora:sw-updated invalidates sets, details, and guides caches
+    const multiFetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/catalog/guides')) {
+        return Promise.resolve(
+          jsonResponse({ items: [SAMPLE_GUIDE], total: 20, filteredTotal: 1 }),
+        );
+      }
+      return Promise.resolve(jsonResponse({ items: [SAMPLE_SET], total: 24, filteredTotal: 1 }));
+    });
+    globalThis.fetch = multiFetch as typeof fetch;
+
+    await fetchCuratedSets({ featured: true });
+    await fetchCuratedGuides({ featured: true });
+    expect(multiFetch).toHaveBeenCalledTimes(2);
+
+    // bypassCache on list endpoints
+    await fetchCuratedSets({ featured: true }, undefined, { bypassCache: true });
+    expect(multiFetch).toHaveBeenLastCalledWith('/api/catalog/sets?featured=1', {
+      cache: 'reload',
+    });
+    await fetchCuratedGuides({ featured: true }, undefined, { bypassCache: true });
+    expect(multiFetch).toHaveBeenLastCalledWith('/api/catalog/guides?featured=1', {
+      cache: 'reload',
+    });
+
+    // SW update event clears cached lists
+    window.dispatchEvent(new CustomEvent('pianora:sw-updated'));
+    await fetchCuratedSets({ featured: true });
+    await fetchCuratedGuides({ featured: true });
+    expect(multiFetch).toHaveBeenCalledTimes(6);
+
+    // 4. True LRU keeps recently-accessed set list query across 32-entry overflow
+    clearEditorialClientCache();
+    const lruFetch = vi
+      .fn()
+      .mockImplementation(() =>
+        Promise.resolve(jsonResponse({ items: [SAMPLE_SET], total: 24, filteredTotal: 1 })),
+      );
+    globalThis.fetch = lruFetch as typeof fetch;
+
+    for (let i = 0; i < 32; i++) {
+      await fetchCuratedSets({ q: `set${i}` });
+    }
+    expect(lruFetch).toHaveBeenCalledTimes(32);
+
+    // Hit set0 -> promotes set0 to MRU
+    await fetchCuratedSets({ q: 'set0' });
+    expect(lruFetch).toHaveBeenCalledTimes(32);
+
+    // Insert set32 -> evicts set1 (LRU), preserving set0
+    await fetchCuratedSets({ q: 'set32' });
+    expect(lruFetch).toHaveBeenCalledTimes(33);
+
+    await fetchCuratedSets({ q: 'set0' });
+    expect(lruFetch).toHaveBeenCalledTimes(33);
+
+    await fetchCuratedSets({ q: 'set1' });
+    expect(lruFetch).toHaveBeenCalledTimes(34);
+  });
 });
 
 describe('useEditorialDiscovery hooks', () => {
@@ -318,6 +407,32 @@ describe('useEditorialDiscovery hooks', () => {
       expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     });
     expect(result.current.guides.length).toBe(showcase.guides.length);
+  });
+
+  it('useFeaturedSets and useFeaturedGuides preserve non-empty showcase snapshots when API returns empty items', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      jsonResponse({
+        items: [],
+        total: 0,
+        filteredTotal: 0,
+        source: 'd1',
+      }),
+    ) as typeof fetch;
+
+    const { result: setsRes } = renderHook(() => useFeaturedSets());
+    const { result: guidesRes } = renderHook(() => useFeaturedGuides());
+
+    await waitFor(() => {
+      expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    });
+    expect(setsRes.current.sets.length).toBe(showcase.cycles.length);
+    expect(setsRes.current.totalSets).toBe(
+      (showcase.stats as { sets?: number }).sets ?? showcase.cycles.length,
+    );
+    expect(guidesRes.current.guides.length).toBe(showcase.guides.length);
+    expect(guidesRes.current.totalGuides).toBe(
+      (showcase.stats as { guides?: number }).guides ?? showcase.guides.length,
+    );
   });
 
   it('useCuratedSets and useCuratedGuides expose loading, error, and retry recovery states', async () => {

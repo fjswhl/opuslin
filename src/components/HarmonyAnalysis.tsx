@@ -3,7 +3,7 @@ import type { analyzeHarmony, HarmonyEvent } from '../engine/harmony';
 import { performanceOrder, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { scoreToPerformanceTime } from '../engine/performanceClock';
-import { useRecords } from '../store/recordPlayer';
+import { usePlaybackStore } from '../store/playbackStore';
 import { useStudioStore } from '../store/useStudioStore';
 import { t } from '../i18n';
 import type { MessageKey } from '../i18n/catalog';
@@ -229,10 +229,10 @@ export function useRecordingHarmony(enabled: boolean, recording?: Recording): Ha
     if (!recording || !times.length) return EMPTY_LIVE_STORE;
     return createHarmonyLiveStore(times, {
       getTime: () => recording.time(),
-      isPlaying: () => useRecords.getState().playing,
+      isPlaying: () => usePlaybackStore.getState().playing,
       subscribeClock: (listener) => recording.subscribe?.(listener) ?? (() => {}),
       subscribePlaying: (listener) =>
-        useRecords.subscribe((state, prev) => {
+        usePlaybackStore.subscribe((state, prev) => {
           if (state.playing !== prev.playing) listener();
         }),
     });

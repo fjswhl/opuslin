@@ -1,30 +1,32 @@
 import type { Page } from './navigation';
 
 export interface RouteAudioPolicy {
-  /** Pause HTMLAudio recording playback (useRecords) when entering this route. */
-  pauseRecord: boolean;
-  /** Stop/leave Studio or Editor MIDI playback when entering this route. */
-  leaveStudio: boolean;
-  /** Also leave any active studio session when entering with a shared take ID. */
-  leaveStudioOnShare?: boolean;
+  /** Pause active playback and release OS MediaSession when entering this route. */
+  pausePlayback: boolean;
+  /** Stop/replace active playback when entering with a shared take ID (e.g. /studio/:shareId). */
+  pauseOnShare?: boolean;
 }
 
 export interface PausedAudioNotice {
-  source: 'record' | 'studio';
+  scoreId?: string;
   title?: string;
   time?: number;
   href?: string;
+  /** True when paused from a Studio-only or custom session rather than a public catalog piece. */
+  isStudio?: boolean;
+  /** Legacy fields kept optional for smooth transition of callers/tests. */
+  source?: 'record' | 'studio' | 'playback';
   recordIndex?: number;
-  scoreId?: string;
 }
 
 /**
  * Declarative per-route audio policy covering all 17 routes in `src/navigation.ts`.
- * Routes that hide playback controls or capture live audio (`identify`, `transcribe`, `stand`)
- * pause both recording and studio playback immediately on entry.
+ * Under unified playback, browsing and listening routes preserve active audio seamlessly;
+ * only routes that capture live audio or present a silent music stand (`identify`, `transcribe`, `stand`)
+ * pause playback and release OS media controls immediately on entry.
  */
-const KEEP: RouteAudioPolicy = { pauseRecord: false, leaveStudio: false };
-const PAUSE_ALL: RouteAudioPolicy = { pauseRecord: true, leaveStudio: true };
+const KEEP: RouteAudioPolicy = { pausePlayback: false };
+const PAUSE: RouteAudioPolicy = { pausePlayback: true };
 
 export const ROUTE_AUDIO_POLICY: Record<Page, RouteAudioPolicy> = {
   library: KEEP,
@@ -38,21 +40,22 @@ export const ROUTE_AUDIO_POLICY: Record<Page, RouteAudioPolicy> = {
   profile: KEEP,
   about: KEEP,
   notFound: KEEP,
-  listen: { pauseRecord: false, leaveStudio: true },
-  studio: { pauseRecord: true, leaveStudio: false, leaveStudioOnShare: true },
-  editor: PAUSE_ALL,
-  transcribe: PAUSE_ALL,
-  identify: PAUSE_ALL,
-  stand: PAUSE_ALL,
+  listen: KEEP,
+  editor: KEEP,
+  studio: { pausePlayback: false, pauseOnShare: true },
+  transcribe: PAUSE,
+  identify: PAUSE,
+  stand: PAUSE,
 };
 
 export function resolveRouteAudioPolicy(
   page: Page,
   hasShareId = false,
-): { pauseRecord: boolean; leaveStudio: boolean } {
+): { pausePlayback: boolean; pauseOnShare: boolean } {
   const policy = ROUTE_AUDIO_POLICY[page];
+  const pauseOnShare = hasShareId && Boolean(policy.pauseOnShare);
   return {
-    pauseRecord: policy.pauseRecord,
-    leaveStudio: policy.leaveStudio || (hasShareId && Boolean(policy.leaveStudioOnShare)),
+    pausePlayback: policy.pausePlayback || pauseOnShare,
+    pauseOnShare,
   };
 }

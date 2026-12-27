@@ -1,5 +1,11 @@
 import { LocalizedError, message, type DisplayText } from '../i18n';
-import { packedAsset, unpackAsset, type AssetProgress, type PartProgress } from './assetPacks';
+import {
+  AssetDownloadError,
+  packedAsset,
+  unpackAsset,
+  type AssetProgress,
+  type PartProgress,
+} from './assetPacks';
 
 export function assetLoadMessage(
   name: DisplayText,
@@ -28,6 +34,14 @@ export function assetLoadMessage(
   );
 }
 
+function isHtmlContentType(contentType: string | null): boolean {
+  return /\btext\/html\b|\bapplication\/xhtml\+xml\b/i.test(contentType ?? '');
+}
+
+function isOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
 // Content-Length describes the wire representation. With transparent compression
 // (or an unknown length), let the browser collect the decoded bytes.
 export async function downloadBytes(
@@ -40,24 +54,43 @@ export async function downloadBytes(
   if (packed) {
     try {
       return await unpackAsset(packed, onProgress, signal);
-    } catch {
+    } catch (error) {
       signal?.throwIfAborted();
-    } // Old tabs and unavailable packs can still use R2.
+      // Preserve rate-limit (429) and offline errors instead of falling through to a failing R2 fetch.
+      if (error instanceof AssetDownloadError && (error.status === 429 || error.offline)) {
+        throw error;
+      }
+      if (isOffline()) {
+        throw error;
+      }
+      // Old tabs and unavailable packs can still use R2.
+    }
   }
-  const response = await fetch(url, { signal });
-  if (!response.ok)
-    throw new LocalizedError(
-      '加载资源失败 ({0}): {1}',
-      response.status,
-      new URL(url, location.href).pathname,
-    );
+  const origin =
+    typeof location !== 'undefined' && location.href ? location.href : 'http://localhost/';
+  const parsedUrl = new URL(url, origin);
+  let response: Response;
+  try {
+    response = await fetch(url, { signal });
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (isOffline()) {
+      throw new AssetDownloadError('离线所需资源尚未下载完整，请联网继续。', { offline: true });
+    }
+    throw error;
+  }
+  if (response.status === 429) {
+    throw new AssetDownloadError('操作过于频繁，请在一分钟后重试。', { status: 429 });
+  }
+  if (!response.ok || isHtmlContentType(response.headers.get('content-type')))
+    throw new LocalizedError('加载资源失败 ({0}): {1}', response.status, parsedUrl.pathname);
   const size = Number(response.headers.get('content-length'));
   if (
     !response.body ||
     !Number.isSafeInteger(size) ||
     size <= 0 ||
     response.headers.has('content-encoding') ||
-    new URL(url, location.href).origin !== location.origin
+    parsedUrl.origin !== new URL(origin).origin
   ) {
     const bytes = new Uint8Array(await response.arrayBuffer());
     onProgress?.(bytes.length, bytes.length);

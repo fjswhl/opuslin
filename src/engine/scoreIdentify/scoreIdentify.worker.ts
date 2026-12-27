@@ -24,7 +24,90 @@ type WorkerInMessage =
 
 export type IdentifyWorkerOutMessage = { type: 'snapshot'; snapshot: IdentifySnapshot };
 
-const INDEX_CACHE_NAME = 'pianora-score-id-v1';
+export const INDEX_CACHE_NAME = 'pianora-score-id-v1';
+
+function isHtmlContentType(contentType: string | null): boolean {
+  return /\btext\/html\b|\bapplication\/xhtml\+xml\b/i.test(contentType ?? '');
+}
+
+function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const candidate = err as { name?: string; code?: number };
+  return (
+    candidate.name === 'QuotaExceededError' ||
+    candidate.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    candidate.code === 22 ||
+    candidate.code === 1014
+  );
+}
+
+/**
+ * Validates the `OPID` v1 header, JSON metadata array, and columnar event
+ * payload bounds before accepting or caching `score_id_index.bin`.
+ */
+export function validateScoreIdIndexBytes(bytes: Uint8Array): void {
+  if (bytes.byteLength < 20) {
+    throw new Error('Truncated score_id_index.bin header');
+  }
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (
+    dv.getUint8(0) !== 0x4f ||
+    dv.getUint8(1) !== 0x50 ||
+    dv.getUint8(2) !== 0x49 ||
+    dv.getUint8(3) !== 0x44
+  ) {
+    throw new Error('Invalid score_id_index.bin magic');
+  }
+  const version = dv.getUint32(4, true);
+  if (version !== 1) {
+    throw new Error(`Unsupported score_id_index version: ${version}`);
+  }
+  const numScores = dv.getUint32(8, true);
+  const totalEvents = dv.getUint32(12, true);
+  const metaJsonLen = dv.getUint32(16, true);
+  if (20 + metaJsonLen > bytes.byteLength) {
+    throw new Error('Truncated score_id_index.bin metadata');
+  }
+  const metaSlice = bytes.subarray(20, 20 + metaJsonLen);
+  let parsedMeta: unknown;
+  try {
+    parsedMeta = JSON.parse(new TextDecoder('utf-8').decode(metaSlice));
+  } catch {
+    throw new Error('Corrupt score_id_index.bin metadata JSON');
+  }
+  if (!Array.isArray(parsedMeta) || parsedMeta.length < numScores) {
+    throw new Error('Invalid score_id_index.bin metadata entries');
+  }
+  const padMeta = (4 - (metaJsonLen % 4)) % 4;
+  let off = 20 + metaJsonLen + padMeta;
+  off += totalEvents; // topMidi
+  off += totalEvents; // bassMidi
+  if (off % 2 !== 0) off++;
+  off += totalEvents * 2; // chordIoi
+  if (off > bytes.byteLength) {
+    throw new Error('Truncated score_id_index.bin event tables');
+  }
+}
+
+async function pruneSupersededIndexRevisions(cache: Cache, currentUrl: string): Promise<number> {
+  if (typeof cache.keys !== 'function') return 0;
+  const base =
+    typeof location !== 'undefined' && location.href ? location.href : 'http://localhost/';
+  const current = new URL(currentUrl, base);
+  const keys = await cache.keys().catch(() => [] as readonly Request[]);
+  let deleted = 0;
+  for (const req of keys) {
+    try {
+      const parsed = new URL(req.url, current.origin);
+      if (parsed.pathname === current.pathname && parsed.href !== current.href) {
+        if (await cache.delete(req).catch(() => false)) deleted++;
+      }
+    } catch {
+      // Ignore malformed cache keys.
+    }
+  }
+  return deleted;
+}
 
 let identifier: ClassicalScoreIdentifier | null = null;
 let neuralFrontend: NeuralAcousticFrontend | null = null;
@@ -62,38 +145,67 @@ function postSnapshot(snap: IdentifySnapshot) {
   });
 }
 
-async function fetchCachedBinary(
+export async function fetchCachedBinary(
   url: string,
   onProgress?: (p: number) => void,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  try {
-    if (typeof caches !== 'undefined') {
-      const cache = await caches.open(INDEX_CACHE_NAME);
+  let cache: Cache | null = null;
+  if (typeof caches !== 'undefined') {
+    try {
+      cache = await caches.open(INDEX_CACHE_NAME);
       const hit = await cache.match(url);
       if (hit && hit.ok) {
-        onProgress?.(1);
-        return new Uint8Array(await hit.arrayBuffer());
+        try {
+          if (isHtmlContentType(hit.headers.get('content-type'))) {
+            throw new Error('Poisoned HTML response in score_id_index cache');
+          }
+          const cachedBytes = new Uint8Array(await hit.arrayBuffer());
+          validateScoreIdIndexBytes(cachedBytes);
+          onProgress?.(1);
+          return cachedBytes;
+        } catch {
+          // Evict corrupt/poisoned cache entry and fall through to network refetch.
+          await cache.delete(url).catch(() => {});
+        }
       }
-      const bytes = await downloadBytes(url, (loaded, total) => {
-        if (total > 0) onProgress?.(Math.min(1, loaded / total));
-      });
-      try {
-        await cache.put(
-          url,
-          new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } }),
-        );
-      } catch {
-        /* Quota exceeded — continue in memory */
-      }
-      onProgress?.(1);
-      return bytes;
+    } catch {
+      /* Private mode / disabled Cache API */
+      cache = null;
     }
-  } catch {
-    /* Private mode */
   }
+
   const bytes = await downloadBytes(url, (loaded, total) => {
     if (total > 0) onProgress?.(Math.min(1, loaded / total));
   });
+  // Validate OPID header & bounds BEFORE writing to Cache Storage so HTML fallbacks or
+  // truncated payloads can never poison the 10.5 MB cache.
+  validateScoreIdIndexBytes(bytes);
+
+  if (cache) {
+    const makeResponse = () =>
+      new Response(bytes, {
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          Date: new Date().toUTCString(),
+        },
+      });
+    try {
+      try {
+        await cache.put(url, makeResponse());
+      } catch (err) {
+        if (!isQuotaExceededError(err)) throw err;
+        const reclaimed = await pruneSupersededIndexRevisions(cache, url);
+        if (reclaimed > 0) {
+          await cache.put(url, makeResponse());
+        } else {
+          throw err;
+        }
+      }
+      await pruneSupersededIndexRevisions(cache, url);
+    } catch {
+      /* Quota exceeded — continue cleanly in memory */
+    }
+  }
   onProgress?.(1);
   return bytes;
 }
@@ -216,150 +328,152 @@ async function drainAudioQueue(gen: number): Promise<void> {
   }
 }
 
-self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
-  const msg = e.data;
-  if (msg.type === 'start') {
-    sessionGen++;
-    const gen = sessionGen;
-    active = true;
-    tracker.reset();
-    neuralFrontend?.reset();
-    audioQueue.length = 0;
-    midiActivePitches.clear();
-    lastPostMs = 0;
-    lastLevel = 0;
-    lastListening = false;
-    lastActivePitches = [];
+if (typeof self !== 'undefined') {
+  self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
+    const msg = e.data;
+    if (msg.type === 'start') {
+      sessionGen++;
+      const gen = sessionGen;
+      active = true;
+      tracker.reset();
+      neuralFrontend?.reset();
+      audioQueue.length = 0;
+      midiActivePitches.clear();
+      lastPostMs = 0;
+      lastLevel = 0;
+      lastListening = false;
+      lastActivePitches = [];
 
-    const useAudio = msg.useAudio !== false;
-    postSnapshot({
-      phase: identifier && (!useAudio || neuralFrontend) ? 'listening' : 'loading',
-      activeSec: 0,
-      detectedNotes: 0,
-      level: 0,
-      listeningActive: false,
-      candidates: [],
-      locked: false,
-      loadProgress: identifier && (!useAudio || neuralFrontend) ? 1 : 0.05,
-    });
-
-    void ensureReady(useAudio)
-      .then(() => {
-        if (gen !== sessionGen || !active) return;
-        neuralFrontend?.reset();
-        postSnapshot({
-          phase: 'listening',
-          activeSec: 0,
-          detectedNotes: 0,
-          level: 0,
-          listeningActive: false,
-          candidates: [],
-          locked: false,
-          activePitches: [],
-          catalogCount: identifier?.scores.length,
-          loadProgress: 1,
-        });
-        if (audioQueue.length > 0 && !draining) {
-          void drainAudioQueue(gen);
-        }
-      })
-      .catch((err) => {
-        if (gen !== sessionGen) return;
-        const text = err instanceof Error ? err.message : String(err);
-        postSnapshot({
-          ...lastSnapshot,
-          phase: 'error',
-          error: text || '加载曲库索引或听音模型失败，请检查网络后重试。',
-        });
+      const useAudio = msg.useAudio !== false;
+      postSnapshot({
+        phase: identifier && (!useAudio || neuralFrontend) ? 'listening' : 'loading',
+        activeSec: 0,
+        detectedNotes: 0,
+        level: 0,
+        listeningActive: false,
+        candidates: [],
+        locked: false,
+        loadProgress: identifier && (!useAudio || neuralFrontend) ? 1 : 0.05,
       });
-    return;
-  }
 
-  if (msg.type === 'reset') {
-    tracker.reset();
-    neuralFrontend?.reset();
-    audioQueue.length = 0;
-    midiActivePitches.clear();
-    lastActivePitches = [];
-    postSnapshot({
-      phase: 'listening',
-      activeSec: 0,
-      detectedNotes: 0,
-      level: 0,
-      listeningActive: false,
-      activePitches: [],
-      catalogCount: identifier?.scores.length,
-      candidates: [],
-      locked: false,
-      matchSeq: 0,
-      switching: false,
-    });
-    return;
-  }
-
-  if (msg.type === 'stop') {
-    sessionGen++;
-    active = false;
-    audioQueue.length = 0;
-    tracker.reset();
-    neuralFrontend?.reset();
-    midiActivePitches.clear();
-    lastActivePitches = [];
-    return;
-  }
-
-  if (msg.type === 'audio') {
-    if (!active) return;
-    audioQueue.push({ pcm22k: msg.pcm22k, startTimeSec: msg.startTimeSec });
-    if (audioQueue.length > 32) {
-      audioQueue.splice(0, audioQueue.length - 8);
-    }
-    if (neuralFrontend && identifier && !draining) {
-      void drainAudioQueue(sessionGen);
-    }
-    return;
-  }
-
-  if (msg.type === 'midi') {
-    if (!active || !identifier) return;
-    const input = msg.input;
-    if (input.pitch < 21 || input.pitch > 108) return;
-    if (input.isNoteOn && input.velocity > 0) {
-      midiActivePitches.add(input.pitch);
-    } else {
-      midiActivePitches.delete(input.pitch);
+      void ensureReady(useAudio)
+        .then(() => {
+          if (gen !== sessionGen || !active) return;
+          neuralFrontend?.reset();
+          postSnapshot({
+            phase: 'listening',
+            activeSec: 0,
+            detectedNotes: 0,
+            level: 0,
+            listeningActive: false,
+            candidates: [],
+            locked: false,
+            activePitches: [],
+            catalogCount: identifier?.scores.length,
+            loadProgress: 1,
+          });
+          if (audioQueue.length > 0 && !draining) {
+            void drainAudioQueue(gen);
+          }
+        })
+        .catch((err) => {
+          if (gen !== sessionGen) return;
+          const text = err instanceof Error ? err.message : String(err);
+          postSnapshot({
+            ...lastSnapshot,
+            phase: 'error',
+            error: text || '加载曲库索引或听音模型失败，请检查网络后重试。',
+          });
+        });
       return;
     }
-    const onset88 = new Float32Array(88);
-    const frame88 = new Float32Array(88);
-    const chroma12 = new Float32Array(12);
-    onset88[input.pitch - 21] = 1.0;
-    for (const p of midiActivePitches) {
-      frame88[p - 21] = 1.0;
-      chroma12[p % 12] += 1.0;
+
+    if (msg.type === 'reset') {
+      tracker.reset();
+      neuralFrontend?.reset();
+      audioQueue.length = 0;
+      midiActivePitches.clear();
+      lastActivePitches = [];
+      postSnapshot({
+        phase: 'listening',
+        activeSec: 0,
+        detectedNotes: 0,
+        level: 0,
+        listeningActive: false,
+        activePitches: [],
+        catalogCount: identifier?.scores.length,
+        candidates: [],
+        locked: false,
+        matchSeq: 0,
+        switching: false,
+      });
+      return;
     }
-    let cn = 0;
-    for (let c = 0; c < 12; c++) cn += chroma12[c] * chroma12[c];
-    if (cn > 0) {
-      const inv = 1 / Math.sqrt(cn);
-      for (let c = 0; c < 12; c++) chroma12[c] *= inv;
+
+    if (msg.type === 'stop') {
+      sessionGen++;
+      active = false;
+      audioQueue.length = 0;
+      tracker.reset();
+      neuralFrontend?.reset();
+      midiActivePitches.clear();
+      lastActivePitches = [];
+      return;
     }
-    lastLevel = Math.min(1, input.velocity / 127);
-    lastListening = true;
-    lastActivePitches = [...midiActivePitches].sort((a, b) => a - b);
-    tracker.pushObservation({
-      timeSec: input.timeSec,
-      onset88,
-      frame88,
-      chroma12,
-      onsetStrength: 3.5,
-      rms: lastLevel,
-      pianoActivity: 1.0,
-      tuningCents: 0,
-      isSilent: false,
-      isNeural: true,
-    });
-    collector.flush();
-    runIdentification(input.timeSec, collector.events.length >= 6);
-  }
-};
+
+    if (msg.type === 'audio') {
+      if (!active) return;
+      audioQueue.push({ pcm22k: msg.pcm22k, startTimeSec: msg.startTimeSec });
+      if (audioQueue.length > 32) {
+        audioQueue.splice(0, audioQueue.length - 8);
+      }
+      if (neuralFrontend && identifier && !draining) {
+        void drainAudioQueue(sessionGen);
+      }
+      return;
+    }
+
+    if (msg.type === 'midi') {
+      if (!active || !identifier) return;
+      const input = msg.input;
+      if (input.pitch < 21 || input.pitch > 108) return;
+      if (input.isNoteOn && input.velocity > 0) {
+        midiActivePitches.add(input.pitch);
+      } else {
+        midiActivePitches.delete(input.pitch);
+        return;
+      }
+      const onset88 = new Float32Array(88);
+      const frame88 = new Float32Array(88);
+      const chroma12 = new Float32Array(12);
+      onset88[input.pitch - 21] = 1.0;
+      for (const p of midiActivePitches) {
+        frame88[p - 21] = 1.0;
+        chroma12[p % 12] += 1.0;
+      }
+      let cn = 0;
+      for (let c = 0; c < 12; c++) cn += chroma12[c] * chroma12[c];
+      if (cn > 0) {
+        const inv = 1 / Math.sqrt(cn);
+        for (let c = 0; c < 12; c++) chroma12[c] *= inv;
+      }
+      lastLevel = Math.min(1, input.velocity / 127);
+      lastListening = true;
+      lastActivePitches = [...midiActivePitches].sort((a, b) => a - b);
+      tracker.pushObservation({
+        timeSec: input.timeSec,
+        onset88,
+        frame88,
+        chroma12,
+        onsetStrength: 3.5,
+        rms: lastLevel,
+        pianoActivity: 1.0,
+        tuningCents: 0,
+        isSilent: false,
+        isNeural: true,
+      });
+      collector.flush();
+      runIdentification(input.timeSec, collector.events.length >= 6);
+    }
+  };
+}

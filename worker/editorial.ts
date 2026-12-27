@@ -328,69 +328,55 @@ export function querySeedGuidesList(query: GuideListQuery): CuratedGuideListResp
   };
 }
 
-const EDITORIAL_CACHE_TTL_MS = 5 * 60 * 1000;
-const SET_DETAIL_CACHE_MAX = 128;
+const SEEDED_TABLE_TTL_MS = 5 * 60 * 1000;
+
+export const editorialSeedRevision = (() => {
+  const data = JSON.stringify([seedSetsJson, seedGuidesJson]);
+  let hash = 2166136261;
+  for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
+  return (hash >>> 0).toString(36);
+})();
 
 interface CachedSeededState {
   expires: number;
   seeded: boolean;
 }
 
-interface CachedSetDetail {
-  expires: number;
-  detail: CuratedSetDetail;
-}
-
 const seededSetsCache = new WeakMap<D1Database, CachedSeededState>();
 const seededGuidesCache = new WeakMap<D1Database, CachedSeededState>();
-const setDetailCache = new WeakMap<D1Database, Map<string, CachedSetDetail>>();
-
-function readSetDetailCache(db: D1Database, id: string): CuratedSetDetail | undefined {
-  const store = setDetailCache.get(db);
-  const entry = store?.get(id);
-  if (!entry) return undefined;
-  if (Date.now() >= entry.expires) {
-    store!.delete(id);
-    return undefined;
-  }
-  return entry.detail;
-}
-
-function writeSetDetailCache(db: D1Database, id: string, detail: CuratedSetDetail) {
-  let store = setDetailCache.get(db);
-  if (!store) {
-    store = new Map();
-    setDetailCache.set(db, store);
-  }
-  if (store.size >= SET_DETAIL_CACHE_MAX && !store.has(id)) {
-    const oldest = store.keys().next().value;
-    if (oldest !== undefined) store.delete(oldest);
-  }
-  store.set(id, { expires: Date.now() + EDITORIAL_CACHE_TTL_MS, detail });
-}
 
 async function hasSeededSetsTable(db: D1Database): Promise<boolean> {
   const cached = seededSetsCache.get(db);
-  if (cached && Date.now() < cached.expires) return cached.seeded;
+  if (cached && cached.seeded && Date.now() < cached.expires) return true;
   try {
     const count = await db.prepare('SELECT COUNT(*) AS n FROM catalog_sets').first<number>('n');
     const seeded = typeof count === 'number' && count > 0;
-    seededSetsCache.set(db, { seeded, expires: Date.now() + EDITORIAL_CACHE_TTL_MS });
+    if (seeded) {
+      seededSetsCache.set(db, { seeded: true, expires: Date.now() + SEEDED_TABLE_TTL_MS });
+    } else {
+      seededSetsCache.delete(db);
+    }
     return seeded;
   } catch {
+    seededSetsCache.delete(db);
     return false;
   }
 }
 
 async function hasSeededGuidesTable(db: D1Database): Promise<boolean> {
   const cached = seededGuidesCache.get(db);
-  if (cached && Date.now() < cached.expires) return cached.seeded;
+  if (cached && cached.seeded && Date.now() < cached.expires) return true;
   try {
     const count = await db.prepare('SELECT COUNT(*) AS n FROM catalog_guides').first<number>('n');
     const seeded = typeof count === 'number' && count > 0;
-    seededGuidesCache.set(db, { seeded, expires: Date.now() + EDITORIAL_CACHE_TTL_MS });
+    if (seeded) {
+      seededGuidesCache.set(db, { seeded: true, expires: Date.now() + SEEDED_TABLE_TTL_MS });
+    } else {
+      seededGuidesCache.delete(db);
+    }
     return seeded;
   } catch {
+    seededGuidesCache.delete(db);
     return false;
   }
 }
@@ -428,8 +414,6 @@ export async function getSetDetailFromD1(
   id: string,
 ): Promise<CuratedSetDetail | null> {
   if (!EDITORIAL_ID_PATTERN.test(id)) return null;
-  const cached = readSetDetailCache(db, id);
-  if (cached) return cached;
   if (!(await hasSeededSetsTable(db))) {
     return querySeedSetDetail(id);
   }
@@ -444,9 +428,7 @@ export async function getSetDetailFromD1(
     .first<SetDetailRow>();
   if (!row) return null;
 
-  const detail = rowToSetDetail(row);
-  writeSetDetailCache(db, id, detail);
-  return detail;
+  return rowToSetDetail(row);
 }
 
 export async function listGuidesFromD1(

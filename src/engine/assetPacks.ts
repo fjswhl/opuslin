@@ -1,4 +1,4 @@
-import { LocalizedError } from '../i18n';
+import { LocalizedError, type MessageKey } from '../i18n';
 import { NAVIGATE_EVENT } from '../navigation';
 import { trackAssetDownload } from '../lib/analytics';
 import sources from './assetSources.json';
@@ -9,6 +9,27 @@ interface Pack {
   chunkSize: number;
   stride: number;
   parts: string[];
+}
+
+export const ASSET_PACK_CACHE_NAME = 'pianora-asset-packs-v1';
+const DEFAULT_SUPERSEDED_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const STORAGE_COOLDOWN_MS = 60 * 1000;
+
+export class AssetDownloadError extends LocalizedError {
+  readonly status?: number;
+  readonly offline: boolean;
+
+  constructor(key: MessageKey, options?: { status?: number; offline?: boolean }) {
+    super(key);
+    this.status = options?.status;
+    this.offline = Boolean(options?.offline);
+  }
+}
+
+export interface PruneAssetPacksOptions {
+  immediate?: boolean;
+  maxAgeMs?: number;
+  now?: number;
 }
 
 // Keep the chunk hashes in their own build-versioned module. Only clients
@@ -34,26 +55,255 @@ export type AssetProgress = (loaded: number, total: number, parts?: PartProgress
 
 const jobs = new Map<string, Promise<PartRead>>();
 let activeReads = 0;
+let cacheSource: CacheStorage | undefined;
 let cachePromise: Promise<Cache | undefined> | undefined;
-let storageFull = false;
+let storageCooldownUntil = 0;
+let inflightPrune: Promise<number> | null = null;
+const idlePruneCaches = new WeakSet<CacheStorage>();
 
-function diskCache() {
+function diskCache(): Promise<Cache | undefined> {
+  if (typeof caches === 'undefined') return Promise.resolve(undefined);
+  if (cacheSource !== caches) {
+    cacheSource = caches;
+    cachePromise = undefined;
+    storageCooldownUntil = 0;
+  }
   if (!cachePromise) {
     cachePromise = Promise.resolve()
-      .then(() => caches.open('pianora-asset-packs-v1'))
+      .then(() => caches.open(ASSET_PACK_CACHE_NAME))
       .catch(() => undefined);
   }
   return cachePromise;
 }
 
-function partUrl(path: string, digest: string) {
+function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const candidate = err as { name?: string; code?: number };
+  return (
+    candidate.name === 'QuotaExceededError' ||
+    candidate.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    candidate.code === 22 ||
+    candidate.code === 1014
+  );
+}
+
+function isHtmlContentType(contentType: string | null): boolean {
+  return /\btext\/html\b|\bapplication\/xhtml\+xml\b/i.test(contentType ?? '');
+}
+
+function parseResponseDateMs(response: Response | undefined): number {
+  const raw = response?.headers.get('date');
+  if (!raw) return Number.NaN;
+  return Date.parse(raw);
+}
+
+function makePackResponse(bytes: Uint8Array<ArrayBuffer>): Response {
+  return new Response(bytes, {
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      Date: new Date().toUTCString(),
+    },
+  });
+}
+
+export function partUrl(path: string, digest: string) {
   const dir = path.startsWith('/performance-packs/') ? '/performance-packs/' : '/packs/';
   return dir + path.slice(path.lastIndexOf('/') + 1) + '-' + digest + '.pack';
 }
 
+function currentOrigin(): string {
+  return typeof location !== 'undefined' && location.origin ? location.origin : 'http://localhost';
+}
+
+async function loadExpectedPackSets(): Promise<{
+  packs: Set<string> | null;
+  performancePacks: Set<string> | null;
+}> {
+  const [packsManifest, graphsModule] = await Promise.all([
+    loadManifest ? loadManifest().catch(() => undefined) : Promise.resolve(undefined),
+    import('./performance/graphs.json').catch(() => undefined),
+  ]);
+
+  let packs: Set<string> | null = null;
+  if (packsManifest && typeof packsManifest === 'object') {
+    packs = new Set<string>();
+    for (const [path, pack] of Object.entries(packsManifest)) {
+      for (const hash of pack?.parts ?? []) {
+        packs.add(partUrl(path, hash));
+      }
+    }
+  }
+
+  let performancePacks: Set<string> | null = null;
+  const graphs = (graphsModule?.default ?? graphsModule) as Record<string, Pack> | undefined;
+  if (graphs && typeof graphs === 'object') {
+    performancePacks = new Set<string>();
+    for (const [name, pack] of Object.entries(graphs)) {
+      for (const hash of pack?.parts ?? []) {
+        performancePacks.add(partUrl('/performance-packs/' + name, hash));
+      }
+    }
+  }
+
+  return { packs, performancePacks };
+}
+
+/**
+ * Prunes obsolete `/packs/*` and `/performance-packs/*` entries from
+ * `pianora-asset-packs-v1` that are no longer referenced by the active
+ * `public/packs/manifest.json` or `src/engine/performance/graphs.json`.
+ *
+ * Safe to run on idle across all platforms (desktop, mobile, iOS, Safari,
+ * workers) without requiring desktop unmetered `/studio` warmup.
+ */
+export async function pruneSupersededAssetPacks(options?: PruneAssetPacksOptions): Promise<number> {
+  const run = async (): Promise<number> => {
+    if (typeof caches === 'undefined') return 0;
+    try {
+      if (typeof caches.has === 'function' && !(await caches.has(ASSET_PACK_CACHE_NAME))) {
+        return 0;
+      }
+      const cache = await diskCache();
+      if (!cache) return 0;
+      const keys = await cache.keys();
+      if (!keys.length) return 0;
+
+      const { packs, performancePacks } = await loadExpectedPackSets();
+      if (!packs && !performancePacks) return 0;
+
+      const immediate = Boolean(options?.immediate);
+      const now = options?.now ?? Date.now();
+      const maxAgeMs = options?.maxAgeMs ?? DEFAULT_SUPERSEDED_MAX_AGE_MS;
+      const cutoff = now - maxAgeMs;
+      const origin = currentOrigin();
+      let deleted = 0;
+
+      for (const key of keys) {
+        let pathname: string;
+        try {
+          pathname = new URL(key.url, origin).pathname;
+        } catch {
+          continue;
+        }
+        const isSupersededPack = Boolean(
+          packs && pathname.startsWith('/packs/') && !packs.has(pathname),
+        );
+        const isSupersededPerf = Boolean(
+          performancePacks &&
+            pathname.startsWith('/performance-packs/') &&
+            !performancePacks.has(pathname),
+        );
+        if (!isSupersededPack && !isSupersededPerf) continue;
+
+        if (immediate) {
+          if (await cache.delete(key).catch(() => false)) deleted++;
+          continue;
+        }
+        const entry = await cache.match(key).catch(() => undefined);
+        const date = parseResponseDateMs(entry);
+        // Treat missing or invalid Date headers (`NaN`) as expired so orphan entries cannot live forever.
+        if (!Number.isFinite(date) || date < cutoff) {
+          if (await cache.delete(key).catch(() => false)) deleted++;
+        }
+      }
+
+      if (deleted > 0) storageCooldownUntil = 0;
+      return deleted;
+    } catch {
+      return 0;
+    }
+  };
+
+  if (options?.immediate || options?.maxAgeMs !== undefined || options?.now !== undefined) {
+    return run();
+  }
+  if (!inflightPrune) {
+    inflightPrune = run().finally(() => {
+      inflightPrune = null;
+    });
+  }
+  return inflightPrune;
+}
+
+/**
+ * Schedules a one-time-per-session idle cleanup of superseded asset packs on
+ * every platform (including mobile/iOS/Safari), independent of `/studio`.
+ */
+export function scheduleIdleAssetPackPrune(delayMs = 8000): void {
+  if (typeof caches === 'undefined') return;
+  if (idlePruneCaches.has(caches)) return;
+  idlePruneCaches.add(caches);
+  const run = () => {
+    void pruneSupersededAssetPacks();
+  };
+  const timer = setTimeout(() => {
+    const idleApi = globalThis as typeof globalThis & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+    };
+    if (typeof idleApi.requestIdleCallback === 'function') {
+      idleApi.requestIdleCallback(run, { timeout: 5000 });
+    } else {
+      run();
+    }
+  }, delayMs);
+  if (typeof timer === 'object' && timer !== null && 'unref' in timer) {
+    (timer as { unref?: () => void }).unref?.();
+  }
+}
+
+async function evictOldestAssetPackEntries(cache: Cache, excludeUrl: string): Promise<number> {
+  const keys = await cache.keys().catch(() => [] as readonly Request[]);
+  if (!keys.length) return 0;
+  const origin = currentOrigin();
+  const excludedPath = new URL(excludeUrl, origin).pathname;
+  const activePaths = new Set<string>([excludedPath]);
+  for (const jobUrl of jobs.keys()) {
+    try {
+      activePaths.add(new URL(jobUrl, origin).pathname);
+    } catch {
+      // Ignore malformed job URLs.
+    }
+  }
+
+  const candidates: { key: Request; timestamp: number }[] = [];
+  for (const key of keys) {
+    let pathname: string;
+    try {
+      pathname = new URL(key.url, origin).pathname;
+    } catch {
+      continue;
+    }
+    if (!pathname.startsWith('/packs/') && !pathname.startsWith('/performance-packs/')) continue;
+    if (activePaths.has(pathname)) continue;
+    const entry = await cache.match(key).catch(() => undefined);
+    const date = parseResponseDateMs(entry);
+    candidates.push({
+      key,
+      // Missing/invalid timestamps are evicted first.
+      timestamp: Number.isFinite(date) ? date : Number.NEGATIVE_INFINITY,
+    });
+  }
+
+  candidates.sort((a, b) => a.timestamp - b.timestamp);
+  const target = Math.max(1, Math.ceil(candidates.length * 0.25));
+  let deleted = 0;
+  for (const item of candidates.slice(0, target)) {
+    if (await cache.delete(item.key).catch(() => false)) deleted++;
+  }
+  return deleted;
+}
+
 async function verified(response: Response, digest: string) {
-  if (response.status === 429) throw new LocalizedError('操作过于频繁，请在一分钟后重试。');
-  if (!response.ok || response.status !== 200) throw new LocalizedError('下载分块失败');
+  if (response.status === 429) {
+    throw new AssetDownloadError('操作过于频繁，请在一分钟后重试。', { status: 429 });
+  }
+  if (
+    !response.ok ||
+    response.status !== 200 ||
+    isHtmlContentType(response.headers.get('content-type'))
+  ) {
+    throw new LocalizedError('下载分块失败');
+  }
   const bytes = new Uint8Array(await response.arrayBuffer());
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   if (!hash.every((v, i) => v === parseInt(digest.slice(i * 2, i * 2 + 2), 16)))
@@ -61,8 +311,41 @@ async function verified(response: Response, digest: string) {
   return bytes;
 }
 
+async function putPackWithRetry(
+  cache: Cache,
+  url: string,
+  bytes: Uint8Array<ArrayBuffer>,
+): Promise<boolean> {
+  try {
+    await cache.put(url, makePackResponse(bytes));
+    storageCooldownUntil = 0;
+    return true;
+  } catch (err) {
+    if (!isQuotaExceededError(err)) {
+      storageCooldownUntil = Date.now() + STORAGE_COOLDOWN_MS;
+      return false;
+    }
+    let reclaimed = await pruneSupersededAssetPacks({ immediate: true });
+    if (reclaimed === 0) {
+      reclaimed = await evictOldestAssetPackEntries(cache, url);
+    }
+    if (reclaimed > 0) {
+      try {
+        await cache.put(url, makePackResponse(bytes));
+        storageCooldownUntil = 0;
+        return true;
+      } catch {
+        // Still out of quota after pruning; back off temporarily instead of sticking permanently.
+      }
+    }
+    storageCooldownUntil = Date.now() + STORAGE_COOLDOWN_MS;
+    return false;
+  }
+}
+
 async function readPart(url: string, digest: string, background: boolean) {
   const cache = await diskCache();
+  const canWriteCache = Boolean(cache) && Date.now() >= storageCooldownUntil;
   const hit = await cache?.match(url).catch(() => undefined);
   if (hit) {
     try {
@@ -72,19 +355,17 @@ async function readPart(url: string, digest: string, background: boolean) {
     }
   }
   const response = await fetch(url, {
-    cache: cache && !storageFull ? 'no-store' : 'default',
+    cache: canWriteCache ? 'no-store' : 'default',
     priority: background ? 'low' : 'auto',
   }).catch((error) => {
-    if (!navigator.onLine) throw new LocalizedError('离线所需资源尚未下载完整，请联网继续。');
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw new AssetDownloadError('离线所需资源尚未下载完整，请联网继续。', { offline: true });
+    }
     throw error;
   });
   const bytes = await verified(response, digest);
-  if (cache && !storageFull) {
-    try {
-      await cache.put(url, new Response(bytes, { headers: { Date: new Date().toUTCString() } }));
-    } catch {
-      storageFull = true;
-    }
+  if (cache && Date.now() >= storageCooldownUntil) {
+    await putPackWithRetry(cache, url, bytes);
   }
   return { bytes, fromCache: false };
 }
@@ -104,9 +385,10 @@ function part(path: string, digest: string, background: boolean) {
 }
 
 export async function packedAsset(url: string) {
+  scheduleIdleAssetPackPrune();
   if (!loadManifest || !globalThis.crypto?.subtle || typeof DecompressionStream === 'undefined')
     return;
-  const request = new URL(url, location.href);
+  const request = new URL(url, currentOrigin());
   // Builds without packs and stale tabs can still use the original release URL.
   const packs = await loadManifest().catch(() => undefined);
   const pack = packs?.[request.pathname];
@@ -122,11 +404,12 @@ export async function packedAsset(url: string) {
 export async function getCachedAssetUrls(urls: readonly string[]): Promise<Set<string>> {
   const cached = new Set<string>();
   if (!urls.length || typeof caches === 'undefined') return cached;
+  scheduleIdleAssetPackPrune();
   try {
-    if (typeof caches.has === 'function' && !(await caches.has('pianora-asset-packs-v1'))) {
+    if (typeof caches.has === 'function' && !(await caches.has(ASSET_PACK_CACHE_NAME))) {
       return cached;
     }
-    const cache = await caches.open('pianora-asset-packs-v1');
+    const cache = await caches.open(ASSET_PACK_CACHE_NAME);
     const keys = await cache.keys();
     if (!keys.length) return cached;
     const cachedPaths = new Set<string>();
@@ -168,6 +451,7 @@ export async function unpackAsset(
   signal?: AbortSignal,
   readPart = part,
 ) {
+  scheduleIdleAssetPackPrune();
   const startedAt = performance.now();
   const group = assetGroupForPath(path);
   activeReads++;
@@ -238,6 +522,9 @@ interface Connection extends EventTarget {
 }
 
 export async function warmPerformanceAssets() {
+  // Always schedule superseded pack cleanup on idle across all platforms (including mobile/iOS/Safari),
+  // even when speculative prefetching is ineligible.
+  scheduleIdleAssetPackPrune(3500);
   if (!loadManifest) return;
   const packs = await loadManifest();
   const connection = (navigator as Navigator & { connection?: Connection }).connection;
@@ -253,7 +540,7 @@ export async function warmPerformanceAssets() {
   );
   const eligible = () =>
     !disposed &&
-    !storageFull &&
+    Date.now() >= storageCooldownUntil &&
     failures < 3 &&
     !!globalThis.crypto?.subtle &&
     typeof DecompressionStream !== 'undefined' &&
@@ -295,19 +582,7 @@ export async function warmPerformanceAssets() {
       }
       if (!initialized) {
         initialized = true;
-        const keys = await cache.keys();
-        const expected = new Set(
-          Object.entries(packs).flatMap(([path, pack]) =>
-            pack.parts.map((hash) => partUrl(path, hash)),
-          ),
-        );
-        for (const key of keys) {
-          const pathname = new URL(key.url).pathname;
-          if (!pathname.startsWith('/packs/') || expected.has(pathname)) continue;
-          const entry = await cache.match(key);
-          const date = Date.parse(entry?.headers.get('date') ?? '');
-          if (date < Date.now() - 7 * 86400000) await cache.delete(key);
-        }
+        await pruneSupersededAssetPacks();
       }
       if (index % 8 === 0) {
         const estimate = await navigator.storage?.estimate?.();

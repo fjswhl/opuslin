@@ -298,7 +298,9 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     expect(miss.status).toBe(200);
     expect(miss.headers.get('x-pianora-cache')).toBe('MISS');
     expect(miss.headers.get('content-type')).toBe('application/wasm');
-    expect(miss.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(miss.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(new Uint8Array(await miss.arrayBuffer())).toEqual(wasmBytes);
     await ctx.flush();
 

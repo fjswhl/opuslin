@@ -1,7 +1,6 @@
-import { display, t, useLocale, type MessageKey } from './i18n';
+import { display, getLocale, isChineseLocale, t, useLocale, type MessageKey } from './i18n';
 import {
   HOME_PATH,
-  currentUrl,
   editorHref,
   navigate,
   replaceUrl,
@@ -14,10 +13,12 @@ import { resolveRouteAudioPolicy, type PausedAudioNotice } from './routeAudioPol
 import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
 import { RouteSkeleton, type RouteSkeletonVariant } from './components/RouteSkeleton';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Collection, Discover } from './components/records/Collection';
-import { RecordAudio, RecordBar } from './components/records/Listening';
+import { RecordAudio } from './components/records/Listening';
+import { PlayerBar, returnToResults } from './components/PlayerBar';
+import { isCacheEligibleWithStoredPrefs } from './engine/audioCache';
 import { unlockPlayback } from './engine/playbackContext';
 import { cancelStart, measureStart } from './store/playbackMetrics';
 import {
@@ -29,21 +30,17 @@ import {
   type PieceSource,
 } from './lib/analytics';
 import { syncRouteSeo, useSeoOverride } from './lib/seo';
+import { recordHref, recordRoute } from './store/listeningHistory';
 import {
-  activeStudioPlayback,
-  albums,
-  currentTime as currentRecordTime,
-  followRecordLink,
-  openRecording,
-  pauseForStand,
-  useRecords,
-  watchFavorites,
-} from './store/recordPlayer';
+  buildFeaturedPicksQueue,
+  queueFromAlbumPlayback,
+  usePlaybackStore,
+} from './store/playbackStore';
+import { albums, useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { BrowseBack } from './components/repertoire/browseReturn';
-import { composerName, label, useComposers } from './engine/presets';
+import type { ComposerCatalogue } from './engine/presets';
 import {
   CLEAR_START,
   followEditorLink,
@@ -51,6 +48,66 @@ import {
   type AlbumPlayback,
   type PlaybackHandoff,
 } from './store/useScoreStore';
+
+const BrowseBack = lazy(() =>
+  import('./components/repertoire/browseReturn').then((m) => ({ default: m.BrowseBack })),
+);
+
+function useLazyComposers(enabled: boolean): ComposerCatalogue {
+  const [state, setState] = useState<{
+    items: { composer: string; pieces: number }[];
+    next: string | number | null;
+    total?: number;
+    pages?: number;
+    error: boolean;
+    loading: boolean;
+  }>({ items: [], next: null, pages: 0, error: false, loading: enabled });
+  const active = useRef<AbortController | null>(null);
+  const load = useCallback(
+    async (cursor: string | number | null) => {
+      active.current?.abort();
+      if (!enabled) {
+        setState({ items: [], next: null, pages: 0, error: false, loading: false });
+        return;
+      }
+      const controller = new AbortController();
+      active.current = controller;
+      setState((prev) => ({ ...prev, loading: true, error: false }));
+      try {
+        let next = cursor;
+        let items: { composer: string; pieces: number }[] = cursor === null ? [] : [];
+        let pages = 0;
+        let total: number | undefined;
+        do {
+          const url = new URL('/api/catalog/composers', window.location.origin);
+          if (next !== null) url.searchParams.set('after', String(next));
+          const res = await fetch(url.toString(), { signal: controller.signal });
+          if (!res.ok) throw Error('Catalog HTTP ' + res.status);
+          const data = (await res.json()) as {
+            items: { composer: string; pieces: number }[];
+            next: string | number | null;
+            total?: number;
+          };
+          if (controller.signal.aborted) return;
+          items = [...items, ...data.items];
+          next = data.next;
+          total = data.total;
+          pages++;
+        } while (next !== null);
+        setState({ items, next, total, pages, error: false, loading: false });
+      } catch {
+        if (!controller.signal.aborted)
+          setState((prev) => ({ ...prev, error: true, loading: false }));
+      }
+    },
+    [enabled],
+  );
+  useEffect(() => {
+    void load(null);
+    return () => active.current?.abort();
+  }, [load]);
+  return { ...state, more: () => load(state.next) };
+}
 import {
   About,
   AccountLibrary,
@@ -67,7 +124,6 @@ import {
   Repertoire,
   SiteFooter,
   Stand,
-  StudioBar,
   TranscribePanel,
   Workspace,
   prepareRoute,
@@ -78,23 +134,37 @@ export function App() {
     <RouteSkeleton variant={variant} label={t(key)} />
   );
   const language = useLocale();
-  const record = useRecords((s) => s.index);
+  const activePiece = usePlaybackStore((s) => s.activePiece);
+  const recordIdx = albums.findIndex((a) => a.score === activePiece?.scoreId);
+  const record = recordIdx >= 0 ? recordIdx : 0;
   const selectedPreset = useScoreStore((s) => s.selectedPreset);
   const selectedPresetId = useScoreStore((s) => s.selectedPresetId);
   const editorScore = selectedPreset?.id === selectedPresetId ? selectedPreset : null;
-  const editorTitle = editorScore
-    ? label(editorScore, 'displayName') || editorScore.title || label(editorScore, 'name')
-    : '';
-  const editorArtist = editorScore
-    ? label(editorScore, 'credit') || composerName(editorScore.composer)
-    : '';
+  const zh = isChineseLocale(language);
+  const editorTitle =
+    activePiece?.scoreId === selectedPresetId && activePiece.title
+      ? !zh && activePiece.titleEn
+        ? activePiece.titleEn
+        : activePiece.title
+      : editorScore
+        ? (!zh && (editorScore.displayNameEn || editorScore.nameEn)) ||
+          editorScore.displayName ||
+          editorScore.title ||
+          editorScore.name
+        : '';
+  const editorArtist =
+    activePiece?.scoreId === selectedPresetId && (activePiece.artist || activePiece.artistEn)
+      ? !zh && activePiece.artistEn
+        ? activePiece.artistEn
+        : activePiece.artist
+      : editorScore
+        ? (!zh && editorScore.creditEn) || editorScore.credit || editorScore.composer
+        : '';
   const [{ url, pathname, page, workId, albumId, playlistId, composerId, shareId }, setRoute] =
     useState(readRoute);
   useEffect(watchFavorites, []);
-  useEffect(followRecordLink, []);
-  const initialLanguageRef = useRef(language);
   useEffect(() => {
-    initAnalytics(initialLanguageRef.current);
+    initAnalytics(getLocale());
     trackPageview(location.pathname);
     const initial = readRoute();
     if (initial.stand) {
@@ -150,7 +220,7 @@ export function App() {
   const [pausedAudio, setPausedAudio] = useState<PausedAudioNotice | null>(null);
   const beneath = useRef<{ url: string; focus: Element | null } | undefined>(undefined);
   const scores = pathname === '/browse/scores';
-  const composers = useComposers(scores || (page === 'composers' && !composerId));
+  const composers = useLazyComposers(scores || (page === 'composers' && !composerId));
   const canSearch =
     page === 'browse' ||
     page === 'library' ||
@@ -183,7 +253,6 @@ export function App() {
     changeQuery(trimmed);
     navigate(searchHref(playlistId ? '/playlists' : '/browse', trimmed));
   }
-  const studioPlayer = useRecords((s) => s.studio);
   const favoriteError = useRecords((s) => s.favoriteError);
   const search = query.trim();
   // A listener should never download the full studio bank in the background.
@@ -211,6 +280,47 @@ export function App() {
   const pipelineBusy = useScoreStore((s) => s.pipelineBusy);
   const { selectPreset, importFile } = useScoreStore.getState();
   const fileError = useScoreStore((s) => s.error);
+  const syncListenRoute = useCallback((nextPath: string, nextSearch: string) => {
+    const match = recordRoute(nextPath, nextSearch);
+    if (match.index < 0) {
+      usePlaybackStore.getState().pause();
+      return;
+    }
+    const album = albums[match.index];
+    const pb = usePlaybackStore.getState();
+    const keepQueue = pb.queue?.ids.includes(album.score) ? pb.queue : buildFeaturedPicksQueue();
+    const scoreState = useScoreStore.getState();
+    const same =
+      scoreState.selectedPresetId === album.score &&
+      (scoreState.loading ||
+        Boolean(scoreState.lyCode) ||
+        Boolean(scoreState.importedScore) ||
+        scoreState.selectedPreset?.id === album.score);
+    if (!same) {
+      void scoreState.selectPreset(album.score, {
+        play: false,
+        albumPlayback: {
+          playlistTitle: keepQueue.playlistTitle,
+          playlistHref: keepQueue.playlistHref,
+          tracks: keepQueue.tracks,
+          ids: keepQueue.ids,
+          continuous: keepQueue.continuous,
+          shuffleOrder: keepQueue.shuffleOrder,
+          daCapo: keepQueue.daCapo,
+        },
+        startAtPlaybackTime: match.time,
+      });
+    } else if (match.time !== undefined) {
+      useScoreStore.setState({ startAtPlaybackTime: match.time });
+    }
+    if (nextPath + nextSearch !== recordHref(match.index)) {
+      replaceUrl(recordHref(match.index));
+    }
+  }, []);
+  useEffect(() => {
+    const initial = readRoute();
+    if (initial.page === 'listen') syncListenRoute(initial.pathname, location.search);
+  }, [syncListenRoute]);
   useEffect(
     () =>
       watchNavigation((route, from) => {
@@ -225,7 +335,9 @@ export function App() {
           }
           trackPageview(route.pathname);
           cancelStart();
-          if (resolveRouteAudioPolicy('stand').pauseRecord) pauseForStand();
+          if (resolveRouteAudioPolicy('stand').pausePlayback) {
+            usePlaybackStore.getState().pauseAndReleaseForCapture();
+          }
           useScoreStore.setState({ playOnReady: false });
           return;
         }
@@ -241,37 +353,40 @@ export function App() {
           window.scrollTo(0, 0);
         }
         const next = route.page;
-        if (from.page === 'editor' && next !== 'editor') cancelStart();
-        if (next === 'listen') followRecordLink();
+        if (
+          (from.page === 'editor' || from.page === 'listen') &&
+          next !== 'editor' &&
+          next !== 'listen'
+        )
+          cancelStart();
+        if (next === 'listen') syncListenRoute(route.pathname, route.search);
         if (next === 'editor') followEditorLink(route.editorId, route.search);
         changeQuery(urlSearchQuery(route.search));
-        if (next === 'identify') {
-          const rec = useRecords.getState();
-          const snap = rec.playing ? null : activeStudioPlayback();
-          setPausedAudio(
-            rec.playing
-              ? { source: 'record', recordIndex: rec.index, time: currentRecordTime() }
-              : snap?.playing
-                ? { ...snap, source: 'studio' }
-                : null,
-          );
-        } else setPausedAudio(null);
+        const policy = resolveRouteAudioPolicy(next, Boolean(route.shareId));
+        if (policy.pausePlayback) {
+          const notice = usePlaybackStore.getState().pauseAndReleaseForCapture();
+          setPausedAudio(next === 'identify' ? notice : null);
+        } else {
+          setPausedAudio(null);
+        }
         setRoute(route);
         trackPageview(route.pathname);
-        if (next !== 'editor')
-          useScoreStore.setState({ playOnReady: false, albumPlayback: undefined, ...CLEAR_START });
-        const policy = resolveRouteAudioPolicy(next, Boolean(route.shareId));
-        if (policy.pauseRecord) useRecords.getState().pause();
-        if (policy.leaveStudio) useRecords.getState().leaveStudio();
+        if (next !== 'editor' && next !== 'listen') {
+          useScoreStore.setState({ playOnReady: false, ...CLEAR_START });
+        }
       }, prepareRoute),
-    [],
+    [syncListenRoute],
   );
 
   const showFooter =
     page === 'picks' || canSearch || page === 'profile' || page === 'about' || page === 'notFound';
-  const showBar = showFooter || page === 'listen';
+  const showPlayerBar = !stand && page !== 'stand' && page !== 'identify' && page !== 'transcribe';
   const compactFooter =
     canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
+  const listenMatch = page === 'listen' ? recordRoute(pathname, location.search) : null;
+  const listenScoreId =
+    listenMatch && listenMatch.index >= 0 ? albums[listenMatch.index].score : null;
+
   function openScore(
     id: string,
     playOrHandoff: boolean | PlaybackHandoff = false,
@@ -299,31 +414,57 @@ export function App() {
                 : page === 'composers'
                   ? 'composer'
                   : 'direct_url';
-    // Only a complete, matching edition can use its own MP3 and score clock.
-    // A queued album or an explicit Editor handoff keeps the Editor transport.
     const hasOffset =
       handoff.startAtScoreTime ?? handoff.startAtMeasure ?? handoff.startAtPlaybackTime;
-    if (play && !handoff.albumPlayback && !handoff.openTranspose && hasOffset === undefined) {
-      const index = albums.findIndex((album) => album.score === id);
-      if (index >= 0) {
-        trackPieceOpened({ source: pieceSource, isPublic: true, scoreId: id, format: 'mp3' });
-        const from = currentUrl();
-        openRecording(
-          index,
-          undefined,
-          page === 'browse' || page === 'library' ? { listeningOrigin: from } : undefined,
-        );
-        return;
+    const pb = usePlaybackStore.getState();
+    const nextQueue = handoff.albumPlayback
+      ? queueFromAlbumPlayback(handoff.albumPlayback)
+      : undefined;
+    const alreadyPlayingSame =
+      pb.activePiece?.scoreId === id &&
+      pb.playing &&
+      pb.backend !== 'none' &&
+      !handoff.requestedShift &&
+      !handoff.openTranspose &&
+      hasOffset === undefined;
+    const canStartCacheNow =
+      play &&
+      !alreadyPlayingSame &&
+      !handoff.requestedShift &&
+      !handoff.openTranspose &&
+      handoff.startAtMeasure === undefined &&
+      isCacheEligibleWithStoredPrefs(id);
+
+    trackPieceOpened({
+      source: pieceSource,
+      isPublic: true,
+      scoreId: id,
+      ...(canStartCacheNow || (alreadyPlayingSame && pb.backend === 'cache')
+        ? { format: 'mp3' as const }
+        : {}),
+    });
+
+    if (play) {
+      unlockPlayback();
+      if (alreadyPlayingSame) {
+        if (nextQueue) pb.setQueue(nextQueue);
+      } else if (canStartCacheNow) {
+        pb.playPiece(id, {
+          queue: nextQueue,
+          startAtPlaybackTime: handoff.startAtPlaybackTime,
+          startAtScoreTime: handoff.startAtScoreTime,
+        });
+      } else {
+        measureStart('score');
       }
     }
-    trackPieceOpened({ source: pieceSource, isPublic: true, scoreId: id });
-    if (play) {
-      useRecords.getState().pause();
-      measureStart('score');
-      unlockPlayback();
-    }
+
+    const effectiveHandoff: PlaybackHandoff =
+      alreadyPlayingSame || canStartCacheNow
+        ? { ...handoff, play: false, ...CLEAR_START }
+        : handoff;
     void Workspace.preload().catch(() => {});
-    void selectPreset(id, handoff);
+    void selectPreset(id, effectiveHandoff);
     navigate(editorHref(id));
   }
   const importScore = () => upload.current?.click();
@@ -339,7 +480,7 @@ export function App() {
   }
   function openInStudio(id: string, measureNumber?: number) {
     trackPieceOpened({ source: 'direct_url', isPublic: true, scoreId: id });
-    useRecords.getState().pause();
+    usePlaybackStore.getState().pause();
     unlockPlayback();
     void Workspace.preload().catch(() => {});
     navigate(studioHref());
@@ -354,7 +495,7 @@ export function App() {
       className={
         'shell page-' +
         page +
-        (showBar || page === 'studio' || page === 'editor' ? ' has-player' : '') +
+        (showPlayerBar ? ' has-player' : '') +
         (showFooter ? ' has-footer' : '') +
         (page === 'transcribe' ? ' is-transcriber' : '')
       }
@@ -377,27 +518,25 @@ export function App() {
       />
       <main id="main-content" className="content" tabIndex={-1}>
         {[
-          favoriteError && [
-            'favorite-error',
-            t('浏览器无法保存收藏，刷新后更改会丢失。'),
-            () => useRecords.setState({ favoriteError: false }),
-          ],
+          favoriteError &&
+            ([
+              'favorite',
+              t('浏览器无法保存收藏，刷新后更改会丢失。'),
+              () => useRecords.setState({ favoriteError: false }),
+            ] as const),
           page !== 'editor' &&
-            fileError && [
-              'file-error',
-              display(fileError),
-              () => useScoreStore.setState({ error: '' }),
-            ],
+            fileError &&
+            (['file', display(fileError), () => useScoreStore.setState({ error: '' })] as const),
         ].map(
           (item) =>
             item && (
               <div
-                key={item[0] as string}
+                key={item[0]}
                 className="bg-danger text-danger-foreground rounded-md px-4 py-3 mb-4 text-sm justify-between"
                 role="alert"
               >
-                <span>{item[1] as string}</span>
-                <Button size="sm" variant="outline" onClick={item[2] as () => void}>
+                <span>{item[1]}</span>
+                <Button size="sm" variant="outline" onClick={item[2]}>
                   {t('关闭')}
                 </Button>
               </div>
@@ -485,7 +624,9 @@ export function App() {
           )}
           {scores && (
             <>
-              <BrowseBack />
+              <Suspense fallback={null}>
+                <BrowseBack />
+              </Suspense>
               <div className="shelf-heading catalog-title">
                 <h1>{t('筛选曲谱')}</h1>
                 <Button
@@ -519,7 +660,7 @@ export function App() {
               <About />
             </Suspense>
           )}
-          {page === 'listen' && (
+          {page === 'listen' && !listenScoreId && (
             <Suspense fallback={null}>
               <Listening returnTo={returnTo} returnHref={returnHref} openScore={openScore} />
             </Suspense>
@@ -618,10 +759,13 @@ export function App() {
               </div>
             </Card>
           )}
-          {(page === 'editor' || page === 'studio') && (
+          {(page === 'editor' ||
+            page === 'studio' ||
+            (page === 'listen' && Boolean(listenScoreId))) && (
             <Suspense fallback={sk('workspace', '正在打开工作区…')}>
               <Workspace
-                page={page}
+                page={page === 'studio' ? 'studio' : 'editor'}
+                listenScoreId={listenScoreId ?? undefined}
                 shareId={shareId}
                 publishableKey={online ? publishableKey : null}
               />
@@ -642,14 +786,13 @@ export function App() {
           <SiteFooter compact={compactFooter} about={page === 'about'} />
         </Suspense>
       )}
-      {showBar &&
-        (studioPlayer ? (
-          <Suspense fallback={null}>
-            <StudioBar />
-          </Suspense>
-        ) : (
-          <RecordBar returnHref={returnHref} expanded={page === 'listen'} />
-        ))}
+      {showPlayerBar && (
+        <PlayerBar
+          activeView={page === 'editor' || page === 'listen' || page === 'studio'}
+          returnHref={returnHref}
+          onReturn={page === 'listen' ? returnToResults : undefined}
+        />
+      )}
     </div>
   );
   return (

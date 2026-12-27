@@ -14,7 +14,49 @@
 import { downloadBytes } from '../download';
 import { createStreamCrnnWasmRunner, parseOsf2, type StreamCrnnRunner } from './streamCrnnWasm';
 
-const MODEL_CACHE_NAME = 'pianora-score-follow-osf2-v1';
+export const MODEL_CACHE_NAME = 'pianora-score-follow-osf2-v1';
+
+function isHtmlContentType(contentType: string | null): boolean {
+  return /\btext\/html\b|\bapplication\/xhtml\+xml\b/i.test(contentType ?? '');
+}
+
+function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const candidate = err as { name?: string; code?: number };
+  return (
+    candidate.name === 'QuotaExceededError' ||
+    candidate.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    candidate.code === 22 ||
+    candidate.code === 1014
+  );
+}
+
+/**
+ * Deletes superseded `?rev=` cache entries sharing the same asset pathname
+ * when a newer revision is stored in `pianora-score-follow-osf2-v1`.
+ */
+export async function pruneSupersededModelRevisions(
+  cache: Cache,
+  currentUrl: string,
+): Promise<number> {
+  if (typeof cache.keys !== 'function') return 0;
+  const base =
+    typeof location !== 'undefined' && location.href ? location.href : 'http://localhost/';
+  const current = new URL(currentUrl, base);
+  const keys = await cache.keys().catch(() => [] as readonly Request[]);
+  let deleted = 0;
+  for (const req of keys) {
+    try {
+      const parsed = new URL(req.url, current.origin);
+      if (parsed.pathname === current.pathname && parsed.href !== current.href) {
+        if (await cache.delete(req).catch(() => false)) deleted++;
+      }
+    } catch {
+      // Ignore malformed cache keys.
+    }
+  }
+  return deleted;
+}
 
 function normalizeOsf2Url(modelUrl: string): string {
   try {
@@ -70,6 +112,9 @@ async function fetchModelBytesCached(url: string): Promise<Uint8Array<ArrayBuffe
       const hit = await cache.match(url);
       if (hit && hit.ok) {
         try {
+          if (isHtmlContentType(hit.headers.get('content-type'))) {
+            throw new Error('Poisoned HTML response in OSF2 model cache');
+          }
           const cachedBytes = new Uint8Array(await hit.arrayBuffer());
           parseOsf2(cachedBytes);
           return cachedBytes;
@@ -85,11 +130,26 @@ async function fetchModelBytesCached(url: string): Promise<Uint8Array<ArrayBuffe
   }
   const bytes = await fetchOsf2BytesWithOriginFallback(url);
   if (cache) {
+    const makeResponse = () =>
+      new Response(bytes, {
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          Date: new Date().toUTCString(),
+        },
+      });
     try {
-      await cache.put(
-        url,
-        new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } }),
-      );
+      try {
+        await cache.put(url, makeResponse());
+      } catch (err) {
+        if (!isQuotaExceededError(err)) throw err;
+        const reclaimed = await pruneSupersededModelRevisions(cache, url);
+        if (reclaimed > 0) {
+          await cache.put(url, makeResponse());
+        } else {
+          throw err;
+        }
+      }
+      await pruneSupersededModelRevisions(cache, url);
     } catch {
       /* Storage quota full — still use in-memory bytes cleanly. */
     }

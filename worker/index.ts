@@ -1,12 +1,12 @@
 import { playbackMetric } from './playback';
 import { pulseProxy, type PulseEnv } from './pulse';
-import { catalogApi } from './catalog';
+import { catalogApi, computeWeakEtag, matchesIfNoneMatch } from './catalog';
 import { sharedPerformance } from './sharedPerformance';
 import { accountApi } from './accounts';
 import type { AccountEnv } from './auth';
 import { publicLimit } from './limits';
 import { maintainLibrary } from './library';
-import { applySeoToHtml, resolveRouteSeo } from './seo';
+import { applySeoToHtml, resolveRouteSeo, type RouteSeoMeta } from './seo';
 import { isAppRoute, isSharedStudioRoute } from '../src/appRoutes';
 
 interface Env extends AccountEnv, PulseEnv {
@@ -25,6 +25,15 @@ const TYPES: Record<string, string> = {
   mjs: 'text/javascript',
 };
 
+const NO_STORE_HEADERS: Record<string, string> = {
+  'Cache-Control': 'no-store',
+  'CDN-Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+};
+
+const RECORDING_CACHE_CONTROL = 'public, max-age=31536000, immutable, no-transform';
+
 function rangeOutsideObject(range: RegExpExecArray | null, size: number): boolean {
   if (!range) return false;
   const [, first, last] = range;
@@ -37,19 +46,93 @@ function unsatisfiable(size: number) {
     status: 416,
     headers: {
       'content-range': `bytes */${size}`,
-      'cache-control': 'no-store',
+      ...NO_STORE_HEADERS,
     },
   });
+}
+
+// RFC 9110 §13.1.5: If-Range accepts a strong entity-tag (never W/) or an exact HTTP-date.
+function matchesIfRange(
+  ifRange: string,
+  strongEtag: string | null,
+  lastModified?: Date | string | null,
+): boolean {
+  const trimmed = ifRange.trim();
+  if (!trimmed || trimmed.startsWith('W/')) return false;
+  if (trimmed.startsWith('"')) {
+    return strongEtag !== null && !strongEtag.startsWith('W/') && trimmed === strongEtag;
+  }
+  if (!lastModified) return false;
+  const reqTime = Date.parse(trimmed);
+  const modTime = lastModified instanceof Date ? lastModified.getTime() : Date.parse(lastModified);
+  if (!Number.isFinite(reqTime) || !Number.isFinite(modTime)) return false;
+  return Math.floor(modTime / 1000) === Math.floor(reqTime / 1000);
+}
+
+function computeSsrEtag(shellEtag: string, shellPath: string, meta: RouteSeoMeta): string {
+  return computeWeakEtag(
+    [
+      shellEtag,
+      shellPath,
+      meta.lang,
+      meta.canonicalPath,
+      meta.title,
+      meta.description,
+      meta.image,
+      meta.ogType,
+      meta.robots ?? '',
+      meta.ldJson ? JSON.stringify(meta.ldJson) : '',
+      meta.noscriptHtml ?? '',
+    ].join('\u0000'),
+  );
 }
 
 // The static asset binding can ignore Range. Keep a normal first play
 // streaming, and satisfy Safari probes and seeks against the same hashed file.
 async function recording(request: Request, assets: Env['ASSETS'], ctx: ExecutionContext) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response('Method Not Allowed', {
+      status: 405,
+      headers: { Allow: 'GET, HEAD', ...NO_STORE_HEADERS },
+    });
+  }
   const response = await assets.fetch(request);
-  if (response.status !== 200) return response;
+  if (response.status === 304) {
+    const headers = new Headers(response.headers);
+    headers.set('Accept-Ranges', 'bytes');
+    headers.set('Cache-Control', RECORDING_CACHE_CONTROL);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+    return new Response(null, { status: 304, headers });
+  }
+  if (response.status >= 400) {
+    void response.body?.cancel();
+    return new Response(response.status === 404 ? 'Not Found' : null, {
+      status: response.status,
+      headers: NO_STORE_HEADERS,
+    });
+  }
+  if (response.status !== 200) {
+    const headers = new Headers(response.headers);
+    headers.set('Accept-Ranges', 'bytes');
+    headers.set('Cache-Control', RECORDING_CACHE_CONTROL);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+    return new Response(request.method === 'HEAD' ? null : response.body, {
+      status: response.status,
+      headers,
+    });
+  }
   const headers = new Headers(response.headers);
   headers.set('Accept-Ranges', 'bytes');
-  headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  headers.set('Cache-Control', RECORDING_CACHE_CONTROL);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  if (matchesIfNoneMatch(request.headers.get('if-none-match'), headers.get('etag'))) {
+    void response.body?.cancel();
+    headers.delete('content-length');
+    return new Response(null, { status: 304, headers });
+  }
   // The binding sometimes omits Content-Length, even for a known-length
   // stream. Vite includes the exact byte count in the immutable asset URL.
   const size = Number(
@@ -58,22 +141,30 @@ async function recording(request: Request, assets: Env['ASSETS'], ctx: Execution
   if (size) headers.set('Content-Length', String(size));
   const range = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.get('range') ?? '');
   const validator = request.headers.get('if-range');
-  if (
-    !response.body ||
-    !size ||
-    !range ||
-    !(range[1] || range[2]) ||
-    (validator && validator !== headers.get('etag'))
-  )
+  const ifRangeOk =
+    !validator || matchesIfRange(validator, headers.get('etag'), headers.get('last-modified'));
+  if (!size || !range || !(range[1] || range[2]) || !ifRangeOk) {
+    if (request.method === 'HEAD') {
+      void response.body?.cancel();
+      return new Response(null, { status: 200, headers });
+    }
     return new Response(response.body, { headers });
+  }
   if (rangeOutsideObject(range, size)) {
-    void response.body.cancel();
+    void response.body?.cancel();
     return unsatisfiable(size);
   }
   const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
   const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
   headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
   headers.set('Content-Length', String(end - start + 1));
+  if (request.method === 'HEAD') {
+    void response.body?.cancel();
+    return new Response(null, { status: 206, headers });
+  }
+  if (!response.body) {
+    return new Response(null, { status: 206, headers });
+  }
   if (start === 0 && end === size - 1) return new Response(response.body, { status: 206, headers });
 
   // A two-byte probe should not buffer an entire recording in the Worker.
@@ -189,12 +280,15 @@ export default {
     // Static assets are served first. During a rolling deployment a miss
     // must stay retryable instead of being cached as HTML under a JS hash.
     if (path.startsWith('/assets/'))
-      return new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+      return new Response('Not Found', { status: 404, headers: NO_STORE_HEADERS });
     // Serve the SPA shell only for validated application routes so unknown paths
     // and scanner probes (e.g. /.env, *.php) continue returning HTTP 404.
     if (isAppRoute(path)) {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
-        return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+        return new Response('Method Not Allowed', {
+          status: 405,
+          headers: { Allow: 'GET, HEAD', ...NO_STORE_HEADERS },
+        });
       }
       if (isD1BackedSeoRoute(path)) {
         const blocked = await publicLimit(request, path, env);
@@ -207,8 +301,22 @@ export default {
         env.ASSETS.fetch(new Request(new URL(shellPath, request.url), { method: request.method })),
         resolveRouteSeo(path, request.headers.get('accept-language'), seoDb),
       ]);
-      if (assetResponse.status !== 200) return assetResponse;
+      if (assetResponse.status !== 200) {
+        if (assetResponse.status >= 400) {
+          void assetResponse.body?.cancel();
+          return new Response(assetResponse.status === 404 ? 'Not Found' : null, {
+            status: assetResponse.status,
+            headers: NO_STORE_HEADERS,
+          });
+        }
+        return assetResponse;
+      }
       const headers = new Headers(assetResponse.headers);
+      const shellEtag = headers.get('etag') ?? '';
+      // Never leak the static unlocalized shell's ETag / Last-Modified / Content-Length onto SSR HTML.
+      headers.delete('etag');
+      headers.delete('last-modified');
+      headers.delete('content-length');
       const clerkOrigin = clerkScriptOrigin(env.CLERK_PUBLISHABLE_KEY);
       const reportScriptSrc = [
         "'self'",
@@ -233,6 +341,8 @@ export default {
       headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
       headers.set('Cross-Origin-Resource-Policy', 'same-origin');
       headers.set('Permissions-Policy', APP_PERMISSIONS_POLICY);
+      headers.set('Vary', 'Accept-Language');
+      headers.set('CDN-Cache-Control', 'no-store');
       if (isSharedStudioRoute(path)) {
         headers.set('Referrer-Policy', 'no-referrer');
         headers.set('X-Robots-Tag', 'noindex');
@@ -240,9 +350,18 @@ export default {
       } else {
         headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
         headers.set('Cache-Control', 'no-cache');
-        headers.set('Vary', 'Accept-Language');
         if (seoMeta.robots) {
           headers.set('X-Robots-Tag', seoMeta.robots);
+        }
+        // RFC 9110 §9.3.2: HEAD on D1-backed SEO routes skips D1 lookups, so
+        // omit ETag rather than emitting a fallback validator that disagrees with GET.
+        if (!(request.method === 'HEAD' && isD1BackedSeoRoute(path))) {
+          const ssrEtag = computeSsrEtag(shellEtag, shellPath, seoMeta);
+          headers.set('ETag', ssrEtag);
+          if (matchesIfNoneMatch(request.headers.get('if-none-match'), ssrEtag)) {
+            void assetResponse.body?.cancel();
+            return new Response(null, { status: 304, headers });
+          }
         }
       }
       if (request.method === 'HEAD') {
@@ -250,73 +369,121 @@ export default {
         return new Response(null, { status: 200, headers });
       }
       const html = applySeoToHtml(await assetResponse.text(), seoMeta);
-      headers.delete('content-length');
       return new Response(html, { status: 200, headers });
     }
     // Reject unknown paths (e.g. scanner probes for /.env or *.php) before
     // rate limiting or R2 lookups so they return 404 without consuming quota.
     if (!WORKER_PREFIXES.some((prefix) => path.startsWith(prefix)))
-      return new Response('Not Found', { status: 404 });
+      return new Response('Not Found', { status: 404, headers: NO_STORE_HEADERS });
     const blocked = await publicLimit(request, path, env);
     if (blocked) return blocked;
     if (path === '/api/playback') return playbackMetric(request, env.PLAYBACK);
     if (path.startsWith('/api/pulse/')) return pulseProxy(request, env);
-    if (path.startsWith('/packs/') || path.startsWith('/performance-packs/'))
-      return env.ASSETS.fetch(request);
+    if (path.startsWith('/packs/') || path.startsWith('/performance-packs/')) {
+      const res = await env.ASSETS.fetch(request);
+      if (res.status === 404) {
+        void res.body?.cancel();
+        return new Response('Not Found', { status: 404, headers: NO_STORE_HEADERS });
+      }
+      return res;
+    }
     if (path.startsWith('/p/') && env.PAUSE_SHARING === '1')
       return new Response('Sharing paused', {
         status: 503,
-        headers: { 'Cache-Control': 'no-store' },
+        headers: {
+          'Cache-Control': 'private, no-store',
+          'CDN-Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Resource-Policy': 'same-origin',
+        },
       });
     if (path.startsWith('/recordings/') && path.endsWith('.mp3'))
       return recording(request, env.ASSETS, ctx);
     if (path.startsWith('/api/catalog/') || path.startsWith('/presets/'))
       return catalogApi(request, env, ctx);
-    if (path.startsWith('/p/')) return sharedPerformance(request, env);
+    if (path.startsWith('/p/')) {
+      const res = await sharedPerformance(request, env);
+      const headers = new Headers(res.headers);
+      headers.set('CDN-Cache-Control', 'no-store');
+      if ((headers.get('content-type') ?? '').includes('text/html')) {
+        headers.set('Vary', 'Accept-Language');
+      }
+      return new Response(res.body, { status: res.status, headers });
+    }
     if (new URL(request.url).pathname.startsWith('/api/')) return accountApi(request, env);
     if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return new Response('Method Not Allowed', { status: 405 });
+      return new Response('Method Not Allowed', {
+        status: 405,
+        headers: { Allow: 'GET, HEAD', ...NO_STORE_HEADERS },
+      });
     }
     const url = new URL(request.url);
     const revision = url.searchParams.get('rev');
     if (revision !== null && !/^[a-f0-9]{32}(?:-\d+)?$/.test(revision)) {
-      return new Response('Invalid asset revision', { status: 400 });
+      return new Response('Invalid asset revision', { status: 400, headers: NO_STORE_HEADERS });
     }
 
     let key: string;
     try {
       key = decodeURIComponent(url.pathname.slice(1));
     } catch {
-      return new Response(null, { status: 400 });
+      return new Response(null, { status: 400, headers: NO_STORE_HEADERS });
     }
     const ext = key.split('.').pop() ?? '';
-    const headersIn = new Headers(request.headers);
-    const ifRange = headersIn.get('if-range');
+    const rawRange = request.headers.get('range');
+    const ifRange = request.headers.get('if-range');
     // Ignore unsupported multipart/malformed ranges and send a complete representation.
-    let range = /^bytes=(\d*)-(\d*)$/i.exec(headersIn.get('range') ?? '');
-    if (!range || (!range[1] && !range[2]) || (ifRange && ifRange !== `"${revision}"`)) {
-      headersIn.delete('range');
+    let range = /^bytes=(\d*)-(\d*)$/i.exec(rawRange ?? '');
+    if (!range || (!range[1] && !range[2])) {
       range = null;
     }
-    const canCache =
+    const versionedEtag = revision ? `"${revision}"` : null;
+    const ifRangeTrimmed = ifRange?.trim() ?? '';
+    let deferIfRangeCheck = false;
+    if (range && ifRangeTrimmed) {
+      if (ifRangeTrimmed.startsWith('W/')) {
+        // RFC 9110 §13.1.5: weak validators never match If-Range.
+        range = null;
+      } else if (versionedEtag && ifRangeTrimmed.startsWith('"')) {
+        if (ifRangeTrimmed !== versionedEtag) {
+          range = null;
+        }
+      } else {
+        deferIfRangeCheck = true;
+      }
+    }
+    const canCache = Boolean(
       revision &&
-      !request.headers.has('if-match') &&
-      !request.headers.has('if-unmodified-since') &&
-      !request.headers.has('if-range');
+        !request.headers.has('if-match') &&
+        !request.headers.has('if-unmodified-since') &&
+        !deferIfRangeCheck,
+    );
     url.search = '';
     if (revision) url.searchParams.set('rev', revision);
     const cacheKey = new Request(url);
     if (canCache) {
-      const lookup = new Request(cacheKey, { headers: headersIn });
+      // Forward only cache-relevant range/validator headers; never leak Cookie,
+      // Authorization, Cache-Control, or Pragma into caches.default.match.
+      const lookupHeaders = new Headers();
+      if (range && rawRange) lookupHeaders.set('range', rawRange);
+      const inm = request.headers.get('if-none-match');
+      if (inm) lookupHeaders.set('if-none-match', inm);
+      const lookup = new Request(cacheKey, { headers: lookupHeaders });
       const hit = await caches.default.match(lookup);
       if (hit) {
         const size = Number(
           hit.headers.get('content-range')?.split('/')[1] ?? hit.headers.get('content-length'),
         );
-        if (hit.status !== 304 && size > 0 && rangeOutsideObject(range, size))
+        if (hit.status !== 304 && size > 0 && rangeOutsideObject(range, size)) {
+          void hit.body?.cancel();
           return unsatisfiable(size);
+        }
         const headers = new Headers(hit.headers);
         headers.set('x-pianora-cache', 'HIT');
+        if (hit.status === 304) {
+          void hit.body?.cancel();
+          return new Response(null, { status: 304, headers });
+        }
         return new Response(request.method === 'HEAD' ? null : hit.body, {
           status: hit.status,
           headers,
@@ -324,22 +491,43 @@ export default {
       }
     }
 
-    const obj = await env.BIG_FILES.get(key, {
-      range: headersIn,
-      onlyIf: headersIn,
+    const r2RangeHeaders = new Headers();
+    if (range && rawRange) r2RangeHeaders.set('range', rawRange);
+    const r2OnlyIfHeaders = new Headers();
+    for (const h of ['if-match', 'if-none-match', 'if-modified-since', 'if-unmodified-since']) {
+      const v = request.headers.get(h);
+      if (v !== null) r2OnlyIfHeaders.set(h, v);
+    }
+    let obj = await env.BIG_FILES.get(key, {
+      range: range ? r2RangeHeaders : undefined,
+      onlyIf: r2OnlyIfHeaders,
     });
     if (!obj) {
       // Old clients still use static tokenizer JSON and ORT loaders.
       if (!revision && !['sf2', 'sf3', 'dls', 'onnx', 'wasm'].includes(ext))
         return env.ASSETS.fetch(request);
-      return new Response('Not Found', { status: 404 });
+      return new Response('Not Found', { status: 404, headers: NO_STORE_HEADERS });
     }
     if (revision && revision !== obj.etag) {
       if ('body' in obj) await obj.body.cancel();
       return new Response('Asset revision unavailable', {
         status: 404,
-        headers: { 'cache-control': 'no-store' },
+        headers: NO_STORE_HEADERS,
       });
+    }
+    if (
+      deferIfRangeCheck &&
+      range &&
+      'body' in obj &&
+      !matchesIfRange(ifRangeTrimmed, obj.httpEtag, obj.uploaded)
+    ) {
+      await obj.body.cancel();
+      range = null;
+      const fullObj = await env.BIG_FILES.get(key, { onlyIf: r2OnlyIfHeaders });
+      if (!fullObj) {
+        return new Response('Not Found', { status: 404, headers: NO_STORE_HEADERS });
+      }
+      obj = fullObj;
     }
 
     const headers = new Headers();
@@ -349,13 +537,19 @@ export default {
     headers.set('content-type', TYPES[ext] ?? 'application/octet-stream');
     headers.set(
       'cache-control',
-      revision ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate',
+      revision
+        ? 'public, max-age=31536000, immutable, no-transform'
+        : 'public, max-age=0, must-revalidate',
     );
+    headers.set('x-content-type-options', 'nosniff');
     headers.set('cross-origin-resource-policy', 'same-origin');
     if (!('body' in obj)) {
       const precondition =
         request.headers.has('if-match') || request.headers.has('if-unmodified-since');
-      return new Response(null, { status: precondition ? 412 : 304, headers });
+      if (precondition) {
+        return new Response(null, { status: 412, headers: NO_STORE_HEADERS });
+      }
+      return new Response(null, { status: 304, headers });
     }
 
     if (rangeOutsideObject(range, obj.size)) {
@@ -363,9 +557,14 @@ export default {
       return unsatisfiable(obj.size);
     }
     let status = 200;
-    if (range && obj.range && 'offset' in obj.range) {
-      const off = obj.range.offset ?? 0;
-      const len = obj.range.length ?? obj.size - off;
+    if (range && obj.range && obj.size > 0) {
+      const isSuffix = 'suffix' in obj.range && typeof obj.range.suffix === 'number';
+      const off = isSuffix
+        ? Math.max(0, obj.size - (obj.range as { suffix: number }).suffix)
+        : (('offset' in obj.range ? obj.range.offset : 0) ?? 0);
+      const len = isSuffix
+        ? Math.min(obj.size, (obj.range as { suffix: number }).suffix)
+        : (('length' in obj.range ? obj.range.length : undefined) ?? obj.size - off);
       headers.set('content-range', `bytes ${off}-${off + len - 1}/${obj.size}`);
       headers.set('content-length', String(len));
       status = 206;
@@ -376,7 +575,7 @@ export default {
       await obj.body.cancel();
       return new Response(null, { status, headers });
     }
-    if (canCache && status === 200 && !request.headers.has('range')) {
+    if (canCache && status === 200 && !range) {
       return streamAndCache(obj, headers, cacheKey, ctx);
     }
     headers.set('x-pianora-cache', canCache ? 'MISS' : 'BYPASS');
