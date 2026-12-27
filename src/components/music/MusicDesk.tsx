@@ -6,14 +6,15 @@ import { SoundPopover } from './SoundPopover';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/scoreArtwork';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { ChevronDown, Download } from 'lucide-react';
+import { AlertCircle, ChevronDown, Download } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { changedKey } from '../../engine/modes';
 import { measureGrid, type MeasureTime } from '../../engine/scoreStructure';
-import { display, t } from '../../i18n';
+import { t } from '../../i18n';
 import { publicEditorUrl } from '../../navigation';
 import { shareKey } from '../../store/scoreKeys';
 import { fmtTime, useStudioStore } from '../../store/useStudioStore';
+import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
 import { FollowScorePanel } from '../FollowScorePanel';
@@ -65,8 +66,6 @@ export function MusicDesk({
   const playing = useStudioStore((s) => s.isPlaying);
   const busy = useStudioStore((s) => s.busy);
   const ready = useStudioStore((s) => s.pianoReady);
-  const loading = useStudioStore((s) => s.pianoLoading);
-  const status = useStudioStore((s) => s.pianoStatus);
   const data = useStudioStore.getState().getActiveTrackData();
   const { notes, duration } = data;
   // Archived takes also retain the original key releases in their MIDI events.
@@ -82,7 +81,7 @@ export function MusicDesk({
   const getPianoTime = useCallback(() => pianoPlayer.getCurrentTime(), []);
   const seekPiano = useCallback((time: number) => useStudioStore.getState().seekTo(time), []);
   const subscribePiano = useCallback((listener: () => void) => pianoPlayer.subscribeClock(listener), []);
-  if (!count) return <p role="alert">{t('这份乐谱没有可跟随的小节。')}</p>;
+  if (!count) return <Alert variant="destructive"><AlertCircle aria-hidden /><AlertDescription>{t('这份乐谱没有可跟随的小节。')}</AlertDescription></Alert>;
   return (
     <section className={'music-desk' + (transpose ? ' has-key-tools' : '') + (studio ? ' desk-studio' : '')}>
       {!studio && (
@@ -104,23 +103,6 @@ export function MusicDesk({
           </PieceHeading>
           {(tracks?.playlistLink || album || tracks?.picker) && (
             <div className="piece-album">{tracks?.playlistLink ?? album}{tracks?.picker}</div>
-          )}
-          {!ready && (
-            <div className="desk-status muted" role="status">
-              <span>{display(status)}</span>
-              {!loading && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    const st = useStudioStore.getState();
-                    void st.switchTimbre(st.activeTimbreId);
-                  }}
-                >
-                  {t('重试')}
-                </Button>
-              )}
-            </div>
           )}
           <div className="piece-options" role="group" aria-label={t('演奏工具')}>
             <StandLink id={pieceId} mode="track" />
