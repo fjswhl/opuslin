@@ -17,6 +17,7 @@ import { StandLink } from '@/components/music/StandLink';
 import { Discover } from '@/components/records/Collection';
 import DiscoverShowcase from '@/components/records/DiscoverShowcase';
 import { RecordHeader } from '@/components/records/RecordHeader';
+import { clearEditorialClientCache } from '@/components/repertoire/editorialCatalog';
 import { setLocale } from '@/i18n';
 import { expectNoA11yViolations } from '../helpers/a11y';
 
@@ -42,6 +43,7 @@ vi.mock('@/components/repertoire/browseIndex', () => ({
 (globalThis as Record<string, unknown>).__CATALOGUE_TOTALS__ = [1200, 800, 60];
 
 afterEach(() => {
+  clearEditorialClientCache();
   mockLoadAlbumIndex.mockReset();
   mockPiecesFor.mockReset();
 });

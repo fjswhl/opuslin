@@ -1,0 +1,1270 @@
+{
+  "sets": {
+    "chopin-nocturnes": {
+      "en": {
+        "title": "21 Nocturnes",
+        "caption": "From Op. 9 to the posthumous works"
+      },
+      "zh-TW": {
+        "title": "21 首夜曲",
+        "caption": "從 Op. 9 到遺作"
+      },
+      "ja": {
+        "title": "21のノクターン",
+        "caption": "Op. 9 から遺作まで"
+      },
+      "ko": {
+        "title": "21개의 녹턴",
+        "caption": "Op. 9부터 유작까지"
+      },
+      "de": {
+        "title": "21 Nocturnes",
+        "caption": "Von Op. 9 bis zu den postumen Werken"
+      },
+      "fr": {
+        "title": "21 Nocturnes",
+        "caption": "De l’Op. 9 aux œuvres posthumes"
+      }
+    },
+    "beethoven-sonatas": {
+      "en": {
+        "title": "32 Piano Sonatas",
+        "caption": "32 Sonatas · 102 Movements"
+      },
+      "zh-TW": {
+        "title": "32 首鋼琴奏鳴曲",
+        "caption": "32 部 · 102 個樂章"
+      },
+      "ja": {
+        "title": "32のピアノソナタ",
+        "caption": "全32曲・102楽章"
+      },
+      "ko": {
+        "title": "32개의 피아노 소나타",
+        "caption": "32곡 · 총 102악장"
+      },
+      "de": {
+        "title": "32 Klaviersonaten",
+        "caption": "32 Sonaten · 102 Sätze"
+      },
+      "fr": {
+        "title": "32 Sonates pour piano",
+        "caption": "32 sonates · 102 mouvements"
+      }
+    },
+    "mozart-sonatas": {
+      "en": {
+        "title": "18 Piano Sonatas",
+        "caption": "18 Sonatas · 54 Movements"
+      },
+      "zh-TW": {
+        "title": "18 首鋼琴奏鳴曲",
+        "caption": "18 部 · 54 個樂章"
+      },
+      "ja": {
+        "title": "18のピアノソナタ",
+        "caption": "全18曲・54楽章"
+      },
+      "ko": {
+        "title": "18개의 피아노 소나타",
+        "caption": "18곡 · 총 54악장"
+      },
+      "de": {
+        "title": "18 Klaviersonaten",
+        "caption": "18 Sonaten · 54 Sätze"
+      },
+      "fr": {
+        "title": "18 Sonates pour piano",
+        "caption": "18 sonates · 54 mouvements"
+      }
+    },
+    "bach-goldberg": {
+      "en": {
+        "title": "Goldberg Variations · BWV 988",
+        "caption": "Aria & 30 Variations"
+      },
+      "zh-TW": {
+        "title": "郭德堡變奏曲 · BWV 988",
+        "caption": "詠嘆調與 30 段變奏"
+      },
+      "ja": {
+        "title": "ゴルトベルク変奏曲・BWV 988",
+        "caption": "アリアと30の変奏"
+      },
+      "ko": {
+        "title": "골드베르크 변주곡 · BWV 988",
+        "caption": "아리아와 30개의 변주"
+      },
+      "de": {
+        "title": "Goldberg-Variationen · BWV 988",
+        "caption": "Aria & 30 Variationen"
+      },
+      "fr": {
+        "title": "Variations Goldberg · BWV 988",
+        "caption": "Aria et 30 variations"
+      }
+    },
+    "schubert-impromptus": {
+      "en": {
+        "title": "8 Impromptus",
+        "caption": "2 Sets · 8 Impromptus"
+      },
+      "zh-TW": {
+        "title": "8 首即興曲",
+        "caption": "2 輯 · 8 首全集"
+      },
+      "ja": {
+        "title": "8つの即興曲",
+        "caption": "全2集・8曲"
+      },
+      "ko": {
+        "title": "8개의 즉흥곡",
+        "caption": "2집 · 8곡 전곡"
+      },
+      "de": {
+        "title": "8 Impromptus",
+        "caption": "2 Zyklen · 8 Impromptus"
+      },
+      "fr": {
+        "title": "8 Impromptus",
+        "caption": "2 recueils · 8 impromptus"
+      }
+    },
+    "rachmaninoff-preludes": {
+      "en": {
+        "title": "24 Preludes",
+        "caption": "3 Sets · 24 Preludes"
+      },
+      "zh-TW": {
+        "title": "24 首前奏曲",
+        "caption": "3 輯 · 24 首全集"
+      },
+      "ja": {
+        "title": "24の前奏曲",
+        "caption": "全3集・24曲"
+      },
+      "ko": {
+        "title": "24개의 전주곡",
+        "caption": "3집 · 24곡 전곡"
+      },
+      "de": {
+        "title": "24 Präludien",
+        "caption": "3 Zyklen · 24 Präludien"
+      },
+      "fr": {
+        "title": "24 Préludes",
+        "caption": "3 recueils · 24 préludes"
+      }
+    },
+    "debussy-preludes-1": {
+      "en": {
+        "title": "Préludes · Book I",
+        "caption": "12 Impressionist Preludes"
+      },
+      "zh-TW": {
+        "title": "前奏曲集 I",
+        "caption": "12 首印象派音畫"
+      },
+      "ja": {
+        "title": "前奏曲集 第1巻",
+        "caption": "印象派の12の音画"
+      },
+      "ko": {
+        "title": "전주곡 1권",
+        "caption": "12곡의 인상주의 음화"
+      },
+      "de": {
+        "title": "Préludes · Band I",
+        "caption": "12 impressionistische Préludes"
+      },
+      "fr": {
+        "title": "Préludes · Livre I",
+        "caption": "12 préludes impressionnistes"
+      }
+    },
+    "mendelssohn-songs-without-words": {
+      "en": {
+        "title": "48 Songs Without Words",
+        "caption": "8 Books · 48 Pieces"
+      },
+      "zh-TW": {
+        "title": "48 首無詞歌",
+        "caption": "8 冊 · 48 首全集"
+      },
+      "ja": {
+        "title": "無言歌集（全48曲）",
+        "caption": "全8巻・48曲"
+      },
+      "ko": {
+        "title": "48곡의 무언가",
+        "caption": "8권 · 48곡 전곡"
+      },
+      "de": {
+        "title": "48 Lieder ohne Worte",
+        "caption": "8 Hefte · 48 Stücke"
+      },
+      "fr": {
+        "title": "48 Romances sans paroles",
+        "caption": "8 cahiers · 48 pièces"
+      }
+    },
+    "bach-wtc-1": {
+      "en": {
+        "title": "The Well-Tempered Clavier · Book I",
+        "caption": "24 Preludes & Fugues"
+      },
+      "zh-TW": {
+        "title": "平均律鋼琴曲集 I",
+        "caption": "24 組前奏曲與賦格"
+      },
+      "ja": {
+        "title": "平均律クラヴィーア曲集 第1巻",
+        "caption": "24の前奏曲とフーガ"
+      },
+      "ko": {
+        "title": "평균율 클라비어곡집 1권",
+        "caption": "24개의 전주곡과 푸가"
+      },
+      "de": {
+        "title": "Das Wohltemperierte Klavier · Teil I",
+        "caption": "24 Präludien & Fugen"
+      },
+      "fr": {
+        "title": "Le Clavier bien tempéré · Livre I",
+        "caption": "24 préludes et fugues"
+      }
+    },
+    "chopin-preludes": {
+      "en": {
+        "title": "24 Preludes · Op. 28",
+        "caption": "Complete 24 Keys"
+      },
+      "zh-TW": {
+        "title": "24 首前奏曲 · Op. 28",
+        "caption": "24 個大小調全集"
+      },
+      "ja": {
+        "title": "24の前奏曲・Op. 28",
+        "caption": "全24調の完全サイクル"
+      },
+      "ko": {
+        "title": "24개의 전주곡 · Op. 28",
+        "caption": "24개 전 조성 완주"
+      },
+      "de": {
+        "title": "24 Préludes · Op. 28",
+        "caption": "Alle 24 Tonarten"
+      },
+      "fr": {
+        "title": "24 Préludes · Op. 28",
+        "caption": "Les 24 tonalités complètes"
+      }
+    },
+    "grieg-lyric-pieces": {
+      "en": {
+        "title": "66 Lyric Pieces",
+        "caption": "10 Books · 66 Pieces"
+      },
+      "zh-TW": {
+        "title": "66 首抒情小品",
+        "caption": "10 冊 · 66 首全集"
+      },
+      "ja": {
+        "title": "抒情小曲集（全66曲）",
+        "caption": "全10集・66曲"
+      },
+      "ko": {
+        "title": "66곡의 서정 소품집",
+        "caption": "10권 · 66곡 전곡"
+      },
+      "de": {
+        "title": "66 Lyrische Stücke",
+        "caption": "10 Hefte · 66 Stücke"
+      },
+      "fr": {
+        "title": "66 Pièces lyriques",
+        "caption": "10 cahiers · 66 pièces"
+      }
+    },
+    "schumann-kinderszenen": {
+      "en": {
+        "title": "Kinderszenen · Op. 15",
+        "caption": "13 Pieces · incl. Träumerei"
+      },
+      "zh-TW": {
+        "title": "兒時情景 · Op. 15",
+        "caption": "13 首全集 · 含《夢幻曲》"
+      },
+      "ja": {
+        "title": "子供の情景・Op. 15",
+        "caption": "全13曲・『トロイメライ』収録"
+      },
+      "ko": {
+        "title": "어린이 정경 · Op. 15",
+        "caption": "13곡 전곡 · ‘트로이메라이’ 수록"
+      },
+      "de": {
+        "title": "Kinderszenen · Op. 15",
+        "caption": "13 Stücke · inkl. Träumerei"
+      },
+      "fr": {
+        "title": "Scènes d’enfants · Op. 15",
+        "caption": "13 pièces · incl. Rêverie"
+      }
+    },
+    "brahms-late-pieces": {
+      "en": {
+        "title": "Late Piano Pieces · Opp. 116–119",
+        "caption": "4 Opp. · 20 Late Pieces"
+      },
+      "zh-TW": {
+        "title": "晚期鋼琴小品全集 · Op. 116–119",
+        "caption": "4 輯 · 20 首晚期名作"
+      },
+      "ja": {
+        "title": "後期ピアノ小品集・Op. 116–119",
+        "caption": "4つの作品集・全20曲"
+      },
+      "ko": {
+        "title": "후기 피아노 소품 전곡 · Op. 116–119",
+        "caption": "4개 작품집 · 후기 20곡"
+      },
+      "de": {
+        "title": "Späte Klavierstücke · Opp. 116–119",
+        "caption": "4 Zyklen · 20 späte Stücke"
+      },
+      "fr": {
+        "title": "Dernières pièces pour piano · Op. 116–119",
+        "caption": "4 recueils · 20 pièces tardives"
+      }
+    },
+    "tchaikovsky-683117cbbd21": {
+      "en": {
+        "title": "The Seasons · Op. 37a",
+        "caption": "12 Months Complete"
+      },
+      "zh-TW": {
+        "title": "四季 · Op. 37a",
+        "caption": "一月至十二月全集"
+      },
+      "ja": {
+        "title": "四季・Op. 37a",
+        "caption": "1月から12月まで全12曲"
+      },
+      "ko": {
+        "title": "사계 · Op. 37a",
+        "caption": "1월부터 12월까지 12곡 전곡"
+      },
+      "de": {
+        "title": "Die Jahreszeiten · Op. 37a",
+        "caption": "Alle 12 Monate"
+      },
+      "fr": {
+        "title": "Les Saisons · Op. 37a",
+        "caption": "Les 12 mois au complet"
+      }
+    },
+    "mussorgsky-bec9d62b161e": {
+      "en": {
+        "title": "Pictures at an Exhibition",
+        "caption": "Promenades & 10 Pictures"
+      },
+      "zh-TW": {
+        "title": "展覽會之畫",
+        "caption": "漫步與 10 幅畫作"
+      },
+      "ja": {
+        "title": "展覧会の絵",
+        "caption": "プロムナードと10枚の絵"
+      },
+      "ko": {
+        "title": "전람회의 그림",
+        "caption": "프롬나드와 10점의 그림"
+      },
+      "de": {
+        "title": "Bilder einer Ausstellung",
+        "caption": "Promenaden & 10 Bilder"
+      },
+      "fr": {
+        "title": "Tableaux d’une exposition",
+        "caption": "Promenades et 10 tableaux"
+      }
+    },
+    "liszt-12047a0b9ceb": {
+      "en": {
+        "title": "Transcendental Études · S. 139",
+        "caption": "12 Virtuoso Études"
+      },
+      "zh-TW": {
+        "title": "超技練習曲 · S. 139",
+        "caption": "12 首浪漫炫技巔峰"
+      },
+      "ja": {
+        "title": "超絶技巧練習曲・S. 139",
+        "caption": "12曲の超絶技巧名作"
+      },
+      "ko": {
+        "title": "초절기교 연습곡 · S. 139",
+        "caption": "12곡의 비르투오소 연습곡"
+      },
+      "de": {
+        "title": "Études d’exécution transcendante · S. 139",
+        "caption": "12 virtuose Etüden"
+      },
+      "fr": {
+        "title": "Études d’exécution transcendante · S. 139",
+        "caption": "12 études virtuoses"
+      }
+    },
+    "bach-french-suites": {
+      "en": {
+        "title": "6 French Suites",
+        "caption": "6 Suites · 41 Movements"
+      },
+      "zh-TW": {
+        "title": "六首法國組曲",
+        "caption": "6 套 · 41 個樂章"
+      },
+      "ja": {
+        "title": "6つのフランス組曲",
+        "caption": "全6曲・41楽章"
+      },
+      "ko": {
+        "title": "6개의 프랑스 모음곡",
+        "caption": "6곡 · 총 41악장"
+      },
+      "de": {
+        "title": "6 Französische Suiten",
+        "caption": "6 Suiten · 41 Sätze"
+      },
+      "fr": {
+        "title": "6 Suites françaises",
+        "caption": "6 suites · 41 mouvements"
+      }
+    },
+    "bach-partitas": {
+      "en": {
+        "title": "6 Partitas",
+        "caption": "6 Partitas · 39 Movements"
+      },
+      "zh-TW": {
+        "title": "六首帕蒂塔",
+        "caption": "6 套 · 39 個樂章"
+      },
+      "ja": {
+        "title": "6つのパルティータ",
+        "caption": "全6曲・39楽章"
+      },
+      "ko": {
+        "title": "6개의 파르티타",
+        "caption": "6곡 · 총 39악장"
+      },
+      "de": {
+        "title": "6 Partiten",
+        "caption": "6 Partiten · 39 Sätze"
+      },
+      "fr": {
+        "title": "6 Partitas",
+        "caption": "6 partitas · 39 mouvements"
+      }
+    },
+    "bach-english-suites": {
+      "en": {
+        "title": "6 English Suites",
+        "caption": "6 Suites · 46 Movements"
+      },
+      "zh-TW": {
+        "title": "六首英國組曲",
+        "caption": "6 套 · 46 個樂章"
+      },
+      "ja": {
+        "title": "6つのイギリス組曲",
+        "caption": "全6曲・46楽章"
+      },
+      "ko": {
+        "title": "6개의 영국 모음곡",
+        "caption": "6곡 · 총 46악장"
+      },
+      "de": {
+        "title": "6 Englische Suiten",
+        "caption": "6 Suiten · 46 Sätze"
+      },
+      "fr": {
+        "title": "6 Suites anglaises",
+        "caption": "6 suites · 46 mouvements"
+      }
+    },
+    "burgmuller-etudes": {
+      "en": {
+        "title": "55 Études · Complete Opp. 100, 109 & 105",
+        "caption": "3 Sets · 55 Études"
+      },
+      "zh-TW": {
+        "title": "55 首經典練習曲（三套全集）",
+        "caption": "3 輯 · 55 首練習曲"
+      },
+      "ja": {
+        "title": "55の練習曲（Op. 100・109・105 全集）",
+        "caption": "全3集・55曲"
+      },
+      "ko": {
+        "title": "55개의 연습곡 (Op. 100 · 109 · 105 전곡)",
+        "caption": "3집 · 55곡 연습곡"
+      },
+      "de": {
+        "title": "55 Etüden · Opp. 100, 109 & 105",
+        "caption": "3 Hefte · 55 Etüden"
+      },
+      "fr": {
+        "title": "55 Études · Intégrale Op. 100, 109 et 105",
+        "caption": "3 recueils · 55 études"
+      }
+    },
+    "medtner-skazki": {
+      "en": {
+        "title": "17 Tales (Skazki · 5 Complete Sets)",
+        "caption": "5 Sets · 17 Tales"
+      },
+      "zh-TW": {
+        "title": "17 首童話（五套全集）",
+        "caption": "5 套 · 17 首童話"
+      },
+      "ja": {
+        "title": "17のおとぎ話（全5集）",
+        "caption": "全5集・17曲"
+      },
+      "ko": {
+        "title": "17개의 동화 (스카즈키 · 5개 전집)",
+        "caption": "5집 · 17곡 동화"
+      },
+      "de": {
+        "title": "17 Märchen (Skazki · 5 Zyklen)",
+        "caption": "5 Zyklen · 17 Märchen"
+      },
+      "fr": {
+        "title": "17 Contes (Skazki · 5 recueils)",
+        "caption": "5 recueils · 17 contes"
+      }
+    },
+    "jc-bach-sonatas": {
+      "en": {
+        "title": "12 Keyboard Sonatas · Op. 5 & Op. 17",
+        "caption": "2 Opp. · 29 Movements"
+      },
+      "zh-TW": {
+        "title": "十二首鍵盤奏鳴曲 · Op. 5 與 Op. 17",
+        "caption": "2 輯 · 29 個樂章"
+      },
+      "ja": {
+        "title": "12の鍵盤ソナタ・Op. 5 ＆ Op. 17",
+        "caption": "全2集・29楽章"
+      },
+      "ko": {
+        "title": "12개의 건반 소나타 · Op. 5 & Op. 17",
+        "caption": "2집 · 총 29악장"
+      },
+      "de": {
+        "title": "12 Klaviersonaten · Op. 5 & Op. 17",
+        "caption": "2 Werkzyklen · 29 Sätze"
+      },
+      "fr": {
+        "title": "12 Sonates pour clavier · Op. 5 et Op. 17",
+        "caption": "2 recueils · 29 mouvements"
+      }
+    },
+    "kuhlau-op55": {
+      "en": {
+        "title": "6 Sonatinas · Op. 55",
+        "caption": "6 Sonatinas · 14 Movements"
+      },
+      "zh-TW": {
+        "title": "六首小奏鳴曲 · Op. 55",
+        "caption": "6 部 · 14 個樂章"
+      },
+      "ja": {
+        "title": "6つのソナチネ・Op. 55",
+        "caption": "全6曲・14楽章"
+      },
+      "ko": {
+        "title": "6개의 소나티네 · Op. 55",
+        "caption": "6곡 · 총 14악장"
+      },
+      "de": {
+        "title": "6 Sonatinen · Op. 55",
+        "caption": "6 Sonatinen · 14 Sätze"
+      },
+      "fr": {
+        "title": "6 Sonatines · Op. 55",
+        "caption": "6 sonatines · 14 mouvements"
+      }
+    },
+    "kuhlau-op20": {
+      "en": {
+        "title": "3 Sonatinas · Op. 20",
+        "caption": "3 Sonatinas · 9 Movements"
+      },
+      "zh-TW": {
+        "title": "三首小奏鳴曲 · Op. 20",
+        "caption": "3 部 · 9 個樂章"
+      },
+      "ja": {
+        "title": "3つのソナチネ・Op. 20",
+        "caption": "全3曲・9楽章"
+      },
+      "ko": {
+        "title": "3개의 소나티네 · Op. 20",
+        "caption": "3곡 · 총 9악장"
+      },
+      "de": {
+        "title": "3 Sonatinen · Op. 20",
+        "caption": "3 Sonatinen · 9 Sätze"
+      },
+      "fr": {
+        "title": "3 Sonatines · Op. 20",
+        "caption": "3 sonatines · 9 mouvements"
+      }
+    }
+  },
+  "guides": {
+    "bach-invention-dialogue": {
+      "en": {
+        "title": "A conversation between two hands",
+        "note": "What does the right hand play when the left takes up the opening phrase?",
+        "piece": "Two-Part Invention No. 1 · BWV 772"
+      },
+      "zh-TW": {
+        "title": "聽雙手如何對話",
+        "note": "左手接過開頭的短句時，右手在彈什麼？",
+        "piece": "二部創意曲第 1 首"
+      },
+      "ja": {
+        "title": "左右の手の対話を聴く",
+        "note": "左手が冒頭の短い動機を受け継ぐとき、右手は何を弾いているでしょうか。",
+        "piece": "2声のインヴェンション 第1番・BWV 772"
+      },
+      "ko": {
+        "title": "두 손이 주고받는 대화",
+        "note": "왼손이 첫 악구를 이어받을 때 오른손은 무엇을 연주하고 있을까요?",
+        "piece": "2성 인벤션 1번 · BWV 772"
+      },
+      "de": {
+        "title": "Ein Zwiegespräch zweier Hände",
+        "note": "Was spielt die rechte Hand, sobald die linke das Anfangsmotiv übernimmt?",
+        "piece": "Zweistimmige Invention Nr. 1 · BWV 772"
+      },
+      "fr": {
+        "title": "Un dialogue entre les deux mains",
+        "note": "Que joue la main droite lorsque la gauche reprend la phrase d’ouverture ?",
+        "piece": "Invention à deux voix n° 1 · BWV 772"
+      }
+    },
+    "bach-goldberg-bassline": {
+      "en": {
+        "title": "One aria, thirty variations",
+        "note": "Remember the opening bass line and listen for it beneath the variations.",
+        "piece": "Goldberg Variations · Aria"
+      },
+      "zh-TW": {
+        "title": "從詠嘆調到三十個變奏",
+        "note": "記住開頭的低音線，聽它如何支撐後面的變奏。",
+        "piece": "郭德堡變奏曲 · 詠嘆調"
+      },
+      "ja": {
+        "title": "アリアから30の変奏へ",
+        "note": "冒頭のバス声部を覚えておき、続く変奏をどう支えているか聴いてみましょう。",
+        "piece": "ゴルトベルク変奏曲・アリア"
+      },
+      "ko": {
+        "title": "아리아에서 서른 개의 변주까지",
+        "note": "첫머리의 베이스 선율을 기억하며 뒤따르는 변주를 어떻게 받쳐주는지 들어보세요.",
+        "piece": "골드베르크 변주곡 · 아리아"
+      },
+      "de": {
+        "title": "Eine Aria, dreißig Variationen",
+        "note": "Merk dir die Basslinie am Anfang und verfolge sie durch die Variationen.",
+        "piece": "Goldberg-Variationen · Aria"
+      },
+      "fr": {
+        "title": "Une aria, trente variations",
+        "note": "Retenez la ligne de basse initiale et écoutez-la soutenir les variations.",
+        "piece": "Variations Goldberg · Aria"
+      }
+    },
+    "mozart-k545-key-return": {
+      "en": {
+        "title": "How a theme returns in a new key",
+        "note": "Remember the opening three notes and listen for their return in F major.",
+        "piece": "Sonata in C Major · K. 545, I"
+      },
+      "zh-TW": {
+        "title": "聽主旋律如何換調再現",
+        "note": "記住開頭的三個音，聽它們如何在 F 大調裡再現。",
+        "piece": "C 大調奏鳴曲 · K. 545 第一樂章"
+      },
+      "ja": {
+        "title": "主題が調を変えて戻る瞬間",
+        "note": "冒頭の3音を覚えておき、ヘ長調の中でどう再び現れるか聴いてみましょう。",
+        "piece": "ピアノソナタ ハ長調・K. 545 第1楽章"
+      },
+      "ko": {
+        "title": "주제가 다른 조로 돌아올 때",
+        "note": "첫머리의 세 음을 기억했다가 F 장조에서 어떻게 다시 나타나는지 들어보세요.",
+        "piece": "C 장조 소나타 · K. 545 1악장"
+      },
+      "de": {
+        "title": "Wie ein Thema in neuer Tonart wiederkehrt",
+        "note": "Merk dir die ersten drei Töne und achte darauf, wie sie in F-Dur wiederkehren.",
+        "piece": "Klaviersonate C-Dur · KV 545, I"
+      },
+      "fr": {
+        "title": "Quand un thème revient dans un autre ton",
+        "note": "Retenez les trois notes d’ouverture et écoutez leur retour en fa majeur.",
+        "piece": "Sonate en do majeur · K. 545, I"
+      }
+    },
+    "beethoven-moonlight-triplets": {
+      "en": {
+        "title": "Moonlight woven from triplets",
+        "note": "The right hand plays both flowing triplets and the high dotted melody — hear the top voice sing.",
+        "piece": "“Moonlight” Sonata · Op. 27 No. 2, I"
+      },
+      "zh-TW": {
+        "title": "三連音織出的月色",
+        "note": "右手同時彈奏流動的三連音與高音附點旋律，聽小指如何在暗湧上歌唱。",
+        "piece": "《月光》奏鳴曲 · 第一樂章"
+      },
+      "ja": {
+        "title": "3連符が織りなす月光",
+        "note": "右手が流れる3連符と高音の付点旋律を同時に奏でます。小指が暗流の上で歌う声に耳を澄ましましょう。",
+        "piece": "ピアノソナタ『月光』・Op. 27 No. 2 第1楽章"
+      },
+      "ko": {
+        "title": "셋잇단음표가 엮어낸 달빛",
+        "note": "오른손이 흐르는 셋잇단음표와 높은 점음표 선율을 함께 연주합니다. 잔물결 위로 노래하는 최고음에 귀 기울여 보세요.",
+        "piece": "‘월광’ 소나타 · Op. 27 No. 2 1악장"
+      },
+      "de": {
+        "title": "Mondlicht aus fließenden Triolen",
+        "note": "Die rechte Hand spielt fließende Triolen und die punktierte Oberstimme zugleich – höre, wie sie darüber singt.",
+        "piece": "„Mondscheinsonate“ · Op. 27 Nr. 2, I"
+      },
+      "fr": {
+        "title": "Un clair de lune tissé de triolets",
+        "note": "La main droite joue à la fois les triolets continus et le chant pointé : écoutez la voix supérieure chanter au-dessus.",
+        "piece": "Sonate « Clair de lune » · Op. 27 n° 2, I"
+      }
+    },
+    "chopin-raindrop-pedal": {
+      "en": {
+        "title": "A single note falling like rain",
+        "note": "Follow the repeating A-flat pulse and hear it darken into a stormy G-sharp.",
+        "piece": "“Raindrop” Prelude · Op. 28 No. 15"
+      },
+      "zh-TW": {
+        "title": "一滴不停落下的持續音",
+        "note": "盯住反覆敲響的降 A 音，聽它如何在暴風雨中段化身升 G。",
+        "piece": "雨滴前奏曲 · Op. 28 No. 15"
+      },
+      "ja": {
+        "title": "絶えず降り続く一音の雨だれ",
+        "note": "繰り返される変イ音を追いながら、嵐の中間部で嬰ト音へ姿を変える瞬間を聴き取りましょう。",
+        "piece": "前奏曲『雨だれ』・Op. 28 No. 15"
+      },
+      "ko": {
+        "title": "빗방울처럼 쉬지 않고 떨어지는 한 음",
+        "note": "되풀이되는 A♭ 음을 따라가다 폭풍 같은 중간부에서 G♯으로 어두워지는 순간을 들어보세요.",
+        "piece": "‘빗방울’ 전주곡 · Op. 28 No. 15"
+      },
+      "de": {
+        "title": "Ein einziger Ton, der wie Regen fällt",
+        "note": "Verfolge das pochende As und höre, wie es sich im stürmischen Mittelteil in ein Gis verwandelt.",
+        "piece": "„Regentropfen-Prélude“ · Op. 28 Nr. 15"
+      },
+      "fr": {
+        "title": "Une note obstinée comme la pluie",
+        "note": "Suivez le la bémol répété et écoutez-le s’assombrir en sol dièse dans l’orage central.",
+        "piece": "Prélude « La Goutte d’eau » · Op. 28 n° 15"
+      }
+    },
+    "schumann-traumerei-echoes": {
+      "en": {
+        "title": "From Träumerei to Kinderszenen",
+        "note": "Listen for echoes of the opening ascent in the other voices.",
+        "piece": "Träumerei · Kinderszenen"
+      },
+      "zh-TW": {
+        "title": "從《夢幻曲》聽回《兒時情景》",
+        "note": "聽開頭的上行旋律，留意它在不同聲部裡的迴聲。",
+        "piece": "夢幻曲 · Op. 15 No. 7"
+      },
+      "ja": {
+        "title": "『トロイメライ』から『子供の情景』へ",
+        "note": "冒頭の上行旋律を聴き、別の声部で響くこだまに耳を澄ましましょう。",
+        "piece": "トロイメライ・子供の情景"
+      },
+      "ko": {
+        "title": "‘트로이메라이’에서 ‘어린이 정경’으로",
+        "note": "첫머리의 상행 선율이 다른 성부에서 어떻게 메아리치는지 들어보세요.",
+        "piece": "트로이메라이 · Op. 15 No. 7"
+      },
+      "de": {
+        "title": "Von der „Träumerei“ zurück zu den „Kinderszenen“",
+        "note": "Verfolge die aufsteigende Anfangsmelodie und ihr Echo in den anderen Stimmen.",
+        "piece": "Träumerei · Kinderszenen"
+      },
+      "fr": {
+        "title": "De Rêverie aux Scènes d’enfants",
+        "note": "Écoutez les échos de la montée initiale dans les autres voix.",
+        "piece": "Rêverie · Scènes d’enfants"
+      }
+    },
+    "debussy-clair-de-lune-arpeggios": {
+      "en": {
+        "title": "A melody carried by arpeggios",
+        "note": "Listen to the flowing arpeggios in the middle section lifting the gentle opening melody.",
+        "piece": "Clair de lune · Suite bergamasque"
+      },
+      "zh-TW": {
+        "title": "聽琶音托起旋律",
+        "note": "聽中段流動的琶音，如何托起開頭那段安靜的旋律。",
+        "piece": "月光 · 貝加馬斯克組曲"
+      },
+      "ja": {
+        "title": "アルペジオが支える旋律を聴く",
+        "note": "中間部の流れるようなアルペジオが、冒頭の静かな旋律をどう支え上げるか聴いてみましょう。",
+        "piece": "月の光・ベルガマスク組曲"
+      },
+      "ko": {
+        "title": "아르페지오가 떠받치는 선율",
+        "note": "중간부의 유려한 아르페지오가 첫머리의 고요한 선율을 어떻게 들어 올리는지 들어보세요.",
+        "piece": "달빛 · 베르가마스크 모음곡"
+      },
+      "de": {
+        "title": "Eine Melodie auf Arpeggien getragen",
+        "note": "Höre, wie die fließenden Arpeggien im Mittelteil die ruhige Anfangsmelodie tragen.",
+        "piece": "Clair de lune · Suite bergamasque"
+      },
+      "fr": {
+        "title": "Une mélodie portée par des arpèges",
+        "note": "Écoutez les arpèges fluides de la section centrale soulever la douce mélodie initiale.",
+        "piece": "Clair de lune · Suite bergamasque"
+      }
+    },
+    "satie-gymnopedie-space": {
+      "en": {
+        "title": "Breathing space in three beats",
+        "note": "Listen to the space between the bass and the chord on beat two.",
+        "piece": "Gymnopédie No. 1"
+      },
+      "zh-TW": {
+        "title": "聽留白裡的三拍呼吸",
+        "note": "留意低音與第二拍的和弦之間，留出了多少時間。",
+        "piece": "第一號裸體歌舞"
+      },
+      "ja": {
+        "title": "余白に息づく3拍子を聴く",
+        "note": "1拍目の低音と2拍目の和音の間に生まれる「間」に耳を澄ましましょう。",
+        "piece": "ジムノペディ 第1番"
+      },
+      "ko": {
+        "title": "여백 속에 숨 쉬는 세 박자",
+        "note": "저음과 둘째 박 화음 사이에 놓인 여백의 시간을 느껴보세요.",
+        "piece": "짐노페디 1번"
+      },
+      "de": {
+        "title": "Atemraum im Dreiertakt",
+        "note": "Achte auf den Raum zwischen dem Bass und dem Akkord auf dem zweiten Schlag.",
+        "piece": "Gymnopédie Nr. 1"
+      },
+      "fr": {
+        "title": "Respirer dans le silence à trois temps",
+        "note": "Écoutez l’espace entre la basse et l’accord du deuxième temps.",
+        "piece": "Gymnopédie n° 1"
+      }
+    },
+    "chopin-nocturne-ornaments": {
+      "en": {
+        "title": "The return of a melody",
+        "note": "Which ornaments does Chopin add each time the melody returns?",
+        "piece": "Nocturne in E♭ Major · Op. 9 No. 2"
+      },
+      "zh-TW": {
+        "title": "聽旋律如何一次次再現",
+        "note": "同一句旋律每次再現，蕭邦添了哪些裝飾音？",
+        "piece": "降 E 大調夜曲 · Op. 9 No. 2"
+      },
+      "ja": {
+        "title": "何度も帰ってくる旋律を聴く",
+        "note": "同じ旋律が戻ってくるたびに、ショパンはどんな装飾音を添えているでしょうか。",
+        "piece": "ノクターン 変ホ長調・Op. 9 No. 2"
+      },
+      "ko": {
+        "title": "되풀이해 돌아오는 선율",
+        "note": "같은 선율이 되돌아올 때마다 쇼팽이 어떤 꾸밈음을 덧붙였는지 들어보세요.",
+        "piece": "E♭ 장조 녹턴 · Op. 9 No. 2"
+      },
+      "de": {
+        "title": "Wie eine Melodie immer wiederkehrt",
+        "note": "Welche Verzierungen fügt Chopin bei jeder Wiederkehr dieser Melodie hinzu?",
+        "piece": "Nocturne Es-Dur · Op. 9 Nr. 2"
+      },
+      "fr": {
+        "title": "Le retour d’une mélodie",
+        "note": "Quels ornements Chopin ajoute-t-il à chaque retour de la mélodie ?",
+        "piece": "Nocturne en mi♭ majeur · Op. 9 n° 2"
+      }
+    },
+    "chopin-harp-hidden-voice": {
+      "en": {
+        "title": "Find the voice in the arpeggios",
+        "note": "Follow the top notes in the right hand to hear the melody within the arpeggios.",
+        "piece": "Étude “Aeolian Harp” · Op. 25 No. 1"
+      },
+      "zh-TW": {
+        "title": "在琶音裡找到歌聲",
+        "note": "跟著右手最高的音，聽琶音裡隱含的旋律。",
+        "piece": "練習曲「豎琴」· Op. 25 No. 1"
+      },
+      "ja": {
+        "title": "アルペジオの中に歌声を見つける",
+        "note": "右手の最高音をたどり、アルペジオの中に隠れた旋律を聴き取りましょう。",
+        "piece": "練習曲「エオリアン・ハープ」・Op. 25 No. 1"
+      },
+      "ko": {
+        "title": "아르페지오 속에서 노래를 찾다",
+        "note": "오른손의 가장 높은 음을 따라가며 아르페지오 속에 숨은 선율을 찾아보세요.",
+        "piece": "연습곡 ‘에올리안 하프’ · Op. 25 No. 1"
+      },
+      "de": {
+        "title": "Die Gesangslinie in den Arpeggien hören",
+        "note": "Folge den höchsten Tönen der rechten Hand, um die Melodie in den Arpeggien zu hören.",
+        "piece": "Etüde „Äolsharfe“ · Op. 25 Nr. 1"
+      },
+      "fr": {
+        "title": "Trouver le chant dans les arpèges",
+        "note": "Suivez les notes supérieures de la main droite pour entendre le chant dans les arpèges.",
+        "piece": "Étude « Harpe éolienne » · Op. 25 n° 1"
+      }
+    },
+    "bach-wtc-cminor-fugue": {
+      "en": {
+        "title": "Count each entry of the fugue subject",
+        "note": "Hear the middle voice state the subject alone, then watch the upper and bass voices join in turn.",
+        "piece": "Fugue in C Minor · BWV 847"
+      },
+      "zh-TW": {
+        "title": "數一數賦格主題進了幾次",
+        "note": "先聽中聲部獨自唱出主題，再看高音與低音如何依序接力進入。",
+        "piece": "C 小調賦格 · BWV 847"
+      },
+      "ja": {
+        "title": "フーガ主題の登場回数を数える",
+        "note": "まず中声部が単独で主題を提示し、続いて高声と低声が順に受け継ぐ様子を楽譜で追いましょう。",
+        "piece": "フーガ ハ短調・BWV 847"
+      },
+      "ko": {
+        "title": "푸가 주제가 몇 번 들어오는지 세어 보기",
+        "note": "먼저 중성부가 홀로 주제를 제시한 뒤, 고성부와 저성부가 차례로 이어받는 모습을 악보로 따라가 보세요.",
+        "piece": "C 단조 푸가 · BWV 847"
+      },
+      "de": {
+        "title": "Zähle jeden Einsatz des Fugenthemas",
+        "note": "Höre das Thema zuerst allein in der Mittelstimme und verfolge dann die Einsätze in Oberstimme und Bass.",
+        "piece": "Fuge c-Moll · BWV 847"
+      },
+      "fr": {
+        "title": "Compter chaque entrée du sujet de fugue",
+        "note": "Écoutez d’abord la voix médiane exposer seule le sujet, puis suivez l’entrée tour à tour du dessus et de la basse.",
+        "piece": "Fugue en do mineur · BWV 847"
+      }
+    },
+    "scarlatti-k27-hand-crossing": {
+      "en": {
+        "title": "Watch the hands cross in midair",
+        "note": "The left hand repeatedly vaults over the right for high tones — trace the crossing lines on the score.",
+        "piece": "Keyboard Sonata in B Minor · K. 27"
+      },
+      "zh-TW": {
+        "title": "看兩隻手如何交叉飛躍",
+        "note": "左手頻頻越過右手去彈高音，留意譜面上交錯起伏的聲部線條。",
+        "piece": "B 小調鍵盤奏鳴曲 · K. 27"
+      },
+      "ja": {
+        "title": "両手が交差して跳躍する瞬間",
+        "note": "左手が何度も右手を越えて高音を鳴らします。譜面上で交差し合う声部の線を目で追ってみましょう。",
+        "piece": "鍵盤ソナタ ロ短調・K. 27"
+      },
+      "ko": {
+        "title": "두 손이 교차하며 도약하는 순간",
+        "note": "왼손이 오른손 너머의 높은 음을 거듭 짚어냅니다. 악보 위에서 교차하며 오르내리는 성부 선을 따라가 보세요.",
+        "piece": "B 단조 건반 소나타 · K. 27"
+      },
+      "de": {
+        "title": "Wenn die Hände übereinandergreifen",
+        "note": "Immer wieder greift die linke Hand über die rechte in die Höhe – verfolge die sich kreuzenden Linien im Notenbild.",
+        "piece": "Klaviersonate h-Moll · K. 27"
+      },
+      "fr": {
+        "title": "Quand les mains se croisent en plein vol",
+        "note": "La main gauche passe sans cesse par-dessus la droite vers l’aigu : suivez ces lignes entrecroisées sur la partition.",
+        "piece": "Sonate pour clavier en si mineur · K. 27"
+      }
+    },
+    "haydn-hob16-52-wit": {
+      "en": {
+        "title": "Sudden pauses and witty key turns",
+        "note": "Bold chords give way to whispered replies — notice the witty rests and surprise shifts in key.",
+        "piece": "Sonata in E♭ Major · Hob. XVI:52, I"
+      },
+      "zh-TW": {
+        "title": "古典樂裡的急停與轉折",
+        "note": "厚重和弦後突然輕聲回應，聽休止符與驟然轉調帶來的機智反差。",
+        "piece": "降 E 大調奏鳴曲 · Hob. XVI:52"
+      },
+      "ja": {
+        "title": "古典派ならではの急停止と機知",
+        "note": "力強い和音の直後にささやくような応答が続きます。休符と不意の転調が生む機知を味わいましょう。",
+        "piece": "ピアノソナタ 変ホ長調・Hob. XVI:52 第1楽章"
+      },
+      "ko": {
+        "title": "고전주의의 재치 있는 멈춤과 반전",
+        "note": "묵직한 화음 뒤에 속삭이듯 이어지는 응답, 쉼표와 갑작스러운 전조가 빚어내는 재치 있는 대비를 들어보세요.",
+        "piece": "E♭ 장조 소나타 · Hob. XVI:52 1악장"
+      },
+      "de": {
+        "title": "Plötzliche Pausen und geistreiche Wendungen",
+        "note": "Auf wuchtige Akkorde folgen geflüsterte Antworten – achte auf die geistreichen Pausen und überraschenden Tonartwechsel.",
+        "piece": "Klaviersonate Es-Dur · Hob. XVI:52, I"
+      },
+      "fr": {
+        "title": "Silences soudains et traits d’esprit",
+        "note": "Aux accords impérieux répondent des murmures : guettez les silences malicieux et les modulations inattendues.",
+        "piece": "Sonate en mi♭ majeur · Hob. XVI:52, I"
+      }
+    },
+    "schubert-d899-3-cantabile": {
+      "en": {
+        "title": "A long song over rippling waves",
+        "note": "Inner arpeggios roll like a harp while the right hand floats a calm, long-breathed song above.",
+        "piece": "Impromptu in G♭ Major · D. 899 No. 3"
+      },
+      "zh-TW": {
+        "title": "長線條浮在六連音浪潮上",
+        "note": "中聲部如豎琴般連綿滾湧，看右手長音旋律如何從容地浮在上方。",
+        "piece": "降 G 大調即興曲 · D. 899 No. 3"
+      },
+      "ja": {
+        "title": "6連符の波に浮かぶ長い歌",
+        "note": "内声がハープのように絶えず波打つ中、右手の長い旋律がどう悠々と浮かび上がるか聴いてみましょう。",
+        "piece": "即興曲 変ト長調・D. 899 No. 3"
+      },
+      "ko": {
+        "title": "여섯잇단음표 물결 위에 뜨는 긴 노래",
+        "note": "중성부가 하프처럼 잔잔히 흐르는 위로, 오른손의 길게 뻗는 선율이 얼마나 여유롭게 떠오르는지 들어보세요.",
+        "piece": "G♭ 장조 즉흥곡 · D. 899 No. 3"
+      },
+      "de": {
+        "title": "Ein langer Gesang über sanften Wellen",
+        "note": "Die Mittelstimme wogt wie eine Harfe, während die rechte Hand darüber einen ruhigen, weitgespannten Gesang trägt.",
+        "piece": "Impromptu Ges-Dur · D 899 Nr. 3"
+      },
+      "fr": {
+        "title": "Un long chant porté par les vagues",
+        "note": "Les arpèges intérieurs ondulent comme une harpe tandis que la main droite déploie au-dessus un chant au long souffle.",
+        "piece": "Impromptu en sol♭ majeur · D. 899 n° 3"
+      }
+    },
+    "mendelssohn-venetian-barcarolle": {
+      "en": {
+        "title": "Gondola waves in 6/8 time",
+        "note": "The left hand rocks steadily in 6/8 as sighing melodies rise and fall in parallel thirds.",
+        "piece": "Venetian Boat Song · Op. 19b No. 6"
+      },
+      "zh-TW": {
+        "title": "六八拍搖出的貢多拉水波",
+        "note": "左手輕搖的六八拍低音從未停歇，聽嘆息般的雙音旋律隨波起伏。",
+        "piece": "第一威尼斯船歌 · Op. 19b No. 6"
+      },
+      "ja": {
+        "title": "6/8拍子が揺らすゴンドラの波",
+        "note": "左手が6/8拍子で絶えず静かに揺れる上を、ため息のような3度の旋律がたゆたいます。",
+        "piece": "ヴェネツィアの舟歌 第1番・Op. 19b No. 6"
+      },
+      "ko": {
+        "title": "6/8박자로 일렁이는 곤돌라 물결",
+        "note": "왼손이 6/8박자로 끊임없이 잔잔히 흔들리는 위로 한숨 같은 병행 3도 선율이 물결칩니다.",
+        "piece": "베네치아의 뱃노래 1번 · Op. 19b No. 6"
+      },
+      "de": {
+        "title": "Gondelwellen im 6/8-Takt",
+        "note": "Die linke Hand wiegt unablässig im 6/8-Takt, während seufzende Terzenmelodien auf und ab gleiten.",
+        "piece": "Venezianisches Gondellied · Op. 19b Nr. 6"
+      },
+      "fr": {
+        "title": "Le roulis des gondoles en 6/8",
+        "note": "La main gauche balance sans cesse en 6/8 tandis que des tierces soupirantes montent et descendent au fil de l’eau.",
+        "piece": "Chant du gondolier vénitien · Op. 19b n° 6"
+      }
+    },
+    "liszt-liebestraum-thumbs": {
+      "en": {
+        "title": "Two thumbs sharing one melody",
+        "note": "Track the singing middle voice as left and right thumbs hand off the melody inside flowing arpeggios.",
+        "piece": "Liebestraum No. 3 · S. 541"
+      },
+      "zh-TW": {
+        "title": "兩隻手接力唱出同一句",
+        "note": "盯住中聲部的歌唱旋律，看左右手拇指如何在流動琶音間無縫交接。",
+        "piece": "第三號愛之夢 · S. 541 No. 3"
+      },
+      "ja": {
+        "title": "左右の親指が歌い継ぐ一つの旋律",
+        "note": "中声部で歌う旋律に注目し、流れるアルペジオの中で左右の親指が滑らかに受け渡す様子を追ってみましょう。",
+        "piece": "愛の夢 第3番・S. 541 No. 3"
+      },
+      "ko": {
+        "title": "양손 엄지가 이어 부르는 한 선율",
+        "note": "중성부에서 노래하는 선율에 주목하며 흐르는 아르페지오 사이로 양손 엄지가 자연스럽게 주고받는 모습을 따라가 보세요.",
+        "piece": "사랑의 꿈 3번 · S. 541 No. 3"
+      },
+      "de": {
+        "title": "Zwei Daumen teilen sich eine Melodie",
+        "note": "Verfolge die singende Mittelstimme, während linker und rechter Daumen die Melodie nahtlos durch die Arpeggien weiterreichen.",
+        "piece": "Liebestraum Nr. 3 · S. 541"
+      },
+      "fr": {
+        "title": "Deux pouces qui se passent le chant",
+        "note": "Suivez la voix chantante au centre pendant que les pouces gauche et droit se relaient sans couture au cœur des arpèges.",
+        "piece": "Rêve d’amour n° 3 · S. 541"
+      }
+    },
+    "brahms-op118-2-canon": {
+      "en": {
+        "title": "A quiet canon hidden in the middle",
+        "note": "When the tender triple-time theme shifts to F-sharp minor, hear the two hands chase each other in canon.",
+        "piece": "Intermezzo in A Major · Op. 118 No. 2"
+      },
+      "zh-TW": {
+        "title": "中段悄悄藏進來的卡農",
+        "note": "溫柔的三拍旋律轉入升 F 小調後，聽兩隻手如何一前一後模仿追逐。",
+        "piece": "A 大調間奏曲 · Op. 118 No. 2"
+      },
+      "ja": {
+        "title": "中間部にそっと潜むカノン",
+        "note": "穏やかな3拍子の主題が嬰ヘ短調へ移ると、両手が前後してカノンで追いかけ合う響きに耳を傾けましょう。",
+        "piece": "間奏曲 イ長調・Op. 118 No. 2"
+      },
+      "ko": {
+        "title": "중간부에 살며시 숨어든 카논",
+        "note": "다정한 세 박자 선율이 F♯ 단조로 옮겨갈 때, 두 손이 앞뒤로 서로를 모방하며 쫓는 카논을 들어보세요.",
+        "piece": "A 장조 간주곡 · Op. 118 No. 2"
+      },
+      "de": {
+        "title": "Ein stiller Kanon im Mittelteil",
+        "note": "Wechselt das zarte Dreiertakt-Thema nach fis-Moll, höre, wie sich beide Hände im Kanon nachahmen.",
+        "piece": "Intermezzo A-Dur · Op. 118 Nr. 2"
+      },
+      "fr": {
+        "title": "Un canon discret caché au centre",
+        "note": "Quand le tendre thème à trois temps bascule en fa dièse mineur, écoutez les deux mains se poursuivre en canon.",
+        "piece": "Intermezzo en la majeur · Op. 118 n° 2"
+      }
+    },
+    "grieg-notturno-cross-rhythm": {
+      "en": {
+        "title": "When two-against-three sways at night",
+        "note": "Spot the 2-against-3 cross-rhythms on the page and feel the melody sway across the triple pulse.",
+        "piece": "Notturno · Lyric Pieces, Op. 54 No. 4"
+      },
+      "zh-TW": {
+        "title": "當二對三在夜色裡搖曳",
+        "note": "留意譜面上二對三的交錯節奏，聽旋律如何在三拍律動裡輕柔搖曳。",
+        "piece": "夜曲 · 抒情小品 Op. 54 No. 4"
+      },
+      "ja": {
+        "title": "夜色に揺れる2対3のポリリズム",
+        "note": "譜面上の2対3の交差リズムを見つけ、3拍のうねりの上で旋律がそっと揺れ動く感覚を味わいましょう。",
+        "piece": "ノクターン・抒情小曲集 Op. 54 No. 4"
+      },
+      "ko": {
+        "title": "밤빛 속에 일렁이는 2 대 3의 리듬",
+        "note": "악보 위 2 대 3의 교차 리듬을 찾아보며, 세 박자 맥박 위에서 선율이 부드럽게 흔들리는 느낌을 들어보세요.",
+        "piece": "녹턴 · 서정 소품집 Op. 54 No. 4"
+      },
+      "de": {
+        "title": "Zwei gegen drei im nächtlichen Wiegen",
+        "note": "Entdecke den Zwei-gegen-drei-Rhythmus im Notenbild und spüre, wie die Melodie sanft über den Dreierpuls wiegt.",
+        "piece": "Notturno · Lyrische Stücke, Op. 54 Nr. 4"
+      },
+      "fr": {
+        "title": "Deux contre trois dans la nuit",
+        "note": "Repérez les rythmes deux pour trois sur la partition et sentez la mélodie se balancer sur la pulsation ternaire.",
+        "piece": "Notturno · Pièces lyriques, Op. 54 n° 4"
+      }
+    },
+    "ravel-pavane-shimmer": {
+      "en": {
+        "title": "An antique theme dressed in new light",
+        "note": "Remember the stately opening tune and hear inner voices shimmer richer each time it returns.",
+        "piece": "Pavane pour une infante défunte · M. 19"
+      },
+      "zh-TW": {
+        "title": "古老主題的三次織體變裝",
+        "note": "記住開頭典雅的古調，聽它三次歸來時內聲部如何一層層添滿微光。",
+        "piece": "悼念公主的孔雀舞曲 · M. 19"
+      },
+      "ja": {
+        "title": "古風な主題を彩る3度の光",
+        "note": "冒頭の気品ある古風な旋律を覚え、3度戻るたびに内声のきらめきが増していく響きを聴き比べましょう。",
+        "piece": "亡き王女のためのパヴァーヌ・M. 19"
+      },
+      "ko": {
+        "title": "고풍스러운 주제가 세 번 갈아입는 빛깔",
+        "note": "첫머리의 우아한 고풍 선율을 기억했다가 세 번 돌아올 때마다 내성부의 빛결이 겹겹이 풍성해지는 변화를 들어보세요.",
+        "piece": "죽은 왕녀를 위한 파반느 · M. 19"
+      },
+      "de": {
+        "title": "Ein altes Thema in neuem Licht",
+        "note": "Merk dir die feierliche Anfangsmelodie und höre, wie die Mittelstimmen bei jeder Wiederkehr reicher schimmern.",
+        "piece": "Pavane pour une infante défunte · M. 19"
+      },
+      "fr": {
+        "title": "Un thème ancien paré de lumières nouvelles",
+        "note": "Retenez la noble mélodie initiale et écoutez les voix intérieures s’iriser davantage à chacun de ses trois retours.",
+        "piece": "Pavane pour une infante défunte · M. 19"
+      }
+    },
+    "rachmaninoff-op3-2-bells": {
+      "en": {
+        "title": "Three bass notes growing into bells",
+        "note": "Remember the heavy three-note bass motif and hear it swell into towering, resonant Russian bells.",
+        "piece": "Prelude in C♯ Minor · Op. 3 No. 2"
+      },
+      "zh-TW": {
+        "title": "三個低音化作漫天鐘聲",
+        "note": "記住開頭沉重的三音低音動機，聽它在高潮化作層層疊響的厚重鐘聲。",
+        "piece": "升 C 小調前奏曲 · Op. 3 No. 2"
+      },
+      "ja": {
+        "title": "3つの低音が大鐘の響きへ",
+        "note": "冒頭の重厚な3音の低音動機を覚えておき、頂点で幾重にも鳴り渡る大鐘の和音へと膨らむ瞬間を聴きましょう。",
+        "piece": "前奏曲 嬰ハ短調・Op. 3 No. 2"
+      },
+      "ko": {
+        "title": "세 개의 저음이 거대한 종소리로",
+        "note": "첫머리의 묵직한 세 음 베이스 동기를 기억했다가 절정에서 겹겹이 울려 퍼지는 거대한 종소리로 번지는 순간을 들어보세요.",
+        "piece": "C♯ 단조 전주곡 · Op. 3 No. 2"
+      },
+      "de": {
+        "title": "Drei Basstöne wachsen zu Glockenklang",
+        "note": "Merk dir das schwere dreitönige Bassmotiv und höre, wie es im Höhepunkt zu mächtigen Glockenakkorden anschwillt.",
+        "piece": "Prélude cis-Moll · Op. 3 Nr. 2"
+      },
+      "fr": {
+        "title": "Trois notes graves devenues cloches",
+        "note": "Retenez le grave motif de trois notes à la basse et écoutez-le s’enfler au sommet en un immense carillon d’accords.",
+        "piece": "Prélude en do♯ mineur · Op. 3 n° 2"
+      }
+    }
+  }
+}
