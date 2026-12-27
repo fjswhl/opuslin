@@ -901,7 +901,7 @@ export default function IdentifyPanel({
         </div>
 
         {/* Column 3: Roman-Numeral Archival Index (Close Matches when matched / Capabilities when idle) */}
-        <div className="id-col-alts" aria-label={primary ? ti('其他相近作品') : ti('曲目特点')}>
+        <section className="id-col-alts" aria-label={primary ? ti('其他相近作品') : ti('曲目特点')}>
           <div className="id-col-alts-head">
             {primary ? `${ti('其他相近作品')} · ARCHIVE INDEX` : `${ti('曲目特点')} · ON-DEVICE`}
           </div>
@@ -948,7 +948,7 @@ export default function IdentifyPanel({
               </div>
             </div>
           )}
-        </div>
+        </section>
       </section>
 
       {/* Persistent Recently Identified Archival Strip */}

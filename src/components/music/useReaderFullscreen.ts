@@ -3,13 +3,23 @@ import { useEffect, useRef, useState } from 'react';
 export function useReaderFullscreen() {
   const [expanded, setExpanded] = useState(false);
   const native = useRef(false);
+  const wasExpanded = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const exitTrigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!wasExpanded.current && expanded) {
+      exitTrigger.current?.focus({ preventScroll: true });
+    } else if (wasExpanded.current && !expanded) {
+      trigger.current?.focus({ preventScroll: true });
+    }
+    wasExpanded.current = expanded;
+  }, [expanded]);
 
   useEffect(() => {
     if (!expanded) return;
     function exit() {
       setExpanded(false);
-      trigger.current?.focus({ preventScroll: true });
     }
     function change() {
       if (native.current && !document.fullscreenElement) exit();
@@ -39,5 +49,5 @@ export function useReaderFullscreen() {
     }
     setExpanded(!expanded);
   }
-  return { expanded, trigger, toggle };
+  return { expanded, trigger, exitTrigger, toggle };
 }

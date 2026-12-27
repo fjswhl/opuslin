@@ -27,7 +27,9 @@ import { FollowScorePanel } from './FollowScorePanel';
 import { useGuestAllowance } from './GuestAllowance';
 import { HarmonyReadout, useHarmony } from './HarmonyAnalysis';
 import { GenerationRecord, TakeRail, TrackSwitch } from './PipelineHeader';
-import { RubatoStylePicker } from './RubatoStylePicker';
+const RubatoStylePicker = lazyWithRecovery(() =>
+  import('./RubatoStylePicker').then((m) => ({ default: m.RubatoStylePicker })),
+);
 const SaveControl = lazy(() => import('./SaveControl').then((m) => ({ default: m.SaveControl })));
 import { SoundPanel } from './TransportBar';
 import { BarTurnControl } from './music/BarTurnControl';
@@ -159,7 +161,12 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
     () => (score ? measureGrid(score, clock, duration, layout?.clock === clock ? layout.bars : undefined) : []),
     [score, clock, duration, layout],
   );
-  const { expanded, toggle: toggleFullscreen, trigger: fullscreenTrigger } = useReaderFullscreen();
+  const {
+    expanded,
+    toggle: toggleFullscreen,
+    trigger: fullscreenTrigger,
+    exitTrigger: fullscreenExitTrigger,
+  } = useReaderFullscreen();
   const count = bars.length;
   const getPianoTime = useCallback(() => pianoPlayer.getCurrentTime(), []);
   const seekPiano = useCallback((time: number) => useStudioStore.getState().seekTo(time), []);
@@ -484,7 +491,13 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                       />
                     )}
                     <div className="desk-tools">
-                      <Button size="icon" variant="ghost" aria-label={t('退出全屏')} onClick={toggleFullscreen}>
+                      <Button
+                        ref={fullscreenExitTrigger}
+                        size="icon"
+                        variant="ghost"
+                        aria-label={t('退出全屏')}
+                        onClick={toggleFullscreen}
+                      >
                         <Shrink />
                       </Button>
                     </div>
@@ -633,17 +646,17 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 </div>
               </div>
 
-              <RubatoStylePicker
-                idPrefix="studio-advanced-rubato"
-                variant="panel"
-                value={rubatoStyleId}
-                onChange={setRubatoStyleId}
-                disabled={busy}
-                showIntensity
-                cfgScale={rubatoCfgScale}
-                onCfgScaleChange={setRubatoCfgScale}
-              />
               <Suspense fallback={null}>
+                <RubatoStylePicker
+                  idPrefix="studio-advanced-rubato"
+                  variant="panel"
+                  value={rubatoStyleId}
+                  onChange={setRubatoStyleId}
+                  disabled={busy}
+                  showIntensity
+                  cfgScale={rubatoCfgScale}
+                  onCfgScaleChange={setRubatoCfgScale}
+                />
                 <VirtuosoStyle />
               </Suspense>
               <div className="studio-generate-row">

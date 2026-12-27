@@ -260,7 +260,7 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
             </span>
             <ChevronRight />
           </Button>
-          <Button variant="ghost" className="key-row" aria-label={t('下载 MusicXML')} onClick={() => output('xml')}>
+          <Button variant="ghost" className="key-row" onClick={() => output('xml')}>
             <FileMusic />
             <span>
               <b>MusicXML</b>
@@ -270,7 +270,7 @@ export default function ScoreExport({ title, state, score, panel, show }: Props)
             </span>
             <Download />
           </Button>
-          <Button variant="ghost" className="key-row" aria-label={t('下载 MIDI')} onClick={() => output('midi')}>
+          <Button variant="ghost" className="key-row" onClick={() => output('midi')}>
             <Piano />
             <span>
               <b>MIDI</b>
