@@ -359,6 +359,14 @@ function computeWaveformPeaks(pcm: Float32Array, buckets = 120): Float32Array {
   return peaks;
 }
 
+export const LIVE_SHEET_MIN_COOLDOWN_MS = 1200;
+export const LIVE_SHEET_MAX_COOLDOWN_MS = 6000;
+
+export function computeLiveSheetCooldownMs(renderDurationMs: number): number {
+  const scaled = Math.round(Math.max(0, renderDurationMs) * 1.5);
+  return Math.min(LIVE_SHEET_MAX_COOLDOWN_MS, Math.max(LIVE_SHEET_MIN_COOLDOWN_MS, scaled));
+}
+
 export default function TranscribePanel({
   publishableKey,
   onOpenStudio,
@@ -482,6 +490,7 @@ export default function TranscribePanel({
   const sheetBusyRef = useRef(false);
   const sheetDirtyRef = useRef(false);
   const sheetTimerRef = useRef<number | null>(null);
+  const sheetCooldownUntilRef = useRef(0);
   const sheetGenRef = useRef(0);
   const lastRenderedCountRef = useRef(activeSession?.sheetPages.length ? activeSession.notes.length : 0);
   const mountedRef = useRef(true);
@@ -755,6 +764,7 @@ export default function TranscribePanel({
     if (snapshot.length === lastRenderedCountRef.current && liveSheetPages.length > 0) return;
 
     const gen = sheetGenRef.current;
+    const renderStart = performance.now();
     sheetBusyRef.current = true;
     sheetDirtyRef.current = false;
     setSheetRendering(true);
@@ -780,11 +790,25 @@ export default function TranscribePanel({
     } catch {
       // Ignore transient engraving errors on incomplete live fragments
     } finally {
+      const finishedAt = performance.now();
+      const cooldownMs = computeLiveSheetCooldownMs(finishedAt - renderStart);
+      sheetCooldownUntilRef.current = finishedAt + cooldownMs;
       sheetBusyRef.current = false;
       if (mountedRef.current) setSheetRendering(false);
-      if (mountedRef.current && sheetDirtyRef.current && gen === sheetGenRef.current) {
+      if (
+        mountedRef.current &&
+        sheetDirtyRef.current &&
+        gen === sheetGenRef.current &&
+        settingsRef.current.previewTab === 'sheet'
+      ) {
         sheetDirtyRef.current = false;
-        void runLiveSheetRender();
+        if (sheetTimerRef.current !== null) {
+          window.clearTimeout(sheetTimerRef.current);
+        }
+        sheetTimerRef.current = window.setTimeout(() => {
+          sheetTimerRef.current = null;
+          void runLiveSheetRender();
+        }, cooldownMs);
       }
     }
   }, [engraveMidiToPages, liveSheetPages.length]);
@@ -801,11 +825,19 @@ export default function TranscribePanel({
         void runLiveSheetRender();
         return;
       }
+      if (sheetBusyRef.current) {
+        sheetDirtyRef.current = true;
+        return;
+      }
       if (sheetTimerRef.current !== null) return;
+      const delayMs = Math.max(
+        LIVE_SHEET_MIN_COOLDOWN_MS,
+        Math.ceil(sheetCooldownUntilRef.current - performance.now()),
+      );
       sheetTimerRef.current = window.setTimeout(() => {
         sheetTimerRef.current = null;
         void runLiveSheetRender();
-      }, 1200);
+      }, delayMs);
     },
     [runLiveSheetRender],
   );
@@ -846,6 +878,7 @@ export default function TranscribePanel({
     stopLocalPlayback(true);
     sheetGenRef.current++;
     sheetDirtyRef.current = false;
+    sheetCooldownUntilRef.current = 0;
     lastRenderedCountRef.current = 0;
     if (sheetTimerRef.current !== null) {
       window.clearTimeout(sheetTimerRef.current);
