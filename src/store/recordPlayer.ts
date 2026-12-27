@@ -68,6 +68,14 @@ export function matchingAlbums(query: string) {
   });
 }
 
+export interface StudioPlaybackSnapshot {
+  playing: boolean;
+  title: string;
+  time?: number;
+  href: string;
+  scoreId?: string;
+}
+
 interface Records {
   index: number;
   playing: boolean;
@@ -81,7 +89,7 @@ interface Records {
   play: (index?: number) => void;
   pause: () => void;
   seek: (time: number) => void;
-  showStudio: (stop: () => void) => void;
+  showStudio: (stop: () => void, inspect?: () => StudioPlaybackSnapshot | null) => void;
   leaveStudio: () => void;
 }
 let audio: HTMLAudioElement | null = null;
@@ -179,6 +187,10 @@ function select(index: number) {
 
 // Keep the heavy MIDI engine out of the discovery bundle.
 let stopStudio: (() => void) | undefined;
+let inspectStudio: (() => StudioPlaybackSnapshot | null) | undefined;
+export function activeStudioPlayback(): StudioPlaybackSnapshot | null {
+  return inspectStudio?.() ?? null;
+}
 export function mountAudio(element: HTMLAudioElement | null) {
   if (!element && audio) {
     playRequest++;
@@ -225,14 +237,16 @@ export const useRecords = create<Records>((set, get) => ({
     }
     set({ favorites, favoriteError });
   },
-  showStudio: (stop) => {
+  showStudio: (stop, inspect) => {
     get().pause();
     stopStudio = stop;
+    inspectStudio = inspect;
     set({ studio: true });
   },
   leaveStudio: () => {
     stopStudio?.();
     stopStudio = undefined;
+    inspectStudio = undefined;
     set({ studio: false });
   },
   play: (index = get().index) => {
