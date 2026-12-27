@@ -2,8 +2,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Midi } from '@tonejs/midi';
-import TranscribePanel from '@/components/TranscribePanel';
+import TranscribePanel, {
+  LIVE_SHEET_MAX_COOLDOWN_MS,
+  LIVE_SHEET_MIN_COOLDOWN_MS,
+  computeLiveSheetCooldownMs,
+} from '@/components/TranscribePanel';
 import { pianoPlayer } from '@/engine/instances';
+import { renderMusicXmlToSvgPages } from '@/engine/musicXmlSheet';
 import {
   abortTranscription,
   startLiveRecordingTranscription,
@@ -343,6 +348,99 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(abortTranscription).toHaveBeenCalled();
     expect(useTranscribeStore.getState().sessions).toHaveLength(1);
     expect(revokeSpy).not.toHaveBeenCalledWith(firstUrl);
+  });
+
+  it('schedules next live sheet render after adaptive cooldown instead of immediate zero-cooldown re-entry', async () => {
+    expect(computeLiveSheetCooldownMs(200)).toBe(LIVE_SHEET_MIN_COOLDOWN_MS);
+    expect(computeLiveSheetCooldownMs(2000)).toBe(3000);
+    expect(computeLiveSheetCooldownMs(10000)).toBe(LIVE_SHEET_MAX_COOLDOWN_MS);
+
+    vi.useFakeTimers();
+    try {
+      let emitBatch: ((events: Array<{ type: 'start' | 'end'; index: number; pitch?: number; start?: number; end?: number }>) => void) | null = null;
+      vi.mocked(transcribeAudioFile).mockImplementationOnce(
+        (_file, opts?: { onNotes?: (events: Array<{ type: 'start' | 'end'; index: number; pitch?: number; start?: number; end?: number }>) => void }) => {
+          emitBatch = opts?.onNotes ?? null;
+          return new Promise(() => {});
+        },
+      );
+
+      let resolveFirstRender: ((pages: string[]) => void) | null = null;
+      vi.mocked(renderMusicXmlToSvgPages)
+        .mockImplementationOnce(
+          () =>
+            new Promise<string[]>((resolve) => {
+              resolveFirstRender = resolve;
+            }),
+        )
+        .mockImplementation(async () => ['<svg xmlns="http://www.w3.org/2000/svg"></svg>']);
+
+      const { container } = render(
+        <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+      );
+
+      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+      const audioFile = new File([new Uint8Array([1, 2, 3])], 'live-cooldown.wav', { type: 'audio/wav' });
+      fireEvent.change(fileInput, { target: { files: [audioFile] } });
+
+      const startBtn = screen.getByRole('button', { name: /开始扒谱/ });
+      fireEvent.click(startBtn);
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(emitBatch).toBeTruthy();
+
+      // Batch 1 arrives on the default Sheet tab -> arms 1200ms timer
+      act(() => {
+        emitBatch!([
+          { type: 'start', index: 1, pitch: 60, start: 0 },
+          { type: 'end', index: 1, end: 0.5 },
+          { type: 'start', index: 2, pitch: 64, start: 0.5 },
+          { type: 'end', index: 2, end: 1.0 },
+        ]);
+      });
+
+      expect(renderMusicXmlToSvgPages).toHaveBeenCalledTimes(0);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(LIVE_SHEET_MIN_COOLDOWN_MS);
+      });
+      expect(renderMusicXmlToSvgPages).toHaveBeenCalledTimes(1);
+
+      // Simulate a slow 2000ms render while batch 2 arrives mid-render
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      act(() => {
+        emitBatch!([
+          { type: 'start', index: 3, pitch: 67, start: 1.0 },
+          { type: 'end', index: 3, end: 1.5 },
+        ]);
+      });
+
+      // Resolve the first render; finally MUST NOT re-enter immediately (zero-cooldown)
+      await act(async () => {
+        resolveFirstRender!(['<svg xmlns="http://www.w3.org/2000/svg"></svg>']);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(renderMusicXmlToSvgPages).toHaveBeenCalledTimes(1);
+
+      // Adaptive cooldown for a 2000ms render is 3000ms: must still wait at 2999ms
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2999);
+      });
+      expect(renderMusicXmlToSvgPages).toHaveBeenCalledTimes(1);
+
+      // At 3000ms, the scheduled cooldown timer fires the second render
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(renderMusicXmlToSvgPages).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('updates playback slider and piano-roll ARIA attributes on animation ticks with 0 root re-renders', async () => {
