@@ -14,7 +14,7 @@ import type { NeuralStepRunner } from './neuralFrontend';
 
 type OrtModule = typeof Ort;
 
-const MODEL_CACHE_NAME = 'pianora-score-follow-v1';
+const MODEL_CACHE_NAME = 'pianora-score-follow-v2';
 
 let ortPromise: Promise<OrtModule> | null = null;
 
