@@ -66,6 +66,7 @@ export function MusicDesk({
   const playing = useStudioStore((s) => s.isPlaying);
   const busy = useStudioStore((s) => s.busy);
   const ready = useStudioStore((s) => s.pianoReady);
+  const loading = useStudioStore((s) => s.pianoLoading);
   const data = useStudioStore.getState().getActiveTrackData();
   const { notes, duration } = data;
   // Archived takes also retain the original key releases in their MIDI events.
@@ -165,7 +166,7 @@ export function MusicDesk({
         bookKey={name ? <KeyName text={name} /> : undefined}
         scorePanel={<FollowScorePanel onTimeline={receive} />}
         measureOffset={!studio}
-        measureDeps={[!!count, !!queue, ready]}
+        measureDeps={[!!count, !!queue, ready, loading]}
       />
     </section>
   );

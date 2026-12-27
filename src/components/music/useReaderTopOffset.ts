@@ -1,11 +1,9 @@
 import { useLayoutEffect, type DependencyList, type RefObject } from 'react';
 
-const WIDE_VIEWPORT_QUERY = '(min-width: 881px) and (min-height: 501px)';
-
 /**
- * Measures the `.desk-reader` top offset on narrow viewports and writes
- * `--reader-top` onto the element so responsive CSS rules size the score
- * cleanly above the fixed transport bar.
+ * Measures the `.desk-reader` top offset on desktop and mobile viewports and
+ * writes `--reader-top` onto the element so responsive CSS rules size the
+ * stage cleanly above the fixed transport bar.
  */
 export function useReaderTopOffset(
   reader: RefObject<HTMLDivElement | null>,
@@ -17,12 +15,14 @@ export function useReaderTopOffset(
     const desk = element?.parentElement;
     if (!element || !desk || !enabled) return;
     const measure = () => {
-      if (!window.matchMedia(WIDE_VIEWPORT_QUERY).matches) {
-        const top = element.getBoundingClientRect().top + window.scrollY;
-        element.style.setProperty('--reader-top', Math.round(top) + 'px');
+      const top = element.getBoundingClientRect().top + window.scrollY;
+      const next = Math.round(top) + 'px';
+      if (element.style.getPropertyValue('--reader-top') !== next) {
+        element.style.setProperty('--reader-top', next);
       }
     };
     const observer = new ResizeObserver(measure);
+    observer.observe(desk);
     if (desk.parentElement) observer.observe(desk.parentElement);
     window.addEventListener('resize', measure);
     measure();
