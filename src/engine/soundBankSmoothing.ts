@@ -70,9 +70,13 @@ export function applySampleOnsetDeclick(pcm: Float32Array): void {
   }
 }
 
+type PlayableSample = BasicSample & {
+  getPlayableAudio?: () => Float32Array | undefined;
+};
+
 /**
  * Attaches an idempotent lazy de-click wrapper to every sample in `bank.samples`.
- * Runs `applySampleOnsetDeclick` only when `getAudioData()` transitions a sample
+ * Runs `applySampleOnsetDeclick` only when decoding transitions a sample
  * from undecoded (`isDecoded === false`) to decoded (`isDecoded === true`), so
  * cached reads are never double-faded and evicted samples (`releaseDecoded()`)
  * are automatically de-clicked again on subsequent decode.
@@ -80,12 +84,29 @@ export function applySampleOnsetDeclick(pcm: Float32Array): void {
 export function attachLazySampleDeclick(bank: BasicSoundBank): void {
   if (!Array.isArray(bank.samples)) return;
   for (const sample of bank.samples) {
-    if (!sample || typeof sample.getAudioData !== 'function' || lazyDeclickWrappedSamples.has(sample)) {
+    const playable = sample as PlayableSample | undefined;
+    if (!playable || lazyDeclickWrappedSamples.has(playable)) {
       continue;
     }
-    const origGetAudioData = sample.getAudioData;
-    lazyDeclickWrappedSamples.add(sample);
-    sample.getAudioData = function (this: BasicSample): Float32Array {
+    if (typeof playable.getPlayableAudio === 'function') {
+      const origGetPlayableAudio = playable.getPlayableAudio;
+      lazyDeclickWrappedSamples.add(playable);
+      playable.getPlayableAudio = function (this: PlayableSample): Float32Array | undefined {
+        const wasDecoded = this.isDecoded;
+        const pcm = origGetPlayableAudio.call(this);
+        if (!wasDecoded && this.isDecoded && pcm) {
+          applySampleOnsetDeclick(pcm);
+        }
+        return pcm;
+      };
+      continue;
+    }
+    if (typeof playable.getAudioData !== 'function') {
+      continue;
+    }
+    const origGetAudioData = playable.getAudioData;
+    lazyDeclickWrappedSamples.add(playable);
+    playable.getAudioData = function (this: BasicSample): Float32Array {
       const wasDecoded = this.isDecoded;
       const pcm = origGetAudioData.call(this);
       if (!wasDecoded && this.isDecoded) {
