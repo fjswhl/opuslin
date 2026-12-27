@@ -16,7 +16,6 @@ import { albums, clock, seconds, useRecords } from '../../store/recordPlayer';
 import { useScoreStore } from '../../store/useScoreStore';
 import { PieceHeading } from '../music/PieceHeading';
 import { StandLink } from '../music/StandLink';
-import { useAlbumIndex } from '../repertoire/albumIndex';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { Select, SelectOption } from '../ui/select';
@@ -36,7 +35,7 @@ export default function Listening({
   const album = albums[id];
   const [barCount, setBarCount] = useState(0);
   const listeningNoteHeadingId = useId();
-  const composer = useAlbumIndex().index?.byScore.get(album.score)?.composer;
+  const composer = album.composerSlug;
   const handleBars = useCallback((count: number) => setBarCount(count), []);
 
   if (location.pathname.startsWith('/listen/') && recordRoute(location.pathname, location.search).index < 0)
