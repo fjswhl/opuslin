@@ -4,10 +4,11 @@ import { BrowseBack } from './browseReturn';
 import { albumOrigin, returnToComposer } from './composerReturn';
 import { useListReturn } from './useListReturn';
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, ChevronRight, X } from 'lucide-react';
 import { composerName } from '../../engine/presets';
 import type { AlbumPlayback } from '../../store/useScoreStore';
 import { t, useLocale } from '../../i18n';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { LoadingStatus } from '../ui/loading-status';
 import { Select, SelectOption } from '../ui/select';
@@ -43,8 +44,15 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
     setPosition({key, offset:offset+delta});
     window.scrollTo(0,0);
   }
-  if (failed) return <div className="set-notice" role="alert">{t('作品集加载失败。')}
-    <Button variant="outline" onClick={retry}>{t('重试')}</Button></div>;
+  if (failed) return (
+    <Alert variant="destructive" className="set-notice">
+      <AlertCircle aria-hidden />
+      <AlertDescription>{t('作品集加载失败。')}</AlertDescription>
+      <AlertActions>
+        <Button variant="outline" size="sm" onClick={retry}>{t('重试')}</Button>
+      </AlertActions>
+    </Alert>
+  );
   if (!index) return preview ? null : <LoadingStatus className="set-notice">{t('正在打开曲库…')}</LoadingStatus>;
   if (id) {
     const album = index.byId.get(id);
@@ -56,8 +64,11 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
         </a>
       </Button> : <BrowseBack fallback="/albums" label="返回作品集"/>}
       {album ? <AlbumPage key={location.pathname + location.search} album={album} openScore={openScore}
-        part={albumPart(album, id, new URLSearchParams(location.search))}/> :
-        <p className="set-notice" role="status">{t('找不到这个作品集。')}</p>}
+        part={albumPart(album, id, new URLSearchParams(location.search))}/> : (
+        <Alert variant="info" role="status" className="set-notice">
+          <AlertDescription>{t('找不到这个作品集。')}</AlertDescription>
+        </Alert>
+      )}
     </section>;
   }
   if (preview && !matches.length) return null;
@@ -86,7 +97,11 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
             </Select>
           </div>}
     </div>
-    {!matches.length && <p role="status" className="set-notice">{t('暂无匹配作品集')}</p>}
+    {!matches.length && (
+      <Alert variant="info" role="status" className="set-notice">
+        <AlertDescription>{t('暂无匹配作品集')}</AlertDescription>
+      </Alert>
+    )}
     <div className="set-grid" data-query={search}>
       {matches.slice(offset,offset+(preview ? 3 : pageSize)).map(album =>
         <a id={'set-'+album.id} className="set-card" key={album.id} href={albumHref(album)}
