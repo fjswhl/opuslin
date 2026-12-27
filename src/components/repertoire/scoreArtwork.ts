@@ -16,6 +16,10 @@ export function albumArt(album: Pick<Album, 'id' | 'art' | 'composer' | 'en' | '
   return { scoreId, albumId: album.id, art: album.art, title: album.composer, subtitle: album.en || album.name };
 }
 
+export function albumTitle(album: Pick<Album, 'name' | 'en'>, locale: Locale | boolean) {
+  return isZh(locale) || !album.en ? localizedZh(album.name, locale) : album.en;
+}
+
 export function scoreTitle(score: Edition, locale: Locale | boolean) {
   return isZh(locale) || !score[2] ? localizedZh(score[1], locale) : score[2];
 }

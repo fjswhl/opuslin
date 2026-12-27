@@ -40,10 +40,10 @@ vi.mock('@/components/music/useAlbumTracks', () => ({
   useAlbumTracks: () => null,
 }));
 
-vi.mock('@/components/repertoire/albumIndex', () => ({
+vi.mock('@/components/repertoire/scoreArtwork', () => ({
   albumArt: () => '',
   scoreTitle: () => '',
-  useAlbumIndex: () => ({ index: null }),
+  useLazyAlbumIndex: () => ({ index: null }),
   useScoreArtwork: () => '',
 }));
 

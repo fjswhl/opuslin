@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
-import { allComposerSearchAliases, localizeCatalogText } from '../../../catalog/composerLocales';
+import { allComposerSearchAliases } from '../../../catalog/composerLocales';
 import { editionSearchNames, ensureScoreTitles, matchSong } from '../../../catalog/search';
-import { isChineseLocale, type Locale } from '../../i18n';
-import { useScoreStore } from '../../store/useScoreStore';
 import type { EditionArt } from '../records/coverDesign';
 import type { Work } from './types';
 
@@ -38,29 +36,7 @@ export interface Album {
   art?: EditionArt;
 }
 
-export function albumArt(album: Album, scoreId?: string) {
-  return { scoreId, albumId: album.id, art: album.art, title: album.composer, subtitle: album.en || album.name };
-}
-
-function isZh(localeOrFlag: Locale | boolean): boolean {
-  return typeof localeOrFlag === 'boolean' ? localeOrFlag : isChineseLocale(localeOrFlag);
-}
-function localizedZh(text: string, localeOrFlag: Locale | boolean): string {
-  return typeof localeOrFlag === 'string' ? localizeCatalogText(text, localeOrFlag) : text;
-}
-
-export function albumTitle(album: Album, locale: Locale | boolean) {
-  return isZh(locale) || !album.en ? localizedZh(album.name, locale) : album.en;
-}
-export function scoreTitle(score: Edition, locale: Locale | boolean) {
-  return isZh(locale) || !score[2] ? localizedZh(score[1], locale) : score[2];
-}
-export function trackTitle(track: Track, locale: Locale | boolean) {
-  if (isZh(locale) && track.scores[0]?.[0] === 'mutopia_509') return localizedZh('E 小调第 19 夜曲', locale);
-  if (isZh(locale) && track.scores[0]?.[0] === 'schumann_traumerei') return localizedZh('梦幻曲', locale);
-  if (track.name) return isZh(locale) ? localizedZh(track.name, locale) : track.en || track.name;
-  return scoreTitle(track.scores[0], locale);
-}
+export { albumArt, albumTitle, scoreTitle, trackTitle } from './scoreArtwork';
 export function albumHref(album: Pick<Album, 'id'>) {
   return '/albums/' + album.id;
 }
@@ -264,19 +240,4 @@ export function useAlbumIndex(enabled = true) {
     return () => { active = false; };
   }, [enabled, index, attempt]);
   return {index, failed, retry() { setFailed(false); setAttempt(n => n+1); }};
-}
-
-export function useScoreArtwork(pieceId?: string) {
-  const { index } = useAlbumIndex(!!pieceId && pieceId !== 'jingle_bells_romantic');
-  const queue = useScoreStore(s => s.selectedPresetId === pieceId ? s.albumPlayback?.albumId : undefined);
-  if (pieceId === 'jingle_bells_romantic' && !queue) {
-    return {
-      scoreId: 'jingle_bells_romantic',
-      albumId: 'christmas-2026',
-      title: 'Noël',
-      subtitle: 'Jingle Bells · D♭',
-    };
-  }
-  const album = queue ? index?.byId.get(queue) : pieceId && index?.byScore.get(pieceId);
-  return album ? albumArt(album, pieceId) : undefined;
 }
