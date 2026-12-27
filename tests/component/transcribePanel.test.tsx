@@ -10,6 +10,11 @@ import TranscribePanel, {
 import { pianoPlayer } from '@/engine/instances';
 import { renderMusicXmlToSvgPages } from '@/engine/musicXmlSheet';
 import {
+  clearTranscribeDrafts,
+  loadTranscribeDrafts,
+  saveTranscribeDraft,
+} from '@/store/transcribeDrafts';
+import {
   abortTranscription,
   startLiveRecordingTranscription,
   supportsSystemAudioCapture,
@@ -48,6 +53,14 @@ vi.mock('@/engine/instances', () => ({
 
 vi.mock('@/engine/musicXmlSheet', () => ({
   renderMusicXmlToSvgPages: vi.fn(async () => ['<svg xmlns="http://www.w3.org/2000/svg"></svg>']),
+}));
+
+vi.mock('@/store/transcribeDrafts', () => ({
+  TRANSCRIBE_DRAFTS_DB: 'pianora-transcribe-drafts',
+  loadTranscribeDrafts: vi.fn(async () => ({ sessions: [], activeSessionId: null })),
+  saveTranscribeDraft: vi.fn(async () => true),
+  setActiveTranscribeDraftId: vi.fn(async () => true),
+  clearTranscribeDrafts: vi.fn(async () => true),
 }));
 
 vi.mock('@/engine/midiToMusicXml', () => ({
@@ -350,6 +363,216 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(revokeSpy).not.toHaveBeenCalledWith(firstUrl);
   });
 
+  it('hydrates drafts on mount, shows restored indicator and kept edits, preserves Proofread undo across remount, and clears drafts', async () => {
+    const user = userEvent.setup();
+    const midi = new Midi();
+    const track = midi.addTrack();
+    track.addNote({ midi: 60, time: 0, duration: 1, velocity: 0.8 });
+    const raw = midi.toArray();
+    const buf = new ArrayBuffer(raw.byteLength);
+    const midiBytes = new Uint8Array(buf);
+    midiBytes.set(raw);
+
+    vi.mocked(loadTranscribeDrafts).mockResolvedValueOnce({
+      activeSessionId: 'tx_restored',
+      sessions: [
+        {
+          id: 'tx_restored',
+          title: 'Chopin Nocturne',
+          savedAt: Date.now() - 120_000,
+          result: {
+            midiBytes,
+            midiFile: new File([midiBytes], 'nocturne.mid', { type: 'audio/midi' }),
+            noteCount: 1,
+            bpm: 72,
+            elapsedSec: 1,
+            tokens: 12,
+            adapter: 'mock',
+            variant: 'piano',
+          },
+          trackMode: 'piano_only',
+          notes: [{ index: 0, pitch: 60, start: 0, end: 1, instrument: 'acoustic_piano' }],
+          playableNotes: [{ p: 60, s: 0, d: 1, v: 100 }],
+          durationSec: 1,
+          isMultiInstrument: false,
+          originalUrl: null,
+          sheetPages: ['<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
+          musicXml: '<score-partwise version="3.1"></score-partwise>',
+          proofreadUndo: [midiBytes, midiBytes],
+        },
+      ],
+    });
+
+    const { unmount } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('已从本地恢复草稿 · 保留 2 处校对修改')).toBeInTheDocument();
+    });
+    expect(screen.getByText('逐小节校对 · 已修改 2 处')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /撤销修改 \(2\)/ })).toBeInTheDocument();
+
+    // Unmount and remount — Proofread undo history stays intact
+    unmount();
+    render(<TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /撤销修改 \(2\)/ })).toBeInTheDocument();
+
+    // Clear drafts removes sessions and calls clearTranscribeDrafts
+    await user.click(screen.getByRole('button', { name: '清空草稿' }));
+    await waitFor(() => {
+      expect(clearTranscribeDrafts).toHaveBeenCalledTimes(1);
+    });
+    expect(useTranscribeStore.getState().sessions).toHaveLength(0);
+    expect(screen.queryByRole('region', { name: '扒谱试听与对照' })).not.toBeInTheDocument();
+    expect(saveTranscribeDraft).not.toHaveBeenCalled();
+  });
+
+  it('registers a beforeunload warning while a transcription is actively running', async () => {
+    const user = userEvent.setup();
+    vi.mocked(transcribeAudioFile).mockImplementationOnce(() => new Promise(() => {}));
+
+    const { container } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    // Idle state does not prevent unload
+    const idleEvent = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(idleEvent);
+    expect(idleEvent.defaultPrevented).toBe(false);
+
+    // Start transcription -> beforeunload calls preventDefault()
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'running.wav', { type: 'audio/wav' }));
+    await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+    const runningEvent = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(runningEvent);
+    expect(runningEvent.defaultPrevented).toBe(true);
+  });
+
+  it('catches MusicXML engraving errors, clears busy state, and allows retrying via inline alert', async () => {
+    const user = userEvent.setup();
+    const midi = new Midi();
+    midi.addTrack().addNote({ midi: 60, time: 0, duration: 1, velocity: 0.8 });
+    const raw = midi.toArray();
+    const buf = new ArrayBuffer(raw.byteLength);
+    const midiBytes = new Uint8Array(buf);
+    midiBytes.set(raw);
+
+    useTranscribeStore.getState().addSession({
+      id: 'tx_xml_fail',
+      title: 'XML Fail Test',
+      result: {
+        midiBytes,
+        midiFile: new File([midiBytes], 'xml-fail.mid', { type: 'audio/midi' }),
+        noteCount: 1,
+        bpm: 120,
+        elapsedSec: 1,
+        tokens: 10,
+        adapter: 'mock',
+        variant: 'piano',
+      },
+      trackMode: 'piano_only',
+      notes: [{ index: 0, pitch: 60, start: 0, end: 1, instrument: 'acoustic_piano' }],
+      playableNotes: [{ p: 60, s: 0, d: 1, v: 100 }],
+      durationSec: 1,
+      isMultiInstrument: false,
+      originalUrl: null,
+      sheetPages: ['<svg xmlns="http://www.w3.org/2000/svg"></svg>'],
+      musicXml: null,
+    });
+
+    vi.mocked(renderMusicXmlToSvgPages).mockRejectedValueOnce(new Error('Engraver crashed'));
+
+    render(<TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />);
+
+    const xmlBtn = screen.getByRole('button', { name: /MusicXML/ });
+    await user.click(xmlBtn);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Engraver crashed');
+    });
+    expect(screen.getByRole('button', { name: 'MusicXML' })).not.toBeDisabled();
+
+    // Retry succeeds on second attempt
+    const retryBtn = screen.getByRole('button', { name: '重试' });
+    await user.click(retryBtn);
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
+  it('falls back to a hidden printable iframe when window.open is blocked, and surfaces an inline alert if printing fails', async () => {
+    const user = userEvent.setup();
+    const midi = new Midi();
+    midi.addTrack().addNote({ midi: 60, time: 0, duration: 1, velocity: 0.8 });
+    const raw = midi.toArray();
+    const buf = new ArrayBuffer(raw.byteLength);
+    const midiBytes = new Uint8Array(buf);
+    midiBytes.set(raw);
+
+    useTranscribeStore.getState().addSession({
+      id: 'tx_print_test',
+      title: 'Print Fallback Test',
+      result: {
+        midiBytes,
+        midiFile: new File([midiBytes], 'print.mid', { type: 'audio/midi' }),
+        noteCount: 1,
+        bpm: 120,
+        elapsedSec: 1,
+        tokens: 10,
+        adapter: 'mock',
+        variant: 'piano',
+      },
+      trackMode: 'piano_only',
+      notes: [{ index: 0, pitch: 60, start: 0, end: 1, instrument: 'acoustic_piano' }],
+      playableNotes: [{ p: 60, s: 0, d: 1, v: 100 }],
+      durationSec: 1,
+      isMultiInstrument: false,
+      originalUrl: null,
+      sheetPages: ['<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'],
+      musicXml: '<score-partwise version="3.1"></score-partwise>',
+    });
+
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+    const printMock = vi.fn();
+    const origCreateElement = document.createElement.bind(document);
+    const createElSpy = vi.spyOn(document, 'createElement').mockImplementation(((tag: string) => {
+      const el = origCreateElement(tag);
+      if (tag.toLowerCase() === 'iframe') {
+        const fakeDoc = document.implementation.createHTMLDocument('print');
+        Object.defineProperty(el, 'contentDocument', { configurable: true, get: () => fakeDoc });
+        Object.defineProperty(el, 'contentWindow', {
+          configurable: true,
+          get: () => ({ focus: vi.fn(), print: printMock, addEventListener: vi.fn() }),
+        });
+      }
+      return el;
+    }) as typeof document.createElement);
+
+    render(<TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />);
+
+    const printBtn = screen.getByRole('button', { name: /打印/ });
+    await user.click(printBtn);
+
+    expect(openSpy).toHaveBeenCalled();
+    expect(printMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    // Now force iframe print to throw and verify inline error alert + Retry button
+    printMock.mockImplementationOnce(() => {
+      throw new Error('Print blocked');
+    });
+    await user.click(printBtn);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('无法打开打印窗口，请允许浏览器弹出窗口后重试。');
+    expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
+
+    createElSpy.mockRestore();
+    openSpy.mockRestore();
+  });
+
   it('schedules next live sheet render after adaptive cooldown instead of immediate zero-cooldown re-entry', async () => {
     expect(computeLiveSheetCooldownMs(200)).toBe(LIVE_SHEET_MIN_COOLDOWN_MS);
     expect(computeLiveSheetCooldownMs(2000)).toBe(3000);
@@ -597,5 +820,36 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     });
     expect(screen.getByText('00:00')).toBeInTheDocument();
     expect(container.querySelectorAll('.tx-vu i[data-lit]')).toHaveLength(0);
+  });
+
+  it('exposes .tx-sheet-viewport as a focusable named region in empty and multi-page states with zero a11y violations', async () => {
+    const user = userEvent.setup();
+    vi.mocked(renderMusicXmlToSvgPages).mockResolvedValueOnce([
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000"></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000"></svg>',
+    ]);
+
+    const { container } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    const emptyViewport = screen.getByRole('region', { name: '实时扒谱五线谱预览' });
+    expect(emptyViewport).toHaveClass('tx-sheet-viewport');
+    expect(emptyViewport).toHaveAttribute('tabindex', '0');
+    await expectNoA11yViolations(container);
+
+    // Upload and transcribe to render multi-page score images inside .tx-sheet-viewport
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'sonata.wav', { type: 'audio/wav' }));
+    await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('.tx-sheet-viewport img')).toHaveLength(2);
+    });
+
+    const populatedViewport = screen.getByRole('region', { name: '实时扒谱五线谱预览' });
+    expect(populatedViewport).toHaveClass('tx-sheet-viewport');
+    expect(populatedViewport).toHaveAttribute('tabindex', '0');
+    await expectNoA11yViolations(container);
   });
 });

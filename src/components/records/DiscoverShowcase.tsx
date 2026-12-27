@@ -28,7 +28,8 @@ import {
   useFeaturedPlaylists,
   useRandomLibraryStarter,
 } from '../repertoire/usePlaylistDiscovery';
-import { Alert, AlertDescription } from '../ui/alert';
+import { PlaylistStarterAlert } from '../repertoire/PlaylistStarterAlert';
+import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Jacket } from './Artwork';
 import HolidayEgg, { isChristmasEggActive } from './HolidayEgg';
@@ -84,10 +85,43 @@ const quickGenres: readonly [string, MessageKey][] = [
 export default function DiscoverShowcase({ openScore, importScore, pipelineBusy }: Props) {
   const locale = useLocale();
   const [startingCycle, setStartingCycle] = useState('');
-  const [cycleError, setCycleError] = useState(false);
+  const [failedCycleId, setFailedCycleId] = useState<string | null>(null);
   const { playlists, totalPlaylists } = useFeaturedPlaylists();
-  const { startingPlaylist, startPlaylist: playCuratedPlaylist, playlistError } = useCuratedPlaylistStarter(openScore);
-  const { roaming, startRandomLibrary: startRandomAll } = useRandomLibraryStarter(openScore);
+  const {
+    startingPlaylist,
+    startPlaylist: startCuratedPlaylist,
+    retryPlaylist,
+    playlistError,
+    clearPlaylistError,
+  } = useCuratedPlaylistStarter(openScore);
+  const {
+    roaming,
+    startRandomLibrary,
+    roamError,
+    clearRoamError,
+  } = useRandomLibraryStarter(openScore);
+
+  function clearPlaybackErrors() {
+    clearPlaylistError();
+    setFailedCycleId(null);
+    clearRoamError();
+  }
+
+  async function playCuratedPlaylist(playlistId: string) {
+    clearPlaybackErrors();
+    await startCuratedPlaylist(playlistId);
+  }
+
+  async function retryCuratedPlaylist() {
+    setFailedCycleId(null);
+    clearRoamError();
+    await retryPlaylist();
+  }
+
+  async function startRandomAll() {
+    clearPlaybackErrors();
+    await startRandomLibrary();
+  }
   const [christmas, setChristmas] = useState(() => isChristmasEggActive());
   const [holidaySlot, setHolidaySlot] = useState<HTMLElement | null>(() =>
     typeof document !== 'undefined' ? document.getElementById('discover-holiday-slot') : null,
@@ -100,7 +134,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
 
   async function playCycle(cycleId: string) {
     setStartingCycle(cycleId);
-    setCycleError(false);
+    clearPlaybackErrors();
     try {
       const { loadAlbumIndex } = await import('../repertoire/albumIndex');
       const index = await loadAlbumIndex();
@@ -116,7 +150,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
         });
       }
     } catch {
-      setCycleError(true);
+      setFailedCycleId(cycleId);
     } finally {
       setStartingCycle((current) => (current === cycleId ? '' : current));
     }
@@ -153,12 +187,13 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </a>
           </Button>
         </div>
-        {Boolean(playlistError) && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertCircle aria-hidden />
-            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
-          </Alert>
-        )}
+        <PlaylistStarterAlert
+          error={playlistError}
+          busy={Boolean(startingPlaylist)}
+          onRetry={() => void retryCuratedPlaylist()}
+          onDismiss={clearPlaylistError}
+          className="mb-4"
+        />
         <div className="discover-playlist-grid">
           {playlists.map((playlist) => {
             const title = localizePlaylistText(playlist, 'title', locale);
@@ -267,9 +302,10 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                     className="guide-play"
                     variant="secondary"
                     size="sm"
-                    onClick={() =>
-                      openScore(guide.scoreId, true, { ids: [guide.scoreId], continuous: false })
-                    }
+                    onClick={() => {
+                      clearPlaybackErrors();
+                      openScore(guide.scoreId, true, { ids: [guide.scoreId], continuous: false });
+                    }}
                   >
                     <BookOpen aria-hidden />
                     {t('跟谱听')}
@@ -301,10 +337,23 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </a>
           </Button>
         </div>
-        {cycleError && (
+        {failedCycleId && (
           <Alert variant="destructive" className="mb-4">
             <AlertCircle aria-hidden />
             <AlertDescription>{t('作品集加载失败。')}</AlertDescription>
+            <AlertActions>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={startingCycle === failedCycleId}
+                onClick={() => void playCycle(failedCycleId)}
+              >
+                {t('重试')}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setFailedCycleId(null)}>
+                {t('关闭')}
+              </Button>
+            </AlertActions>
           </Alert>
         )}
         <div className="cycle-shelf">
@@ -396,6 +445,25 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             </Button>
           </div>
         </div>
+        {Boolean(roamError) && (
+          <Alert variant="destructive" className="mb-4">
+            <AlertCircle aria-hidden />
+            <AlertDescription>{t('作品目录加载失败。')}</AlertDescription>
+            <AlertActions>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={roaming}
+                onClick={() => void startRandomAll()}
+              >
+                {t('重试')}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={clearRoamError}>
+                {t('关闭')}
+              </Button>
+            </AlertActions>
+          </Alert>
+        )}
 
         <div className="discover-subblock">
           <div className="discover-subhead">

@@ -108,6 +108,48 @@ function fmtSec(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
 
+function fmtSavedAgo(ts: number | undefined): string {
+  if (!ts) return t('刚刚');
+  const diffMin = Math.floor(Math.max(0, Date.now() - ts) / 60_000);
+  if (diffMin < 1) return t('刚刚');
+  if (diffMin < 60) return t('{0} 分钟前', diffMin);
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return t('{0} 小时前', diffHr);
+  return t('{0} 天前', Math.floor(diffHr / 24));
+}
+
+function populatePrintDocument(doc: Document, title: string, pages: string[]): void {
+  doc.title = title;
+  if (!doc.querySelector('meta[charset]')) {
+    const meta = doc.createElement('meta');
+    meta.setAttribute('charset', 'utf-8');
+    doc.head.append(meta);
+  }
+  const style = doc.createElement('style');
+  style.textContent =
+    'body{margin:0;padding:16px;background:#fff}svg{width:100%;height:auto;display:block;page-break-after:always}@media print{body{padding:0}}';
+  doc.head.append(style);
+  doc.body.replaceChildren();
+  const parser = new DOMParser();
+  for (const pageSvg of pages) {
+    const parsed = parser.parseFromString(pageSvg, 'image/svg+xml');
+    const root = parsed.documentElement;
+    if (!root || root.localName !== 'svg' || parsed.querySelector('parsererror')) continue;
+    root.querySelectorAll('script, foreignObject').forEach((el) => el.remove());
+    for (const el of [root, ...root.querySelectorAll('*')]) {
+      for (const attr of Array.from(el.attributes)) {
+        if (
+          /^on/i.test(attr.name) ||
+          ((attr.name === 'href' || attr.name === 'xlink:href') && /^\s*javascript:/i.test(attr.value))
+        ) {
+          el.removeAttribute(attr.name);
+        }
+      }
+    }
+    doc.body.append(doc.importNode(root, true));
+  }
+}
+
 interface RefChannel<T> {
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => T;
@@ -344,6 +386,8 @@ export default function TranscribePanel({
 
   const sessions = useTranscribeStore((s) => s.sessions);
   const activeSessionId = useTranscribeStore((s) => s.activeSessionId);
+  const restoredFromDraft = useTranscribeStore((s) => s.restoredFromDraft);
+  const unsavedProofread = useTranscribeStore((s) => s.unsavedProofread);
   const listenSource = useTranscribeStore((s) => s.listenSource);
   const previewTab = useTranscribeStore((s) => s.previewTab);
   const trackMode = useTranscribeStore((s) => s.trackMode);
@@ -392,8 +436,11 @@ export default function TranscribePanel({
   const canSystemAudio = supportsSystemAudioCapture();
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorRetry, setErrorRetry] = useState<'musicxml' | 'print' | null>(null);
   const [noteCountLive, setNoteCountLive] = useState(() => activeSession?.result.noteCount ?? 0);
+  const [exportingMusicXml, setExportingMusicXml] = useState(false);
   const [exportingWav, setExportingWav] = useState(false);
+  const printFrameRef = useRef<HTMLIFrameElement | null>(null);
 
   // Built-in playback state (Synth / Original / Mix)
   const [isPlaying, setIsPlaying] = useState(false);
@@ -471,6 +518,7 @@ export default function TranscribePanel({
 
   useEffect(() => {
     mountedRef.current = true;
+    void useTranscribeStore.getState().hydrateDrafts();
     const unsub = subscribeTranscriberStatus((next) => {
       setModelStatus((cur) => (next.variant === cur.variant || next.phase === 'loading' ? next : cur));
     });
@@ -480,6 +528,10 @@ export default function TranscribePanel({
       if (sheetTimerRef.current !== null) {
         window.clearTimeout(sheetTimerRef.current);
         sheetTimerRef.current = null;
+      }
+      if (printFrameRef.current) {
+        printFrameRef.current.remove();
+        printFrameRef.current = null;
       }
       if (liveCtrlRef.current) {
         void liveCtrlRef.current.cancel();
@@ -497,6 +549,18 @@ export default function TranscribePanel({
       unsub();
     };
   }, []);
+
+  // Warn before unloading when transcription is running or unsaved proofreading edits exist
+  useEffect(() => {
+    const shouldWarn = phase === 'running' || phase === 'finishing' || sheetRendering || unsavedProofread;
+    if (!shouldWarn) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [phase, sheetRendering, unsavedProofread]);
 
   // Draw decoded upload waveform preview
   useEffect(() => {
@@ -613,6 +677,18 @@ export default function TranscribePanel({
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [drawPreview]);
+
+  // Sync local preview state when IndexedDB drafts hydrate asynchronously on mount
+  useEffect(() => {
+    if (!activeSession || phase !== 'idle') return;
+    notesRef.current = [...activeSession.notes];
+    frontierRef.current = activeSession.durationSec;
+    lastRenderedCountRef.current = activeSession.sheetPages.length ? activeSession.notes.length : 0;
+    setNoteCountLive(activeSession.result.noteCount);
+    setLiveSheetPages(activeSession.sheetPages);
+    setPhase('done');
+    drawPreview();
+  }, [activeSession, phase, drawPreview]);
 
   // Sync playhead timer when playing inside Transcribe Studio
   useEffect(() => {
@@ -1027,7 +1103,7 @@ export default function TranscribePanel({
       trackTranscription('completed', { tool: 'transcribe', inputType: 'file', model: variant, outcome: 'success' });
     } catch (err) {
       trackTranscription('completed', { tool: 'transcribe', inputType: 'file', model: variant, outcome: 'error' });
-      setErrorMsg(err instanceof Error ? err.message : t('音频扒谱失败，请检查文件格式或浏览器 WebGPU 支持。'));
+      setErrorMsg(err instanceof Error ? err.message : t('音频扒谱失败，请检查音频格式后重试，或换用较短的录音片段。'));
       setPhase('idle');
     }
   };
@@ -1108,10 +1184,20 @@ export default function TranscribePanel({
     setChunkProgress(null);
   };
 
+  const handleClearDrafts = async () => {
+    if (phase === 'running' || phase === 'finishing' || sheetRendering) return;
+    resetPreview();
+    setPhase('idle');
+    setErrorRetry(null);
+    await useTranscribeStore.getState().clearDrafts();
+  };
+
   // Switch between session history items
   const handleSelectSession = (sess: SessionItem) => {
-    if (phase === 'running' || phase === 'finishing'||sheetRendering) return;
+    if (phase === 'running' || phase === 'finishing' || sheetRendering) return;
     stopLocalPlayback(true);
+    setErrorMsg(null);
+    setErrorRetry(null);
     useTranscribeStore.getState().selectSession(sess.id);
     setPhase('done');
     notesRef.current = [...sess.notes];
@@ -1277,24 +1363,41 @@ export default function TranscribePanel({
   };
 
   const handleDownloadMusicXml = async () => {
-    if (!activeSession) return;
-    let xml = activeSession.musicXml;
-    if (!xml) {
-      const res = await engraveMidiToPages(activeSession.result.midiBytes, activeSession.title);
-      xml = res.xml;
+    if (!activeSession || exportingMusicXml) return;
+    setExportingMusicXml(true);
+    setErrorMsg(null);
+    setErrorRetry(null);
+    try {
+      let xml = activeSession.musicXml;
+      if (!xml) {
+        const res = await engraveMidiToPages(activeSession.result.midiBytes, activeSession.title);
+        xml = res.xml;
+        useTranscribeStore.getState().updateSession(activeSession.id, (item) => ({
+          ...item,
+          musicXml: xml,
+          sheetPages: item.sheetPages.length > 0 ? item.sheetPages : res.pages,
+        }));
+      }
+      const blob = new Blob([xml], { type: 'application/vnd.recordare.musicxml+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${activeSession.title}.musicxml`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    } catch (err) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : t('MusicXML 导出失败，请重试。'));
+      setErrorRetry('musicxml');
+    } finally {
+      if (mountedRef.current) setExportingMusicXml(false);
     }
-    const blob = new Blob([xml], { type: 'application/vnd.recordare.musicxml+xml' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${activeSession.title}.musicxml`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
   const handleExportWav = async () => {
     if (!activeSession || exportingWav) return;
     setExportingWav(true);
+    setErrorMsg(null);
+    setErrorRetry(null);
     try {
       await ensureSynthForSession(activeSession);
       const blob = await pianoPlayer.renderOfflineWav(
@@ -1312,47 +1415,71 @@ export default function TranscribePanel({
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t('WAV 导出失败'));
     } finally {
-      setExportingWav(false);
+      if (mountedRef.current) setExportingWav(false);
     }
   };
 
   const handlePrintSheet = () => {
     if (!liveSheetPages.length) return;
-    const win = window.open('', '_blank', 'width=960,height=1100');
-    if (!win) return;
+    setErrorMsg(null);
+    setErrorRetry(null);
     const title = activeSession?.title ?? t('听音扒谱');
-    const doc = win.document;
-    doc.title = title;
-    if (!doc.querySelector('meta[charset]')) {
-      const meta = doc.createElement('meta');
-      meta.setAttribute('charset', 'utf-8');
-      doc.head.append(meta);
-    }
-    const style = doc.createElement('style');
-    style.textContent =
-      'body{margin:0;padding:16px;background:#fff}svg{width:100%;height:auto;display:block;page-break-after:always}@media print{body{padding:0}}';
-    doc.head.append(style);
-    doc.body.replaceChildren();
-    const parser = new DOMParser();
-    for (const pageSvg of liveSheetPages) {
-      const parsed = parser.parseFromString(pageSvg, 'image/svg+xml');
-      const root = parsed.documentElement;
-      if (!root || root.localName !== 'svg' || parsed.querySelector('parsererror')) continue;
-      root.querySelectorAll('script, foreignObject').forEach((el) => el.remove());
-      for (const el of [root, ...root.querySelectorAll('*')]) {
-        for (const attr of Array.from(el.attributes)) {
-          if (
-            /^on/i.test(attr.name) ||
-            ((attr.name === 'href' || attr.name === 'xlink:href') && /^\s*javascript:/i.test(attr.value))
-          ) {
-            el.removeAttribute(attr.name);
+    const win = window.open('', '_blank', 'width=960,height=1100');
+    if (win) {
+      try {
+        populatePrintDocument(win.document, title, liveSheetPages);
+        win.focus();
+        setTimeout(() => {
+          try {
+            win.print();
+          } catch {
+            if (mountedRef.current) {
+              setErrorMsg(t('无法打开打印窗口，请允许浏览器弹出窗口后重试。'));
+              setErrorRetry('print');
+            }
           }
-        }
+        }, 250);
+        return;
+      } catch {
+        // Fall through to hidden iframe fallback
       }
-      doc.body.append(doc.importNode(root, true));
     }
-    win.focus();
-    setTimeout(() => win.print(), 250);
+
+    // Fallback: hidden printable iframe when browser blocks popups
+    if (printFrameRef.current) {
+      printFrameRef.current.remove();
+      printFrameRef.current = null;
+    }
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.tabIndex = -1;
+    iframe.style.cssText =
+      'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;pointer-events:none;';
+    try {
+      document.body.append(iframe);
+      printFrameRef.current = iframe;
+      const iframeDoc = iframe.contentDocument;
+      const iframeWin = iframe.contentWindow;
+      if (!iframeDoc || !iframeWin || typeof iframeWin.print !== 'function') {
+        throw new Error('Printable frame unavailable');
+      }
+      populatePrintDocument(iframeDoc, title, liveSheetPages);
+      const cleanup = () => {
+        if (printFrameRef.current === iframe) {
+          printFrameRef.current = null;
+        }
+        iframe.remove();
+      };
+      iframeWin.addEventListener?.('afterprint', cleanup, { once: true });
+      window.setTimeout(cleanup, 60_000);
+      iframeWin.focus();
+      iframeWin.print();
+    } catch {
+      iframe.remove();
+      if (printFrameRef.current === iframe) printFrameRef.current = null;
+      setErrorMsg(t('无法打开打印窗口，请允许浏览器弹出窗口后重试。'));
+      setErrorRetry('print');
+    }
   };
 
   const handleImportToEditor = async () => {
@@ -1401,7 +1528,7 @@ export default function TranscribePanel({
 
         <div
           className="tx-engine-pill"
-          title={modelStatus.adapter ? `WebGPU · ${modelStatus.adapter}` : selectedModel.label}
+          title={selectedModel.label}
         >
           <span
             className="tx-engine-dot"
@@ -1450,19 +1577,42 @@ export default function TranscribePanel({
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             <span>{errorMsg}</span>
-            {(variant === 'medium' || variant === 'piano') && !busy && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setVariant('small');
-                  setErrorMsg(null);
-                }}
-              >
-                {t('改用快速标准 (Small)')}
-              </Button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {errorRetry === 'musicxml' && !busy && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={exportingMusicXml}
+                  onClick={() => void handleDownloadMusicXml()}
+                >
+                  {t('重试')}
+                </Button>
+              )}
+              {errorRetry === 'print' && !busy && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handlePrintSheet}
+                >
+                  {t('重试')}
+                </Button>
+              )}
+              {!errorRetry && (variant === 'medium' || variant === 'piano') && !busy && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setVariant('small');
+                    setErrorMsg(null);
+                  }}
+                >
+                  {t('改用快速标准 (Small)')}
+                </Button>
+              )}
+            </div>
           </AlertDescription>
         </Alert>
       )}
@@ -1647,6 +1797,21 @@ export default function TranscribePanel({
           {/* 2. Built-in Satin-Graphite Playback & A/B Comparison Dock */}
           {activeSession && phase === 'done' && (
             <section className="tx-playback-dock" aria-label={t('扒谱试听与对照')}>
+              {restoredFromDraft && (
+                <div className="tx-draft-strip" role="status">
+                  <span className="tx-draft-indicator">
+                    <span className="tx-draft-dot" aria-hidden="true" />
+                    <span>
+                      {(activeSession.proofreadUndo?.length ?? 0) > 0
+                        ? t('已从本地恢复草稿 · 保留 {0} 处校对修改', activeSession.proofreadUndo!.length)
+                        : t('已从本地恢复草稿')}
+                    </span>
+                  </span>
+                  <span className="tx-draft-time whitespace-nowrap">
+                    {t('自动保存于 {0}', fmtSavedAgo(activeSession.savedAt))}
+                  </span>
+                </div>
+              )}
               <div className="tx-playback-top">
                 <div className="tx-playback-controls">
                   <button
@@ -1750,10 +1915,18 @@ export default function TranscribePanel({
             </section>
           )}
 
-          {activeSession&&activeSession.result.noteCount>0&&phase==='done'&&<Proofread key={activeSession.id} bytes={activeSession.result.midiBytes}
-            original={!!activeSession.originalUrl} busy={sheetRendering||exportingWav}
-            audition={auditionBar}
-            apply={applyCorrection}/>}
+          {activeSession && activeSession.result.noteCount > 0 && phase === 'done' && (
+            <Proofread
+              key={activeSession.id}
+              bytes={activeSession.result.midiBytes}
+              original={!!activeSession.originalUrl}
+              busy={sheetRendering || exportingWav || exportingMusicXml}
+              undoHistory={activeSession.proofreadUndo ?? []}
+              onUndoHistoryChange={(next) => useTranscribeStore.getState().setProofreadUndo(activeSession.id, next)}
+              audition={auditionBar}
+              apply={applyCorrection}
+            />
+          )}
           {/* 3. Live Engraved Score & Piano Roll Stage */}
           <Card className="tx-card flex flex-col gap-3">
             <Tabs
@@ -1785,9 +1958,15 @@ export default function TranscribePanel({
                       <Download size={13} />
                       MIDI
                     </Button>
-                    <Button type="button" size="sm" variant="outline" disabled={sheetRendering} onClick={() => void handleDownloadMusicXml()}>
-                      <FileCode2 size={13} />
-                      MusicXML
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={sheetRendering || exportingMusicXml}
+                      onClick={() => void handleDownloadMusicXml()}
+                    >
+                      {exportingMusicXml ? <Loader2 size={13} className="animate-spin" /> : <FileCode2 size={13} />}
+                      {exportingMusicXml ? t('MusicXML · 排谱中…') : 'MusicXML'}
                     </Button>
                     <Button
                       type="button"
@@ -1812,6 +1991,8 @@ export default function TranscribePanel({
               <TabsContent value="sheet">
                 <div
                   ref={sheetScrollRef}
+                  role="region"
+                  tabIndex={0}
                   aria-label={t('实时扒谱五线谱预览')}
                   data-empty={!activeSession && !busy && liveSheetPages.length === 0 ? 'true' : undefined}
                   className="tx-sheet-viewport"
@@ -1874,14 +2055,14 @@ export default function TranscribePanel({
               >
                 <SelectOption value="piano_only">{t('仅识别钢琴（钢琴录音推荐）')}</SelectOption>
                 <SelectOption value="all_to_piano">{t('任意曲子转纯钢琴谱（全乐器缩谱）')}</SelectOption>
-                <SelectOption value="multi_instrument">{t('保留多乐器分轨（GM 合奏）')}</SelectOption>
+                <SelectOption value="multi_instrument">{t('保留多乐器分轨（全乐器合奏）')}</SelectOption>
               </Select>
               <span className="text-xs leading-relaxed text-muted-foreground">
                 {trackMode === 'all_to_piano'
                   ? t('将人声、弦乐、吉他、贝斯等全部声部自动合并为纯钢琴大谱表。')
                   : trackMode === 'multi_instrument'
-                    ? t('完整保留各乐器分轨，支持 128 种 GM 乐器与鼓组原声回放。')
-                    : t('默认启用 Transkun + MIDI2ScoreTransformer 纯钢琴专用双模型，还原力度踏板并自动分左右手排谱。')}
+                    ? t('完整保留各乐器分轨，支持多乐器与打击乐原声回放。')
+                    : t('默认使用纯钢琴专用识别，还原触键力度与延音踏板，并自动分左右手排谱。')}
               </span>
             </div>
 
@@ -1895,10 +2076,10 @@ export default function TranscribePanel({
                 onValueChange={(next) => setVariant(next as TranscriberVariant)}
               >
                 {trackMode === 'piano_only' && (
-                  <SelectOption value="piano">{t('纯钢琴专用（Transkun + M2ST · 推荐）')}</SelectOption>
+                  <SelectOption value="piano">{t('纯钢琴专用（推荐）')}</SelectOption>
                 )}
-                <SelectOption value="small">{t('快速标准（Small · 推荐）')}</SelectOption>
-                <SelectOption value="medium">{t('高精度增强（Medium · 复杂多乐器）')}</SelectOption>
+                <SelectOption value="small">{t('快速标准（推荐）')}</SelectOption>
+                <SelectOption value="medium">{t('高精度合奏（复杂多乐器）')}</SelectOption>
               </Select>
               <span className="text-xs leading-relaxed text-muted-foreground">
                 {variant === 'piano'
@@ -1977,30 +2158,49 @@ export default function TranscribePanel({
 
           {sessions.length > 0 && (
             <Card className="tx-card flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <span className="tx-section-label">{t('本次扒谱记录')}</span>
-                <span className="tn whitespace-nowrap text-xs text-muted-foreground">{sessions.length}</span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="tx-section-label">{t('本地草稿')}</span>
+                  <span className="tn whitespace-nowrap text-xs text-muted-foreground">{sessions.length}</span>
+                </div>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  disabled={busy || sheetRendering}
+                  onClick={() => void handleClearDrafts()}
+                >
+                  {t('清空草稿')}
+                </Button>
               </div>
               <div className="tx-history-list">
-                {sessions.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="tx-history-item"
-                    aria-current={item.id === activeSessionId ? 'true' : undefined}
-                    onClick={() => handleSelectSession(item)}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <b>{item.title}</b>
-                      <small className="tn">
-                        {item.result.noteCount} {t('音')} · {item.result.bpm} BPM · {fmtSec(item.durationSec)}
-                      </small>
-                    </div>
-                    <Badge variant="secondary" className="shrink-0 text-[11px]">
-                      {item.isMultiInstrument ? t('合奏') : t('钢琴')}
-                    </Badge>
-                  </button>
-                ))}
+                {sessions.map((item) => {
+                  const isActive = item.id === activeSessionId;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="tx-history-item"
+                      aria-current={isActive ? 'true' : undefined}
+                      onClick={() => handleSelectSession(item)}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <b>{item.title}</b>
+                        <small className="tn">
+                          {item.result.noteCount} {t('音')} · {item.result.bpm} BPM
+                          {isActive ? ` · ${fmtSec(item.durationSec)}` : item.savedAt ? ` · ${fmtSavedAgo(item.savedAt)}` : ''}
+                        </small>
+                      </div>
+                      {isActive ? (
+                        <Badge className="shrink-0 text-[11px]">{t('当前')}</Badge>
+                      ) : (
+                        <Badge variant="secondary" className="shrink-0 text-[11px]">
+                          {item.isMultiInstrument ? t('合奏') : t('钢琴')}
+                        </Badge>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </Card>
           )}

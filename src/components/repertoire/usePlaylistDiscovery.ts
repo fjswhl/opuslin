@@ -36,9 +36,18 @@ export function useFeaturedPlaylists() {
   return { playlists, totalPlaylists };
 }
 
+export type CuratedPlaylistErrorKind = 'not_found' | 'network';
+
+export interface CuratedPlaylistError {
+  kind: CuratedPlaylistErrorKind;
+  playlistId: string;
+  shuffle?: boolean;
+  cause?: unknown;
+}
+
 export interface CuratedPlaylistStarterOptions {
   onStart?: () => void;
-  onError?: (error: unknown) => void;
+  onError?: (error: CuratedPlaylistError) => void;
 }
 
 export function useCuratedPlaylistStarter(
@@ -47,7 +56,7 @@ export function useCuratedPlaylistStarter(
 ) {
   const locale = useLocale();
   const [startingPlaylist, setStartingPlaylist] = useState('');
-  const [playlistError, setPlaylistError] = useState<unknown>(null);
+  const [playlistError, setPlaylistError] = useState<CuratedPlaylistError | null>(null);
 
   const clearPlaylistError = useCallback(() => {
     setPlaylistError(null);
@@ -60,7 +69,16 @@ export function useCuratedPlaylistStarter(
     options?.onStart?.();
     try {
       const found = await fetchCuratedPlaylist(playlistId);
-      if (!found) return;
+      if (!found) {
+        const notFoundError: CuratedPlaylistError = {
+          kind: 'not_found',
+          playlistId,
+          shuffle: playOptions?.shuffle,
+        };
+        setPlaylistError(notFoundError);
+        options?.onError?.(notFoundError);
+        return;
+      }
       const built = buildCuratedPlaylistQueue(
         found,
         locale,
@@ -68,12 +86,32 @@ export function useCuratedPlaylistStarter(
       );
       if (built) openScore(built.startId, true, built.playback);
     } catch (error) {
-      setPlaylistError(error);
-      options?.onError?.(error);
+      const networkError: CuratedPlaylistError = {
+        kind: 'network',
+        playlistId,
+        shuffle: playOptions?.shuffle,
+        cause: error,
+      };
+      setPlaylistError(networkError);
+      options?.onError?.(networkError);
     } finally {
       setStartingPlaylist((current) => (current === playlistId ? '' : current));
     }
   }
 
-  return { startingPlaylist, startPlaylist, playlistError, clearPlaylistError };
+  function retryPlaylist() {
+    if (!playlistError) return Promise.resolve();
+    return startPlaylist(
+      playlistError.playlistId,
+      playlistError.shuffle ? { shuffle: true } : undefined,
+    );
+  }
+
+  return {
+    startingPlaylist,
+    startPlaylist,
+    retryPlaylist,
+    playlistError,
+    clearPlaylistError,
+  };
 }
