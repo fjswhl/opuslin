@@ -204,9 +204,9 @@ export function mountAudio(element: HTMLAudioElement | null) {
 export function recordAudio() {
   return audio;
 }
-export function pauseForStand() {
-  useRecords.getState().pause();
-  stopStudio?.();
+export function pauseForStand(policy: { pauseRecord: boolean; stopStudio: boolean } = { pauseRecord: true, stopStudio: true }) {
+  if (policy.pauseRecord) useRecords.getState().pause();
+  if (policy.stopStudio) stopStudio?.();
 }
 
 const recent = readRecent();

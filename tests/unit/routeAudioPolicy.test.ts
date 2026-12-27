@@ -2,7 +2,7 @@ import { Midi } from '@tonejs/midi';
 import { describe, expect, it } from 'vitest';
 import { measureGrid, resolveMeasureStartTime } from '@/engine/scoreStructure';
 import { pageTitles, type Page } from '@/navigation';
-import { resolveRouteAudioPolicy, ROUTE_AUDIO_POLICY } from '@/routeAudioPolicy';
+import { resolveRouteAudioPolicy, resolveStandAudioPolicy, ROUTE_AUDIO_POLICY } from '@/routeAudioPolicy';
 import { useScoreStore } from '@/store/useScoreStore';
 
 describe('ROUTE_AUDIO_POLICY', () => {
@@ -118,5 +118,59 @@ describe('useScoreStore PlaybackHandoff contract', () => {
     expect(state.startAtScoreTime).toBe(12.5);
     expect(state.startAtMeasure).toBeUndefined();
     expect(state.openTranspose).toBe(false);
+  });
+});
+
+describe('resolveStandAudioPolicy', () => {
+  it('preserves recording playback when entering Stand in record mode for the same piece', () => {
+    expect(
+      resolveStandAudioPolicy(
+        { mode: 'record', id: 'chopin_op9_2' },
+        { recordPlaying: true, recordScoreId: 'chopin_op9_2', studioPlaying: false },
+      ),
+    ).toEqual({ pauseRecord: false, stopStudio: true });
+  });
+
+  it('pauses recording playback when entering Stand in record mode for a different piece', () => {
+    expect(
+      resolveStandAudioPolicy(
+        { mode: 'record', id: 'beethoven_op27_2' },
+        { recordPlaying: true, recordScoreId: 'chopin_op9_2', studioPlaying: false },
+      ),
+    ).toEqual({ pauseRecord: true, stopStudio: true });
+  });
+
+  it('preserves studio playback when entering Stand in track mode for the same piece (including custom empty id)', () => {
+    expect(
+      resolveStandAudioPolicy(
+        { mode: 'track', id: 'chopin_op9_2' },
+        { recordPlaying: false, studioPlaying: true, studioScoreId: 'chopin_op9_2' },
+      ),
+    ).toEqual({ pauseRecord: true, stopStudio: false });
+
+    expect(
+      resolveStandAudioPolicy(
+        { mode: 'track', id: '' },
+        { recordPlaying: false, studioPlaying: true, studioScoreId: undefined },
+      ),
+    ).toEqual({ pauseRecord: true, stopStudio: false });
+  });
+
+  it('stops studio playback when entering Stand in track mode for a different piece', () => {
+    expect(
+      resolveStandAudioPolicy(
+        { mode: 'track', id: 'bach_wtc1_p1' },
+        { recordPlaying: false, studioPlaying: true, studioScoreId: 'chopin_op9_2' },
+      ),
+    ).toEqual({ pauseRecord: true, stopStudio: true });
+  });
+
+  it('pauses background audio when opening public score mode in Stand', () => {
+    expect(
+      resolveStandAudioPolicy(
+        { mode: 'score', id: 'chopin_op9_2' },
+        { recordPlaying: true, recordScoreId: 'chopin_op9_2', studioPlaying: false },
+      ),
+    ).toEqual({ pauseRecord: true, stopStudio: true });
   });
 });

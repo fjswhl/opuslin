@@ -89,6 +89,10 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
         if (scoreId) {
           trackPlaybackMilestone({ milestone: 'completed', mode: 'recording', isPublic: true, scoreId });
         }
+        if (stand) {
+          useRecords.getState().pause();
+          return;
+        }
         if (mode === 'repeat-one') {
           useRecords.getState().seek(0);
           useRecords.getState().play(index);

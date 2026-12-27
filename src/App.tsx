@@ -10,7 +10,7 @@ import {
   urlSearchQuery,
   type ReturnPage,
 } from './navigation';
-import { resolveRouteAudioPolicy, type PausedAudioNotice } from './routeAudioPolicy';
+import { resolveRouteAudioPolicy, resolveStandAudioPolicy, type PausedAudioNotice } from './routeAudioPolicy';
 import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
 import { RouteSkeleton, type RouteSkeletonVariant } from './components/RouteSkeleton';
@@ -180,8 +180,16 @@ export function App() {
         trackStandOpened({ entry: 'player', isPublic: route.stand.mode !== 'score' || Boolean(route.stand.id) });
       }
       trackPageview(route.pathname);
-      cancelStart();
-      if (resolveRouteAudioPolicy('stand').pauseRecord) pauseForStand();
+      const rec = useRecords.getState();
+      const studioSnap = activeStudioPlayback();
+      const standPolicy = resolveStandAudioPolicy(route.stand, {
+        recordPlaying: rec.playing && !rec.studio,
+        recordScoreId: albums[rec.index]?.score,
+        studioPlaying: Boolean(studioSnap?.playing),
+        studioScoreId: studioSnap?.scoreId,
+      });
+      if (standPolicy.pauseRecord || standPolicy.stopStudio) cancelStart();
+      pauseForStand(standPolicy);
       useScoreStore.setState({ playOnReady: false });
       return;
     }
