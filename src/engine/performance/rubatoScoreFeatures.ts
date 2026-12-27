@@ -337,6 +337,10 @@ function extractOpuslinV2Features(score: ModelScore): {
   let lNxt = 0;
   let rNxt = 0;
 
+  const noteDursV2 = new Float64Array(n);
+  for (let i = 0; i < n; i++) noteDursV2[i] = Math.max(0.01, notes[i].length);
+  let durScratchV2 = new Float64Array(64);
+
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
     const sz = e - s;
@@ -368,9 +372,26 @@ function extractOpuslinV2Features(score: ModelScore): {
     let noteCnt4q = 0;
     for (let k = lDen; k < rDen; k++) noteCnt4q += gSize[k];
     const density = Math.log1p(noteCnt4q / 4.0) / 3.0;
-    const durs: number[] = [];
-    for (let i = spans[lDen][0]; i < spans[rDen - 1][1]; i++) durs.push(Math.max(0.01, notes[i].length));
-    const medDur = medianOf(durs);
+    const durStart = spans[lDen][0];
+    const durEnd = spans[rDen - 1][1];
+    const durLen = durEnd - durStart;
+    let medDur = 0;
+    if (durLen === 1) {
+      medDur = noteDursV2[durStart];
+    } else if (durLen === 2) {
+      medDur = 0.5 * (noteDursV2[durStart] + noteDursV2[durStart + 1]);
+    } else if (durLen > 2) {
+      if (durLen > durScratchV2.length) {
+        let cap = durScratchV2.length;
+        while (cap < durLen) cap <<= 1;
+        durScratchV2 = new Float64Array(cap);
+      }
+      durScratchV2.set(noteDursV2.subarray(durStart, durEnd), 0);
+      const slice = durScratchV2.subarray(0, durLen);
+      slice.sort();
+      const mid = durLen >> 1;
+      medDur = durLen % 2 ? slice[mid] : 0.5 * (slice[mid - 1] + slice[mid]);
+    }
 
     const melPrevG = g > 0 ? gMaxP[g] - gMaxP[g - 1] : 0;
     const melNextG = g + 1 < gCount ? gMaxP[g + 1] - gMaxP[g] : 0;
@@ -1571,21 +1592,35 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
   }
 
   // Inner-voice / tenor / thumb cantabile melody salience
+  const noteDursV6 = new Float64Array(n);
+  for (let i = 0; i < n; i++) noteDursV6[i] = Math.max(0.02, notes[i].length);
+  let durScratchV6 = new Float64Array(64);
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
     const loG = Math.max(0, g - 3);
     const hiG = Math.min(gCount, g + 4);
-    const durs: number[] = [];
-    for (let gg = loG; gg < hiG; gg++) {
-      for (let j = spans[gg][0]; j < spans[gg][1]; j++) durs.push(Math.max(0.02, notes[j].length));
+    const durStart = spans[loG][0];
+    const durEnd = spans[hiG - 1][1];
+    const durLen = durEnd - durStart;
+    let medDur = 0.5;
+    if (durLen === 1) {
+      medDur = noteDursV6[durStart];
+    } else if (durLen > 1) {
+      if (durLen > durScratchV6.length) {
+        let cap = durScratchV6.length;
+        while (cap < durLen) cap <<= 1;
+        durScratchV6 = new Float64Array(cap);
+      }
+      durScratchV6.set(noteDursV6.subarray(durStart, durEnd), 0);
+      const slice = durScratchV6.subarray(0, durLen);
+      slice.sort();
+      medDur = slice[durLen >> 1];
     }
-    durs.sort((a, b) => a - b);
-    const medDur = durs.length ? durs[durs.length >> 1] : 0.5;
     for (let i = s; i < e; i++) {
       const pi = notes[i].p;
       const bOff = i * OPUSLIN_V5_FEATURE_DIM;
       if (f96[bOff + 35] < 0.85 && pi >= 46 && pi <= 78) {
-        const durRatio = Math.max(0.02, notes[i].length) / Math.max(0.08, medDur);
+        const durRatio = noteDursV6[i] / Math.max(0.08, medDur);
         const isLowest = e - s >= 2 && i === s && pi < 52;
         if (durRatio >= 1.35 && !isLowest) {
           let sal = clamp((durRatio - 1.15) / 2.0, 0, 1);
