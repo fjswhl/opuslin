@@ -8,6 +8,7 @@ concurrency:
 jobs:
   remove-verified-objects:
     if: github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
