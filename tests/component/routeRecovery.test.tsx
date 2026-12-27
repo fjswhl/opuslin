@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetReleaseRecoveryForTest } from '@/lib/releaseRecovery';
-import { routePage } from '@/routes';
+import { lazyWithRecovery, routePage } from '@/routes';
 
 describe('routePage stale-chunk recovery and retry', () => {
   beforeEach(() => {
@@ -83,5 +83,38 @@ describe('routePage stale-chunk recovery and retry', () => {
         value: originalLocation,
       });
     }
+  });
+
+  it('lazyWithRecovery renders Unavailable with Retry and recovers on retry without latching', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    let attempts = 0;
+    const Panel = lazyWithRecovery(async () => {
+      attempts++;
+      if (attempts === 1) {
+        throw new TypeError('Failed to fetch dynamically imported module: /assets/SheetMusicPanel-old.js');
+      }
+      return {
+        default: function RecoveredPanel({ label }: { label: string }) {
+          return <h2>{label}</h2>;
+        },
+      };
+    });
+
+    render(
+      <Suspense fallback={<p>Loading…</p>}>
+        <Panel label="Recovered Sheet Panel" />
+      </Suspense>,
+    );
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('此页面暂时无法打开。');
+
+    const retryBtn = screen.getByRole('button', { name: '重试' });
+    await userEvent.click(retryBtn);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Recovered Sheet Panel' })).toBeInTheDocument();
+    });
+    expect(attempts).toBe(2);
   });
 });

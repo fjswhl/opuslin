@@ -98,13 +98,15 @@ export function withSustain(notes: SimpleNote[], pedals: Pedal[], continuous = f
   }
 
   return notes.map((n) => {
-    // Physical Una Corda (CC67): record soft-pedal depth for linear audio-domain velvet warmth
-    // (gentle upper-harmonic warmth above 2.1 kHz without ever cutting note fundamentals) + gentle dynamic trim.
+    // Physical Una Corda (CC67): record continuous soft-pedal depth ∈ [0, 1] for linear audio-domain
+    // velvet shaping (register-aware upper-harmonic warmth, soft-felt transient cushion, and subtle
+    // 2-string stereo intimacy without ever collapsing quiet treble fundamentals) + gentle dynamic trim.
     let noteVel = n.v;
     let ucDepth = 0;
+    const ucThreshold = continuous ? 6 : 32;
     if (softChanges.length && n.v <= 88) {
       const ucIdx = after(softChanges, n.s + 0.005, (cc) => cc.time) - 1;
-      if (ucIdx >= 0 && softChanges[ucIdx].value >= 58) {
+      if (ucIdx >= 0 && softChanges[ucIdx].value >= ucThreshold) {
         ucDepth = Math.min(1, softChanges[ucIdx].value / 127);
         noteVel = Math.max(10, Math.round(n.v * (1 - 0.05 * ucDepth)));
       }

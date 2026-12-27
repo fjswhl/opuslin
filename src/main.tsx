@@ -6,6 +6,7 @@ import './music.css';
 import './mobile.css';
 import './scoreBook.css';
 import { App } from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { startPwa } from './components/AppAvailability';
 import { installReleaseRecovery } from './lib/releaseRecovery';
 import { initLocale } from './i18n';
@@ -38,7 +39,9 @@ startPwa();
 void initLocale().finally(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <ErrorBoundary level="root">
+        <App />
+      </ErrorBoundary>
     </StrictMode>,
   );
 });

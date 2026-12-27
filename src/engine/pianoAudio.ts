@@ -15,7 +15,6 @@ import { releaseUrl, soundfonts } from './assetRelease';
 import type { AssetProgress } from './assetPacks';
 import type { SimpleNote } from './arpeggio';
 import { notesToMidiBytes } from './takeMidi';
-import { applyOfflineSympatheticResonance } from './sympatheticResonance';
 
 // AudioWorklet requests are absent from Resource Timing. On a direct first
 // visit, also pass the requested module through the worker once it takes over.
@@ -1525,6 +1524,7 @@ export class StudioGrandPianoPlayer {
 
     // 2. Sample-accurate Sympathetic String Resonance pass (canonical TypeScript engine)
     if (resonanceAmount > 0.001) {
+      const { applyOfflineSympatheticResonance } = await import('./sympatheticResonance');
       const offPedals = notes === this.notes && this.pedalEvents.length ? this.pedalEvents : derivePedalEvents(notes);
       await applyOfflineSympatheticResonance(
         dryBuf.getChannelData(0),
