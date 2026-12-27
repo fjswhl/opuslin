@@ -5,6 +5,7 @@ import json
 import re
 import unicodedata
 
+from album_shards import SHARDS_DIRNAME, write_album_shards
 from database import DIRECTORY
 from beethoven import SONATAS
 from cycles import ALBUM_POSITIONS, ALBUM_TITLES, VOLUME_MEMBERS, CYCLES, MOZART, SUBSETS
@@ -264,4 +265,7 @@ def build_albums(works, rows):
     path = DIRECTORY / "albums.json"
     if not path.exists() or path.read_text() != output:
         path.write_text(output)
-    print(f"Indexed {len(albums)} collections from {len(rows)} scores for {len({a['composer'] for a in albums})} composers")
+    openings_path = DIRECTORY / "openings.json"
+    covers = json.loads(openings_path.read_text()) if openings_path.exists() else {}
+    shard_count = write_album_shards(albums, covers, DIRECTORY / SHARDS_DIRNAME)
+    print(f"Indexed {len(albums)} collections from {len(rows)} scores for {len({a['composer'] for a in albums})} composers ({shard_count} shards)")

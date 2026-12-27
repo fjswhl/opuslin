@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 
 const env = process.env;
 const origin = 'https://opuslin.uk';
+const wwwOrigin = 'https://www.opuslin.uk';
 const api = 'https://api.cloudflare.com/client/v4/graphql';
 
 async function probe(path,validate,method='GET') {
@@ -13,13 +14,21 @@ async function probe(path,validate,method='GET') {
   assert(await validate(r),'Unexpected response from '+path);
 }
 
+export async function checkWwwRedirect() {
+  const r=await fetch(wwwOrigin+'/',{method:'GET',redirect:'manual',signal:AbortSignal.timeout(20000)});
+  await r.body?.cancel().catch(()=>{});
+  assert.equal(r.status,301,'Unexpected HTTP '+r.status+' for '+wwwOrigin+'/');
+  assert(r.headers.get('location')===origin+'/','Unexpected canonical redirect target for '+wwwOrigin+'/');
+}
+
 export async function checkSite() {
   await probe('/',async r=>(await r.text()).includes('Opuslin'));
   await probe('/help/en/',async r=>(await r.text()).includes('Privacy policy'));
   await probe('/licenses/',async r=>(await r.text()).includes('Download source'));
   await probe('/api/account/options',async r=>Boolean((await r.json()).publishableKey));
   await probe('/api/catalog/scores?limit=1',async r=>(await r.json()).items?.length===1);
-  console.log('Public app, help, source, account configuration and catalogue are available.');
+  await checkWwwRedirect();
+  console.log('Public app, help, source, account configuration, catalogue and www redirect are available.');
 }
 
 export async function checkUsage({token,account,db}) {

@@ -16,7 +16,6 @@ import { albums, clock, currentTime, seconds, useRecords } from '../../store/rec
 import type { PlaybackHandoff } from '../../store/useScoreStore';
 import { PieceHeading } from '../music/PieceHeading';
 import { StandLink } from '../music/StandLink';
-import { useAlbumIndex } from '../repertoire/albumIndex';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { Select, SelectOption } from '../ui/select';
@@ -37,7 +36,7 @@ export default function Listening({
   const [barCount, setBarCount] = useState(0);
   const scoreTimeRef = useRef<(() => number) | null>(null);
   const listeningNoteHeadingId = useId();
-  const composer = useAlbumIndex().index?.byScore.get(album.score)?.composer;
+  const composer = album.composerSlug;
   const handleBars = useCallback((count: number) => setBarCount(count), []);
   const registerScoreTime = useCallback((resolver: (() => number) | null) => {
     scoreTimeRef.current = resolver;

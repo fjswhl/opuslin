@@ -14,7 +14,7 @@ import { performanceToScoreTime, scoreToPerformanceTime } from '../engine/perfor
 import { measureGrid, resolveMeasureStartTime } from '../engine/scoreStructure';
 import { albums, useRecords } from '../store/recordPlayer';
 import { FavoriteButton } from './records/Collection';
-import { albumArt, scoreTitle, useLazyAlbumIndex as useAlbumIndex, useScoreArtwork } from './repertoire/scoreArtwork';
+import { albumArt, scoreTitle, useScoreAlbum, useScoreArtwork } from './repertoire/albumLookup';
 import { MusicDesk, PieceHeading } from './music/MusicDesk';
 import { useAlbumTracks } from './music/useAlbumTracks';
 const AlbumLinks = lazy(() => import('./repertoire/AlbumLinks').then((m) => ({ default: m.AlbumLinks })));
@@ -149,9 +149,11 @@ export function ScoreSidebar({
   const ready = !!session && session.id === active && !loading && !error;
   // Use the same sleeve as the originating album while the score and model load.
   // The old preset's LilyPond text may still be in the store during this window.
-  const { index } = useAlbumIndex(!ready && !originalFile);
   const playback = useScoreStore(s => s.albumPlayback);
-  const album = playback?.albumId ? index?.byId.get(playback.albumId) : index?.byScore.get(selectedPresetId);
+  const album = useScoreAlbum(
+    !ready && !originalFile ? selectedPresetId : undefined,
+    !ready && !originalFile ? playback?.albumId : undefined,
+  );
   const pending = loading && !score;
   const edition = pending && album?.tracks.flatMap(track => track.scores).find(s => s[0] === selectedPresetId);
   const pieceTitle = pending && cover < 0 ? (edition ? scoreTitle(edition, getLocale()) : '') : title;
@@ -712,8 +714,7 @@ export function ScoreSidebar({
                         size="sm"
                         variant="outline"
                         onClick={() => {
-                          const st = useStudioStore.getState();
-                          void st.switchTimbre(st.activeTimbreId);
+                          void useStudioStore.getState().retryTimbre();
                         }}
                       >
                         {t('重试音色')}

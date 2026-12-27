@@ -112,17 +112,17 @@ describe('useReaderTopOffset', () => {
     );
   }
 
-  it('sets --reader-top on narrow viewports, observes desk.parentElement, and cleans up on unmount', () => {
-    window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+  it('sets --reader-top on both desktop and mobile viewports, observes desk and desk.parentElement, and cleans up on unmount', () => {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 40 });
     const removeListenerSpy = vi.spyOn(window, 'removeEventListener');
 
     const { rerender, unmount } = render(<OffsetHarness enabled topValue={120.4} />);
     const readerEl = screen.getByTestId('reader');
+    const deskEl = screen.getByTestId('desk');
     const outerEl = screen.getByTestId('outer');
 
-    expect(window.matchMedia).toHaveBeenCalledWith('(min-width: 881px) and (min-height: 501px)');
     expect(readerEl.style.getPropertyValue('--reader-top')).toBe('160px');
+    expect(observedTargets).toContain(deskEl);
     expect(observedTargets).toContain(outerEl);
 
     // Re-measure on window resize
@@ -149,14 +149,9 @@ describe('useReaderTopOffset', () => {
     expect(removeListenerSpy).toHaveBeenCalledWith('resize', expect.any(Function));
   });
 
-  it('skips setting --reader-top on wide viewports or when disabled', () => {
-    window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
-    const { rerender } = render(<OffsetHarness enabled topValue={120} />);
+  it('skips setting --reader-top when disabled', () => {
+    render(<OffsetHarness enabled={false} topValue={120} />);
     const readerEl = screen.getByTestId('reader');
-    expect(readerEl.style.getPropertyValue('--reader-top')).toBe('');
-
-    window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
-    rerender(<OffsetHarness enabled={false} topValue={120} />);
     expect(readerEl.style.getPropertyValue('--reader-top')).toBe('');
   });
 });

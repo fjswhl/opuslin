@@ -34,7 +34,7 @@ vi.mock('@/components/music/PlaybackKeyboard', () => ({
   PlaybackKeyboard: () => null,
 }));
 
-vi.mock('@/components/repertoire/albumIndex', () => ({
+vi.mock('@/components/repertoire/albumLookup', () => ({
   useScoreArtwork: () => undefined,
 }));
 

@@ -8,10 +8,10 @@ import {
 } from '@/engine/ornaments';
 import type { ModelScore, Performance, RenderRequest } from '@/engine/performance/types';
 
-const ensureOrnamentNetV5Mock = vi.fn();
+const ensureOrnamentNetV6Mock = vi.fn();
 
-vi.mock('@/engine/performance/ornamentNetV5', () => ({
-  ensureOrnamentNetV5: (...args: unknown[]) => ensureOrnamentNetV5Mock(...args),
+vi.mock('@/engine/performance/ornamentNetV6', () => ({
+  ensureOrnamentNetV6: (...args: unknown[]) => ensureOrnamentNetV6Mock(...args),
 }));
 
 const renderLocalStoreMock = vi.fn();
@@ -137,7 +137,7 @@ class ImmediateWorker {
 
 describe('renderLocal non-blocking startup', () => {
   beforeEach(() => {
-    ensureOrnamentNetV5Mock.mockReset();
+    ensureOrnamentNetV6Mock.mockReset();
     registerNeuralOrnamentRealizer(null);
   });
 
@@ -146,11 +146,11 @@ describe('renderLocal non-blocking startup', () => {
     registerNeuralOrnamentRealizer(null);
   });
 
-  it('emits Window 0 onPartial and resolves without calling or waiting on ensureOrnamentNetV5', async () => {
+  it('emits Window 0 onPartial and resolves without calling or waiting on ensureOrnamentNetV6', async () => {
     vi.stubGlobal('Worker', ImmediateWorker);
     vi.stubGlobal('window', globalThis);
-    // Regression guard: if renderLocal ever awaits ensureOrnamentNetV5 again, this test will time out / fail.
-    ensureOrnamentNetV5Mock.mockReturnValue(new Promise(() => {}));
+    // Regression guard: if renderLocal ever awaits ensureOrnamentNetV6 again, this test will time out / fail.
+    ensureOrnamentNetV6Mock.mockReturnValue(new Promise(() => {}));
 
     const { renderLocal } = await import('@/engine/performance/client');
     const partials: Array<{ doneW: number; totalW: number; readyNotes: number; backend: string }> = [];
@@ -168,15 +168,15 @@ describe('renderLocal non-blocking startup', () => {
     expect(partials).toEqual([{ doneW: 1, totalW: 2, readyNotes: 1, backend: 'WASM' }]);
     expect(result.backend).toBe('WASM');
     expect(result.notes).toHaveLength(1);
-    expect(ensureOrnamentNetV5Mock).not.toHaveBeenCalled();
+    expect(ensureOrnamentNetV6Mock).not.toHaveBeenCalled();
   });
 
-  it('regression guard: client.ts does not gate renderLocal on ensureOrnamentNetV5', () => {
+  it('regression guard: client.ts does not gate renderLocal on ensureOrnamentNetV6', () => {
     const clientSource = readFileSync(
       resolve(process.cwd(), 'src/engine/performance/client.ts'),
       'utf8',
     );
-    expect(clientSource).not.toContain('ensureOrnamentNetV5');
+    expect(clientSource).not.toContain('ensureOrnamentNetV6');
     expect(clientSource).not.toContain('ornReady');
   });
 });
@@ -195,7 +195,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
 
   beforeEach(async () => {
     vi.resetModules();
-    ensureOrnamentNetV5Mock.mockReset();
+    ensureOrnamentNetV6Mock.mockReset();
     renderLocalStoreMock.mockReset();
     rememberGenerationMock.mockClear();
 
@@ -246,7 +246,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
     ornamentsMod?.registerNeuralOrnamentRealizer(null);
   });
 
-  it('openPerformanceMidi skips ensureOrnamentNetV5 when ornaments.length === 0', async () => {
+  it('openPerformanceMidi skips ensureOrnamentNetV6 when ornaments.length === 0', async () => {
     const midi = makePianoMidi();
     const perf = makePerformance(midi);
 
@@ -263,17 +263,17 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
     });
 
     await flushAsync();
-    expect(ensureOrnamentNetV5Mock).not.toHaveBeenCalled();
+    expect(ensureOrnamentNetV6Mock).not.toHaveBeenCalled();
     expect(pianoPlayer.hotReplaceNotes).not.toHaveBeenCalled();
   });
 
-  it('openPerformanceMidi lazily loads ensureOrnamentNetV5 and hot-replaces when ornaments.length > 0', async () => {
+  it('openPerformanceMidi lazily loads ensureOrnamentNetV6 and hot-replaces when ornaments.length > 0', async () => {
     const midi = makePianoMidi();
     const perf = makePerformance(midi);
     const ornament = makeTrillOrnament();
 
     let resolveOrn!: (v: unknown) => void;
-    ensureOrnamentNetV5Mock.mockReturnValue(
+    ensureOrnamentNetV6Mock.mockReturnValue(
       new Promise((resolve) => {
         resolveOrn = resolve;
       }),
@@ -291,11 +291,11 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
       },
     });
 
-    // Starts immediately without waiting for ensureOrnamentNetV5
+    // Starts immediately without waiting for ensureOrnamentNetV6
     expect(pianoPlayer.setTrack).toHaveBeenCalledTimes(1);
     expect(pianoPlayer.hotReplaceNotes).not.toHaveBeenCalled();
     await flushAsync();
-    expect(ensureOrnamentNetV5Mock).toHaveBeenCalledTimes(1);
+    expect(ensureOrnamentNetV6Mock).toHaveBeenCalledTimes(1);
 
     // Resolve ornament model with a distinct neural realizer (velocity 111 marker)
     ornamentsMod.registerNeuralOrnamentRealizer((host) => [{ ...host, v: 111 }]);
@@ -307,7 +307,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
     expect(updatedTake.restoredNotes.some((n) => n.v === 111)).toBe(true);
   });
 
-  it('runFullPipeline skips ensureOrnamentNetV5 when compiled.ornaments.length === 0', async () => {
+  it('runFullPipeline skips ensureOrnamentNetV6 when compiled.ornaments.length === 0', async () => {
     const midi = makePianoMidi();
     const perf = makePerformance(midi);
 
@@ -344,7 +344,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
     await useStudioStore.getState().runFullPipeline();
     await flushAsync();
 
-    expect(ensureOrnamentNetV5Mock).not.toHaveBeenCalled();
+    expect(ensureOrnamentNetV6Mock).not.toHaveBeenCalled();
     expect(pianoPlayer.hotReplaceNotes).not.toHaveBeenCalled();
   });
 
@@ -357,7 +357,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
     const ornPromise = new Promise((resolve) => {
       resolveOrn = resolve;
     });
-    ensureOrnamentNetV5Mock.mockReturnValue(ornPromise);
+    ensureOrnamentNetV6Mock.mockReturnValue(ornPromise);
 
     useScoreStore.setState({
       importedScore: {
@@ -392,7 +392,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
     await useStudioStore.getState().runFullPipeline();
     await flushAsync();
 
-    expect(ensureOrnamentNetV5Mock).toHaveBeenCalled();
+    expect(ensureOrnamentNetV6Mock).toHaveBeenCalled();
     expect(pianoPlayer.hotReplaceNotes).not.toHaveBeenCalled();
 
     ornamentsMod.registerNeuralOrnamentRealizer((host) => [{ ...host, v: 112 }]);
@@ -408,7 +408,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
     const ornament = makeTrillOrnament();
 
     let resolveOrn!: (v: unknown) => void;
-    ensureOrnamentNetV5Mock.mockReturnValue(
+    ensureOrnamentNetV6Mock.mockReturnValue(
       new Promise((resolve) => {
         resolveOrn = resolve;
       }),
@@ -441,7 +441,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
     await flushAsync();
 
     expect(useStudioStore.getState().takes).toHaveLength(2);
-    expect(ensureOrnamentNetV5Mock).toHaveBeenCalledTimes(1);
+    expect(ensureOrnamentNetV6Mock).toHaveBeenCalledTimes(1);
     expect(pianoPlayer.hotReplaceNotes).not.toHaveBeenCalled();
 
     // Resolve neural realizer and verify BOTH takes are upgraded and active take hot-replaces once
@@ -461,7 +461,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
     const ornament = makeTrillOrnament();
 
     let resolveOrn!: (v: unknown) => void;
-    ensureOrnamentNetV5Mock.mockReturnValue(
+    ensureOrnamentNetV6Mock.mockReturnValue(
       new Promise((resolve) => {
         resolveOrn = resolve;
       }),
@@ -479,7 +479,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
       },
     });
     await flushAsync();
-    expect(ensureOrnamentNetV5Mock).toHaveBeenCalledTimes(1);
+    expect(ensureOrnamentNetV6Mock).toHaveBeenCalledTimes(1);
 
     // Neural realizer finishes registering, then a streaming patchActivePerformance arrives
     // BEFORE the lazy upgrade callback runs.
@@ -489,7 +489,7 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
     const nextPerf = makePerformance(midi, 42);
     useStudioStore.getState().patchActivePerformance(nextPerf, 1);
 
-    // Now resolve the ensureOrnamentNetV5 promise; it must NOT trigger a second hotReplaceNotes!
+    // Now resolve the ensureOrnamentNetV6 promise; it must NOT trigger a second hotReplaceNotes!
     resolveOrn({ loaded: true });
     await flushAsync();
 

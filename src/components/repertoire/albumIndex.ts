@@ -1,74 +1,29 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
-import { allComposerSearchAliases, localizeCatalogText } from '../../../catalog/composerLocales';
+import { allComposerSearchAliases } from '../../../catalog/composerLocales';
 import { editionSearchNames, ensureScoreTitles, matchSong } from '../../../catalog/search';
-import { isChineseLocale, type Locale } from '../../i18n';
-import { useScoreStore } from '../../store/useScoreStore';
 import type { EditionArt } from '../records/coverDesign';
-import type { Work } from './types';
+import {
+  setLoadedAlbumMaps,
+  type Album,
+} from './albumLookup';
 
-export type Edition = Work['scores'][number];
-export interface Track {
-  name?: string;
-  en?: string;
-  page?: number;
-  style?: string;
-  source?: Album;
-  label?: string;
-  scores: Edition[];
-  notices?: Record<string, [source: string, license: string]>;
-}
-export interface Album {
-  id: string;
-  composer: string;
-  name: string;
-  en: string;
-  tracked: boolean;
-  tracks: Track[];
-  daCapo?: boolean;
-  whole?: Edition[];
-  excerpt?: Edition[];
-  cycle?: {
-    id: string; name: string; en: string; order: number;
-    members: { position: number; label: string }[];
-  };
-  aliases?: string[];
-  searchAliases?: string[];
-  collections?: string[];
-  art?: EditionArt;
-}
-
-export function albumArt(album: Album, scoreId?: string) {
-  return { scoreId, albumId: album.id, art: album.art, title: album.composer, subtitle: album.en || album.name };
-}
-
-function isZh(localeOrFlag: Locale | boolean): boolean {
-  return typeof localeOrFlag === 'boolean' ? localeOrFlag : isChineseLocale(localeOrFlag);
-}
-function localizedZh(text: string, localeOrFlag: Locale | boolean): string {
-  return typeof localeOrFlag === 'string' ? localizeCatalogText(text, localeOrFlag) : text;
-}
-
-export function albumTitle(album: Album, locale: Locale | boolean) {
-  return isZh(locale) || !album.en ? localizedZh(album.name, locale) : album.en;
-}
-export function scoreTitle(score: Edition, locale: Locale | boolean) {
-  return isZh(locale) || !score[2] ? localizedZh(score[1], locale) : score[2];
-}
-export function trackTitle(track: Track, locale: Locale | boolean) {
-  if (isZh(locale) && track.scores[0]?.[0] === 'mutopia_509') return localizedZh('E 小调第 19 夜曲', locale);
-  if (isZh(locale) && track.scores[0]?.[0] === 'schumann_traumerei') return localizedZh('梦幻曲', locale);
-  if (track.name) return isZh(locale) ? localizedZh(track.name, locale) : track.en || track.name;
-  return scoreTitle(track.scores[0], locale);
-}
-export function albumHref(album: Pick<Album, 'id'>) {
-  return '/albums/' + album.id;
-}
-export function albumSize(album: Album) {
-  let count = 0;
-  for (const track of album.tracks) if (track.scores.length > 0) count++;
-  return count;
-}
+export {
+  albumArt,
+  albumHref,
+  albumShardHash,
+  albumSize,
+  albumTitle,
+  loadScoreAlbum,
+  scoreTitle,
+  trackTitle,
+  useScoreAlbum,
+  useScoreAlbums,
+  useScoreArtwork,
+  type Album,
+  type Edition,
+  type Track,
+} from './albumLookup';
 
 const SEARCH_SYNONYMS: readonly [RegExp, string][] = [
   [/平均律钢琴曲集|平均律鋼琴曲集|平均律|평균율|wohltemperierte/g, ' wtc '],
@@ -139,27 +94,63 @@ export function searchable(values: (string | undefined)[]) {
   return ' ' + searchTerms(values.join(' ')).join(' ') + ' ';
 }
 
+export interface AlbumEntry {
+  album: Album;
+  readonly head: string;
+  readonly tracks: string[];
+}
+
+function buildAlbumHead(album: Album) {
+  const extras = [...(album.whole ?? []), ...(album.excerpt ?? [])];
+  return searchable([
+    album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
+    ...albumSearchAliases(album), ...(album.collections ?? []), ...extras.flatMap(editionSearchNames),
+    album.id.startsWith('bach-wtc-') ? album.id : '',
+  ]);
+}
+
+function buildAlbumTracks(album: Album) {
+  return album.tracks.map(track =>
+    searchable([
+      track.name, track.en, ...track.scores.flatMap(editionSearchNames),
+      ...Object.values(track.notices ?? {}).flat(),
+    ]),
+  );
+}
+
+function buildCycleHead(album: Album) {
+  return searchable([
+    album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
+    ...albumSearchAliases(album),
+  ]);
+}
+
 export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
   const byScore = new Map<string, Album>();
   const byId = new Map<string, Album>();
   const composers = new Map<string, number>();
-  const entryByAlbum = new Map<Album, { album: Album; head: string; tracks: string[] }>();
-  const entries = albums.map(album => {
+  const entryByAlbum = new Map<Album, AlbumEntry>();
+  const entries: AlbumEntry[] = albums.map(album => {
     album.art = covers[album.id];
     byId.set(album.id, album);
     for (const alias of album.aliases ?? []) byId.set(alias, album);
-    const extras = [...(album.whole ?? []), ...(album.excerpt ?? [])];
-    for (const [id] of extras) byScore.set(id, album);
+    if (album.whole) for (const [id] of album.whole) byScore.set(id, album);
+    if (album.excerpt) for (const [id] of album.excerpt) byScore.set(id, album);
     composers.set(album.composer, (composers.get(album.composer) ?? 0) + 1);
-    const head = searchable([album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
-      ...albumSearchAliases(album), ...(album.collections ?? []), ...extras.flatMap(editionSearchNames),
-      album.id.startsWith('bach-wtc-') ? album.id : '']);
-    const tracks = album.tracks.map(track => {
+    for (const track of album.tracks) {
       for (const [id] of track.scores) byScore.set(id, album);
-      return searchable([track.name, track.en, ...track.scores.flatMap(editionSearchNames),
-        ...Object.values(track.notices ?? {}).flat()]);
-    });
-    const entry = { album, head, tracks };
+    }
+    let cachedHead: string | undefined;
+    let cachedTracks: string[] | undefined;
+    const entry: AlbumEntry = {
+      album,
+      get head() {
+        return cachedHead ??= buildAlbumHead(album);
+      },
+      get tracks() {
+        return cachedTracks ??= buildAlbumTracks(album);
+      },
+    };
     entryByAlbum.set(album, entry);
     return entry;
   });
@@ -179,11 +170,15 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
       cycle.tracks.push({ ...track, source: album, label });
     }
   }
-  const cycleEntries = [...cycles.values()].map(album => ({
-    album,
-    head: searchable([album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
-      ...albumSearchAliases(album)]),
-  }));
+  const cycleEntries = [...cycles.values()].map(album => {
+    let cachedHead: string | undefined;
+    return {
+      album,
+      get head() {
+        return cachedHead ??= buildCycleHead(album);
+      },
+    };
+  });
   return { byScore, byId, composers, entries, entryByAlbum, cycles, cycleEntries };
 }
 export type AlbumIndex = ReturnType<typeof indexAlbums>;
@@ -211,24 +206,32 @@ export function songTracks(album: Album, term: string) {
 
 export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   const words = albumSearchTerms(term);
+  if (!words.length) {
+    const all: Album[] = [];
+    for (const { album } of index.entries) {
+      if (!composer || album.composer === composer) all.push(album);
+    }
+    return all;
+  }
   const direct: Album[] = [];
   const related: Album[] = [];
-  if (words.length) {
-    for (const { album, head } of index.cycleEntries) {
-      if (composer && album.composer !== composer) continue;
-      if (words.every(word => head.includes(word))) direct.push(album);
-    }
+  for (const entry of index.cycleEntries) {
+    const { album } = entry;
+    if (composer && album.composer !== composer) continue;
+    if (words.every(word => entry.head.includes(word))) direct.push(album);
   }
-  for (const {album, head, tracks} of index.entries) {
+  for (const entry of index.entries) {
+    const { album } = entry;
     if (composer && album.composer !== composer) continue;
     const songs = songTracks(album, term);
     if (songs) {
-      if (songs.length) (songs.length === tracks.length ? direct : related).push(album);
+      if (songs.length) (songs.length === album.tracks.length ? direct : related).push(album);
       continue;
     }
+    const head = entry.head;
     const rest = words.filter(word => !head.includes(word));
     if (!rest.length) direct.push(album);
-    else if (tracks.some(track => rest.every(word => track.includes(word)))) related.push(album);
+    else if (entry.tracks.some(track => rest.every(word => track.includes(word)))) related.push(album);
   }
   return direct.concat(related);
 }
@@ -248,7 +251,11 @@ export function loadAlbumIndex() {
       .then(data => data.default as Record<string, EditionArt>)
       .catch(() => ({})),
     ensureScoreTitles().catch(() => undefined),
-  ]).then(([albums, covers]) => ready = indexAlbums(albums, covers))
+  ]).then(([albums, covers]) => {
+    ready = indexAlbums(albums, covers);
+    setLoadedAlbumMaps(ready);
+    return ready;
+  })
     .finally(() => { loading = undefined; });
 }
 
@@ -264,19 +271,4 @@ export function useAlbumIndex(enabled = true) {
     return () => { active = false; };
   }, [enabled, index, attempt]);
   return {index, failed, retry() { setFailed(false); setAttempt(n => n+1); }};
-}
-
-export function useScoreArtwork(pieceId?: string) {
-  const { index } = useAlbumIndex(!!pieceId && pieceId !== 'jingle_bells_romantic');
-  const queue = useScoreStore(s => s.selectedPresetId === pieceId ? s.albumPlayback?.albumId : undefined);
-  if (pieceId === 'jingle_bells_romantic' && !queue) {
-    return {
-      scoreId: 'jingle_bells_romantic',
-      albumId: 'christmas-2026',
-      title: 'Noël',
-      subtitle: 'Jingle Bells · D♭',
-    };
-  }
-  const album = queue ? index?.byId.get(queue) : pieceId && index?.byScore.get(pieceId);
-  return album ? albumArt(album, pieceId) : undefined;
 }
