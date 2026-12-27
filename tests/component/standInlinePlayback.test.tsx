@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import Stand from '@/components/music/Stand';
 import type { Book, StandPlaybackController, StandPlaybackSnapshot } from '@/components/music/standBook';
@@ -41,9 +41,9 @@ function createMockPlayback(initial: Partial<StandPlaybackSnapshot> = {}) {
   const controller: StandPlaybackController & {
     setTime: (t: number) => void;
     setState: (patch: Partial<StandPlaybackSnapshot>) => void;
-    playSpy: ReturnType<typeof vi.fn>;
-    pauseSpy: ReturnType<typeof vi.fn>;
-    disposeSpy: ReturnType<typeof vi.fn>;
+    playSpy: Mock<(fromSec?: number) => void>;
+    pauseSpy: Mock<() => void>;
+    disposeSpy: Mock<() => void>;
   } = {
     playSpy: vi.fn((fromSec?: number) => {
       if (fromSec !== undefined) state = { ...state, time: fromSec };
