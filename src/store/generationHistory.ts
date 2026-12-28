@@ -35,16 +35,44 @@ type Session = Pick<StudioState, 'writtenChords' | 'scoreNotes' | 'scoreDuration
   stages: StudioState['stages'];
 };
 
+function hasIndexedDb(): boolean {
+  try {
+    return typeof indexedDB !== 'undefined' && typeof indexedDB.open === 'function';
+  } catch {
+    return false;
+  }
+}
+
 async function database(): Promise<IDBDatabase> {
+  if (!hasIndexedDb()) {
+    throw new Error('IndexedDB unavailable');
+  }
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('pianora-generations', 1);
+    let request: IDBOpenDBRequest;
+    try {
+      request = indexedDB.open('pianora-generations', 1);
+    } catch (err) {
+      reject(err);
+      return;
+    }
     request.onupgradeneeded = () => {
-      request.result.createObjectStore('entries', { keyPath: 'id', autoIncrement: true });
-      request.result.createObjectStore('sessions');
-      request.result.createObjectStore('pages');
+      const db = request.result;
+      if (!db.objectStoreNames.contains('entries')) {
+        db.createObjectStore('entries', { keyPath: 'id', autoIncrement: true });
+      }
+      if (!db.objectStoreNames.contains('sessions')) {
+        db.createObjectStore('sessions');
+      }
+      if (!db.objectStoreNames.contains('pages')) {
+        db.createObjectStore('pages');
+      }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+    request.onerror = () => reject(request.error ?? new Error('Failed to open generation history DB'));
     request.onblocked = () => reject(new Error('Database upgrade blocked'));
   });
 }
@@ -54,10 +82,34 @@ async function transaction<T>(names: string[], mode: IDBTransactionMode,
   const db = await database();
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(names, mode);
-      tx.onabort = () => reject(tx.error ?? new Error('Transaction aborted'));
-      const result = work(tx);
-      tx.oncomplete = () => resolve(result.result);
+      let settled = false;
+      const fail = (err: unknown) => {
+        if (settled) return;
+        settled = true;
+        reject(err);
+      };
+      let tx: IDBTransaction;
+      try {
+        tx = db.transaction(names, mode);
+      } catch (err) {
+        fail(err);
+        return;
+      }
+      tx.onabort = () => fail(tx.error ?? new Error('Transaction aborted'));
+      tx.onerror = () => fail(tx.error ?? new Error('Transaction error'));
+      let result: IDBRequest<T>;
+      try {
+        result = work(tx);
+      } catch (err) {
+        try { tx.abort(); } catch { /* Already aborting */ }
+        fail(err);
+        return;
+      }
+      tx.oncomplete = () => {
+        if (settled) return;
+        settled = true;
+        resolve(result.result);
+      };
     });
   } finally { db.close(); }
 }

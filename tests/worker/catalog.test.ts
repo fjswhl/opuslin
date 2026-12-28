@@ -193,10 +193,10 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     );
     expect(postResp.status).toBe(405);
 
-    // Composers list with trigger-maintained totals and 1h edge cache
+    // Composers list with trigger-maintained totals and tightened edge cache
     const composersResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/composers'), env, ctx);
     expect(composersResp.status).toBe(200);
-    expect(composersResp.headers.get('cache-control')).toContain('s-maxage=3600');
+    expect(composersResp.headers.get('cache-control')).toContain('s-maxage=300');
     const composersBody = (await composersResp.json()) as {
       items: { composer: string; pieces: number }[];
       next: string | null;
@@ -325,7 +325,8 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
 
     const listResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists'), env, ctx);
     expect(listResp.status).toBe(200);
-    expect(listResp.headers.get('cache-control')).toContain('s-maxage=300');
+    expect(listResp.headers.get('cache-control')).toContain('max-age=0');
+    expect(listResp.headers.get('cache-control')).toContain('s-maxage=60');
     const listBody = (await listResp.json()) as {
       items: { id: string; category: string; featured: boolean; i18n: Record<string, { title?: string }> }[];
       total: number;

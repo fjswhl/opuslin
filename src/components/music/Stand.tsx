@@ -465,6 +465,7 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
     setActivePlayProgress(0);
     if (standOwnsAudioRef.current) {
       pianoPlayer.stop(false);
+      pianoPlayer.setPlaybackRate?.(usePlaybackStore.getState().playbackRate);
       standOwnsAudioRef.current = false;
     }
     if (!keepStandaloneMetronome) {
@@ -832,6 +833,7 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
       stopPracticePlayback(false);
       return;
     }
+    pianoPlayer.setPlaybackRate?.(1);
     pianoPlayer.setTrack(pb.notes, pb.duration, pb.pedals);
     standOwnsAudioRef.current = true;
     practicePlayingRef.current = true;
@@ -1028,7 +1030,7 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') {
-        if (document.querySelector('[role="listbox"]')) return;
+        if (document.querySelector('[role="listbox"], [data-slot="speed-popover"]')) return;
         if (followSettingsOpen) {
           e.preventDefault();
           setFollowSettingsOpen(false);
