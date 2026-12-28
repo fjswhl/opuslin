@@ -417,7 +417,8 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
       const tl = timelineRef.current;
       const now = recording?.time() ?? pianoPlayer.getCurrentTime();
       const origin = hidden ? null : (recording ? (recording.originMs?.() ?? null) : pianoPlayer.playbackOriginMs);
-      motion?.sync(now, origin);
+      const rate = recording ? (recording.playbackRate?.() ?? 1) : pianoPlayer.playbackRate;
+      motion?.sync(now, origin, undefined, rate);
       if (hidden) return;
 
       let nextBoundary = Infinity;
@@ -455,7 +456,7 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
       const delayMs = origin === null
         ? 45
         : Number.isFinite(nextBoundary)
-          ? Math.max(12, Math.min(500, Math.ceil((nextBoundary - now) * 1000) + 2))
+          ? Math.max(12, Math.min(500, Math.ceil(((nextBoundary - now) / Math.max(0.1, rate)) * 1000) + 2))
           : 400;
       timer = window.setTimeout(syncNow, delayMs);
     }

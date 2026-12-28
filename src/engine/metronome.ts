@@ -276,15 +276,17 @@ export class ScoreMetronomeScheduler {
     anchorAudioTime: number,
     anchorSongSec: number,
     lookaheadSec = 0.22,
+    playbackRate = 1,
   ): number {
     if (!this.settings.enabled || !this.beats.length) return 0;
+    const rate = Number.isFinite(playbackRate) && playbackRate > 0 ? playbackRate : 1;
     const nowAudio = ctx.currentTime;
     const horizonAudio = nowAudio + lookaheadSec;
     let scheduled = 0;
 
     while (this.nextBeatIdx < this.beats.length) {
       const beat = this.beats[this.nextBeatIdx];
-      const targetAudio = anchorAudioTime + (beat.time - anchorSongSec);
+      const targetAudio = anchorAudioTime + (beat.time - anchorSongSec) / rate;
       if (targetAudio > horizonAudio) break;
       this.nextBeatIdx++;
 

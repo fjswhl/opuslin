@@ -234,6 +234,28 @@ describe('WebAudio metronome schedulers and CountInRunner', () => {
     expect(oscillators[0].stoppedAt).toBe(10.0);
   });
 
+  it('scales scheduled beat timestamps by playbackRate (e.g. 0.5x and 1.5x)', () => {
+    const { ctx, oscillators } = createMockAudioContext(20.0);
+    const scheduler = new ScoreMetronomeScheduler();
+    scheduler.setBeats([
+      { time: 0.0, scoreTime: 0.0, bar: 1, beatInBar: 0, beatsPerBar: 4, beatDuration: 0.5, isDownbeat: true },
+      { time: 0.5, scoreTime: 0.5, bar: 1, beatInBar: 1, beatsPerBar: 4, beatDuration: 0.5, isDownbeat: false },
+    ]);
+    scheduler.setSettings({ enabled: true, mode: 'beat', volume: 0.8 });
+
+    // At 0.5x speed, a 0.5s song interval takes 1.0s of audio clock time
+    expect(scheduler.scheduleAhead(ctx, 20.05, 0.0, 1.5, 0.5)).toBe(2);
+    expect(oscillators[0].startedAt).toBeCloseTo(20.05, 3);
+    expect(oscillators[1].startedAt).toBeCloseTo(21.05, 3);
+
+    // At 1.5x speed, a 0.5s song interval takes 0.5 / 1.5 = 0.3333s of audio clock time
+    oscillators.length = 0;
+    scheduler.resetToSongTime(0.0);
+    expect(scheduler.scheduleAhead(ctx, 20.05, 0.0, 1.5, 1.5)).toBe(2);
+    expect(oscillators[0].startedAt).toBeCloseTo(20.05, 3);
+    expect(oscillators[1].startedAt).toBeCloseTo(20.05 + 0.5 / 1.5, 3);
+  });
+
   it('CountInRunner schedules exact beats and resolves true on completion or false immediately on cancel', async () => {
     const { ctx, oscillators } = createMockAudioContext(5.0);
     const pulses: number[] = [];

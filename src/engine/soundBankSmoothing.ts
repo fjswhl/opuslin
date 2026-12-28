@@ -72,10 +72,14 @@ export function applySampleOnsetDeclick(pcm: Float32Array): void {
 
 /**
  * Attaches an idempotent lazy de-click wrapper to every sample in `bank.samples`.
- * Runs `applySampleOnsetDeclick` only when `getAudioData()` transitions a sample
+ * Runs `applySampleOnsetDeclick` only when decoding transitions a sample
  * from undecoded (`isDecoded === false`) to decoded (`isDecoded === true`), so
  * cached reads are never double-faded and evicted samples (`releaseDecoded()`)
  * are automatically de-clicked again on subsequent decode.
+ *
+ * Wraps `getPlayableAudio()` when present (spessasynth_core >= 4.4.16 routes both
+ * `SpessaSynthProcessor` synthesis and `getAudioData()` through it), falling back
+ * to `getAudioData()` for mocks or older versions.
  */
 type PlayableBasicSample = BasicSample & {
   getPlayableAudio?: () => Float32Array | undefined;
