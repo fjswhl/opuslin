@@ -1,13 +1,18 @@
+import { useEffect } from 'react';
 import { LoaderCircle, Pause, Play } from 'lucide-react';
 import { t } from '../../i18n';
-import { mountCachedAudio, usePlaybackStore } from '../../store/playbackStore';
+import { mountCachedAudio, setStandActive, usePlaybackStore } from '../../store/playbackStore';
 import { PlayerBar, PlaybackModeButton, playbackModeMeta, returnToResults } from '../PlayerBar';
 import { Button } from '../ui/button';
 
 export { PlaybackModeButton, playbackModeMeta, returnToResults };
 
 /** Persistent hidden `<audio>` element backing the pre-generated audio cache layer. */
-export function RecordAudio(_props?: { stand?: boolean }) {
+export function RecordAudio({ stand = false }: { stand?: boolean }) {
+  useEffect(() => {
+    setStandActive(stand);
+    return () => setStandActive(false);
+  }, [stand]);
   return <audio ref={mountCachedAudio} preload="none" aria-hidden="true" />;
 }
 

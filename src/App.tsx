@@ -9,7 +9,7 @@ import {
   urlSearchQuery,
   type ReturnPage,
 } from './navigation';
-import { resolveRouteAudioPolicy, type PausedAudioNotice } from './routeAudioPolicy';
+import { resolveRouteAudioPolicy, resolveStandAudioPolicy, type PausedAudioNotice } from './routeAudioPolicy';
 import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
 import { RouteSkeleton, type RouteSkeletonVariant } from './components/RouteSkeleton';
@@ -36,7 +36,7 @@ import {
   queueFromAlbumPlayback,
   usePlaybackStore,
 } from './store/playbackStore';
-import { albums, useRecords, watchFavorites } from './store/recordPlayer';
+import { activeStudioPlayback, albums, pauseForStand, useRecords, watchFavorites } from './store/recordPlayer';
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -287,10 +287,16 @@ export function App() {
         trackStandOpened({ entry: 'player', isPublic: route.stand.mode !== 'score' || Boolean(route.stand.id) });
       }
       trackPageview(route.pathname);
-      cancelStart();
-      if (resolveRouteAudioPolicy('stand').pausePlayback) {
-        usePlaybackStore.getState().pauseAndReleaseForCapture();
-      }
+      const pb = usePlaybackStore.getState();
+      const studioSnap = activeStudioPlayback();
+      const standPolicy = resolveStandAudioPolicy(route.stand, {
+        recordPlaying: pb.backend === 'cache' && pb.playing,
+        recordScoreId: pb.activePiece?.scoreId,
+        studioPlaying: Boolean(studioSnap?.playing) || (pb.backend === 'live' && pb.playing),
+        studioScoreId: studioSnap?.scoreId ?? (pb.backend === 'live' ? pb.activePiece?.scoreId : undefined),
+      });
+      if (standPolicy.pauseRecord || standPolicy.stopStudio) cancelStart();
+      pauseForStand(standPolicy);
       useScoreStore.setState({ playOnReady: false });
       return;
     }
