@@ -11,7 +11,7 @@ import type { KeyChoice } from '../engine/modes';
 import type { Transposition } from '../engine/transpose';
 
 export type PlaybackMode = 'sequential' | 'shuffle' | 'repeat-one';
-export type StageView = 'score' | 'waterfall' | 'grand';
+export type StageView = 'score' | 'split' | 'waterfall' | 'grand';
 
 export interface QueueTrack {
   id: string;
