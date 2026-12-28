@@ -5,6 +5,7 @@ import { periods } from '../catalog/classification.ts';
 import { chineseComposerNames, publicComposer } from '../catalog/composers.ts';
 import { CURATED_PLAYLISTS } from '../catalog/curatedPlaylists.ts';
 import { albums as recordings } from '../src/store/featured.ts';
+import { loadAllLocaleDictionaries } from './i18n-loader.mjs';
 
 const albums = JSON.parse(readFileSync('catalog/works/albums.json', 'utf8'));
 const openings = JSON.parse(readFileSync('catalog/works/openings.json', 'utf8'));
@@ -231,14 +232,7 @@ for (const score of seed.scores) {
 }
 
 const seedById = new Map(seed.scores.map((s) => [s.id, s]));
-const localeDicts = {
-  en: JSON.parse(readFileSync('src/i18n/en.json', 'utf8')),
-  'zh-TW': JSON.parse(readFileSync('src/i18n/locales/zh-TW.json', 'utf8')),
-  ja: JSON.parse(readFileSync('src/i18n/locales/ja.json', 'utf8')),
-  ko: JSON.parse(readFileSync('src/i18n/locales/ko.json', 'utf8')),
-  de: JSON.parse(readFileSync('src/i18n/locales/de.json', 'utf8')),
-  fr: JSON.parse(readFileSync('src/i18n/locales/fr.json', 'utf8')),
-};
+const localeDicts = loadAllLocaleDictionaries();
 
 const playlistI18nPath = 'catalog/playlist-i18n.json';
 const playlistI18nById = existsSync(playlistI18nPath)

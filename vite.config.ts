@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 import { listeningPages } from './scripts/listening-pages.mjs';
+import { i18nMessages } from './scripts/i18n-plugin.mjs';
 import { seoSitemaps } from './scripts/seo-sitemap.mjs';
 import { opuslinPwa } from './scripts/pwa-build.mjs';
 import { offlineDictionaries } from './scripts/offline-dictionaries.mjs';
@@ -242,7 +243,7 @@ function previewPlaylistsApi() {
 }
 
 export default defineConfig({
-  plugins: [spaRoutes(), previewPlaylistsApi(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), seoSitemaps(), scoreTitles(), offlineDictionaries(), opuslinPwa(), earlyHints()],
+  plugins: [spaRoutes(), previewPlaylistsApi(), i18nMessages(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), seoSitemaps(), scoreTitles(), offlineDictionaries(), opuslinPwa(), earlyHints()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -251,7 +252,7 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
-    plugins: () => [lilypondWasm(), scoreTitles()],
+    plugins: () => [i18nMessages(), lilypondWasm(), scoreTitles()],
   },
   build: {
     target: 'es2024',
