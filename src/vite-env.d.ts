@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference path="./i18n/virtual.d.ts" />
 
 interface ImportMetaEnv {
   readonly VITE_R2_PUBLIC_ORIGIN?: string;
