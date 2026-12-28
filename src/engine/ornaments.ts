@@ -1,6 +1,7 @@
 import type { Midi } from '@tonejs/midi';
 import type { Note } from '@tonejs/midi/dist/Note';
 import type { SimpleNote } from './arpeggio';
+import type { PerformanceMarks } from './performance/types';
 
 export type OrnamentJointContext =
   | readonly [phraseTension: number, posInPhrase: number, isCadence: number, logTempoLocal: number]
@@ -714,6 +715,115 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
     }
   }
   return collectOrnaments(midi, marks, composer, undefined, links);
+}
+
+/**
+ * Synthesizes `acciaccatura` / `appoggiatura` ornaments for LilyPond grace runs (mirroring
+ * `parseMusicXmlFile` so seed/catalog `.ly` scores like Schumann's Träumerei also run through
+ * `OrnamentNetV11` grace realization), and flags trills immediately followed by written grace
+ * notes as `nachschlag`. Also links untied grace notes into tied held bass graces (e.g.
+ * `\grace{ bes16 [f'] ~ } <f-3>2.`) without ever chopping the tied note's held duration.
+ */
+export function mergeGraceOrnaments(
+  midi: Midi,
+  performanceMarks: PerformanceMarks,
+  existing: ScoreOrnament[],
+  composer: string,
+): ScoreOrnament[] {
+  const ordered = midi.tracks
+    .flatMap((track) => track.notes)
+    .sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
+  if (!ordered.length) return existing;
+
+  const indexOf = new Map(ordered.map((n, i) => [n, i]));
+  const existingByIdx = new Map<number, ScoreOrnament>();
+  let nextGroupId = 0;
+  for (const o of existing) {
+    existingByIdx.set(o.index, o);
+    if (o.group !== undefined && o.group > nextGroupId) nextGroupId = o.group;
+  }
+
+  const byVoice = new Map<number, Note[]>();
+  for (const n of ordered) {
+    const m = performanceMarks.get(n);
+    if (!m) continue;
+    let list = byVoice.get(m.voice);
+    if (!list) {
+      list = [];
+      byVoice.set(m.voice, list);
+    }
+    list.push(n);
+  }
+
+  const graceMarks = new Map<Note, Ornament>();
+  for (const vNotes of byVoice.values()) {
+    for (let i = 0; i < vNotes.length; i++) {
+      const cur = vNotes[i];
+      const existingOrn = existingByIdx.get(indexOf.get(cur) ?? -1);
+      if (existingOrn?.kind === 'trill' && !existingOrn.nachschlag) {
+        let j = i + 1;
+        while (j < vNotes.length && vNotes[j].ticks === cur.ticks) j++;
+        const nextMark = j < vNotes.length ? performanceMarks.get(vNotes[j]) : undefined;
+        if (nextMark && nextMark.graceOrder != null && nextMark.graceOrder < 0 && !nextMark.tied) {
+          existingOrn.nachschlag = true;
+        }
+      }
+    }
+
+    for (let i = 0; i < vNotes.length; ) {
+      const cur = vNotes[i];
+      const curMark = performanceMarks.get(cur);
+      const curIdx = indexOf.get(cur) ?? -1;
+      if (
+        !curMark ||
+        existingByIdx.has(curIdx) ||
+        curMark.tied ||
+        !(curMark.graceOrder != null && curMark.graceOrder < 0)
+      ) {
+        i++;
+        continue;
+      }
+      const runStart = i;
+      while (i < vNotes.length) {
+        const m = performanceMarks.get(vNotes[i]);
+        const idx = indexOf.get(vNotes[i]) ?? -1;
+        if (!m || existingByIdx.has(idx) || m.tied || !(m.graceOrder != null && m.graceOrder < 0)) {
+          break;
+        }
+        i++;
+      }
+      const princ = i < vNotes.length ? vNotes[i] : undefined;
+      const princMark = princ ? performanceMarks.get(princ) : undefined;
+      // Landing note is either a normal non-grace principal OR a tied held grace note
+      // (such as Schumann Träumerei's `\grace{ bes16 [f'] ~ } <f-3>2.`).
+      if (
+        !princ ||
+        (princMark?.graceOrder != null && princMark.graceOrder < 0 && !princMark.tied)
+      ) {
+        continue;
+      }
+      const runLen = i - runStart;
+      const groupId = runLen > 1 ? ++nextGroupId : undefined;
+      const intoTiedBass = Boolean(princMark?.tied);
+      for (let k = runStart; k < i; k++) {
+        const gn = vNotes[k];
+        const gm = performanceMarks.get(gn)!;
+        const kind = !intoTiedBass && gm.notation[8] ? 'acciaccatura' : 'appoggiatura';
+        graceMarks.set(gn, {
+          kind,
+          upper: Math.max(gn.midi, princ.midi),
+          lower: Math.min(gn.midi, princ.midi),
+          ...(groupId !== undefined ? { group: groupId } : {}),
+        });
+      }
+    }
+  }
+
+  if (!graceMarks.size) return existing;
+  const added = collectOrnaments(midi, graceMarks, composer, (note) =>
+    String(performanceMarks.get(note)?.voice ?? ''),
+  );
+  return existing.length ? [...existing, ...added] : added;
 }
 
 const xmlKinds: Record<string, Kind> = {

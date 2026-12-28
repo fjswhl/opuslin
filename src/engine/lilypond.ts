@@ -6,7 +6,7 @@ import { createReusableCompiler } from '@sightread/lilypond-wasm';
 import { Midi } from '@tonejs/midi';
 import type { RawArpeggioAnnotation } from './arpeggio';
 import { injectSchemeHook } from './lilyAnnotations';
-import { readLilyOrnaments, type ScoreOrnament } from './ornaments';
+import { mergeGraceOrnaments, readLilyOrnaments, type ScoreOrnament } from './ornaments';
 import midiOnly from './midiOnly.ily?raw';
 import { lilyLayout } from './lilyLayout';
 import { readScoreFiles } from './scoreFiles';
@@ -179,12 +179,13 @@ export class BrowserLilyPondEngine {
       }
       const ornamentEvents = ornamentText.trim().split('\n').filter(Boolean).length;
       const performanceMarks = lilyExpression(scoreMidi, source, expressionText);
+      const mergedOrnaments = mergeGraceOrnaments(scoreMidi, performanceMarks, ornaments, composer);
       const data = {
         scoreMidi,
         expressionText,
         performanceMarks,
         midiBytes: midi,
-        ornaments,
+        ornaments: mergedOrnaments,
         ornamentEvents,
         writtenChords,
         loadPages,

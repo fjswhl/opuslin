@@ -318,13 +318,20 @@ function setAbbey5VelFilterRamp(iz: SmoothableZone, vStart: number, vEnd: number
   }
 }
 
+function getAbbey5RangeIndex(name: string): number {
+  if (name.startsWith('AB5range') || name.startsWith('AbbeyV4_')) {
+    const idx = Number(name.slice(8)) - 1;
+    return idx >= 0 && idx < AB5_BRIGHTNESS_CAL.length ? idx : -1;
+  }
+  return -1;
+}
+
 function applyAbbey5VelBrightness(
   inst: { name: string; zones: SmoothableZone[] },
   presetTopKey: number,
 ) {
-  if (!inst.name.startsWith('AB5range') || abbey5BrightnessInsts.has(inst)) return;
-  const idx = Number(inst.name.slice(8)) - 1;
-  if (idx < 0 || idx >= AB5_BRIGHTNESS_CAL.length) return;
+  const idx = getAbbey5RangeIndex(inst.name);
+  if (idx < 0 || abbey5BrightnessInsts.has(inst)) return;
   abbey5BrightnessInsts.add(inst);
   const [fcPp, fcP, fcMp, fcMf] = AB5_BRIGHTNESS_CAL[idx];
   const topKey = presetTopKey >= 0 ? presetTopKey : 72;
@@ -358,7 +365,7 @@ function applyAbbey5VelBrightness(
 }
 
 function applyAbbey5SoftFeltAttack(inst: { name: string; zones: SmoothableZone[] }) {
-  if (!inst.name.startsWith('AB5range') || abbey5AttackInsts.has(inst)) return;
+  if (getAbbey5RangeIndex(inst.name) < 0 || abbey5AttackInsts.has(inst)) return;
   abbey5AttackInsts.add(inst);
   for (const iz of inst.zones) {
     if (!iz.sample) continue;
@@ -595,7 +602,7 @@ function applyPerVoiceNonlinearPhysics(
   presetKeyRange: { min: number; max: number },
   presetFcOffset = 0,
 ) {
-  const isAbbey5 = inst.name.startsWith('AB5range');
+  const isAbbey5 = getAbbey5RangeIndex(inst.name) >= 0;
   const globalFc = inst.globalZone.generators.find(
     (g) => g.type === GeneratorTypes.initialFilterFc,
   )?.value;

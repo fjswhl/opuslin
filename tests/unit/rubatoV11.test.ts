@@ -2515,4 +2515,93 @@ describe('OpuslinOrnamentNetV11 (version: 11, in_dim: 44 + Nachschlag flag)', ()
       ).toBe(true);
     }
   });
+
+  it('enforces grace-to-principal clearance (>= 60 ms), preserves tied held bass grace durations, and suppresses redundant double pedal lifts on bass grace rolls', () => {
+    const spq = 60 / 56; // Träumerei slow lyrical tempo (~1.07 s/q)
+    const mkNote = (
+      p: number,
+      quarter: number,
+      length: number,
+      voice: number,
+      extra?: Partial<InputNote>,
+    ): InputNote => ({
+      p,
+      s: quarter * spq,
+      d: length * spq,
+      v: 72,
+      quarter,
+      length,
+      voice,
+      divisions: 480,
+      bar: Math.floor(quarter / 4),
+      barStart: Math.floor(quarter / 4) * 4,
+      numerator: 4,
+      denominator: 4,
+      bpm: 56,
+      tempoStart: 0,
+      notation: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      slurBeam: [0, 0, 0, 0, 0, 0],
+      dynamic: 0.2,
+      dynamicStart: 0,
+      ...extra,
+    });
+
+    // Mirror Schumann Träumerei Bar 3: preceding F5 (q=1.5), bass grace Bb2 (q=1.885, gr=-2),
+    // tied held bass grace F3~ (q=1.943, len=3.0, gr=-1), and principal chord D4-F4-F5 (q=2.0)
+    const notes: InputNote[] = [
+      mkNote(72, 1.0, 0.5, 0),
+      mkNote(77, 1.5, 0.5, 0),
+      mkNote(46, 1.885, 0.058, 3, { graceOrder: -2, notation: [0, 0, 0, 0, 0, 0, 0, 0, 1] }),
+      mkNote(53, 1.943, 3.0, 3, { graceOrder: -1 }),
+      mkNote(62, 2.0, 2.0, 2),
+      mkNote(65, 2.0, 3.0, 1),
+      mkNote(77, 2.0, 2.0, 0),
+      mkNote(76, 4.0, 0.5, 0),
+    ];
+    const score: ModelScore = {
+      notes,
+      pedals: [],
+      composer: 'Robert Schumann',
+      hasMetronome: false,
+    };
+    const ext = extractOpuslinV11Features(score);
+    const pred12 = new Float32Array(notes.length * OPUSLIN_V11_TARGET_DIM);
+    for (let i = 0; i < notes.length; i++) {
+      pred12[i * OPUSLIN_V11_TARGET_DIM + 5] = 0.85; // pedal down
+      pred12[i * OPUSLIN_V11_TARGET_DIM + 6] = 0.8; // strong lift prob on every group (would double-flap without fix!)
+    }
+    // Strong negative melody-lead on principal F5 (#6): pushes F5 ~-60 ms ahead of D4/F4!
+    pred12[6 * OPUSLIN_V11_TARGET_DIM + 9] = -1.2;
+    pred12[6 * OPUSLIN_V11_TARGET_DIM + 2] = -1.2;
+
+    const { performance: perf } = decodeOpuslinV11Performance(
+      score,
+      pred12,
+      ext.spans,
+      ext.features,
+      0,
+      ext.barFeatures,
+      ext.nBars,
+      6,
+      undefined,
+      ext.noteBarIdx,
+    );
+
+    const bb2 = perf.notes[2];
+    const f3 = perf.notes[3];
+    const f5 = perf.notes[6];
+
+    // 1. Grace-to-principal clearance guard prevents F5 melody-lead from collapsing F3->F5 below 62 ms!
+    expect(f5.s - f3.s).toBeGreaterThanOrEqual(0.06);
+    // 2. Bb2 remains cleanly separated before F3
+    expect(f3.s - bb2.s).toBeGreaterThanOrEqual(0.055);
+    // 3. Tied held bass grace F3~ (length=3.0) is NEVER chopped to 32 ms
+    expect(f3.d).toBeGreaterThan(1.5);
+    // 4. At most ONE pedal lift across the entire bass grace roll + chord window (zero double-flap!)
+    const liftsNearRoll = perf.pedals.filter(
+      (cc) =>
+        cc.number === 64 && cc.value === 0 && cc.time >= bb2.s - 0.05 && cc.time <= f5.s + 0.1,
+    );
+    expect(liftsNearRoll.length).toBeLessThanOrEqual(1);
+  });
 });

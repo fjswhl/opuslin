@@ -95,6 +95,79 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
     expect(modHi!.transformAmount).toBeLessThan(-1000);
   });
 
+  it('applies warm AB5_BRIGHTNESS_CAL, soft-felt attack, and modest 280c sustain drop to AbbeyV4_1..11 without double-applying AB5_RANGE_REPAIR gain/pan', () => {
+    const makeV4Zone = (sampleName: string, minV: number, maxV: number, pan: number) => {
+      const mods: Modulator[] = [];
+      return {
+        sample: { name: sampleName },
+        keyRange: { min: 0, max: 127 },
+        velRange: { min: minV, max: maxV },
+        generators: [
+          new Generator(GeneratorTypes.pan, pan),
+          new Generator(GeneratorTypes.initialFilterFc, 13200),
+        ],
+        get modulators() {
+          return mods;
+        },
+        setModulators(next: readonly Modulator[]) {
+          mods.length = 0;
+          mods.push(...next);
+        },
+        addModulators(...added: Modulator[]) {
+          mods.push(...added);
+        },
+      };
+    };
+    const inst7 = {
+      name: 'AbbeyV4_7',
+      globalZone: { generators: [] as Generator[] },
+      zones: [
+        makeV4Zone('AB4-7ppL', 0, 34, -500),
+        makeV4Zone('AB4-7ppR', 0, 34, 500),
+        makeV4Zone('AB4-7mfL', 77, 95, -500),
+        makeV4Zone('AB4-7mfR', 77, 95, 500),
+        makeV4Zone('AB4-7ffL', 96, 127, -500),
+      ],
+    };
+    const bank = {
+      presets: [
+        {
+          bankMSB: 0,
+          program: 0,
+          zones: [{ keyRange: { min: 69, max: 75 }, instrument: inst7 }],
+        },
+      ],
+    } as unknown as BasicSoundBank;
+
+    smoothPianoSoundBank(bank);
+
+    // Soft-felt attack modulator attached on all zones
+    for (const z of inst7.zones) {
+      const atkMod = z.modulators.find((m) => m.destination === GeneratorTypes.attackVolEnv);
+      expect(atkMod).toBeDefined();
+      expect(atkMod!.transformAmount).toBe(1200);
+      // NEVER double-apply AB5_RANGE_REPAIR (+6.3 dB / pan gain) onto self-contained AbbeyV4!
+      expect(z.generators.find((g) => g.type === GeneratorTypes.gain)).toBeUndefined();
+    }
+    // mf zone (77..95) gets bipolar velocity->filterFc ramp (restoring warm Abbey velvet)
+    const mfZone = inst7.zones[2];
+    const velFcMod = mfZone.modulators.find(
+      (m) =>
+        m.destination === GeneratorTypes.initialFilterFc &&
+        m.primarySource.index === ModulatorControllerSources.noteOnVelocity,
+    );
+    expect(velFcMod).toBeDefined();
+    expect(velFcMod!.primarySource.isBipolar).toBe(true);
+    // Modest Abbey5 sustain drop (~280c) rather than steep wide-open sustain plunge
+    const susMod =
+      mfZone.generators.find((g) => g.type === GeneratorTypes.sustainModEnv)?.value ?? 0;
+    const modFc =
+      mfZone.generators.find((g) => g.type === GeneratorTypes.modEnvToFilterFc)?.value ?? 0;
+    if (modFc > 0) {
+      expect((susMod / 1000) * modFc).toBeLessThanOrEqual(420);
+    }
+  });
+
   it.skipIf(!existsSync('public/soundfonts/abbey_steinway_d_v3.sf3'))(
     'attaches soft-felt hammer attack modulators, preserves per-register releaseVolEnv damper tails, and maintains strictly monotonic loudness across all 4 boundaries on the real 5-layer Abbey Steinway D SF3',
     async () => {
