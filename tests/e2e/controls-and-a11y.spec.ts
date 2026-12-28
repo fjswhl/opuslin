@@ -720,10 +720,21 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       return null;
     }
 
-    // 1. Transcribe page: SelectOption inset focus ring, Input focus ring, Checkbox hit areas
+    // 1. Transcribe page: shared focus tokens, SelectOption inset focus ring, Input focus ring, Checkbox hit areas
     await page.goto('/transcribe');
     await expect(page.locator('main')).toBeVisible();
     await expectNoHorizontalOverflow(page);
+
+    // Shared focus outline tokens on :root
+    const focusTokens = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      return {
+        width: root.getPropertyValue('--focus-outline-width').trim(),
+        offset: root.getPropertyValue('--focus-outline-offset').trim(),
+        inset: root.getPropertyValue('--focus-outline-offset-inset').trim(),
+      };
+    });
+    expect(focusTokens).toEqual({ width: '2px', offset: '2px', inset: '-2px' });
 
     // SelectOption highlighted inset focus ring
     const arrangementTrigger = page.locator('#transcribeTrackMode');
@@ -738,6 +749,14 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await expect(highlightedOption).toHaveCSS('outline-style', 'solid');
     await expect(highlightedOption).toHaveCSS('outline-width', '2px');
     await expect(highlightedOption).toHaveCSS('outline-offset', '-2px');
+    await expect(highlightedOption).toHaveCSS('outline-color', 'rgb(33, 31, 28)');
+
+    // Forced-colors mode preserves inset 2px outline on highlighted select option
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(highlightedOption).toHaveCSS('outline-style', 'solid');
+    await expect(highlightedOption).toHaveCSS('outline-width', '2px');
+    await expect(highlightedOption).toHaveCSS('outline-offset', '-2px');
+    await page.emulateMedia({ forcedColors: 'none' });
     await page.keyboard.press('Escape');
 
     // Input focus-visible ring on #transcribeBpm
@@ -749,6 +768,7 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     expect(bpmFocus?.outlineStyle).toBe('solid');
     expect(bpmFocus?.outlineWidth).toBe('2px');
     expect(bpmFocus?.outlineOffset).toBe('2px');
+    expect(bpmFocus?.outlineColor).toBe('rgb(33, 31, 28)');
 
     // Standalone Checkbox hit targets (#transcribeAutoOpenStudio and #transcribeMetronome)
     const micTab = page.getByRole('tab', { name: /现场录音 \/ 内录/ });
@@ -809,6 +829,31 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       const timelineRect = await timelineSlider.boundingBox();
       expect(timelineRect).not.toBeNull();
       expect(Math.round(timelineRect!.height)).toBe(isMobile ? 32 : 38);
+    }
+
+    // 4. Browse page: header .record-search shows tokenized pill outline when search input is focused,
+    // without drawing a double outline when inner action buttons receive focus
+    await page.goto('/browse');
+    await expect(page.locator('main')).toBeVisible();
+    const searchForm = page.locator('header.record-header form.record-search');
+    const searchInput = searchForm.locator('input');
+    if (await searchInput.isVisible()) {
+      await searchInput.focus();
+      await page.keyboard.press('Shift+Tab');
+      const focusedSearch = await tabToElementAndReadOutline(searchInput, 5);
+      expect(focusedSearch).not.toBeNull();
+      await expect(searchForm).toHaveCSS('outline-style', 'solid');
+      await expect(searchForm).toHaveCSS('outline-width', '2px');
+      await expect(searchForm).toHaveCSS('outline-offset', '2px');
+      await expect(searchForm).toHaveCSS('outline-color', 'rgb(33, 31, 28)');
+
+      // Tabbing to the inner identify button moves focus off the input so the form itself drops its outline
+      await page.keyboard.press('Tab');
+      const identifyLink = searchForm.locator('a.search-identify');
+      if (await identifyLink.isVisible()) {
+        await expect(identifyLink).toBeFocused();
+        await expect(searchForm).toHaveCSS('outline-style', 'none');
+      }
     }
   });
 
