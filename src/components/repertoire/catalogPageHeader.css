@@ -1,0 +1,109 @@
+.catalog-page-header {
+  margin: 0 0 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.content > .catalog-page-header {
+  margin-top: clamp(8px, 1.5vw, 18px);
+}
+
+.catalog-page-back {
+  margin-bottom: 10px;
+}
+
+.catalog-page-header .set-back {
+  margin-left: -12px;
+}
+
+.catalog-page-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  flex-wrap: wrap;
+}
+
+.catalog-page-copy {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.catalog-page-header .kicker {
+  color: var(--ink-3);
+  font-size: 11px;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.catalog-page-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+
+.catalog-page-header .catalog-page-title,
+.browse .catalog-page-header .catalog-page-title,
+.set-browser .catalog-page-header .catalog-page-title {
+  font: 700 clamp(1.625rem, 1.25rem + 1.6vw, 2.75rem) / 1.16 var(--book);
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.catalog-page-count {
+  font: 450 0.875rem / 1.4 var(--font);
+  color: var(--ink-3);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.catalog-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.catalog-page-actions [data-slot='button'],
+.catalog-page-actions .choice-trigger {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.catalog-page-header .import-short {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .catalog-page-header {
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+  }
+
+  .catalog-page-back {
+    margin-bottom: 6px;
+  }
+
+  .catalog-page-header .kicker {
+    margin-bottom: 6px;
+  }
+
+  .catalog-page-header .import-short {
+    display: inline;
+  }
+
+  .catalog-page-header .import-long {
+    display: none;
+  }
+
+  .catalog-page-actions .catalog-import-btn {
+    padding-inline: 14px;
+    font-size: 13.5px;
+  }
+}

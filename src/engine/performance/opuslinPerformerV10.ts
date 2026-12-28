@@ -95,9 +95,10 @@ export {
 
 /**
  * OpuslinRubato v10 Physical Unpedaled Finger-Hold Continuity Guard:
- * - Preserves neural pedal-dependent chord holds when explicit written `<pedal>` marks lift.
- * - Replaces the legacy blanket `0.94` slur floor with a neural-gated hold (`only when ped < 0.20 && dur >= 0.5q`)
- *   so fast/pedaled slur-interior notes preserve v10's natural dry articulation.
+ * - Protects fast slurred passages (16ths, sextuplets, 32nds down to `wd >= 0.025 s`) and
+ *   pedal-dependent holds when explicit written `<pedal>` lifts (`*`) leave notes unpedaled.
+ * - Strictly preserves staccato (`notation[3]`), staccatissimo/grace (`notation[8]`),
+ *   slur-end (`slurBeam[2]`), and pedaled (`cc64 >= 52`) articulation.
  */
 export function guardUnpedaledLegatoV10(
   score: ModelScore,
@@ -128,16 +129,17 @@ export function guardUnpedaledLegatoV10(
   for (let i = 0; i < n; i++) {
     const sc = score.notes[i];
     const nt = perf.notes[i];
-    if (!sc || !nt || sc.notation?.[3] || sc.notation?.[8]) continue;
+    if (!sc || !nt || sc.notation?.[3] || sc.notation?.[8] || sc.slurBeam?.[2]) continue;
     const wd = writtenDurArr[i] || sc.d;
-    if (wd < 0.08) continue;
+    if (wd < 0.025) continue;
     const predPed = clamp(pred12[i * OPUSLIN_V10_TARGET_DIM + 5] ?? 0, 0, 1);
     const isSlurLegato = Boolean((sc.slurBeam?.[0] || sc.slurBeam?.[1]) && !sc.slurBeam?.[2]);
-    const needSlurGuard = isSlurLegato && predPed < 0.20 && sc.length >= 0.5 && nt.d < wd * 0.92;
+    const targetSlurRatio = sc.length >= 0.5 ? 0.92 : 0.90;
+    const needSlurGuard = isSlurLegato && nt.d < wd * targetSlurRatio;
     const needPedalGuard = predPed >= 0.35 && nt.d < wd * 0.78;
     if ((needSlurGuard || needPedalGuard) && pedalAt(nt.s + nt.d + 0.015) < 52) {
-      const targetRatio = needSlurGuard ? 0.92 : 0.88;
-      const maxHold = Math.max(nt.d, nextStrike[i] - nt.s - 0.010);
+      const targetRatio = needSlurGuard ? targetSlurRatio : 0.88;
+      const maxHold = Math.max(nt.d, nextStrike[i] - nt.s - 0.008);
       nt.d = Math.min(maxHold, Math.max(nt.d, wd * targetRatio));
     }
   }
@@ -1403,7 +1405,9 @@ export function decodeOpuslinV10Performance(
         !nt.notation?.[3] &&
         !nt.notation?.[8];
       const predPed = clamp(pred12[off + 5], 0, 1);
-      if (isSlurLegato && predPed < 0.20 && nt.length >= 0.5) artFactor = Math.max(artFactor, 0.92);
+      if (isSlurLegato && predPed < 0.20 && nt.length >= 0.125) {
+        artFactor = Math.max(artFactor, nt.length >= 0.5 ? 0.92 : 0.90);
+      }
       const dur = clamp(writtenDurSec * artFactor, 0.020, Math.max(0.06, writtenDurSec * 2.4));
 
       const rawVel = pred12[off + 0] * 32 + 64 + gVelShift[g];

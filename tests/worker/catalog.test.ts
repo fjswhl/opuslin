@@ -15,7 +15,12 @@ import { dimensions, type Selections } from '../../catalog/discovery';
 import { storageKey } from '../../catalog/objects.mjs';
 import studyData from '../../catalog/studies.json';
 import { catalogApi } from '../../worker/catalog';
-import { buildDiscoveryQueries, discoverPage } from '../../worker/discovery';
+import {
+  buildDiscoveryQueries,
+  discoverPage,
+  MAX_BIGRAM_JOINS,
+  MAX_SEARCH_TERMS,
+} from '../../worker/discovery';
 import { createCatalogD1, createExecutionContext, createMemoryR2 } from '../helpers/cloudflare';
 import { clearWorkerCache } from '../setup/worker';
 
@@ -1327,4 +1332,164 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
 
     console.info('[catalog-discovery-benchmark]', JSON.stringify(summary));
   }, 15_000);
+
+  it('caps normalized search terms and bigram joins across Mode 1 and Mode 3 while preserving exact matching', async () => {
+    const env = { CATALOG: catalogDb, BIG_FILES: bigFiles };
+    const ctx = createExecutionContext();
+
+    const allFacets: Selections = {
+      period: 'baroque',
+      genre: 'prelude',
+      goal: 'pulse',
+      level: 'intro',
+      duration: 'short',
+      meter: '4/4',
+      key: 'major',
+      setting: 'piano',
+    };
+    const allFacetsQs =
+      'period=baroque&genre=prelude&goal=pulse&level=intro&duration=short&meter=4/4&key=major&setting=piano&view=practice';
+
+    const countBigramJoins = (sql: string) =>
+      (sql.match(/\bcatalog_score_search_bigrams\b/g) ?? []).length;
+    const countTables = (sql: string) =>
+      (sql.match(/\b(?:FROM|JOIN)\s+(?!json_each\b)/gi) ?? []).length;
+
+    const nfkdQuery =
+      'aa\u2491ab\u2492ac\u2493ad\u2494ae\u2495af\u2496ag\u2497ah\u2498ai\u2499aj\u249aak\u249b\u33c7\u33781 \u339f2 \u33a03 \u33a24 am25 an26 ao27 ap28 aq29 ar30 as31 at32 au33 av34 aw35';
+    const asciiQuery =
+      'aa11 ab12 ac13 ad14 ae15 af16 ag17 ah18 ai19 aj20 ak21 al22 am23 an24 ao25 ap26 aq27 ar28 as29 at30';
+    const mode1OverflowQuery =
+      'op ' + Array.from({ length: 32 }, (_, i) => String(10 + i)).join(' ');
+    const mode1WithinLimitQuery = 'op 10 11 12 13 14 15';
+
+    expect(nfkdQuery.length).toBeLessThanOrEqual(100);
+    expect(asciiQuery.length).toBeLessThanOrEqual(100);
+    expect(mode1OverflowQuery.length).toBeLessThanOrEqual(100);
+
+    // Defense-in-depth inside buildDiscoveryQueries: even oversized direct inputs stay bounded and execute cleanly
+    for (const [label, query, expectMode1] of [
+      ['NFKD 53-bigram query', nfkdQuery, false],
+      ['ASCII 40-bigram query', asciiQuery, false],
+      ['Mode 1 songMatch 33-bigram query', mode1OverflowQuery, true],
+      ['Mode 1 songMatch 7-bigram query', mode1WithinLimitQuery, true],
+    ] as const) {
+      const built = buildDiscoveryQueries({
+        composer: 'Bach',
+        collection: '平均律钢琴曲集 I',
+        selected: allFacets,
+        view: 'practice',
+        search: query,
+        after: 0,
+        limit: 48,
+      });
+      expect(built, label).not.toBeNull();
+      if (expectMode1) {
+        expect(built!.pageSql, `${label} should use Mode 1 CTE`).toContain('WITH search_hits');
+      }
+      for (const [kind, sql, bindings] of [
+        ['page', built!.pageSql, built!.pageBindings],
+        ['count', built!.countSql, built!.countBindings],
+      ] as const) {
+        expect(countBigramJoins(sql), `${label} (${kind}) bigram joins`).toBeLessThanOrEqual(
+          MAX_BIGRAM_JOINS,
+        );
+        expect(countTables(sql), `${label} (${kind}) table count`).toBeLessThanOrEqual(20);
+        expect(bindings.length, `${label} (${kind}) bound params`).toBeLessThanOrEqual(60);
+        // Must execute cleanly in SQLite without "at most 64 tables in a join" or binding errors
+        expect(() =>
+          catalogDb.rawDb.prepare(sql).all(...(bindings as (string | number | null)[])),
+        ).not.toThrow();
+      }
+    }
+
+    // Over-limit normalized term queries return HTTP 400 cleanly via catalogApi
+    for (const overLimitQuery of [nfkdQuery, asciiQuery, mode1OverflowQuery]) {
+      const resp = await catalogApi(
+        new Request(
+          `https://opuslin.uk/api/catalog/scores?q=${encodeURIComponent(overLimitQuery)}&${allFacetsQs}`,
+        ),
+        env,
+        ctx,
+      );
+      expect(resp.status).toBe(400);
+    }
+
+    // Mode 1 songMatch query within MAX_SEARCH_TERMS (7 bigrams > MAX_BIGRAM_JOINS) returns HTTP 200
+    const mode1OkResp = await catalogApi(
+      new Request(
+        `https://opuslin.uk/api/catalog/scores?q=${encodeURIComponent(mode1WithinLimitQuery)}&${allFacetsQs}`,
+      ),
+      env,
+      ctx,
+    );
+    expect(mode1OkResp.status).toBe(200);
+
+    // Repeated identical tokens are deduplicated before checking MAX_SEARCH_TERMS
+    const repeatedQuery = 'bwv 846 '.repeat(12).trim();
+    expect(repeatedQuery.length).toBeLessThanOrEqual(100);
+    const repeatedResp = await catalogApi(
+      new Request(`https://opuslin.uk/api/catalog/scores?q=${encodeURIComponent(repeatedQuery)}`),
+      env,
+      ctx,
+    );
+    expect(repeatedResp.status).toBe(200);
+    const repeatedBody = (await repeatedResp.json()) as { items: Array<{ id: string }>; total: number };
+    expect(repeatedBody.total).toBe(1);
+    expect(repeatedBody.items[0].id).toBe('bach_wtc1_prelude1');
+
+    // Exact matching is preserved when > MAX_BIGRAM_JOINS (4) and <= MAX_SEARCH_TERMS (12) bigrams are queried
+    catalogDb.rawDb
+      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .run('test/six_bigrams.mid', `${'c'.repeat(64)}.mid`, 32, 32);
+    catalogDb.rawDb
+      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .run('test/five_bigrams.mid', `${'d'.repeat(64)}.mid`, 32, 32);
+    catalogDb.rawDb
+      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .run(
+        10,
+        'score_six_bigrams',
+        'Test',
+        'test/six_bigrams.mid',
+        JSON.stringify({ name: 'Op 28 No 12 in la de', collection: 'Test' }),
+      );
+    catalogDb.rawDb
+      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .run(
+        11,
+        'score_five_bigrams',
+        'Test',
+        'test/five_bigrams.mid',
+        JSON.stringify({ name: 'Op 28 No 12 in la', collection: 'Test' }),
+      );
+    indexAllScores(catalogDb.rawDb);
+
+    const sevenBigramQuery = 'op 28 no 12 in la de';
+    const builtExact = buildDiscoveryQueries({
+      composer: null,
+      collection: null,
+      selected: {},
+      view: null,
+      search: sevenBigramQuery,
+      after: 0,
+      limit: 48,
+    });
+    expect(builtExact).not.toBeNull();
+    expect(countBigramJoins(builtExact!.pageSql)).toBe(MAX_BIGRAM_JOINS);
+    expect((builtExact!.pageSql.match(/INSTR\(cs\.search_text,\?\)>0/g) ?? []).length).toBe(7);
+    expect(MAX_SEARCH_TERMS).toBe(12);
+
+    const exactResp = await catalogApi(
+      new Request(`https://opuslin.uk/api/catalog/scores?q=${encodeURIComponent(sevenBigramQuery)}`),
+      env,
+      ctx,
+    );
+    expect(exactResp.status).toBe(200);
+    const exactBody = (await exactResp.json()) as { items: Array<{ id: string }>; total: number };
+    expect(exactBody.total).toBe(1);
+    expect(exactBody.items.map((item) => item.id)).toEqual(['score_six_bigrams']);
+
+    await ctx.flush();
+  });
 });
