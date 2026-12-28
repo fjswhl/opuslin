@@ -1182,6 +1182,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         const { seed, batchCount } = get();
         const t3 = performance.now();
         const perfClient = await import('../engine/performance/client');
+        perfClient.setRubatoPlaybackActivePredicate(() => get().isPlaying || pianoPlayer.isPlaying);
         const input = perfClient.modelScore(
           compiled.scoreMidi,
           imported?.composer ?? lyCode.match(/composer\s*=\s*"([^"]+)"/)?.[1],
@@ -1470,6 +1471,15 @@ function specShort(id: string): string {
 
 useStudioStore.subscribe((state, previous) => {
   if (state.busy !== previous.busy) useScoreStore.setState({ pipelineBusy: state.busy });
+  if (state.isPlaying !== previous.isPlaying) {
+    const active = state.isPlaying;
+    void import('../engine/performance/client')
+      .then((perfClient) => {
+        perfClient.setRubatoPlaybackActivePredicate(() => useStudioStore.getState().isPlaying || pianoPlayer.isPlaying);
+        perfClient.setRubatoPlaybackActive(active);
+      })
+      .catch(() => {});
+  }
 });
 
 subscribePlaybackRate((rate) => {
