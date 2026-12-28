@@ -8,10 +8,12 @@ import {
   ChevronRight,
   Disc3,
   Download,
+  Ellipsis,
   Expand,
   PanelRightClose,
   PanelRightOpen,
   Shrink,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import { getCachedSocialArtwork } from '../engine/audioCache';
@@ -83,6 +85,8 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const [labOpen, setLabOpen] = useState(false);
   const [saveMenuOpen, setSaveMenuOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [localSaveOpen, setLocalSaveOpen] = useState(false);
   const labRef = useRef<HTMLDetailsElement>(null);
 
@@ -256,6 +260,10 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const displayBars = writtenBars ?? performanceBars;
   const showFollowBook = (stageView === 'follow' || stageView === 'split') && Boolean(score);
   const canSaveLocal = !busy;
+  const showTrackSwitch = !savedMidi && !activeTake?.finalMidi;
+  const showHarmonyControls = stageView !== 'roll' && stageView !== 'grand';
+  const hasMobileTools = showTrackSwitch || showHarmonyControls || !busy;
+  const hasStageSubbar = !savedMidi || showHarmonyControls || (showFollowBook && count > 0);
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -283,13 +291,120 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
           </div>
 
           <div className="studio-topbar-actions">
-            {publishableKey ? (
-              <Popover.Root open={saveMenuOpen} onOpenChange={setSaveMenuOpen}>
+            <div className="studio-topbar-actions-desktop">
+              {publishableKey ? (
+                <Popover.Root open={saveMenuOpen} onOpenChange={setSaveMenuOpen}>
+                  <Popover.Trigger asChild>
+                    <Button variant="outline" size="sm" disabled={!canSaveLocal}>
+                      <Bookmark aria-hidden />
+                      <span>{t('保存')}</span>
+                      <ChevronDown aria-hidden />
+                    </Button>
+                  </Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Content className="studio-menu-popover" align="end" sideOffset={8} collisionPadding={12}>
+                      <button
+                        type="button"
+                        className="row-link save-disc"
+                        disabled={!canSaveLocal}
+                        onClick={() => {
+                          setSaveMenuOpen(false);
+                          setLocalSaveOpen(true);
+                        }}
+                      >
+                        <i><Disc3 /></i>
+                        <span>
+                          <b>{t('收进唱片架')}</b>
+                          <small>{t('保存演奏和可用的谱面，仅保存在本机。')}</small>
+                        </span>
+                        <ChevronRight />
+                      </button>
+                      <div className="studio-menu-divider" />
+                      <div className="studio-menu-cloud">
+                        <Suspense fallback={null}>
+                          <SaveControl
+                            publishableKey={publishableKey}
+                            intent="studio"
+                            source={activeTakeId}
+                            disabled={!canSaveLocal}
+                          />
+                        </Suspense>
+                      </div>
+                    </Popover.Content>
+                  </Popover.Portal>
+                </Popover.Root>
+              ) : (
+                <Suspense fallback={null}>
+                  <SaveRecord
+                    notation={() => recordSheet(useStudioStore.getState())}
+                    pieceId={pieceId}
+                    key={activeTakeId + track}
+                    title={display(title)}
+                    midi={() => useStudioStore.getState().activeMidi()}
+                    disabled={!canSaveLocal}
+                  />
+                </Suspense>
+              )}
+
+              <Popover.Root open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
                 <Popover.Trigger asChild>
-                  <Button variant="outline" size="sm" disabled={!canSaveLocal}>
-                    <Bookmark aria-hidden />
-                    <span>{t('保存')}</span>
+                  <Button size="sm" disabled={!score || busy}>
+                    <Download aria-hidden />
+                    <span>{t('导出')}</span>
                     <ChevronDown aria-hidden />
+                  </Button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content className="studio-menu-popover" align="end" sideOffset={8} collisionPadding={12}>
+                    <button
+                      id="exportWavBtn"
+                      type="button"
+                      className="row-link"
+                      disabled={!score || exportingWav}
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        void exportWav();
+                      }}
+                    >
+                      <i><AudioWaveform /></i>
+                      <span>
+                        <b>{exportingWav ? t('渲染中…') : t('导出 WAV')}</b>
+                        <small>{t('包含音色与厅堂混响')}</small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                    <button
+                      id="dlMidiBtn"
+                      type="button"
+                      className="row-link"
+                      disabled={!score}
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        downloadMidi();
+                      }}
+                    >
+                      <i><Download /></i>
+                      <span>
+                        <b>{t('下载 MIDI')}</b>
+                        <small>{t('含踏板控制')}</small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+            </div>
+
+            <div className="studio-mobile-overflow">
+              <Popover.Root open={mobileActionsOpen} onOpenChange={setMobileActionsOpen}>
+                <Popover.Trigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="studio-mobile-overflow-trigger"
+                    aria-label={t('更多操作')}
+                  >
+                    <Ellipsis aria-hidden />
                   </Button>
                 </Popover.Trigger>
                 <Popover.Portal>
@@ -299,7 +414,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                       className="row-link save-disc"
                       disabled={!canSaveLocal}
                       onClick={() => {
-                        setSaveMenuOpen(false);
+                        setMobileActionsOpen(false);
                         setLocalSaveOpen(true);
                       }}
                     >
@@ -310,84 +425,62 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                       </span>
                       <ChevronRight />
                     </button>
+                    {publishableKey && (
+                      <>
+                        <div className="studio-menu-divider" />
+                        <div className="studio-menu-cloud">
+                          <Suspense fallback={null}>
+                            <SaveControl
+                              publishableKey={publishableKey}
+                              intent="studio"
+                              source={activeTakeId}
+                              disabled={!canSaveLocal}
+                            />
+                          </Suspense>
+                        </div>
+                      </>
+                    )}
                     <div className="studio-menu-divider" />
-                    <div className="studio-menu-cloud">
-                      <Suspense fallback={null}>
-                        <SaveControl
-                          publishableKey={publishableKey}
-                          intent="studio"
-                          source={activeTakeId}
-                          disabled={!canSaveLocal}
-                        />
-                      </Suspense>
-                    </div>
+                    <button
+                      type="button"
+                      className="row-link"
+                      disabled={!score || busy || exportingWav}
+                      onClick={() => {
+                        setMobileActionsOpen(false);
+                        void exportWav();
+                      }}
+                    >
+                      <i><AudioWaveform /></i>
+                      <span>
+                        <b>{exportingWav ? t('渲染中…') : t('导出 WAV')}</b>
+                        <small>{t('包含音色与厅堂混响')}</small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                    <button
+                      type="button"
+                      className="row-link"
+                      disabled={!score || busy}
+                      onClick={() => {
+                        setMobileActionsOpen(false);
+                        downloadMidi();
+                      }}
+                    >
+                      <i><Download /></i>
+                      <span>
+                        <b>{t('下载 MIDI')}</b>
+                        <small>{t('含踏板控制')}</small>
+                      </span>
+                      <ChevronRight />
+                    </button>
                   </Popover.Content>
                 </Popover.Portal>
               </Popover.Root>
-            ) : (
-              <Suspense fallback={null}>
-                <SaveRecord
-                  notation={() => recordSheet(useStudioStore.getState())}
-                  pieceId={pieceId}
-                  key={activeTakeId + track}
-                  title={display(title)}
-                  midi={() => useStudioStore.getState().activeMidi()}
-                  disabled={!canSaveLocal}
-                />
-              </Suspense>
-            )}
-
-            <Popover.Root open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
-              <Popover.Trigger asChild>
-                <Button size="sm" disabled={!score || busy}>
-                  <Download aria-hidden />
-                  <span>{t('导出')}</span>
-                  <ChevronDown aria-hidden />
-                </Button>
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Content className="studio-menu-popover" align="end" sideOffset={8} collisionPadding={12}>
-                  <button
-                    id="exportWavBtn"
-                    type="button"
-                    className="row-link"
-                    disabled={!score || exportingWav}
-                    onClick={() => {
-                      setExportMenuOpen(false);
-                      void exportWav();
-                    }}
-                  >
-                    <i><AudioWaveform /></i>
-                    <span>
-                      <b>{exportingWav ? t('渲染中…') : t('导出 WAV')}</b>
-                      <small>{t('包含音色与厅堂混响')}</small>
-                    </span>
-                    <ChevronRight />
-                  </button>
-                  <button
-                    id="dlMidiBtn"
-                    type="button"
-                    className="row-link"
-                    disabled={!score}
-                    onClick={() => {
-                      setExportMenuOpen(false);
-                      downloadMidi();
-                    }}
-                  >
-                    <i><Download /></i>
-                    <span>
-                      <b>{t('下载 MIDI')}</b>
-                      <small>{t('含踏板控制')}</small>
-                    </span>
-                    <ChevronRight />
-                  </button>
-                </Popover.Content>
-              </Popover.Portal>
-            </Popover.Root>
+            </div>
           </div>
         </header>
 
-        {publishableKey && localSaveOpen && (
+        {localSaveOpen && (
           <Suspense fallback={null}>
             <SaveRecord
               hideTrigger
@@ -429,7 +522,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
 
         <div className="studio-workspace" data-focus={focusScore ? 'true' : 'false'}>
           <div className="studio-stage">
-            <div className="studio-stage-bar">
+            <div className="studio-stage-chrome">
               <div className="seg seg-sm studio-stage-tabs" role="group" aria-label={t('演奏工具')}>
                 <button
                   type="button"
@@ -483,7 +576,66 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   <span>{focusScore ? t('退出专注') : t('专注研谱')}</span>
                 </Button>
 
-                {!busy && <StandLink id={pieceId} mode="track" />}
+                {!busy && (
+                  <span className="studio-desktop-stand">
+                    <StandLink id={pieceId} mode="track" />
+                  </span>
+                )}
+
+                {hasMobileTools && (
+                  <div className="studio-mobile-tools">
+                    <Popover.Root open={mobileToolsOpen} onOpenChange={setMobileToolsOpen}>
+                      <Popover.Trigger asChild>
+                        <Button
+                          variant="surface"
+                          size="sm"
+                          className="studio-mobile-tools-trigger"
+                          aria-label={t('工具')}
+                        >
+                          <SlidersHorizontal aria-hidden />
+                          <span>{t('工具')}</span>
+                        </Button>
+                      </Popover.Trigger>
+                      <Popover.Portal>
+                        <Popover.Content
+                          className="studio-menu-popover studio-tools-popover"
+                          align="end"
+                          sideOffset={8}
+                          collisionPadding={12}
+                        >
+                          {showTrackSwitch && (
+                            <div className="studio-tools-section">
+                              <TrackSwitch />
+                            </div>
+                          )}
+                          {showTrackSwitch && (showHarmonyControls || !busy) && (
+                            <div className="studio-menu-divider" />
+                          )}
+                          {showHarmonyControls && (
+                            <div className="studio-tools-checks">
+                              <label>
+                                <Checkbox checked={showHarmony} onChange={setShowHarmony} />
+                                <span>{t('和声分析')}</span>
+                              </label>
+                              {showHarmony && (
+                                <label>
+                                  <Checkbox checked={degrees} onChange={setDegrees} />
+                                  <span>{t('显示级数')}</span>
+                                </label>
+                              )}
+                            </div>
+                          )}
+                          {showHarmonyControls && !busy && <div className="studio-menu-divider" />}
+                          {!busy && (
+                            <div className="studio-tools-stand">
+                              <StandLink id={pieceId} mode="track" />
+                            </div>
+                          )}
+                        </Popover.Content>
+                      </Popover.Portal>
+                    </Popover.Root>
+                  </div>
+                )}
 
                 {showFollowBook && (
                   <Button
@@ -499,40 +651,44 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   </Button>
                 )}
               </div>
-            </div>
 
-            {(!savedMidi || (stageView !== 'roll' && stageView !== 'grand') || (showFollowBook && count > 0)) && (
-              <div className="studio-stage-subbar">
-                {!savedMidi && <TrackSwitch />}
-                <div className="studio-stage-tools">
-                  {stageView !== 'roll' && stageView !== 'grand' && (
-                    <div className="studio-harmony-checks">
-                      <label>
-                        <Checkbox checked={showHarmony} onChange={setShowHarmony} />
-                        <span>{t('和声分析')}</span>
-                      </label>
-                      {showHarmony && (
-                        <label>
-                          <Checkbox checked={degrees} onChange={setDegrees} />
-                          <span>{t('显示级数')}</span>
-                        </label>
-                      )}
+              {hasStageSubbar && (
+                <div className="studio-stage-subbar">
+                  {!savedMidi && (
+                    <div className="studio-desktop-track">
+                      <TrackSwitch />
                     </div>
                   )}
+                  <div className="studio-stage-tools">
+                    {showHarmonyControls && (
+                      <div className="studio-harmony-checks studio-desktop-harmony">
+                        <label>
+                          <Checkbox checked={showHarmony} onChange={setShowHarmony} />
+                          <span>{t('和声分析')}</span>
+                        </label>
+                        {showHarmony && (
+                          <label>
+                            <Checkbox checked={degrees} onChange={setDegrees} />
+                            <span>{t('显示级数')}</span>
+                          </label>
+                        )}
+                      </div>
+                    )}
 
-                  {showFollowBook && count > 0 && (
-                    <BarTurnControl
-                      className="studio-page-turn"
-                      bars={bars}
-                      getTime={getPianoTime}
-                      onSeek={seekPiano}
-                      playing={playing}
-                      subscribe={subscribePiano}
-                    />
-                  )}
+                    {showFollowBook && count > 0 && (
+                      <BarTurnControl
+                        className="studio-page-turn"
+                        bars={bars}
+                        getTime={getPianoTime}
+                        onSeek={seekPiano}
+                        playing={playing}
+                        subscribe={subscribePiano}
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {showFollowBook && score ? (
               <div
