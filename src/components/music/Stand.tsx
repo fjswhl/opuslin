@@ -37,15 +37,17 @@ import type {
   StandLayoutSnapshot,
 } from '../../engine/scoreFollow/types';
 import { useStudioStore } from '../../store/useStudioStore';
-import { recordHref } from '../../store/listeningHistory';
-import { albums, useRecords } from '../../store/recordPlayer';
-import { navigate, standHref } from '../../navigation';
+import { getCachedIndex } from '../../engine/audioCache';
+import { usePlaybackStore } from '../../store/playbackStore';
+import { albums } from '../../store/recordPlayer';
+import { editorHref, navigate, standHref } from '../../navigation';
 import { isChineseLocale, t, useLocale } from '../../i18n';
 import { tf } from './standFollowCopy';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Slider } from '../ui/slider';
+import { PlaybackSpeedControl } from '../PlaybackSpeedControl';
 import { SystemImages } from '../FollowScorePanel';
 import {
   clampMeasureNumber,
@@ -117,14 +119,15 @@ export default function Stand(props: Props) {
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
   const isEmptyStand = !request.id && direct;
-  const recent = useRecords((s) => s.recent);
+  const recent = usePlaybackStore((s) => s.recent);
   const locale = useLocale();
   const zh = isChineseLocale(locale);
   const suggestions = useMemo(() => {
     const picked: (typeof albums)[number][] = [];
     const seen = new Set<string>();
     for (const item of recent) {
-      const album = albums[item.index];
+      const idx = getCachedIndex(item.scoreId);
+      const album = idx >= 0 ? albums[idx] : undefined;
       if (album && !seen.has(album.score)) {
         seen.add(album.score);
         picked.push(album);
@@ -286,6 +289,8 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
   const rack = useRef<HTMLElement>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
   const ready = useStudioStore(s => request.mode !== 'track' || direct || s.pianoReady);
+  const playbackRate = usePlaybackStore((s) => s.playbackRate);
+  const setPlaybackRate = usePlaybackStore((s) => s.setPlaybackRate);
   const spread = !large && size.width > size.height * 1.42 && size.height >= 395;
 
   // Real-time audio / MIDI automatic page-turning state
@@ -660,7 +665,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       return;
     }
     book.play(time.start);
-    if (direct) navigate(recordHref(useRecords.getState().index), { replace: true });
+    if (direct) navigate(editorHref(request.id), { replace: true });
     else close();
   }
 
@@ -677,7 +682,7 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') {
-        if (document.querySelector('[role="listbox"]')) return;
+        if (document.querySelector('[role="listbox"], [data-slot="speed-popover"]')) return;
         if (navOpen) {
           e.preventDefault();
           setNavOpen(false);
@@ -1104,6 +1109,12 @@ function Reader({ request, book, direct, close, listenFrom, fail, large, zoom }:
             <SlidersHorizontal aria-hidden/>
           </Button>
         )}
+        <PlaybackSpeedControl
+          className="stand-speed"
+          rate={playbackRate}
+          onRateChange={setPlaybackRate}
+          align="end"
+        />
         <Button variant="ghost" className="stand-listen" aria-pressed={picking || reanchoring}
           title={reanchoring ? tf('取消定位') : ready ? t('选小节试听') : t('准备音色…')}
           disabled={!reanchoring && (!ready || !book.times.size)}
