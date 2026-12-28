@@ -1,11 +1,11 @@
-import { useDeferredValue, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { trackCatalogFilter, trackCatalogSearched } from '../../lib/analytics';
-import { AlertCircle, ArrowUpRight, BookOpen, ChevronRight, Headphones, LoaderCircle, Pause, Play, Shuffle, X } from 'lucide-react';
+import { AlertCircle, ArrowRight, ArrowUpRight, BookOpen, ChevronRight, Headphones, LoaderCircle, Pause, Play, Shuffle, X } from 'lucide-react';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
-import { localizeCatalogText } from '../../../catalog/composerLocales';
+import { allComposerSearchAliases, localizeCatalogText } from '../../../catalog/composerLocales';
 import { buildOrderedPlaylist, buildShuffledPlaylist } from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
-import { browseSubpath, composerHref, editorHref, playlistHref } from '../../navigation';
+import { browseSubpath, composerHref, editorHref, playlistHref, searchHref } from '../../navigation';
 import { usePlaybackStore } from '../../store/playbackStore';
 import type { OpenScore } from './types';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
@@ -18,8 +18,8 @@ import { Jacket } from '../records/Artwork';
 import type { EditionArt } from '../records/coverDesign';
 import { AlbumCover } from './AlbumCover';
 import { StandLink } from '../music/StandLink';
-import { albumArt, albumHref, albumSize, albumTitle, useAlbumIndex, type Album } from './albumIndex';
-import { cycles, eras, genres, inCycleOrder, leads, pieceHref, piecesFor, searchCatalogue, type Catalogue, type Piece } from './browseIndex';
+import { albumArt, albumHref, albumSearchTerms, albumSize, albumTitle, matchAlbums, searchable, useAlbumIndex, type Album } from './albumIndex';
+import { cycles, eras, genres, inCycleOrder, leads, pieceHref, pieceMatchesQuery, piecesFor, searchCatalogue, type Catalogue, type Piece } from './browseIndex';
 import { canonicalComposer } from './composerNames';
 import { BrowseBack, useBrowseReturn } from './browseReturn';
 import {
@@ -43,8 +43,10 @@ import {
   type CuratedSetError,
 } from './useEditorialDiscovery';
 import {
+  fetchCuratedPlaylists,
   localizePlaylistText,
   playlistCategoryLabel,
+  type CuratedPlaylistSummary,
 } from './playlistCatalog';
 import {
   useCuratedPlaylistStarter,
@@ -348,12 +350,137 @@ const eraMeta = [
   { id: 'modern', years: '1900–', summary: '德彪西、萨蒂、拉赫玛尼诺夫的现代音色' as MessageKey },
 ] as const;
 
-function ThemesPage({ openScore }: { openScore: OpenScore }) {
-  const { items, loading, error, retry } = useCuratedGuides();
-  const displayItems = items.length > 0 ? items : error ? SHOWCASE_FEATURED_GUIDES : [];
+function useDebouncedSearch(value: string, delay = 150) {
+  const trimmed = value.trim();
+  const [debounced, setDebounced] = useState(trimmed);
+  useEffect(() => {
+    if (trimmed === debounced) return;
+    const timer = window.setTimeout(() => setDebounced(trimmed), trimmed ? delay : 0);
+    return () => clearTimeout(timer);
+  }, [trimmed, debounced, delay]);
+  return debounced;
+}
+
+function SubrouteSearchScope({
+  search,
+  clearSearch,
+  className,
+}: {
+  search: string;
+  clearSearch?: () => void;
+  className?: string;
+}) {
+  const trimmed = search.trim();
+  if (!trimmed) return null;
+  return (
+    <div className={'browse-scope-actions' + (className ? ' ' + className : '')}>
+      <a className="browse-scope-link" href={searchHref('/browse', trimmed)}>
+        <span>{t('在全部曲库中搜索“{0}”', trimmed)}</span>
+        <ArrowRight size={14} aria-hidden />
+      </a>
+      {clearSearch && (
+        <Button variant="ghost" size="sm" onClick={clearSearch}>
+          {t('清除搜索')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function CuratedPlaylistCard({
+  playlist,
+  idPrefix = 'browse-playlist-',
+  playing,
+  onPlay,
+}: {
+  playlist: CuratedPlaylistSummary;
+  idPrefix?: string;
+  playing: boolean;
+  onPlay: () => void;
+}) {
+  const locale = useLocale();
+  const title = localizePlaylistText(playlist, 'title', locale);
+  const category = playlistCategoryLabel(playlist.category);
+  const style = { '--playlist-accent': playlist.accent } as CSSProperties;
+  return (
+    <article className="browse-playlist-card" style={style} data-curated-playlist={playlist.id}>
+      <a className="browse-playlist-link" href={playlistHref(playlist.id)} id={idPrefix + playlist.id}>
+        <span className="browse-playlist-stack" aria-hidden="true">
+          {playlist.covers.map((cover, i) => (
+            <Jacket
+              key={cover.albumId + '-' + i}
+              albumId={cover.albumId}
+              art={cover.art as EditionArt}
+              title={cover.title}
+              subtitle={cover.subtitle}
+            />
+          ))}
+        </span>
+        <span className="browse-playlist-info">
+          <small className="browse-playlist-cat">{category}</small>
+          <strong>{title}</strong>
+          <small className="browse-playlist-meta">
+            <span className="whitespace-nowrap">{t('{0} 首可听', playlist.trackCount)}</span>
+            {' · '}
+            <span className="whitespace-nowrap">{t('约 {0} 分钟', playlist.estimatedMinutes)}</span>
+          </small>
+        </span>
+      </a>
+      <Button
+        className="browse-playlist-play"
+        variant="secondary"
+        size="icon"
+        disabled={playing}
+        aria-label={t('播放《{0}》', title)}
+        onClick={onPlay}
+      >
+        {playing ? (
+          <LoaderCircle className="spin" aria-hidden />
+        ) : (
+          <Play fill="currentColor" aria-hidden />
+        )}
+      </Button>
+    </article>
+  );
+}
+
+function ThemesPage({
+  search,
+  clearSearch,
+  openScore,
+}: {
+  search: string;
+  clearSearch?: () => void;
+  openScore: OpenScore;
+}) {
+  const debouncedSearch = useDebouncedSearch(search, 150);
+  const { items, loading, error, retry } = useCuratedGuides({
+    q: debouncedSearch || undefined,
+  });
+  const displayItems = useMemo(() => {
+    if (items.length > 0) return items;
+    if (!error) return [];
+    if (!debouncedSearch) return SHOWCASE_FEATURED_GUIDES;
+    const words = albumSearchTerms(debouncedSearch);
+    if (!words.length) return SHOWCASE_FEATURED_GUIDES;
+    return SHOWCASE_FEATURED_GUIDES.filter((guide) => {
+      const text = searchable([
+        guide.composer,
+        ...allComposerSearchAliases(guide.composer),
+        composerName(guide.composer),
+        guide.title,
+        guide.pieceZh,
+        guide.pieceEn,
+        guide.note,
+      ]);
+      return words.every((w) => text.includes(w));
+    });
+  }, [items, error, debouncedSearch]);
+  const trimmedSearch = search.trim();
 
   return (
     <section aria-label={t('跟着谱听')}>
+      <SubrouteSearchScope search={search} clearSearch={clearSearch} className="browse-scope-bar" />
       {error && (
         <Alert variant="destructive" className="mb-4">
           <AlertCircle aria-hidden />
@@ -382,12 +509,25 @@ function ThemesPage({ openScore }: { openScore: OpenScore }) {
         <Card className="grid items-center gap-3 p-6 text-center" role="status">
           <p className="m-0 text-sm text-[var(--ink-2)]">{t('暂无匹配的可听曲目')}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={retry}>
-              {t('重试')}
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <a href="/browse">{t('返回曲库')}</a>
-            </Button>
+            {trimmedSearch && clearSearch && (
+              <Button variant="outline" size="sm" onClick={clearSearch}>
+                {t('清除搜索')}
+              </Button>
+            )}
+            {trimmedSearch ? (
+              <Button asChild variant="ghost" size="sm">
+                <a href={searchHref('/browse', trimmedSearch)}>{t('在全部曲库中搜索“{0}”', trimmedSearch)}</a>
+              </Button>
+            ) : (
+              <>
+                <Button variant="outline" size="sm" onClick={retry}>
+                  {t('重试')}
+                </Button>
+                <Button asChild variant="ghost" size="sm">
+                  <a href="/browse">{t('返回曲库')}</a>
+                </Button>
+              </>
+            )}
           </div>
         </Card>
       )}
@@ -410,19 +550,23 @@ function CuratedSetsSection({
   genre,
   composer,
   period,
+  search,
   data,
   openScore,
 }: {
   genre: string;
   composer: string;
   period: string;
+  search: string;
   data: Catalogue;
   openScore: OpenScore;
 }) {
   const locale = useLocale();
+  const debouncedSearch = useDebouncedSearch(search, 150);
   const { items, loading, error, retry } = useCuratedSets({
     genre: genre || undefined,
     composer: composer || undefined,
+    q: debouncedSearch || undefined,
   });
   const {
     startingSet,
@@ -433,6 +577,7 @@ function CuratedSetsSection({
   } = useCuratedSetStarter(openScore);
 
   const visibleSets = useMemo(() => {
+    const words = debouncedSearch ? albumSearchTerms(debouncedSearch) : [];
     const base =
       items.length > 0
         ? items
@@ -440,11 +585,22 @@ function CuratedSetsSection({
           ? SHOWCASE_FEATURED_SETS.filter(
               (set) =>
                 (!genre || set.genre === genre) &&
-                (!composer || set.composer === composer),
+                (!composer || set.composer === composer) &&
+                (!words.length ||
+                  words.every((w) =>
+                    searchable([
+                      set.composer,
+                      ...allComposerSearchAliases(set.composer),
+                      composerName(set.composer),
+                      set.title,
+                      set.enTitle,
+                      set.caption,
+                    ]).includes(w),
+                  )),
             )
           : [];
     return period ? base.filter((set) => setMatchesPeriod(set, period, data)) : base;
-  }, [items, error, genre, composer, period, data]);
+  }, [items, error, genre, composer, period, debouncedSearch, data]);
 
   return (
     <section className="curated-sets-section" aria-labelledby="curated-sets-heading">
@@ -619,51 +775,14 @@ function Home({data, openScore}: {data: Catalogue; openScore: OpenScore}) {
         className="mb-3"
       />
       <div className="browse-playlist-grid">
-        {featuredPlaylists.map((playlist) => {
-          const title = localizePlaylistText(playlist, 'title', locale);
-          const category = playlistCategoryLabel(playlist.category);
-          const style = { '--playlist-accent': playlist.accent } as CSSProperties;
-          return (
-            <article className="browse-playlist-card" style={style} key={playlist.id}>
-              <a className="browse-playlist-link" href={playlistHref(playlist.id)} id={'browse-playlist-' + playlist.id}>
-                <span className="browse-playlist-stack" aria-hidden="true">
-                  {playlist.covers.map((cover, i) => (
-                    <Jacket
-                      key={cover.albumId + '-' + i}
-                      albumId={cover.albumId}
-                      art={cover.art as EditionArt}
-                      title={cover.title}
-                      subtitle={cover.subtitle}
-                    />
-                  ))}
-                </span>
-                <span className="browse-playlist-info">
-                  <small className="browse-playlist-cat">{category}</small>
-                  <strong>{title}</strong>
-                  <small className="browse-playlist-meta">
-                    <span className="whitespace-nowrap">{t('{0} 首可听', playlist.trackCount)}</span>
-                    {' · '}
-                    <span className="whitespace-nowrap">{t('约 {0} 分钟', playlist.estimatedMinutes)}</span>
-                  </small>
-                </span>
-              </a>
-              <Button
-                className="browse-playlist-play"
-                variant="secondary"
-                size="icon"
-                disabled={startingPlaylist === playlist.id}
-                aria-label={t('播放《{0}》', title)}
-                onClick={() => void playPresetPlaylist(playlist.id)}
-              >
-                {startingPlaylist === playlist.id ? (
-                  <LoaderCircle className="spin" aria-hidden />
-                ) : (
-                  <Play fill="currentColor" aria-hidden />
-                )}
-              </Button>
-            </article>
-          );
-        })}
+        {featuredPlaylists.map((playlist) => (
+          <CuratedPlaylistCard
+            key={playlist.id}
+            playlist={playlist}
+            playing={startingPlaylist === playlist.id}
+            onPlay={() => void playPresetPlaylist(playlist.id)}
+          />
+        ))}
       </div>
     </section>
     <section>
@@ -712,32 +831,102 @@ function SearchResults({data, search, clearSearch, openScore}: {data: Catalogue;
   const locale = useLocale();
   const chinese = isChineseLocale(locale);
   const deferredSearch = useDeferredValue(search);
+  const debouncedSearch = useDebouncedSearch(search, 150);
   const {result, restart} = useWorks({term:search, id:0, state:'', group:'', limit:120, offset:0});
   const {composers, series, results} = useMemo(() => searchCatalogue(data, deferredSearch, result?.rows ?? [], locale),
     [data, deferredSearch, result, locale]);
+
+  const [playlists, setPlaylists] = useState<readonly CuratedPlaylistSummary[]>([]);
+  const [playlistsLoading, setPlaylistsLoading] = useState(true);
+  const [playlistsError, setPlaylistsError] = useState(false);
+  const [playlistsAttempt, setPlaylistsAttempt] = useState(0);
+  const retryPlaylists = useCallback(() => setPlaylistsAttempt((n) => n + 1), []);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    setPlaylistsLoading(true);
+    setPlaylistsError(false);
+    fetchCuratedPlaylists(
+      { q: debouncedSearch },
+      abort.signal,
+      playlistsAttempt > 0 ? { bypassCache: true } : undefined,
+    )
+      .then((res) => {
+        if (abort.signal.aborted) return;
+        setPlaylists(res.items);
+        setPlaylistsLoading(false);
+        setPlaylistsError(false);
+      })
+      .catch(() => {
+        if (abort.signal.aborted) return;
+        setPlaylists([]);
+        setPlaylistsLoading(false);
+        setPlaylistsError(true);
+      });
+    return () => abort.abort();
+  }, [debouncedSearch, playlistsAttempt]);
+
+  const {
+    items: guides,
+    loading: guidesLoading,
+    error: guidesError,
+    retry: retryGuides,
+  } = useCuratedGuides({ q: debouncedSearch });
+
+  const {
+    startingPlaylist,
+    startPlaylist,
+    retryPlaylist,
+    playlistError,
+    clearPlaylistError,
+  } = useCuratedPlaylistStarter(openScore);
+
+  const hasAnyMatch =
+    results.length > 0 ||
+    series.length > 0 ||
+    playlists.length > 0 ||
+    guides.length > 0;
+  const stillLoading = !result || playlistsLoading || guidesLoading;
+
   useEffect(() => {
     if (!result || result.error || !search.trim()) return;
     const timer = window.setTimeout(() => {
-      trackCatalogSearched({ surface: 'browse', query: search, resultCount: results.length + series.length });
+      trackCatalogSearched({
+        surface: 'browse',
+        query: search,
+        resultCount: results.length + series.length + playlists.length + guides.length,
+      });
     }, 600);
     return () => clearTimeout(timer);
-  }, [search, result, results.length, series.length]);
+  }, [search, result, results.length, series.length, playlists.length, guides.length]);
   const {view, setView, remember} = useBrowseReturn({search, count:24}, t('搜索结果'), !!result, search);
-  const missing = !results.length && !series.length ? result?.rows.filter(w => !w.scores.length).slice(0,5) : undefined;
+  const missing = !hasAnyMatch ? result?.rows.filter(w => !w.scores.length).slice(0,5) : undefined;
   const limit = view.search === search ? view.count : 24;
-  return <section onClickCapture={remember} className="browse-results" data-query={search} aria-busy={!result}>
+
+  const summaryParts: string[] = [];
+  if (result && !result.error) {
+    summaryParts.push(
+      t(
+        '{0} 首可听 · {1} 个作品集 · {2} 位作曲家',
+        results.length.toLocaleString(locale),
+        series.length.toLocaleString(locale),
+        composers.length.toLocaleString(locale),
+      ),
+    );
+  }
+  if (!playlistsLoading && !playlistsError && playlists.length > 0) {
+    summaryParts.push(t('{0} 个播放列表', playlists.length.toLocaleString(locale)));
+  }
+  if (!guidesLoading && !guidesError && guides.length > 0) {
+    summaryParts.push(t('{0} 篇导听', guides.length.toLocaleString(locale)));
+  }
+
+  return <section onClickCapture={remember} className="browse-results" data-query={search} aria-busy={stillLoading}>
     <header className="browse-hero">
       <div>
         <div className="kicker"><i className="press-dot"/>{t('谱林')}<span/>{t('搜索')}</div>
         <h1>{t('“{0}”的搜索结果', search)}</h1>
-        {result && !result.error && (
-          <p>{t(
-            '{0} 首可听 · {1} 个作品集 · {2} 位作曲家',
-            results.length.toLocaleString(locale),
-            series.length.toLocaleString(locale),
-            composers.length.toLocaleString(locale),
-          )}</p>
-        )}
+        {summaryParts.length > 0 && <p>{summaryParts.join(' · ')}</p>}
       </div>
       {clearSearch && (
         <div className="browse-hero-actions">
@@ -756,6 +945,61 @@ function SearchResults({data, search, clearSearch, openScore}: {data: Catalogue;
         </Button>)}
       </div>
     </section>}
+    {(playlists.length > 0 || playlistsError) && (
+      <section className="browse-playlists-section">
+        <Heading href="/playlists" label={t('查看全部')}>{t('精选播放列表')}</Heading>
+        <PlaylistStarterAlert
+          error={playlistError}
+          busy={Boolean(startingPlaylist)}
+          onRetry={() => void retryPlaylist()}
+          onDismiss={clearPlaylistError}
+          className="mb-3"
+        />
+        {playlistsError && (
+          <Alert variant="destructive" className="mb-3">
+            <AlertCircle aria-hidden />
+            <AlertDescription>{t('播放列表加载失败。')}</AlertDescription>
+            <AlertActions>
+              <Button variant="outline" size="sm" onClick={retryPlaylists}>{t('重试')}</Button>
+            </AlertActions>
+          </Alert>
+        )}
+        {playlists.length > 0 && (
+          <div className="browse-playlist-grid">
+            {playlists.map((playlist) => (
+              <CuratedPlaylistCard
+                key={playlist.id}
+                playlist={playlist}
+                idPrefix="search-playlist-"
+                playing={startingPlaylist === playlist.id}
+                onPlay={() => void startPlaylist(playlist.id)}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    )}
+    {(guides.length > 0 || guidesError) && (
+      <section>
+        <Heading href="/browse/themes" label={t('更多主题')}>{t('跟着谱听')}</Heading>
+        {guidesError && (
+          <Alert variant="destructive" className="mb-3">
+            <AlertCircle aria-hidden />
+            <AlertDescription>{t('导听加载失败。')}</AlertDescription>
+            <AlertActions>
+              <Button variant="outline" size="sm" onClick={retryGuides}>{t('重试')}</Button>
+            </AlertActions>
+          </Alert>
+        )}
+        {guides.length > 0 && (
+          <div className={'browse-rows browse-grid' + (guides.length === 1 ? ' browse-grid-single' : '')}>
+            {guides.map((guide) => (
+              <CuratedGuideRow key={guide.id} guide={guide} openScore={openScore} />
+            ))}
+          </div>
+        )}
+      </section>
+    )}
     {!!series.length && <section>
       <Heading>{t('作品集')}</Heading>
       <div className="browse-rows browse-grid">{series.map(album =>
@@ -771,7 +1015,7 @@ function SearchResults({data, search, clearSearch, openScore}: {data: Catalogue;
         </AlertActions>
       </Alert>
     )}
-    {result && !results.length && !series.length && (
+    {result && !stillLoading && !result.error && !hasAnyMatch && (
       <Alert variant="info" role="status" className="set-notice">
         <AlertDescription>{t('暂无匹配的可听曲目')}</AlertDescription>
       </Alert>
@@ -805,7 +1049,19 @@ function Drop({value, label, options, change}: {
 }
 
 const batch = 24;
-function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string; openScore: OpenScore}) {
+function Browser({
+  data,
+  pathname,
+  search,
+  clearSearch,
+  openScore,
+}: {
+  data: Catalogue;
+  pathname: string;
+  search: string;
+  clearSearch?: () => void;
+  openScore: OpenScore;
+}) {
   const sub = browseSubpath(pathname) ?? '';
   const [path, id] = sub ? sub.split('/') : [];
   const genre = path === 'genre' && Object.hasOwn(genres, id) ? id : '';
@@ -816,10 +1072,19 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
     path === 'themes' ? t('跟着谱听') : path === 'genres' ? t('按体裁') :
     path === 'periods' ? t('按时期') : home ? t('曲库') : t('全部曲目');
   const {view, setView, remember} = useBrowseReturn(
-    {artist:'', genre, period, count:batch, order:'', filters:!genre}, title, true, '');
+    {artist:'', genre, period, count:batch, order:'', filters:!genre}, title, true, search);
   const {artist, order, count} = view;
   const {pieces, index} = data;
   const locale = useLocale();
+  const deferredSearch = useDeferredValue(search);
+  const queryWords = useMemo(
+    () => (deferredSearch ? albumSearchTerms(deferredSearch) : []),
+    [deferredSearch],
+  );
+  const matchedAlbums = useMemo(
+    () => (deferredSearch ? new Set(matchAlbums(index, deferredSearch, artist)) : null),
+    [index, deferredSearch, artist],
+  );
   const update = (changes: Partial<typeof view>) => setView({...view, count:batch, ...changes});
   const available = useMemo(
     () => pieces.filter(p => (!view.genre || p.genres.includes(view.genre)) &&
@@ -833,17 +1098,20 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
   }, [available, data.sets, sets, locale]);
   const collator = useMemo(() => new Intl.Collator(locale, {numeric:true}), [locale]);
   const matches = useMemo(() => {
-    const list = inCycleOrder(available.filter(p => !artist || p.composer === artist), view.genre);
+    const filtered = available.filter(
+      (p) => (!artist || p.composer === artist) && (!queryWords.length || pieceMatchesQuery(p, queryWords, data)),
+    );
+    const list = inCycleOrder(filtered, view.genre);
     if (order) list.sort((a,b) => order === 'name' ? collator.compare(a.name, b.name) :
       collator.compare(composerName(a.composer), composerName(b.composer)));
     return list;
-  }, [available, artist, view.genre, order, collator, locale]);
-  const lead = genre && !artist && !view.period && !order ? leads[genre] : undefined;
+  }, [available, artist, queryWords, data, view.genre, order, collator, locale]);
+  const lead = genre && !artist && !view.period && !order && !deferredSearch ? leads[genre] : undefined;
   const first = useMemo(() => lead && matches.find(p => p.id === lead[0]), [lead, matches]);
   const related = useMemo(
     () => cycles.filter(([,g]) => g === genre).map(([key]) => index.cycles.get(key))
-      .filter((a): a is Album => !!a && (!artist || a.composer === artist) && !view.period),
-    [genre, index.cycles, artist, view.period],
+      .filter((a): a is Album => !!a && (!artist || a.composer === artist) && !view.period && (!matchedAlbums || matchedAlbums.has(a))),
+    [genre, index.cycles, artist, view.period, matchedAlbums],
   );
   const others = useMemo(() => {
     const list = matches.filter(p => p !== first);
@@ -853,11 +1121,12 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
   }, [matches, first]);
   const complete = useMemo(
     () => sets ? data.sets.filter(a => (!artist || a.composer === artist) &&
+      (!matchedAlbums || matchedAlbums.has(a)) &&
       a.tracks.some(track => {
         const p = data.byScore.get(track.scores[0][0]);
         return p && (!view.genre || p.genres.includes(view.genre)) && (!view.period || p.periods.includes(view.period));
       })) : [],
-    [sets, data.sets, data.byScore, artist, view.genre, view.period],
+    [sets, data.sets, data.byScore, artist, matchedAlbums, view.genre, view.period],
   );
   const list = sets ? complete : others;
   const playlistPieces = useMemo(() => first ? [first, ...others] : others, [first, others]);
@@ -897,19 +1166,28 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
       options={composers.map(c => [c,composerName(c)])}/>
     {!sets && <Drop value={order} label={t('推荐顺序')} change={order => update({order})}
       options={[['name',t('按曲名')],['composer',t('按作曲家')]]}/>}
+    <SubrouteSearchScope search={search} clearSearch={clearSearch} />
   </div>;
+  const trimmedSearch = search.trim();
   return <div onClickCapture={remember}>
     {!home && <><BrowseBack/><h1>{title}</h1></>}
     {home ? <Home data={data} openScore={openScore}/> :
-      path === 'genres' ? <Genres data={data}/> :
-      path === 'periods' ? <Eras data={data}/> :
-      path === 'themes' ? <ThemesPage openScore={openScore}/> :
+      path === 'genres' ? <>
+        <SubrouteSearchScope search={search} clearSearch={clearSearch} className="browse-scope-bar" />
+        <Genres data={data}/>
+      </> :
+      path === 'periods' ? <>
+        <SubrouteSearchScope search={search} clearSearch={clearSearch} className="browse-scope-bar" />
+        <Eras data={data}/>
+      </> :
+      path === 'themes' ? <ThemesPage search={search} clearSearch={clearSearch} openScore={openScore}/> :
       sets ? <>
         {filters}
         <CuratedSetsSection
           genre={view.genre}
           composer={artist}
           period={view.period}
+          search={search}
           data={data}
           openScore={openScore}
         />
@@ -944,15 +1222,31 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
               </Button>}
             </div>
           </div>
-          {view.filters && filters}
-          <div className="browse-rows browse-grid">{others.slice(0,count).map(p =>
-            <PieceRow
-              key={p.id}
-              piece={p}
-              openScore={openScore}
-              playlist={{ list: playlistPieces, title: playlistLabel, href: playlistHref }}
-            />)}</div>
-          <LiveStatus as="p" srOnly={others.length > 0} className={!others.length ? 'set-notice' : undefined}>
+          {view.filters ? filters : <SubrouteSearchScope search={search} clearSearch={clearSearch} className="browse-scope-bar" />}
+          {others.length > 0 ? (
+            <div className="browse-rows browse-grid">{others.slice(0,count).map(p =>
+              <PieceRow
+                key={p.id}
+                piece={p}
+                openScore={openScore}
+                playlist={{ list: playlistPieces, title: playlistLabel, href: playlistHref }}
+              />)}</div>
+          ) : trimmedSearch ? (
+            <Card className="grid items-center gap-3 p-6 text-center" role="status">
+              <p className="m-0 text-sm text-[var(--ink-2)]">{t('暂无匹配的可听曲目')}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {clearSearch && (
+                  <Button variant="outline" size="sm" onClick={clearSearch}>
+                    {t('清除搜索')}
+                  </Button>
+                )}
+                <Button asChild variant="ghost" size="sm">
+                  <a href={searchHref('/browse', trimmedSearch)}>{t('在全部曲库中搜索“{0}”', trimmedSearch)}</a>
+                </Button>
+              </div>
+            </Card>
+          ) : null}
+          <LiveStatus as="p" srOnly={others.length > 0 || Boolean(trimmedSearch)} className={!others.length && !trimmedSearch ? 'set-notice' : undefined}>
             {!others.length ? t('暂无匹配的可听曲目') : ''}
           </LiveStatus>
           {more}
@@ -976,8 +1270,12 @@ export default function Browse({pathname, search, clearSearch, openScore}: Props
     </Alert>
   );
   if (!data) return <LoadingStatus className="set-notice">{t('正在打开曲库…')}</LoadingStatus>;
+  const isRootBrowse = !browseSubpath(pathname);
   return <section className="set-browser browse" aria-label={t('曲库')}>
-    {search ? <SearchResults data={data} search={search} clearSearch={clearSearch} openScore={openScore}/> :
-      <Browser data={data} pathname={pathname} openScore={openScore}/>}
+    {search && isRootBrowse ? (
+      <SearchResults data={data} search={search} clearSearch={clearSearch} openScore={openScore}/>
+    ) : (
+      <Browser data={data} pathname={pathname} search={search} clearSearch={clearSearch} openScore={openScore}/>
+    )}
   </section>;
 }
