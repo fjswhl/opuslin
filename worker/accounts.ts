@@ -3,6 +3,7 @@ import { writeLimit } from './limits';
 import { resolveLocale, workerMessage } from './i18n';
 import { recordedAudio } from './sharedPerformance';
 import { signedInOwner, type AccountEnv } from './auth';
+import { computeWeakEtag, matchesIfNoneMatch } from './catalog';
 
 const maxScoreSize = 12 * 1024 * 1024;
 const annotationScoreKeyPattern = /^(?:catalog:[\w-]{1,128}|file:[a-f0-9]{64})$/;
@@ -10,6 +11,7 @@ const annotationScoreKeyPattern = /^(?:catalog:[\w-]{1,128}|file:[a-f0-9]{64})$/
 export async function accountApi(request: Request, env: AccountEnv): Promise<Response> {
   const headers = {
     'Cache-Control': 'private, no-store',
+    'CDN-Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Cross-Origin-Resource-Policy': 'same-origin',
     Vary: 'Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site',
@@ -25,17 +27,38 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
   // access and Clerk sign-in on the original site, including via EdgeOne.
   const publishableKey = hostname !== 'm.opuslin.uk' && env.DB && env.PRIVATE_SCORES && env.APP_ORIGIN
     ? env.CLERK_PUBLISHABLE_KEY : undefined;
-  if (request.method === 'GET' && path === '/api/account/options') {
-    return Response.json(
-      { publishableKey: publishableKey ?? null },
-      {
-        status: 200,
+  if (path === '/api/account/options') {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return new Response(null, { status: 405, headers: { ...headers, Allow: 'GET, HEAD' } });
+    }
+    const body = JSON.stringify({ publishableKey: publishableKey ?? null });
+    const etag = computeWeakEtag(body);
+    const optionHeaders = {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=60, s-maxage=300, must-revalidate',
+      'CDN-Cache-Control': 'public, max-age=300, stale-while-revalidate=600',
+      ETag: etag,
+      'X-Content-Type-Options': 'nosniff',
+      'Cross-Origin-Resource-Policy': 'same-origin',
+      Vary: 'Sec-Fetch-Site',
+    };
+    if (matchesIfNoneMatch(request.headers.get('if-none-match'), etag)) {
+      return new Response(null, {
+        status: 304,
         headers: {
-          ...headers,
-          'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+          'Cache-Control': optionHeaders['Cache-Control'],
+          'CDN-Cache-Control': optionHeaders['CDN-Cache-Control'],
+          ETag: etag,
+          'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Resource-Policy': 'same-origin',
+          Vary: 'Sec-Fetch-Site',
         },
-      },
-    );
+      });
+    }
+    return new Response(request.method === 'HEAD' ? null : body, {
+      status: 200,
+      headers: optionHeaders,
+    });
   }
   if (!/^\/api\/library(?:\/|$)/.test(path)) return json({ error: workerMessage(locale, '未找到接口') }, 404);
   if (!publishableKey) return json({ error: workerMessage(locale, '账户服务尚未启用') }, 503);
@@ -291,6 +314,8 @@ export async function accountApi(request: Request, env: AccountEnv): Promise<Res
       const object = await bucket.get(`${owner}/${match[1]}/${match[2]}`);
       if (object) return new Response(object.body, { headers: { ...headers,
         'Content-Type': 'application/octet-stream',
+        'Content-Length': String(object.size),
+        'Content-Security-Policy': "sandbox; default-src 'none'",
         'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(match[2] === 'source' ? row.filename : match[2] === 'notation' ? 'notation.gz' : 'Opuslin.mid'),
       } });
     }
