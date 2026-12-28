@@ -718,6 +718,13 @@
   }
 }
 
+@media (max-width: 760px) {
+  .id-source-rail [data-slot='button'] {
+    min-height: 44px;
+    height: auto;
+  }
+}
+
 @media (max-width: 720px) {
   .id-staff-gallery {
     height: 234px;

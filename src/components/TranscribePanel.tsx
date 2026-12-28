@@ -1700,7 +1700,7 @@ export default function TranscribePanel({
               type="button"
               size="sm"
               variant="secondary"
-              className="h-7 rounded-full px-3 text-xs"
+              className="h-auto min-h-11 md:min-h-8 rounded-full px-3 text-xs"
               disabled={busy}
               onClick={() => preloadTranscriberModel(variant)}
             >
