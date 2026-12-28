@@ -1,5 +1,6 @@
 import { genres, inCycleOrder, trackGenres } from './browseIndex';
 import { BrowseBack } from './browseReturn';
+import { CatalogPageHeader } from './CatalogPageHeader';
 import { useComposerAlbums } from './composerReturn';
 import { formatComposersUrl, parseComposersQuery, type ComposerOrder } from './catalogQuery';
 import { useListReturn } from './useListReturn';
@@ -115,37 +116,36 @@ function Directory({
     replaceUrl(nextUrl);
   }, [isList, order, limit, search]);
   if (selected || (preview && !rows.length)) return null;
-  const Heading = preview ? 'h2' : 'h1';
   return (
     <section className={'set-browser composer-directory' + (preview ? ' set-preview' : '')}>
-      <div className="set-top">
-        <div>
-          {!preview && (
-            <div className="kicker">
-              <i className="press-dot" />
-              {t('谱林')}
-              <span />
-              {t('作曲家目录')}
-            </div>
-          )}
-          <Heading>
-            {chinese ? t('作曲家') : t('作曲家目录')} <small aria-live="polite">{rows.length}</small>
-          </Heading>
-        </div>
-        {preview ? (
+      {preview ? (
+        <div className="set-top">
+          <div>
+            <h2>
+              {chinese ? t('作曲家') : t('作曲家目录')} <small aria-live="polite">{rows.length}</small>
+            </h2>
+          </div>
           <Button asChild variant="ghost">
             <a href="/composers">
               {t('全部作曲家')}
               <ArrowRight />
             </a>
           </Button>
-        ) : (
-          <Select aria-label={t('作曲家排序')} value={order} onValueChange={(v) => sort(v === 'name' ? 'name' : 'size')}>
-            <SelectOption value="size">{t('按收录曲数')}</SelectOption>
-            <SelectOption value="name">{t('按姓名')}</SelectOption>
-          </Select>
-        )}
-      </div>
+        </div>
+      ) : (
+        <CatalogPageHeader
+          back
+          kicker={t('作曲家目录')}
+          title={chinese ? t('作曲家') : t('作曲家目录')}
+          count={rows.length}
+          actions={
+            <Select aria-label={t('作曲家排序')} value={order} onValueChange={(v) => sort(v === 'name' ? 'name' : 'size')}>
+              <SelectOption value="size">{t('按收录曲数')}</SelectOption>
+              <SelectOption value="name">{t('按姓名')}</SelectOption>
+            </Select>
+          }
+        />
+      )}
       <div className="composer-grid">
         {rows.slice(0, limit).map(({ id, name, full, cover, count }) => (
           <a

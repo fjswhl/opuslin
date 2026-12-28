@@ -38,6 +38,14 @@ export interface DiscoveryPageResult {
 const SELECT_SCORE_COLS =
   'SELECT s.number,s.id,s.composer,s.collection,s.file,s.metadata,f.object_name';
 
+export const MAX_BIGRAM_JOINS = 4;
+export const MAX_SEARCH_TERMS = 12;
+
+export function uniqueSearchTerms(search: string): string[] {
+  if (!search) return [];
+  return [...new Set(searchTerms(search))];
+}
+
 const COMMON_CATALOG_BIGRAMS = new Set(['op', 'no', 'in', 'de', 'la', 'le', 'du', 'et', 'en']);
 
 function bigramSelectivityRank(term: string): number {
@@ -74,11 +82,11 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
     if (compareGoalIds.length === 0) return null;
   }
 
-  const terms = search ? searchTerms(search) : [];
+  const terms = search ? uniqueSearchTerms(search).slice(0, MAX_SEARCH_TERMS) : [];
   const ftsTerms = terms.filter((t) => [...t].length >= 3);
-  const bigramTerms = [...new Set(terms.filter((t) => [...t].length === 2))].sort(
-    (a, b) => bigramSelectivityRank(a) - bigramSelectivityRank(b),
-  );
+  const bigramTerms = terms
+    .filter((t) => [...t].length === 2)
+    .sort((a, b) => bigramSelectivityRank(a) - bigramSelectivityRank(b));
   const songMatch = search ? matchSongDetails(search) : null;
   const hasSearch = terms.length > 0 || songMatch !== null;
   const ftsQuery = ftsTerms.map(quoteFtsTerm).join(' ');
@@ -118,16 +126,17 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
         'WHERE ' +
         b1Where.join(' AND ');
     } else if (bigramTerms.length > 0) {
+      const joinedBigrams = bigramTerms.slice(0, MAX_BIGRAM_JOINS);
       const extraJoins: string[] = [];
-      for (let i = 1; i < bigramTerms.length; i++) {
+      for (let i = 1; i < joinedBigrams.length; i++) {
         extraJoins.push(
           `JOIN catalog_score_search_bigrams b${i} ON b${i}.bigram=? AND b${i}.number=b0.number`,
         );
-        cteBindings.push(bigramTerms[i]);
+        cteBindings.push(joinedBigrams[i]);
       }
       const extraJoinSql = extraJoins.length ? ' ' + extraJoins.join(' ') : '';
       const b1Where = ['b0.bigram=?'];
-      cteBindings.push(bigramTerms[0]);
+      cteBindings.push(joinedBigrams[0]);
       for (const term of terms) {
         b1Where.push('INSTR(cs.search_text,?)>0');
         cteBindings.push(term);
@@ -246,13 +255,14 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
   // Mode 3: Short-term search (every term < 3 chars) via bigram index or narrowed INSTR scan
   if (hasSearch) {
     if (bigramTerms.length > 0) {
+      const joinedBigrams = bigramTerms.slice(0, MAX_BIGRAM_JOINS);
       const extraJoins: string[] = [];
       const joinBindings: unknown[] = [];
-      for (let i = 1; i < bigramTerms.length; i++) {
+      for (let i = 1; i < joinedBigrams.length; i++) {
         extraJoins.push(
           `JOIN catalog_score_search_bigrams b${i} ON b${i}.bigram=? AND b${i}.number=b0.number`,
         );
-        joinBindings.push(bigramTerms[i]);
+        joinBindings.push(joinedBigrams[i]);
       }
       facets.forEach(([dim, val], idx) => {
         extraJoins.push(
@@ -263,7 +273,7 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
       const extraJoinSql = extraJoins.length ? ' ' + extraJoins.join(' ') : '';
 
       const baseWhere = ['b0.bigram=?'];
-      const baseBindings: unknown[] = [bigramTerms[0]];
+      const baseBindings: unknown[] = [joinedBigrams[0]];
       for (const term of terms) {
         baseWhere.push('INSTR(cs.search_text,?)>0');
         baseBindings.push(term);
