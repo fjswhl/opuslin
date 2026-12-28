@@ -1,6 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import {
-  AlertCircle,
   LoaderCircle,
   Pause,
   Play,
@@ -26,10 +25,14 @@ import { albumInfo, albums, clock } from '../store/recordPlayer';
 import { useScoreStore, type PlaybackMode } from '../store/useScoreStore';
 import { Jacket } from './records/Artwork';
 import { FavoriteButton } from './records/Collection';
-import { HandModeToggle } from './HandModeToggle';
-import { Alert, AlertActions, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Slider } from './ui/slider';
+import { PlaybackSpeedControl } from './PlaybackSpeedControl';
+
+const PlayerHandToggle = lazy(() => import('./PlayerPracticeControls'));
+const PlayerErrorAlert = lazy(() =>
+  import('./PlayerPracticeControls').then((m) => ({ default: m.PlayerErrorAlert })),
+);
 
 export function playbackModeMeta(mode: PlaybackMode) {
   if (mode === 'shuffle') return { Icon: Shuffle, label: t('随机播放'), active: true };
@@ -283,10 +286,9 @@ export function PlayerBar({
   const failed = usePlaybackStore((s) => s.failed);
   const errorMsg = usePlaybackStore((s) => s.errorMsg);
   const duration = usePlaybackStore((s) => s.duration);
+  const playbackRate = usePlaybackStore((s) => s.playbackRate);
+  const setPlaybackRate = usePlaybackStore((s) => s.setPlaybackRate);
   const queue = usePlaybackStore((s) => s.queue);
-  const handPracticeMode = usePlaybackStore((s) => s.handPracticeMode);
-  const setHandPracticeMode = usePlaybackStore((s) => s.setHandPracticeMode);
-  const isMultiInstrument = usePlaybackStore((s) => s.isMultiInstrument);
 
   const hasQueue = Boolean(queue && queue.ids.length >= 2);
   const isWaiting = waiting && playing;
@@ -364,17 +366,9 @@ export function PlayerBar({
       aria-label={t('唱片播放器')}
     >
       {failed && (
-        <Alert variant="destructive" className="sample-error">
-          <AlertCircle aria-hidden />
-          <AlertDescription>
-            {errorMsg || t('播放中断，请检查网络。频繁切歌后可等一分钟重试。')}
-          </AlertDescription>
-          <AlertActions>
-            <Button variant="outline" size="sm" onClick={() => usePlaybackStore.getState().retry()}>
-              {t('重试')}
-            </Button>
-          </AlertActions>
-        </Alert>
+        <Suspense fallback={null}>
+          <PlayerErrorAlert errorMsg={errorMsg} />
+        </Suspense>
       )}
       <div className="sample-title player-now-wrap">
         <a className="player-now" href={linkHref} onClick={activeView ? onReturn : undefined}>
@@ -450,13 +444,13 @@ export function PlayerBar({
             <Square aria-hidden />
           </button>
         )}
-        <HandModeToggle
-          compact
-          className="player-hand-toggle"
-          value={handPracticeMode}
-          onChange={setHandPracticeMode}
-          disabled={!activePiece || isMultiInstrument}
-          disabledReason={isMultiInstrument ? t('分手模式仅适用于钢琴独奏乐谱') : undefined}
+        <Suspense fallback={null}>
+          <PlayerHandToggle disabled={!activePiece} />
+        </Suspense>
+        <PlaybackSpeedControl
+          rate={playbackRate}
+          onRateChange={setPlaybackRate}
+          disabled={!activePiece}
         />
       </div>
       <PlayerTimeline

@@ -4,6 +4,7 @@ import { localizeScore, scoreTitleRevision } from '../catalog/search';
 import { discoverPage, type ScoreRow } from './discovery';
 import {
   EDITORIAL_ID_PATTERN,
+  editorialSeedRevision,
   getSetDetailFromD1,
   isValidEditorialGenre,
   isValidEditorialSetKind,
@@ -15,6 +16,7 @@ import {
   isValidPlaylistCategory,
   listPlaylistsFromD1,
   PLAYLIST_ID_PATTERN,
+  playlistsSeedRevision,
 } from './playlists';
 import formats from '../catalog/formats.json';
 import { storageKey } from '../catalog/objects.mjs';
@@ -26,70 +28,194 @@ interface CatalogEnv {
 const selectScore = `SELECT s.number,s.id,s.composer,s.collection,s.file,s.metadata,f.object_name
   FROM catalog_scores s JOIN catalog_files f ON f.path=s.file`;
 const filesRoute = '/api/catalog/files/';
-const catalogCache = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';
-const playlistCache = 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600';
-const ISOLATE_CACHE_TTL_MS = 10 * 60 * 1000;
-const PLAYLIST_CACHE_TTL_MS = 60 * 1000;
+const catalogCache = 'public, max-age=60, s-maxage=300, must-revalidate';
+const catalogCdnCache = 'public, max-age=300, stale-while-revalidate=600';
+const editorialCache = 'public, max-age=0, s-maxage=60, must-revalidate';
+const editorialCdnCache = 'public, max-age=60, stale-while-revalidate=300';
+const CATALOG_EDGE_MAX_AGE_MS = 300 * 1000;
+const EDITORIAL_EDGE_MAX_AGE_MS = 60 * 1000;
+const ISOLATE_CACHE_TTL_MS = 60 * 1000;
+const EDITORIAL_ISOLATE_CACHE_TTL_MS = 30 * 1000;
 const ISOLATE_CACHE_MAX_ENTRIES = 128;
+const ISOLATE_CACHE_MAX_BYTES = 4 * 1024 * 1024;
+const ISOLATE_CACHE_MAX_ENTRY_BYTES = 512 * 1024;
+const BINARY_SCORE_EXTENSIONS = new Set(['mxl', 'mid', 'midi', 'pdf', 'mscz']);
+
+const editorialRevision = (() => {
+  const data = `${playlistsSeedRevision}:${editorialSeedRevision}`;
+  let hash = 2166136261;
+  for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
+  return (hash >>> 0).toString(36);
+})();
+
+export function computeWeakEtag(input: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193 ^ input.length;
+  for (let i = 0; i < input.length; i++) {
+    const c = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619);
+    h2 = Math.imul(h2 ^ ((c + i) & 0xffff), 2246822519);
+  }
+  h1 ^= h1 >>> 16;
+  h2 ^= h2 >>> 15;
+  const hex1 = (h1 >>> 0).toString(16).padStart(8, '0');
+  const hex2 = (h2 >>> 0).toString(16).padStart(8, '0');
+  return `W/"${hex1}${hex2}"`;
+}
+
+function parseOpaqueTag(tag: string): string | null {
+  const trimmed = tag.trim();
+  if (!trimmed) return null;
+  const bare = trimmed.startsWith('W/') ? trimmed.slice(2) : trimmed;
+  return bare.length >= 2 && bare.startsWith('"') && bare.endsWith('"') ? bare : null;
+}
+
+// RFC 9110 §8.8.3.2 & §13.1.2 weak entity-tag comparison for If-None-Match.
+export function matchesIfNoneMatch(headerValue: string | null, etag: string | null): boolean {
+  if (!headerValue || !etag) return false;
+  const target = parseOpaqueTag(etag);
+  if (!target) return false;
+  const trimmed = headerValue.trim();
+  if (trimmed === '*') return true;
+  let inQuotes = false;
+  let start = 0;
+  for (let i = 0; i <= trimmed.length; i++) {
+    const ch = i < trimmed.length ? trimmed[i] : ',';
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (ch === ',' && !inQuotes) {
+      const token = trimmed.slice(start, i).trim();
+      if (token === '*') return true;
+      const candidate = parseOpaqueTag(token);
+      if (candidate !== null && candidate === target) return true;
+      start = i + 1;
+    }
+  }
+  return false;
+}
 
 interface CachedJsonEntry {
   expires: number;
+  cachedAt: number;
   body: string;
+  etag: string;
+  bytes: number;
 }
 
-const isolateCatalogCache = new WeakMap<D1Database, Map<string, CachedJsonEntry>>();
+interface IsolateCacheStore {
+  entries: Map<string, CachedJsonEntry>;
+  totalBytes: number;
+}
 
-function readIsolateCache(db: D1Database, key: string): string | null {
+const isolateCatalogCache = new WeakMap<D1Database, IsolateCacheStore>();
+
+function readIsolateCache(db: D1Database, key: string): CachedJsonEntry | null {
   const store = isolateCatalogCache.get(db);
-  const entry = store?.get(key);
+  const entry = store?.entries.get(key);
   if (!entry) return null;
   if (Date.now() >= entry.expires) {
-    store!.delete(key);
+    store!.entries.delete(key);
+    store!.totalBytes = Math.max(0, store!.totalBytes - entry.bytes);
     return null;
   }
-  return entry.body;
+  // True LRU: refresh key order on hit.
+  store!.entries.delete(key);
+  store!.entries.set(key, entry);
+  return entry;
 }
 
 function writeIsolateCache(
   db: D1Database,
   key: string,
   body: string,
+  etag: string,
   ttlMs = ISOLATE_CACHE_TTL_MS,
+  cachedAt = Date.now(),
 ) {
+  const bytes = body.length * 2;
+  if (bytes > ISOLATE_CACHE_MAX_ENTRY_BYTES || ttlMs <= 0) return;
   let store = isolateCatalogCache.get(db);
   if (!store) {
-    store = new Map();
+    store = { entries: new Map(), totalBytes: 0 };
     isolateCatalogCache.set(db, store);
   }
-  if (store.size >= ISOLATE_CACHE_MAX_ENTRIES && !store.has(key)) {
-    const oldest = store.keys().next().value;
-    if (oldest !== undefined) store.delete(oldest);
+  const existing = store.entries.get(key);
+  if (existing) {
+    store.entries.delete(key);
+    store.totalBytes = Math.max(0, store.totalBytes - existing.bytes);
   }
-  store.set(key, { expires: Date.now() + ttlMs, body });
+  const now = Date.now();
+  if (store.entries.size >= ISOLATE_CACHE_MAX_ENTRIES || store.totalBytes + bytes > ISOLATE_CACHE_MAX_BYTES) {
+    for (const [k, v] of store.entries) {
+      if (now >= v.expires) {
+        store.entries.delete(k);
+        store.totalBytes = Math.max(0, store.totalBytes - v.bytes);
+      }
+    }
+    while (
+      store.entries.size > 0 &&
+      (store.entries.size >= ISOLATE_CACHE_MAX_ENTRIES || store.totalBytes + bytes > ISOLATE_CACHE_MAX_BYTES)
+    ) {
+      const oldestKey = store.entries.keys().next().value;
+      if (oldestKey === undefined) break;
+      const oldest = store.entries.get(oldestKey);
+      store.entries.delete(oldestKey);
+      if (oldest) store.totalBytes = Math.max(0, store.totalBytes - oldest.bytes);
+    }
+  }
+  store.entries.set(key, { expires: now + ttlMs, cachedAt, body, etag, bytes });
+  store.totalBytes += bytes;
 }
 
-const missing = () => new Response('Not found', { status: 404 });
-const invalid = () => new Response('Invalid catalog query', { status: 400 });
-const jsonHeaders = {
-  'content-type': 'application/json; charset=utf-8',
-  'cache-control': catalogCache,
+const errorHeaders = {
+  'cache-control': 'no-store',
+  'cdn-cache-control': 'no-store',
   'x-content-type-options': 'nosniff',
   'cross-origin-resource-policy': 'same-origin',
 };
-const playlistJsonHeaders = {
-  'content-type': 'application/json; charset=utf-8',
-  'cache-control': playlistCache,
-  'x-content-type-options': 'nosniff',
-  'cross-origin-resource-policy': 'same-origin',
-};
-const json = (body: unknown, cacheControl = catalogCache) =>
-  Response.json(body, {
-    headers: {
-      'cache-control': cacheControl,
-      'x-content-type-options': 'nosniff',
-      'cross-origin-resource-policy': 'same-origin',
-    },
+const missing = () => new Response('Not found', { status: 404, headers: errorHeaders });
+const invalid = () => new Response('Invalid catalog query', { status: 400, headers: errorHeaders });
+
+function makeJsonHeaders(isEditorial: boolean, etag: string, ageSec?: number): Headers {
+  const headers = new Headers({
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': isEditorial ? editorialCache : catalogCache,
+    'cdn-cache-control': isEditorial ? editorialCdnCache : catalogCdnCache,
+    etag,
+    'x-content-type-options': 'nosniff',
+    'cross-origin-resource-policy': 'same-origin',
   });
+  if (ageSec !== undefined && ageSec > 0) {
+    headers.set('age', String(ageSec));
+  }
+  return headers;
+}
+
+function notModifiedHeaders(source: Headers): Headers {
+  const out = new Headers();
+  for (const name of [
+    'etag',
+    'cache-control',
+    'cdn-cache-control',
+    'vary',
+    'age',
+    'x-content-type-options',
+    'cross-origin-resource-policy',
+  ]) {
+    const value = source.get(name);
+    if (value !== null) out.set(name, value);
+  }
+  return out;
+}
+
+const json = (body: unknown, isEditorial = false) => {
+  const text = JSON.stringify(body);
+  const etag = computeWeakEtag(text);
+  return new Response(text, {
+    status: 200,
+    headers: makeJsonHeaders(isEditorial, etag),
+  });
+};
 function score(row: ScoreRow) {
   const metadata = JSON.parse(row.metadata);
   // Update public credits without rewriting historical editions or their checksums.
@@ -114,11 +240,33 @@ function pageNumber(value: string | null, fallback: number, max: number) {
 async function catalogFile(
   name: string,
   bucket: R2Bucket,
+  ifNoneMatch: string | null,
 ): Promise<{ response: Response; cacheable: boolean }> {
   const match = /^[a-f0-9]{64}\.([a-z0-9]+)$/.exec(name);
   if (!match || !Object.hasOwn(formats, match[1]))
     return { response: missing(), cacheable: false };
+  const ext = match[1];
+  const etag = '"' + name.split('.')[0] + '"';
+  const fileCacheControl = BINARY_SCORE_EXTENSIONS.has(ext)
+    ? 'public, max-age=31536000, immutable, no-transform'
+    : 'public, max-age=31536000, immutable';
   const key = storageKey(name);
+  if (matchesIfNoneMatch(ifNoneMatch, etag)) {
+    const head = await bucket.head(key);
+    if (!head) return { response: missing(), cacheable: false };
+    return {
+      response: new Response(null, {
+        status: 304,
+        headers: {
+          etag,
+          'cache-control': fileCacheControl,
+          'x-content-type-options': 'nosniff',
+          'cross-origin-resource-policy': 'same-origin',
+        },
+      }),
+      cacheable: false,
+    };
+  }
   const object = await bucket.get(key);
   if (!object) return { response: missing(), cacheable: false };
   const compressed = key.endsWith('.gz');
@@ -128,12 +276,12 @@ async function catalogFile(
       : object.body,
     {
       headers: {
-        'content-type': formats[match[1] as keyof typeof formats],
+        'content-type': formats[ext as keyof typeof formats],
         'content-security-policy': "sandbox; default-src 'none'",
         'x-content-type-options': 'nosniff',
         'cross-origin-resource-policy': 'same-origin',
-        etag: '"' + name.split('.')[0] + '"',
-        'cache-control': 'public, max-age=31536000, immutable',
+        etag,
+        'cache-control': fileCacheControl,
       },
     },
   );
@@ -159,7 +307,13 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     return name
       ? new Response(null, {
           status: 302,
-          headers: { location: filesRoute + name, 'cache-control': catalogCache },
+          headers: {
+            location: filesRoute + name,
+            'cache-control': catalogCache,
+            'cdn-cache-control': catalogCdnCache,
+            'x-content-type-options': 'nosniff',
+            'cross-origin-resource-policy': 'same-origin',
+          },
         })
       : missing();
   }
@@ -210,13 +364,13 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       category: category ?? undefined,
       q: q || undefined,
     });
-    return json(payload, playlistCache);
+    return json(payload, true);
   }
   if (path.startsWith('/api/catalog/playlists/')) {
     const id = path.slice('/api/catalog/playlists/'.length);
     if (!PLAYLIST_ID_PATTERN.test(id)) return missing();
     const detail = await getPlaylistDetailFromD1(env.CATALOG, id);
-    return detail ? json(detail, playlistCache) : missing();
+    return detail ? json(detail, true) : missing();
   }
   if (path === '/api/catalog/sets') {
     const featuredParam = url.searchParams.get('featured');
@@ -244,13 +398,13 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       composer: composer ?? undefined,
       q: q || undefined,
     });
-    return json(payload, playlistCache);
+    return json(payload, true);
   }
   if (path.startsWith('/api/catalog/sets/')) {
     const id = path.slice('/api/catalog/sets/'.length);
     if (!EDITORIAL_ID_PATTERN.test(id)) return missing();
     const detail = await getSetDetailFromD1(env.CATALOG, id);
-    return detail ? json(detail, playlistCache) : missing();
+    return detail ? json(detail, true) : missing();
   }
   if (path === '/api/catalog/guides') {
     const featuredParam = url.searchParams.get('featured');
@@ -268,7 +422,7 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       composer: composer ?? undefined,
       q: q || undefined,
     });
-    return json(payload, playlistCache);
+    return json(payload, true);
   }
   if (path === '/api/catalog/scores') {
     const after = pageNumber(
@@ -348,9 +502,9 @@ export async function catalogApi(
   ctx: ExecutionContext,
 ) {
   if (!['HEAD', 'GET'].includes(request.method))
-    return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } });
+    return new Response(null, { status: 405, headers: { allow: 'GET, HEAD', ...errorHeaders } });
   const url = new URL(request.url);
-  const isPlaylistEndpoint =
+  const isEditorialEndpoint =
     url.pathname === '/api/catalog/playlists' ||
     url.pathname.startsWith('/api/catalog/playlists/') ||
     url.pathname === '/api/catalog/sets' ||
@@ -370,24 +524,89 @@ export async function catalogApi(
               : url.pathname === '/api/catalog/composers'
                 ? ['after']
                 : [];
-  for (const key of [...url.searchParams.keys()])
-    if (!allowed.includes(key)) url.searchParams.delete(key);
+  // Keep at most one canonical value per allowed query parameter to prevent
+  // duplicate-param cache-busting DoS and unify equivalent requests.
+  const rawParams = url.searchParams;
+  const normalized = new URLSearchParams();
+  for (const param of allowed) {
+    const val = rawParams.get(param);
+    if (val === null) continue;
+    if (param === 'q') {
+      const trimmed = val.trim();
+      if (!trimmed) continue;
+      normalized.set(param, trimmed);
+      continue;
+    }
+    if (param === 'featured' && isEditorialEndpoint) {
+      if (val === '0') continue;
+      normalized.set(param, val);
+      continue;
+    }
+    if (param === 'after') {
+      if (url.pathname === '/api/catalog/scores' && val === '0') continue;
+      if (
+        (url.pathname === '/api/catalog/composers' || url.pathname === '/api/catalog/collections') &&
+        val === ''
+      )
+        continue;
+      normalized.set(param, val);
+      continue;
+    }
+    if (param === 'limit' && url.pathname === '/api/catalog/scores') {
+      if (val === '48') continue;
+      normalized.set(param, val);
+      continue;
+    }
+    if (param === 'composer') {
+      if (url.pathname === '/api/catalog/scores' || url.pathname === '/api/catalog/collections') {
+        normalized.set(param, val ? catalogComposer(val) : val);
+        continue;
+      }
+      const trimmed = val.trim();
+      normalized.set(param, trimmed || val);
+      continue;
+    }
+    normalized.set(param, val);
+  }
   // Pin our own revision after stripping caller parameters. Old clients and
   // arbitrary query strings must use the same current metadata cache.
-  if (url.pathname === '/api/catalog/scores' || url.pathname.startsWith('/api/catalog/scores/'))
-    url.searchParams.set('titles', scoreTitleRevision);
-  // Genre matching now distinguishes movements inside mixed collections.
-  if (url.pathname === '/api/catalog/scores' && url.searchParams.has('genre'))
-    url.searchParams.set('forms', '2');
-  url.searchParams.sort();
-  const cacheUrl = url.toString();
+  if (url.pathname === '/api/catalog/scores' || url.pathname.startsWith('/api/catalog/scores/')) {
+    normalized.set('titles', scoreTitleRevision);
+    // Genre matching now distinguishes movements inside mixed collections.
+    if (url.pathname === '/api/catalog/scores' && normalized.has('genre')) {
+      normalized.set('forms', '2');
+    }
+  } else if (isEditorialEndpoint) {
+    normalized.set('_rev', editorialRevision);
+  } else if (
+    url.pathname === '/api/catalog/composers' ||
+    url.pathname === '/api/catalog/collections' ||
+    url.pathname.startsWith('/presets/')
+  ) {
+    normalized.set('_rev', scoreTitleRevision);
+  }
+  normalized.sort();
+  const normalizedSearch = normalized.toString();
+  url.search = normalizedSearch ? `?${normalizedSearch}` : '';
+  const isolateKey = url.pathname + url.search;
+  const edgeUrl = new URL(url.toString());
+  if (edgeUrl.hostname === 'm.opuslin.uk' || edgeUrl.hostname === 'origin.opuslin.uk') {
+    edgeUrl.hostname = 'opuslin.uk';
+  }
+  const cacheUrl = edgeUrl.toString();
   const isJsonEndpoint = url.pathname.startsWith('/api/catalog/') && !url.pathname.startsWith(filesRoute);
+  const ifNoneMatch = request.headers.get('if-none-match');
   if (isJsonEndpoint) {
-    const memHit = readIsolateCache(env.CATALOG, cacheUrl);
+    const memHit = readIsolateCache(env.CATALOG, isolateKey);
     if (memHit !== null) {
-      return new Response(request.method === 'HEAD' ? null : memHit, {
+      const ageSec = Math.max(0, Math.floor((Date.now() - memHit.cachedAt) / 1000));
+      const headers = makeJsonHeaders(isEditorialEndpoint, memHit.etag, ageSec);
+      if (matchesIfNoneMatch(ifNoneMatch, memHit.etag)) {
+        return new Response(null, { status: 304, headers: notModifiedHeaders(headers) });
+      }
+      return new Response(request.method === 'HEAD' ? null : memHit.body, {
         status: 200,
-        headers: isPlaylistEndpoint ? playlistJsonHeaders : jsonHeaders,
+        headers,
       });
     }
   }
@@ -399,6 +618,7 @@ export async function catalogApi(
       const file = await catalogFile(
         url.pathname.slice(filesRoute.length),
         env.BIG_FILES,
+        ifNoneMatch,
       );
       response = file.response;
       cacheable = file.cacheable;
@@ -408,34 +628,43 @@ export async function catalogApi(
     if (cacheable && (response.ok || response.status === 302)) {
       if (isJsonEndpoint && response.status === 200) {
         const text = await response.clone().text();
+        const etag = response.headers.get('etag') ?? computeWeakEtag(text);
         writeIsolateCache(
           env.CATALOG,
-          cacheUrl,
+          isolateKey,
           text,
-          isPlaylistEndpoint ? PLAYLIST_CACHE_TTL_MS : ISOLATE_CACHE_TTL_MS,
+          etag,
+          isEditorialEndpoint ? EDITORIAL_ISOLATE_CACHE_TTL_MS : ISOLATE_CACHE_TTL_MS,
         );
       }
       ctx.waitUntil(caches.default.put(key, response.clone()).catch(() => {}));
     }
   } else if (isJsonEndpoint && response.status === 200) {
     const text = await response.clone().text();
-    writeIsolateCache(
-      env.CATALOG,
-      cacheUrl,
-      text,
-      isPlaylistEndpoint ? PLAYLIST_CACHE_TTL_MS : ISOLATE_CACHE_TTL_MS,
-    );
+    const etag = response.headers.get('etag') ?? computeWeakEtag(text);
+    const rawAge = Number(response.headers.get('age'));
+    const ageSec = Number.isFinite(rawAge) && rawAge > 0 ? Math.floor(rawAge) : 0;
+    const edgeMaxAgeMs = isEditorialEndpoint ? EDITORIAL_EDGE_MAX_AGE_MS : CATALOG_EDGE_MAX_AGE_MS;
+    const localTtlMs = isEditorialEndpoint ? EDITORIAL_ISOLATE_CACHE_TTL_MS : ISOLATE_CACHE_TTL_MS;
+    const remainingMs = edgeMaxAgeMs - ageSec * 1000;
+    if (remainingMs > 1000) {
+      writeIsolateCache(
+        env.CATALOG,
+        isolateKey,
+        text,
+        etag,
+        Math.min(localTtlMs, remainingMs),
+        Date.now() - ageSec * 1000,
+      );
+    }
+  }
+  if (response.status === 304) {
+    return response;
   }
   const etag = response.headers.get('etag');
-  if (
-    etag &&
-    request.headers
-      .get('if-none-match')
-      ?.split(',')
-      .some((tag) => ['*', etag, 'W/' + etag].includes(tag.trim()))
-  ) {
+  if (matchesIfNoneMatch(ifNoneMatch, etag)) {
     await response.body?.cancel();
-    return new Response(null, { status: 304, headers: response.headers });
+    return new Response(null, { status: 304, headers: notModifiedHeaders(response.headers) });
   }
   if (request.method === 'HEAD') {
     await response.body?.cancel();
