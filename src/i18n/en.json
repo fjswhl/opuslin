@@ -1623,6 +1623,15 @@
   "琴手": "Pianist",
   "琴弦共振": "Resonance",
   "重置视角": "Reset view",
+  "旋转视角": "Orbit camera",
+  "向左旋转视角": "Orbit left",
+  "向右旋转视角": "Orbit right",
+  "向上旋转视角": "Orbit up",
+  "向下旋转视角": "Orbit down",
+  "缩放视角": "Zoom camera",
+  "缩小视角": "Zoom out",
+  "放大视角": "Zoom in",
+  "使用方向键旋转视角，加号和减号缩放，0 或 Home 重置视角，1 至 3 切换视角预设，Enter 或空格试听中央 C；如需完整 88 键键盘演奏，请使用曲谱视图中的平面键盘。": "Use arrow keys to orbit the camera, plus and minus to zoom, 0 or Home to reset the view, 1 to 3 to switch camera presets, and Enter or Space to audition middle C. For full 88-key keyboard play, use the 2D keyboard in the score view.",
   "琴槌击弦": "Hammer strike",
   "泛音共振": "Sympathetic resonance",
   "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Tap or glide across strings and keys to play; drag background to orbit, scroll to zoom",
@@ -1718,5 +1727,7 @@
   "本地草稿": "Saved drafts",
   "清空草稿": "Clear drafts",
   "在演奏室试听 · 第 {0} 小节": "Open in Studio · Bar {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Bar {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Bar {0}",
+  "播放速度": "Playback speed",
+  "播放速度：{0}": "Playback speed: {0}"
 }

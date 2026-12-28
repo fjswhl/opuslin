@@ -292,7 +292,7 @@
 /* ---------- Layer 4: Complete Cycles (Stacked Box-Set Shelf) ---------- */
 .cycle-shelf {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(14px, 1.8vw, 22px);
   min-width: 0;
   max-width: 100%;

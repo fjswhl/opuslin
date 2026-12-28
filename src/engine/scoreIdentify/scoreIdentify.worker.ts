@@ -25,7 +25,89 @@ type WorkerInMessage =
 export type IdentifyWorkerOutMessage =
   | { type: 'snapshot'; snapshot: IdentifySnapshot };
 
-const INDEX_CACHE_NAME = 'pianora-score-id-v1';
+export const INDEX_CACHE_NAME = 'pianora-score-id-v1';
+
+function isHtmlContentType(contentType: string | null): boolean {
+  return /\btext\/html\b|\bapplication\/xhtml\+xml\b/i.test(contentType ?? '');
+}
+
+function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const candidate = err as { name?: string; code?: number };
+  return (
+    candidate.name === 'QuotaExceededError' ||
+    candidate.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    candidate.code === 22 ||
+    candidate.code === 1014
+  );
+}
+
+/**
+ * Validates the `OPID` v1 header, JSON metadata array, and columnar event
+ * payload bounds before accepting or caching `score_id_index.bin`.
+ */
+export function validateScoreIdIndexBytes(bytes: Uint8Array): void {
+  if (bytes.byteLength < 20) {
+    throw new Error('Truncated score_id_index.bin header');
+  }
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (
+    dv.getUint8(0) !== 0x4f ||
+    dv.getUint8(1) !== 0x50 ||
+    dv.getUint8(2) !== 0x49 ||
+    dv.getUint8(3) !== 0x44
+  ) {
+    throw new Error('Invalid score_id_index.bin magic');
+  }
+  const version = dv.getUint32(4, true);
+  if (version !== 1) {
+    throw new Error(`Unsupported score_id_index version: ${version}`);
+  }
+  const numScores = dv.getUint32(8, true);
+  const totalEvents = dv.getUint32(12, true);
+  const metaJsonLen = dv.getUint32(16, true);
+  if (20 + metaJsonLen > bytes.byteLength) {
+    throw new Error('Truncated score_id_index.bin metadata');
+  }
+  const metaSlice = bytes.subarray(20, 20 + metaJsonLen);
+  let parsedMeta: unknown;
+  try {
+    parsedMeta = JSON.parse(new TextDecoder('utf-8').decode(metaSlice));
+  } catch {
+    throw new Error('Corrupt score_id_index.bin metadata JSON');
+  }
+  if (!Array.isArray(parsedMeta) || parsedMeta.length < numScores) {
+    throw new Error('Invalid score_id_index.bin metadata entries');
+  }
+  const padMeta = (4 - (metaJsonLen % 4)) % 4;
+  let off = 20 + metaJsonLen + padMeta;
+  off += totalEvents; // topMidi
+  off += totalEvents; // bassMidi
+  if (off % 2 !== 0) off++;
+  off += totalEvents * 2; // chordIoi
+  if (off > bytes.byteLength) {
+    throw new Error('Truncated score_id_index.bin event tables');
+  }
+}
+
+async function pruneSupersededIndexRevisions(cache: Cache, currentUrl: string): Promise<number> {
+  if (typeof cache.keys !== 'function') return 0;
+  const base = typeof location !== 'undefined' && location.href ? location.href : 'http://localhost/';
+  const current = new URL(currentUrl, base);
+  const keys = await cache.keys().catch(() => [] as readonly Request[]);
+  let deleted = 0;
+  for (const req of keys) {
+    try {
+      const parsed = new URL(req.url, current.origin);
+      if (parsed.pathname === current.pathname && parsed.href !== current.href) {
+        if (await cache.delete(req).catch(() => false)) deleted++;
+      }
+    } catch {
+      // Ignore malformed cache keys.
+    }
+  }
+  return deleted;
+}
 
 let identifier: ClassicalScoreIdentifier | null = null;
 let neuralFrontend: NeuralAcousticFrontend | null = null;
@@ -63,28 +145,67 @@ function postSnapshot(snap: IdentifySnapshot) {
   });
 }
 
-async function fetchCachedBinary(url: string, onProgress?: (p: number) => void): Promise<Uint8Array<ArrayBuffer>> {
-  try {
-    if (typeof caches !== 'undefined') {
-      const cache = await caches.open(INDEX_CACHE_NAME);
+export async function fetchCachedBinary(
+  url: string,
+  onProgress?: (p: number) => void,
+): Promise<Uint8Array<ArrayBuffer>> {
+  let cache: Cache | null = null;
+  if (typeof caches !== 'undefined') {
+    try {
+      cache = await caches.open(INDEX_CACHE_NAME);
       const hit = await cache.match(url);
       if (hit && hit.ok) {
-        onProgress?.(1);
-        return new Uint8Array(await hit.arrayBuffer());
+        try {
+          if (isHtmlContentType(hit.headers.get('content-type'))) {
+            throw new Error('Poisoned HTML response in score_id_index cache');
+          }
+          const cachedBytes = new Uint8Array(await hit.arrayBuffer());
+          validateScoreIdIndexBytes(cachedBytes);
+          onProgress?.(1);
+          return cachedBytes;
+        } catch {
+          // Evict corrupt/poisoned cache entry and fall through to network refetch.
+          await cache.delete(url).catch(() => {});
+        }
       }
-      const bytes = await downloadBytes(url, (loaded, total) => {
-        if (total > 0) onProgress?.(Math.min(1, loaded / total));
-      });
-      try {
-        await cache.put(url, new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } }));
-      } catch { /* Quota exceeded — continue in memory */ }
-      onProgress?.(1);
-      return bytes;
+    } catch {
+      /* Private mode / disabled Cache API */
+      cache = null;
     }
-  } catch { /* Private mode */ }
+  }
+
   const bytes = await downloadBytes(url, (loaded, total) => {
     if (total > 0) onProgress?.(Math.min(1, loaded / total));
   });
+  // Validate OPID header & bounds BEFORE writing to Cache Storage so HTML fallbacks or
+  // truncated payloads can never poison the 10.5 MB cache.
+  validateScoreIdIndexBytes(bytes);
+
+  if (cache) {
+    const makeResponse = () =>
+      new Response(bytes, {
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          Date: new Date().toUTCString(),
+        },
+      });
+    try {
+      try {
+        await cache.put(url, makeResponse());
+      } catch (err) {
+        if (!isQuotaExceededError(err)) throw err;
+        const reclaimed = await pruneSupersededIndexRevisions(cache, url);
+        if (reclaimed > 0) {
+          await cache.put(url, makeResponse());
+        } else {
+          throw err;
+        }
+      }
+      await pruneSupersededIndexRevisions(cache, url);
+    } catch {
+      /* Quota exceeded — continue cleanly in memory */
+    }
+  }
   onProgress?.(1);
   return bytes;
 }
@@ -206,7 +327,8 @@ async function drainAudioQueue(gen: number): Promise<void> {
   }
 }
 
-self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
+if (typeof self !== 'undefined') {
+  self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
   const msg = e.data;
   if (msg.type === 'start') {
     sessionGen++;
@@ -352,4 +474,5 @@ self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
     collector.flush();
     runIdentification(input.timeSec, collector.events.length >= 6);
   }
-};
+  };
+}
