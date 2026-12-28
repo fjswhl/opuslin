@@ -22,8 +22,22 @@ export const genres: Record<string, MessageKey> = {
 export const eras: Record<string, MessageKey> = facets.period;
 
 export const cycles = [
-  ['chopin-nocturnes', 'nocturne'], ['beethoven-sonatas', 'sonata'], ['mozart-sonatas', 'sonata'],
-  ['schubert-impromptus', 'impromptu'], ['rachmaninoff-preludes', 'prelude'],
+  ['chopin-nocturnes', 'nocturne'],
+  ['beethoven-sonatas', 'sonata'],
+  ['mozart-sonatas', 'sonata'],
+  ['schubert-impromptus', 'impromptu'],
+  ['rachmaninoff-preludes', 'prelude'],
+  ['mendelssohn-songs-without-words', 'other'],
+  ['grieg-lyric-pieces', 'other'],
+  ['brahms-late-pieces', 'other'],
+  ['bach-french-suites', 'suite'],
+  ['bach-partitas', 'suite'],
+  ['bach-english-suites', 'suite'],
+  ['burgmuller-etudes', 'study'],
+  ['medtner-skazki', 'other'],
+  ['jc-bach-sonatas', 'sonata'],
+  ['kuhlau-op55', 'sonata'],
+  ['kuhlau-op20', 'sonata'],
 ] as const;
 
 // A programme's sources may be distant from each other on the album shelf.
