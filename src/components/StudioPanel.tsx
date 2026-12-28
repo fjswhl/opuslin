@@ -9,6 +9,7 @@ import {
   Disc3,
   Download,
   Expand,
+  Loader2,
   PanelRightClose,
   PanelRightOpen,
   Shrink,
@@ -339,10 +340,14 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
 
             <Popover.Root open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
               <Popover.Trigger asChild>
-                <Button size="sm" disabled={!score || busy}>
-                  <Download aria-hidden />
-                  <span>{t('导出')}</span>
-                  <ChevronDown aria-hidden />
+                <Button
+                  size="sm"
+                  disabled={!score || busy || exportingWav}
+                  aria-busy={exportingWav ? 'true' : undefined}
+                >
+                  {exportingWav ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Download aria-hidden />}
+                  <span>{exportingWav ? t('渲染中…') : t('导出')}</span>
+                  {!exportingWav && <ChevronDown aria-hidden />}
                 </Button>
               </Popover.Trigger>
               <Popover.Portal>
@@ -419,6 +424,14 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
               value={Math.max(0, Math.min(100, progressPct))}
               aria-label={t('生成演奏进度')}
             />
+          </div>
+        )}
+        {!busy && exportingWav && (
+          <div role="status" className="studio-busy-banner">
+            <span className="inline-flex items-center gap-2">
+              <Loader2 size={14} className="animate-spin shrink-0" aria-hidden />
+              <span>{t('正在渲染 WAV 音频，部分操作暂不可用…')}</span>
+            </span>
           </div>
         )}
         {error && (
