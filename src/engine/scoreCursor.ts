@@ -148,13 +148,14 @@ export function animateCursor(
   let scale = 0;
   let origin: number | null = null;
   let seconds = 0;
+  let rate = 1;
 
   function align(frameTime?: number, forceOriginChange = false) {
     if (!scale) return;
     // A paused score (or inactive document timeline) has no pending animation.
     // A seek paints its exact position immediately, even if the browser finishes all animations.
     const tlNow = Number(document.timeline?.currentTime ?? 0);
-    if (origin === null || path.length === 1 || !(durationMs > 0) || !(tlNow > 0)) {
+    if (origin === null || path.length === 1 || !(durationMs > 0) || !(tlNow > 0) || !(rate > 0)) {
       animation?.cancel();
       animation = undefined;
       line.style.transform = `translate3d(${cursorX(path, seconds) * scale}px, 0, 0)`;
@@ -164,7 +165,10 @@ export function animateCursor(
     animation ??= line.animate(keyframes(path, scale), {
       duration: durationMs, fill: 'both',
     });
-    const targetStart = origin + resolveTimelineSkew(tlNow, frameTime) + startMs;
+    if (animation.playbackRate !== rate) {
+      animation.playbackRate = rate;
+    }
+    const targetStart = origin + resolveTimelineSkew(tlNow, frameTime) + startMs / rate;
     const currentStart = typeof animation.startTime === 'number' ? animation.startTime : NaN;
     // Never poke `animation.startTime` for tiny timer jitter once running; writing
     // `startTime` in WebKit (iPhone/iPad Safari) forces a main-thread compositor resync!
@@ -198,8 +202,9 @@ export function animateCursor(
   observer.observe(system);
   resize();
   return {
-    sync(time: number, playbackOrigin: number | null, frameTime?: number) {
-      if (origin === playbackOrigin) {
+    sync(time: number, playbackOrigin: number | null, frameTime?: number, playbackRate = 1) {
+      const nextRate = Number.isFinite(playbackRate) && playbackRate > 0 ? playbackRate : 1;
+      if (origin === playbackOrigin && rate === nextRate) {
         if (origin !== null) {
           if (animation !== undefined) {
             // Only re-anchor if document.timeline genuinely jumped (e.g. tab resume > 25 ms).
@@ -219,6 +224,7 @@ export function animateCursor(
       }
       origin = playbackOrigin;
       seconds = time;
+      rate = nextRate;
       align(frameTime, true);
     },
     dispose() {

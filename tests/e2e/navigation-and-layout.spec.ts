@@ -1,3 +1,4 @@
+import { CURATED_GUIDES, CURATED_SETS } from '../../catalog/curatedEditorial';
 import { CURATED_PLAYLISTS } from '../../catalog/curatedPlaylists';
 import { expect, expectDesignSystemControlsOnly, expectNoHorizontalOverflow, test } from './fixtures';
 
@@ -24,7 +25,9 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     await expectDesignSystemControlsOnly(page);
 
     // Performance budget rule: Discover initial load must not fetch heavy secondary catalog indexes
-    const forbidden = requestedUrls.filter((u) => /(?:^|\/)(?:albums|openings|playlists)\.json(?:$|\?)/.test(u));
+    const forbidden = requestedUrls.filter((u) =>
+      /(?:^|\/)(?:albums|openings|playlists|sets|guides)\.json(?:$|\?)/.test(u),
+    );
     expect(forbidden, 'Discover initial load fetched forbidden heavy catalog JSON').toEqual([]);
   });
 
@@ -72,6 +75,9 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     const expectedTotal = CURATED_PLAYLISTS.length;
     const expectedFeatured = CURATED_PLAYLISTS.filter((p) => p.featured).length;
     const expectedMood = CURATED_PLAYLISTS.filter((p) => p.category === 'mood').length;
+    expect(expectedTotal).toBe(64);
+    expect(expectedFeatured).toBe(6);
+    expect(expectedMood).toBe(16);
 
     await page.goto('/');
     await expect(page.getByRole('heading', { name: '精选播放列表' })).toBeVisible();
@@ -111,6 +117,69 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     await expect
       .poll(() => playlistRequests.some((u) => u.endsWith('/api/catalog/playlists/midnight-sleep')))
       .toBe(true);
+    await expectNoHorizontalOverflow(page);
+    await expectDesignSystemControlsOnly(page);
+  });
+
+  test('Curated complete sets and listening guides hydrate from server API across Discover and Browse with zero overflow', async ({
+    page,
+    pageErrors,
+  }) => {
+    void pageErrors;
+    const editorialRequests: string[] = [];
+    page.on('request', (req) => {
+      if (
+        req.url().includes('/api/catalog/sets') ||
+        req.url().includes('/api/catalog/guides')
+      ) {
+        editorialRequests.push(req.url());
+      }
+    });
+
+    const expectedTotalSets = CURATED_SETS.length;
+    const expectedFeaturedSets = CURATED_SETS.filter((s) => s.featured).length;
+    const expectedTotalGuides = CURATED_GUIDES.length;
+    const expectedFeaturedGuides = CURATED_GUIDES.filter((g) => g.featured).length;
+    expect(expectedTotalSets).toBe(24);
+    expect(expectedFeaturedSets).toBe(8);
+    expect(expectedTotalGuides).toBe(20);
+    expect(expectedFeaturedGuides).toBe(8);
+
+    // 1. Discover hydrates 8 featured sets & 8 featured guides from server APIs
+    await page.goto('/');
+    await expect(page.locator('.discover-cycles .cycle-card')).toHaveCount(expectedFeaturedSets);
+    await expect(page.locator('.discover-guides .guide-card')).toHaveCount(expectedFeaturedGuides);
+    await expect
+      .poll(() => editorialRequests.some((u) => u.includes('/api/catalog/sets?featured=1')))
+      .toBe(true);
+    await expect
+      .poll(() => editorialRequests.some((u) => u.includes('/api/catalog/guides?featured=1')))
+      .toBe(true);
+    await expectNoHorizontalOverflow(page);
+    await expectDesignSystemControlsOnly(page);
+
+    // 2. /browse overview symmetrically pairs 8 sets & 8 guides in .browse-columns
+    await page.goto('/browse');
+    await expect(page.locator('.browse-columns [data-curated-set]')).toHaveCount(
+      expectedFeaturedSets,
+    );
+    await expect(page.locator('.browse-columns [data-curated-guide]')).toHaveCount(
+      expectedFeaturedGuides,
+    );
+    await expectNoHorizontalOverflow(page);
+    await expectDesignSystemControlsOnly(page);
+
+    // 3. /browse/sets renders all 24 server-delivered curated sets above the complete catalog grid
+    await page.goto('/browse/sets');
+    await expect(page.locator('.curated-sets-section [data-curated-set]')).toHaveCount(
+      expectedTotalSets,
+    );
+    await expectNoHorizontalOverflow(page);
+    await expectDesignSystemControlsOnly(page);
+
+    // 4. /browse/themes renders all 20 server-delivered listening guides
+    await page.goto('/browse/themes');
+    await expect(page.locator('[data-curated-guide]')).toHaveCount(expectedTotalGuides);
     await expectNoHorizontalOverflow(page);
     await expectDesignSystemControlsOnly(page);
   });
@@ -300,15 +369,26 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     const isFullIndex = (url: string) => /(?:^|\/)(?:albums|openings)(?:-[A-Za-z0-9_-]+)?\.(?:json|js)(?:$|\?)/.test(url);
     const isAlbumShard = (url: string) => /\/(?:s[0-9a-f]{2}|a[0-9a-f]{2}|cycles)(?:-[A-Za-z0-9_-]+)?\.json(?:$|\?)/.test(url);
 
-    // 1. /listen/chopin_op9_2/v1/ makes 0 requests for albums.json, openings.json, or shards and renders composer link
+    // 1. /listen/chopin_op9_2/v1/ renders unified editor with 0 full-index requests and < 35 kB shards
     const listenUrls: string[] = [];
+    let listenShardBytes = 0;
     const onListenReq = (req: { url(): string }) => listenUrls.push(req.url());
+    const onListenRes = async (res: { url(): string; body(): Promise<Buffer> }) => {
+      if (isAlbumShard(res.url())) {
+        try {
+          listenShardBytes += (await res.body()).byteLength;
+        } catch { /* ignore aborted responses */ }
+      }
+    };
     page.on('request', onListenReq);
+    page.on('response', onListenRes);
     await page.goto('/listen/chopin_op9_2/v1/');
     await expect(page.locator('a.composer-link')).toHaveAttribute('href', '/composers/Chopin');
+    await page.waitForTimeout(300);
     page.off('request', onListenReq);
+    page.off('response', onListenRes);
     expect(listenUrls.filter(isFullIndex), '/listen/* fetched full album index').toEqual([]);
-    expect(listenUrls.filter(isAlbumShard), '/listen/* fetched album lookup shard').toEqual([]);
+    expect(listenShardBytes).toBeLessThan(35 * 1024);
 
     // 2. /editor/chopin_op9_2 uses only static shards (< 35 kB) and makes 0 requests for full index
     const editorUrls: string[] = [];

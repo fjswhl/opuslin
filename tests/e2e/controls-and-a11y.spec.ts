@@ -1051,4 +1051,107 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await expect(reader).toHaveAttribute('data-expanded', 'false');
     await expect(enterTrigger).toBeFocused();
   });
+
+  test('Supports keyboard focus, orbit/zoom shortcuts, and single-pointer camera controls in GrandPianoStage on /editor', async ({
+    page,
+    pageErrors,
+    viewport,
+  }) => {
+    void pageErrors;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    await page.goto('/editor');
+    await expect(page.locator('main')).toBeVisible();
+
+    const grandTab = page.getByRole('group', { name: '视图切换' }).getByRole('button', { name: '钢琴' });
+    await expect(grandTab).toBeVisible({ timeout: 20_000 });
+    await grandTab.click();
+
+    const fallback = page.locator('.grand-fallback');
+    const stage = page.locator('.grand-canvas-wrap');
+    await expect(stage.or(fallback)).toBeVisible({ timeout: 15_000 });
+
+    if (await fallback.isVisible()) {
+      await expect(fallback).toHaveAttribute('role', 'status');
+      await expect(fallback).toHaveAttribute('aria-live', 'polite');
+    } else {
+      await expect(stage).toHaveAttribute('role', 'region');
+      await expect(stage).toHaveAttribute('tabindex', '0');
+      await expect(stage).toHaveAttribute('aria-label', '3D 施坦威三角钢琴演奏视图');
+      const describedBy = await stage.getAttribute('aria-describedby');
+      expect(describedBy).toBeTruthy();
+
+      // Tab from the preceding toolbar button into .grand-canvas-wrap and verify 2px focus-visible outline
+      await grandTab.focus();
+      let focusedOutline: {
+        matchesFocusVisible: boolean;
+        outlineStyle: string;
+        outlineWidth: string;
+        outlineOffset: string;
+      } | null = null;
+      for (let i = 0; i < 15; i++) {
+        await page.keyboard.press('Tab');
+        const isStage = await stage.evaluate((el) => document.activeElement === el);
+        if (isStage) {
+          focusedOutline = await stage.evaluate((el) => {
+            const s = getComputedStyle(el);
+            return {
+              matchesFocusVisible: el.matches(':focus-visible'),
+              outlineStyle: s.outlineStyle,
+              outlineWidth: s.outlineWidth,
+              outlineOffset: s.outlineOffset,
+            };
+          });
+          break;
+        }
+      }
+      expect(focusedOutline).not.toBeNull();
+      expect(focusedOutline?.matchesFocusVisible).toBe(true);
+      expect(focusedOutline?.outlineStyle).toBe('solid');
+      expect(focusedOutline?.outlineWidth).toBe('2px');
+      expect(focusedOutline?.outlineOffset).toBe('2px');
+
+      // Keyboard orbit, zoom, preset, and reset shortcuts work on focused stage
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('+');
+      await page.keyboard.press('-');
+      await page.keyboard.press('2');
+      await expect(page.locator('.grand-cam-seg').getByRole('button', { name: '全景' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await page.keyboard.press('1');
+      await expect(page.locator('.grand-cam-seg').getByRole('button', { name: '琴手' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await page.keyboard.press('Home');
+
+      // Single-pointer orbit, zoom, and reset Button controls are visible, clickable, and >= 32px
+      const orbitGroup = page.locator('.grand-bar-actions').getByRole('group', { name: '旋转视角' });
+      const zoomGroup = page.locator('.grand-bar-actions').getByRole('group', { name: '缩放视角' });
+      await expect(orbitGroup).toBeVisible();
+      await expect(zoomGroup).toBeVisible();
+
+      const actionButtons = page.locator('.grand-bar-actions button[data-slot="button"]');
+      await expect(actionButtons).toHaveCount(7);
+      for (let i = 0; i < 7; i++) {
+        const box = await actionButtons.nth(i).boundingBox();
+        expect(box).not.toBeNull();
+        expect(Math.round(box!.width)).toBeGreaterThanOrEqual(32);
+        expect(Math.round(box!.height)).toBeGreaterThanOrEqual(32);
+      }
+
+      await page.getByRole('button', { name: '向右旋转视角' }).click();
+      await page.getByRole('button', { name: '放大视角' }).click();
+      await page.getByRole('button', { name: '重置视角' }).click();
+    }
+
+    await expectNoHorizontalOverflow(page);
+    await expectDesignSystemControlsOnly(page);
+    if (!viewport || viewport.width >= 360) {
+      await expectNoSeriousA11yViolations(page);
+    }
+  });
 });

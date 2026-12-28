@@ -70,7 +70,7 @@ export function applySampleOnsetDeclick(pcm: Float32Array): void {
   }
 }
 
-type PlayableSample = BasicSample & {
+type PlayableAudioSample = BasicSample & {
   getPlayableAudio?: () => Float32Array | undefined;
 };
 
@@ -80,18 +80,22 @@ type PlayableSample = BasicSample & {
  * from undecoded (`isDecoded === false`) to decoded (`isDecoded === true`), so
  * cached reads are never double-faded and evicted samples (`releaseDecoded()`)
  * are automatically de-clicked again on subsequent decode.
+ *
+ * Wraps `getPlayableAudio()` when present (spessasynth_core >= 4.4.16 routes both
+ * `SpessaSynthProcessor` synthesis and `getAudioData()` through it), falling back
+ * to `getAudioData()` for mocks or older versions.
  */
 export function attachLazySampleDeclick(bank: BasicSoundBank): void {
   if (!Array.isArray(bank.samples)) return;
   for (const sample of bank.samples) {
-    const playable = sample as PlayableSample | undefined;
-    if (!playable || lazyDeclickWrappedSamples.has(playable)) {
+    if (!sample || lazyDeclickWrappedSamples.has(sample)) {
       continue;
     }
-    if (typeof playable.getPlayableAudio === 'function') {
-      const origGetPlayableAudio = playable.getPlayableAudio;
-      lazyDeclickWrappedSamples.add(playable);
-      playable.getPlayableAudio = function (this: PlayableSample): Float32Array | undefined {
+    const playableSample = sample as PlayableAudioSample;
+    if (typeof playableSample.getPlayableAudio === 'function') {
+      const origGetPlayableAudio = playableSample.getPlayableAudio;
+      lazyDeclickWrappedSamples.add(sample);
+      playableSample.getPlayableAudio = function (this: BasicSample): Float32Array | undefined {
         const wasDecoded = this.isDecoded;
         const pcm = origGetPlayableAudio.call(this);
         if (!wasDecoded && this.isDecoded && pcm) {
@@ -101,12 +105,27 @@ export function attachLazySampleDeclick(bank: BasicSoundBank): void {
       };
       continue;
     }
-    if (typeof playable.getAudioData !== 'function') {
+    if (typeof sample.getAudioData !== 'function') {
       continue;
     }
-    const origGetAudioData = playable.getAudioData;
-    lazyDeclickWrappedSamples.add(playable);
-    playable.getAudioData = function (this: BasicSample): Float32Array {
+    lazyDeclickWrappedSamples.add(sample);
+    const sampleWithInternal = sample as BasicSample & {
+      getPlayableAudio?: (this: BasicSample) => Float32Array | undefined;
+    };
+    if (typeof sampleWithInternal.getPlayableAudio === 'function') {
+      const origGetPlayableAudio = sampleWithInternal.getPlayableAudio;
+      sampleWithInternal.getPlayableAudio = function (this: BasicSample): Float32Array | undefined {
+        const wasDecoded = this.isDecoded;
+        const pcm = origGetPlayableAudio.call(this);
+        if (!wasDecoded && this.isDecoded && pcm) {
+          applySampleOnsetDeclick(pcm);
+        }
+        return pcm;
+      };
+      continue;
+    }
+    const origGetAudioData = sample.getAudioData;
+    sample.getAudioData = function (this: BasicSample): Float32Array {
       const wasDecoded = this.isDecoded;
       const pcm = origGetAudioData.call(this);
       if (!wasDecoded && this.isDecoded) {
