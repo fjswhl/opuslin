@@ -1340,7 +1340,8 @@ const OFF_BAR_T1 = OFF_BAR_H + alignF32(OPUSLIN_V10_MAX_BARS * D_MACRO);
 const OFF_BAR_T2 = OFF_BAR_T1 + alignF32(OPUSLIN_V10_MAX_BARS * 4 * D_MACRO);
 const OFF_BAR_PLAN = OFF_BAR_T2 + alignF32(OPUSLIN_V10_MAX_BARS * 2 * D_MACRO);
 const OFF_BAR_POOL = OFF_BAR_PLAN + alignF32(OPUSLIN_V10_MAX_BARS * OPUSLIN_V10_BAR_TARGET_DIM);
-const OFF_BAR_FO = OFF_BAR_POOL + alignF32(D_MACRO);
+const OFF_BAR_POOL_S0 = OFF_BAR_POOL + alignF32(D_MACRO);
+const OFF_BAR_FO = OFF_BAR_POOL_S0 + alignF32(D_MACRO);
 const OFF_BAR_GRAPH_ATTR = OFF_BAR_FO + alignF32(OPUSLIN_V10_MAX_BARS);
 const OFF_BAR_MACRO_S0 = OFF_BAR_GRAPH_ATTR + alignF32(OPUSLIN_V10_MAX_BARS * 4);
 const OFF_BAR_MACRO_SK = OFF_BAR_MACRO_S0 + alignF32(OPUSLIN_V10_MAX_BARS * OPUSLIN_V10_MACRO_RAW_DIM);
@@ -1482,6 +1483,7 @@ interface ScoreWebGpuCacheV10 {
   windows: Array<[number, number]>;
   barMacroS0Ready: boolean;
   uncondMacroPlan: Float32Array | null;
+  uncondTempoBias: number;
   styledKey: string;
   barMacroSkReady: boolean;
   styledMacroPlan: Float32Array | null;
@@ -1687,6 +1689,7 @@ export class RubatoWebGpuEngineV10 {
   private fBada: CpuLinearW8[];
   private fFada: CpuLinearW8;
 
+  private mStyleCondZero: Float32Array;
   private condScratch = new Float32Array(FLOW_COND_STRIDE);
   private scoreCache: ScoreWebGpuCacheV10 | null = null;
   private readonly tightGpu: boolean;
@@ -1826,7 +1829,7 @@ export class RubatoWebGpuEngineV10 {
     }
 
     // Upload unconditional (z = 0) Looped FiLM+Gate tables + direct style biases ONCE forever
-    this.uploadStyleCondTables(
+    this.mStyleCondZero = this.uploadStyleCondTables(
       new Float32Array(OPUSLIN_V10_STYLE_DIM),
       arena.OFF_FILM_M_S0, arena.OFF_FILM_P_S0, arena.OFF_FILM_E_S0,
       arena.OFF_SBIAS_M_S0, arena.OFF_SBIAS_P_S0, arena.OFF_SBIAS_E_S0,
@@ -2272,6 +2275,7 @@ export class RubatoWebGpuEngineV10 {
 
   private encodeMacroPass(
     pass: GPUComputePassEncoder, M: number, filmBaseOff: number, sbiasOff: number, outBarMacroOff: number,
+    poolOutOff = OFF_BAR_POOL,
   ) {
     const D = D_MACRO;
     const cosOff = this.u32Off('rope.bar_cos');
@@ -2313,7 +2317,7 @@ export class RubatoWebGpuEngineV10 {
     this.dispW8(pass, 'm.h0', M, OFF_BAR_H, OFF_BAR_T1, 1);
     this.dispF32(pass, 'm.h1', M, OFF_BAR_T1, OFF_BAR_PLAN, 1, sbiasOff);
     this.dispUtil(pass, M * OPUSLIN_V10_MACRO_RAW_DIM, 1, M, OFF_BAR_H, OFF_BAR_PLAN, outBarMacroOff);
-    this.dispUtil(pass, D, 2, M, OFF_BAR_H, OFF_BAR_POOL);
+    this.dispUtil(pass, D, 2, M, OFF_BAR_H, poolOutOff);
   }
 
   private encodePhraseAndEncoderStem(
@@ -2858,6 +2862,7 @@ export class RubatoWebGpuEngineV10 {
       windows,
       barMacroS0Ready: false,
       uncondMacroPlan: null,
+      uncondTempoBias: 0,
       styledKey,
       barMacroSkReady: false,
       styledMacroPlan: null,
@@ -2942,7 +2947,8 @@ export class RubatoWebGpuEngineV10 {
     }
 
     // 1. Level-1 3-Edge Form-Graph Looped Whole-Piece Macro Planner (1+2x4+1 = 10 eff. layers, cached on GPU)
-    const needMacroS0 = !cache.barMacroS0Ready && (!isStyled || useCfg);
+    // Always evaluate S0 once per piece so styled `globalTempoBias` is strictly zero-centered (`styled - uncond`)!
+    const needMacroS0 = !cache.barMacroS0Ready;
     const needMacroSk = isStyled && !cache.barMacroSkReady;
     const needPlanRead = isStyled ? !cache.styledMacroPlan : !cache.uncondMacroPlan;
     if (needMacroS0 || needMacroSk || needPlanRead) {
@@ -2950,12 +2956,18 @@ export class RubatoWebGpuEngineV10 {
       const cmd = this.device.createCommandEncoder();
       if (needMacroS0 || needMacroSk) {
         const pass = cmd.beginComputePass();
-        if (needMacroS0) this.encodeMacroPass(pass, nBars, OFF_FILM_M_S0, OFF_SBIAS_M_S0, OFF_BAR_MACRO_S0);
-        if (needMacroSk) this.encodeMacroPass(pass, nBars, OFF_FILM_M_SK, OFF_SBIAS_M_SK, OFF_BAR_MACRO_SK);
+        if (needMacroS0) this.encodeMacroPass(pass, nBars, OFF_FILM_M_S0, OFF_SBIAS_M_S0, OFF_BAR_MACRO_S0, OFF_BAR_POOL_S0);
+        if (needMacroSk) this.encodeMacroPass(pass, nBars, OFF_FILM_M_SK, OFF_SBIAS_M_SK, OFF_BAR_MACRO_SK, OFF_BAR_POOL);
         pass.end();
         this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
       }
       let mReadOff = 0;
+      const poolS0Bytes = needMacroS0 ? D_MACRO * 4 : 0;
+      const offPoolS0Read = mReadOff;
+      if (poolS0Bytes) {
+        cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_POOL_S0 * 4, this.readBuf, offPoolS0Read, poolS0Bytes);
+        mReadOff += poolS0Bytes;
+      }
       const poolBytes = needMacroSk ? D_MACRO * 4 : 0;
       const offPoolRead = mReadOff;
       if (poolBytes) {
@@ -2969,10 +2981,14 @@ export class RubatoWebGpuEngineV10 {
         mReadOff += planBytes;
       }
       this.device.queue.submit([cmd.finish()]);
-      if (needMacroS0) cache.barMacroS0Ready = true;
       if (mReadOff > 0) {
         await this.readBuf.mapAsync(GPUMapMode.READ, 0, mReadOff);
         const mapped = new Float32Array(this.readBuf.getMappedRange(0, mReadOff));
+        if (poolS0Bytes) {
+          const pooledS0 = mapped.subarray(offPoolS0Read / 4, (offPoolS0Read + poolS0Bytes) / 4).slice();
+          cache.uncondTempoBias = this.computeGlobalTempoBias(pooledS0, this.mStyleCondZero, true);
+          cache.barMacroS0Ready = true;
+        }
         if (poolBytes) {
           const pooled = mapped.subarray(offPoolRead / 4, (offPoolRead + poolBytes) / 4).slice();
           cache.styledTempoBias = this.computeGlobalTempoBias(pooled, mStyleCond, true);
@@ -2986,7 +3002,7 @@ export class RubatoWebGpuEngineV10 {
         this.readBuf.unmap();
       }
     }
-    const globalTempoBias = isStyled ? cache.styledTempoBias : 0.0;
+    const globalTempoBias = isStyled ? (cache.styledTempoBias - cache.uncondTempoBias) : 0.0;
     const activeMacroPlan = isStyled ? cache.styledMacroPlan : cache.uncondMacroPlan;
     doneWork++;
     progress(doneWork, totalWork);
