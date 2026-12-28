@@ -43,12 +43,12 @@ function readPreference(): Locale {
 }
 
 const loaders: Partial<Record<Locale, () => Promise<{ default: Partial<Dictionary> }>>> = {
-  en: () => import('./en.json'),
-  'zh-TW': () => import('./locales/zh-TW.json'),
-  ja: () => import('./locales/ja.json'),
-  ko: () => import('./locales/ko.json'),
-  de: () => import('./locales/de.json'),
-  fr: () => import('./locales/fr.json'),
+  en: () => import('virtual:i18n-locale/en'),
+  'zh-TW': () => import('virtual:i18n-locale/zh-TW'),
+  ja: () => import('virtual:i18n-locale/ja'),
+  ko: () => import('virtual:i18n-locale/ko'),
+  de: () => import('virtual:i18n-locale/de'),
+  fr: () => import('virtual:i18n-locale/fr'),
 };
 
 const inflight = new Map<Locale, Promise<void>>();
