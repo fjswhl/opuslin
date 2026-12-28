@@ -41,6 +41,9 @@ const BLOCK_SIZE = 128;
 const BLOCKS_PER_CONV = CONV_BLOCK / BLOCK_SIZE; // 8 x 128 = 1024 frames
 const RESUME_CHANNEL = 10;
 const WARMUP_CHANNEL = 15;
+const PREWARM_SLICE_SIZE_IDLE = 6;
+const PREWARM_SLICE_SIZE_PLAY_STARTUP = 8;
+const PREWARM_SLICE_SIZE_BETWEEN_SEGMENTS = 6;
 
 // Segment lengths (all exact multiples of CONV_BLOCK = 1024 frames):
 // - Seg 0: 6 * 1024 on mobile (~0.128 s -> ~25 ms render, instant start!) / 8 * 1024 on desktop
@@ -216,6 +219,11 @@ const lastKeyStrikeSec = new Float64Array(128).fill(-10);
 const keyRepeatRun = new Uint8Array(128);
 let strikePrng = 0x243f6a88;
 let pumpScheduled = false;
+let prewarmToken = 0;
+let prewarmTimer: ReturnType<typeof setTimeout> | null = null;
+let prewarmCursorIdx = 0;
+let prewarmHorizonSec = 0;
+let prewarmRemainingPairs = 0;
 
 const blkL = new Float32Array(BLOCK_SIZE);
 const blkR = new Float32Array(BLOCK_SIZE);
@@ -236,15 +244,53 @@ function postMain(msg: unknown, transfer?: Transferable[]) {
   }
 }
 
-function prewarmUpcoming(startIdx: number) {
-  if (!synth || !bankLoaded || activeMultiChannel || !notes.length) return;
-  const maxPairs = compactDevice ? 48 : 72;
-  const startNote = notes[Math.min(Math.max(0, startIdx), notes.length - 1)];
-  const horizon = (startNote?.s ?? 0) + (compactDevice ? 25 : 40);
+function clearWarmupChannel(): void {
+  if (!synth) return;
+  const warmupCh = synth.midiChannels?.[WARMUP_CHANNEL];
+  if (warmupCh && typeof warmupCh.stopAllNotes === 'function') {
+    warmupCh.stopAllNotes(true);
+  } else if (!playing) {
+    synth.stopAll(true);
+  } else {
+    synth.controllerChange(WARMUP_CHANNEL, 120, 0);
+  }
+}
+
+function cancelDeferredPrewarm(): void {
+  prewarmToken++;
+  if (prewarmTimer !== null) {
+    clearTimeout(prewarmTimer);
+    prewarmTimer = null;
+  }
+  prewarmRemainingPairs = 0;
+}
+
+function initPrewarmPlan(startIdx: number): boolean {
+  if (!synth || !bankLoaded || activeMultiChannel || !notes.length) {
+    prewarmRemainingPairs = 0;
+    return false;
+  }
+  const clampedIdx = Math.min(Math.max(0, startIdx), notes.length - 1);
+  prewarmCursorIdx = clampedIdx;
+  prewarmHorizonSec = (notes[clampedIdx]?.s ?? 0) + (compactDevice ? 25 : 40);
+  prewarmRemainingPairs = compactDevice ? 48 : 72;
+  return true;
+}
+
+function prewarmSlice(maxPairsInSlice: number): boolean {
+  if (!synth || !bankLoaded || activeMultiChannel || !notes.length || prewarmRemainingPairs <= 0) {
+    prewarmRemainingPairs = 0;
+    return false;
+  }
+  const budget = Math.min(maxPairsInSlice, prewarmRemainingPairs);
   let warmed = 0;
-  for (let i = Math.max(0, startIdx); i < notes.length && warmed < maxPairs; i++) {
-    const n = notes[i];
-    if (n.s > horizon) break;
+  while (prewarmCursorIdx < notes.length && warmed < budget) {
+    const n = notes[prewarmCursorIdx];
+    if (n.s > prewarmHorizonSec) {
+      prewarmRemainingPairs = 0;
+      break;
+    }
+    prewarmCursorIdx++;
     if (n.ch === 9) continue;
     const velBucket = n.v < 56 ? 40 : n.v < 92 ? 74 : 110;
     const key = `${n.p}:${velBucket}`;
@@ -254,7 +300,29 @@ function prewarmUpcoming(startIdx: number) {
     synth.noteOff(WARMUP_CHANNEL, n.p);
     warmed++;
   }
-  if (warmed > 0) synth.stopAll(true);
+  if (warmed > 0) {
+    clearWarmupChannel();
+    prewarmRemainingPairs = Math.max(0, prewarmRemainingPairs - warmed);
+  }
+  if (prewarmCursorIdx >= notes.length) {
+    prewarmRemainingPairs = 0;
+  }
+  return prewarmRemainingPairs > 0;
+}
+
+function scheduleDeferredPrewarm(startIdx: number): void {
+  cancelDeferredPrewarm();
+  if (!initPrewarmPlan(startIdx)) return;
+  const token = prewarmToken;
+  const runSlice = () => {
+    prewarmTimer = null;
+    if (token !== prewarmToken || playing || !synth || !bankLoaded || activeMultiChannel) return;
+    const hasMore = prewarmSlice(PREWARM_SLICE_SIZE_IDLE);
+    if (hasMore && token === prewarmToken && !playing) {
+      prewarmTimer = setTimeout(runSlice, 0);
+    }
+  };
+  prewarmTimer = setTimeout(runSlice, 0);
 }
 
 function insertNoteOff(ev: PendingNoteOff) {
@@ -618,6 +686,9 @@ function schedulePump(): void {
   setTimeout(() => {
     pumpScheduled = false;
     if (!playing || songSec >= targetSongSec) return;
+    if (!activeMultiChannel && prewarmRemainingPairs > 0) {
+      prewarmSlice(PREWARM_SLICE_SIZE_BETWEEN_SEGMENTS);
+    }
     renderOneSegment();
     if (playing && songSec < targetSongSec) {
       schedulePump();
@@ -680,6 +751,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
   }
 
   if (msg.type === 'loadBank') {
+    cancelDeferredPrewarm();
     try {
       if (!synth) throw new Error('Synthesizer not initialized');
       const bank = SoundBankLoader.fromArrayBuffer(msg.buffer);
@@ -718,9 +790,11 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
         synth.programChange(WARMUP_CHANNEL, 0);
         synth.controllerChange(WARMUP_CHANNEL, 7, 0);
         synth.controllerChange(WARMUP_CHANNEL, 11, 0);
-        prewarmUpcoming(0);
       }
       postMain({ type: 'bankReady', reqId: msg.reqId, id: msg.id });
+      if (!activeMultiChannel && !playing) {
+        scheduleDeferredPrewarm(0);
+      }
     } catch (error) {
       postMain({
         type: 'bankError',
@@ -736,12 +810,15 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     duration = msg.duration;
     pedalEvents = msg.pedalEvents;
     if (!playing && !activeMultiChannel) {
-      prewarmUpcoming(0);
+      scheduleDeferredPrewarm(0);
+    } else {
+      cancelDeferredPrewarm();
     }
     return;
   }
 
   if (msg.type === 'hotReplace') {
+    prewarmRemainingPairs = 0;
     const sameLength = msg.notes.length === notes.length;
     const prevSongSec = songSec;
     notes = msg.notes;
@@ -791,6 +868,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
 
   if (msg.type === 'stop') {
     if (msg.generation >= generation) {
+      cancelDeferredPrewarm();
       generation = msg.generation;
       playing = false;
       pendingOffs = [];
@@ -817,6 +895,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
 
   if (msg.type === 'play') {
     if (!synth) return;
+    cancelDeferredPrewarm();
     generation = msg.generation;
     if (msg.playbackRate !== undefined) {
       playbackRate = clampPlaybackRate(msg.playbackRate);
@@ -865,8 +944,8 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       if (depth > 0.02) symp?.setPedalDepth(depth);
     }
 
-    if (!activeMultiChannel) {
-      prewarmUpcoming(lo);
+    if (!activeMultiChannel && initPrewarmPlan(lo)) {
+      prewarmSlice(PREWARM_SLICE_SIZE_PLAY_STARTUP);
     }
 
     // Recover held sounding voices cleanly (softened attack on resume channels)

@@ -68,6 +68,46 @@ function ti(key: MessageKey, ...values: (string | number)[]): string {
   return t(key, ...values);
 }
 
+function resolveIdentifyError(source: IdentifyInputSource, err: unknown): string {
+  const errObj =
+    typeof err === 'object' && err !== null ? (err as { name?: unknown; message?: unknown }) : null;
+  const name = typeof errObj?.name === 'string' ? errObj.name : '';
+  const message =
+    typeof errObj?.message === 'string' ? errObj.message : typeof err === 'string' ? err : '';
+  const detail = `${name} ${message}`;
+
+  const isNotAllowed =
+    name === 'NotAllowedError' ||
+    name === 'SecurityError' ||
+    /NotAllowedError|SecurityError|Permission|denied/i.test(detail);
+  const isNotSupported =
+    name === 'NotSupportedError' ||
+    /NotSupportedError|not supported|unsupported|不支持/i.test(detail);
+  const isNotFound = name === 'NotFoundError' || /NotFoundError|not found|device/i.test(detail);
+  const isSystemNoAudio = source === 'system' && /共享音频|no audio|audio track/i.test(detail);
+
+  if (source === 'midi') {
+    if (isNotAllowed) return ti('请在浏览器中允许 Web MIDI 访问并连接 MIDI 电钢后重试。');
+    if (isNotSupported) return ti('当前浏览器不支持 Web MIDI，请改用麦克风继续听音识曲。');
+    if (isNotFound) return ti('未检测到已连接的 MIDI 电钢，请检查线缆或接口后重试。');
+    return ti('无法连接 MIDI 电钢，请检查设备与浏览器权限后重试，或改用麦克风。');
+  }
+
+  if (source === 'system') {
+    if (isSystemNoAudio) return ti('无法内录标签页/系统声音，请确认已勾选「共享音频」。');
+    if (isNotAllowed) return ti('请在浏览器共享弹窗中选择标签页或屏幕并勾选「共享音频」后重试。');
+    if (isNotSupported) return ti('当前浏览器或设备不支持采集系统声音，请改用麦克风继续听音识曲。');
+    if (isNotFound)
+      return ti('未检测到可共享的系统声音来源，请打开播放页面并勾选「共享音频」后重试。');
+    return ti('无法采集电脑声音，请确认浏览器支持共享音频后重试，或改用麦克风。');
+  }
+
+  if (isNotAllowed) return ti('请允许浏览器使用麦克风后重试。');
+  if (isNotSupported) return ti('当前浏览器不支持麦克风采集，请在 HTTPS 环境下重试。');
+  if (isNotFound) return ti('未检测到可用的麦克风设备。');
+  return ti('无法启动麦克风听音，请检查设备连接与浏览器权限后重试。');
+}
+
 function formatPitch(midi: number): string {
   const pc = ((midi % 12) + 12) % 12;
   const oct = Math.floor(midi / 12) - 1;
@@ -400,7 +440,11 @@ export default function IdentifyPanel({
           },
           onError: (msg) => {
             if (sessionRef.current !== sess) return;
-            setSnapshot((prev) => ({ ...prev, phase: 'error', error: msg }));
+            setSnapshot((prev) => ({
+              ...prev,
+              phase: 'error',
+              error: resolveIdentifyError(chosen, msg),
+            }));
             setRunning(false);
           },
         });
@@ -412,12 +456,7 @@ export default function IdentifyPanel({
           inputType: chosen === 'mic' ? 'mic' : 'file',
           outcome: 'error',
         });
-        const raw = err instanceof Error ? err.message : String(err);
-        const friendly = /NotAllowedError|Permission|denied/i.test(raw)
-          ? ti('请允许浏览器使用麦克风后重试。')
-          : /NotFoundError|device/i.test(raw)
-            ? ti('未检测到可用的麦克风设备。')
-            : raw || ti('听音识曲暂时不可用');
+        const friendly = resolveIdentifyError(chosen, err);
         setSnapshot((prev) => ({
           ...EMPTY_SNAPSHOT,
           catalogCount: prev.catalogCount,
@@ -923,6 +962,19 @@ export default function IdentifyPanel({
                   <RotateCcw aria-hidden />
                   {ti('重新授权并重试')}
                 </Button>
+                {source !== 'mic' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setSource('mic');
+                      void startListening('mic');
+                    }}
+                  >
+                    <Mic aria-hidden />
+                    {ti('改用麦克风')}
+                  </Button>
+                )}
                 {systemAudioSupported && source === 'mic' && (
                   <Button
                     type="button"
@@ -1022,7 +1074,12 @@ export default function IdentifyPanel({
                 </p>
               </div>
               <p className="id-ledger-footnote">
-                {ti('按空格键可快速开始或停止，切换弹奏下一首将自动更新。')}
+                <span className="id-footnote-keyboard">
+                  {ti('按空格键可快速开始或停止，切换弹奏下一首将自动更新。')}
+                </span>
+                <span className="id-footnote-touch">
+                  {ti('轻点上方印盘即可开始或停止，切换弹奏下一首将自动更新。')}
+                </span>
               </p>
             </div>
           )}

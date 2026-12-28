@@ -606,17 +606,17 @@ function findOptimalLrLag(L, R, minLag, maxLag) {
 
 function flagshipReleaseSec(midi) {
   // Calibrated SF2 -100 dB linear release times:
-  // - Bass A0..B2 (21..47): 1.38s -> 1.12s (warm copper-string settle)
-  // - Mid C3..D#5 (48..75): 1.12s -> 0.78s (singing cantabile release)
-  // - Upper damped E5..E6 (76..88): 0.74s -> 0.48s (crisp Baroque/Classical detachment)
+  // - Bass A0..B2 (21..47): 1.38s -> 1.25s (warm copper-string settle)
+  // - Mid C3..D#5 (48..75): 1.25s -> 1.12s (singing cantabile release)
+  // - Upper damped E5..E6 (76..88): 1.12s -> 0.96s (natural singing concert-grand damper tail)
   // - Undamped top treble F6..C8 (89..108): 3.60s (real grands have no dampers above F6!)
   if (midi >= 89) return 3.6;
   if (midi >= 76) {
     const u = (midi - 76) / 12;
-    return 0.74 - 0.26 * u;
+    return 1.12 - 0.16 * u;
   }
   const t = Math.max(0, Math.min(1, (midi - 21) / 54));
-  return 1.38 - 0.6 * t;
+  return 1.38 - 0.26 * t;
 }
 
 function flagshipDecaySec(midi) {

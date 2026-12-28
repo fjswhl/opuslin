@@ -147,7 +147,11 @@ export function RecordHeader({
         <img src="/icons/opuslin-signature.svg" alt="Opuslin" width="146" height="35" />
       </a>
       <nav aria-label={t('工作空间')}>
-        <a href="/" aria-current={page === 'library' ? 'page' : undefined} onClick={goHome}>
+        <a
+          href="/"
+          aria-current={page === 'library' || page === 'picks' ? 'page' : undefined}
+          onClick={goHome}
+        >
           {t('发现')}
           <i aria-hidden="true" />
         </a>

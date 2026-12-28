@@ -302,10 +302,9 @@ export function ScoreSidebar({
     return () => registerQueueNavigationHandler(null);
   }, []);
 
+  // Keep unified playbackStore & OS MediaSession synced with localized piece metadata and album/playlist queue.
   const scoreMetaRef = useRef({ score, title, artist, cover, resolvedAlbumTitle });
   scoreMetaRef.current = { score, title, artist, cover, resolvedAlbumTitle };
-
-  // Keep unified playbackStore & OS MediaSession synced with localized piece metadata and album/playlist queue.
   useEffect(() => {
     void locale;
     if (!ready || !session) return;
@@ -493,8 +492,14 @@ export function ScoreSidebar({
           : (selected0.requestedShift ?? rememberedShift(identity));
         if (!isKeyboardScore(piece.scoreMidi)) shift = { semitones: 0 };
         const buildMeta = (edChoice: KeyChoice) => {
-          const metaNow = scoreMetaRef.current;
-          const sid = metaNow.score?.id ?? selectedPresetId;
+          const {
+            score: metaScore,
+            title: metaTitle,
+            artist: metaArtist,
+            cover: metaCover,
+            resolvedAlbumTitle: metaAlbumTitle,
+          } = scoreMetaRef.current;
+          const sid = metaScore?.id ?? selectedPresetId;
           const pbNow = usePlaybackStore.getState();
           const q =
             queueFromAlbumPlayback(useScoreStore.getState().albumPlayback) ??
@@ -502,17 +507,17 @@ export function ScoreSidebar({
           return buildPieceMeta(
             sid,
             {
-              title: metaNow.title,
+              title: metaTitle,
               titleEn:
-                metaNow.cover >= 0
-                  ? albums[metaNow.cover].titleEn
-                  : metaNow.score?.displayNameEn || metaNow.score?.nameEn,
-              artist: metaNow.artist,
+                metaCover >= 0
+                  ? albums[metaCover].titleEn
+                  : metaScore?.displayNameEn || metaScore?.nameEn,
+              artist: metaArtist,
               artistEn:
-                metaNow.cover >= 0
-                  ? albums[metaNow.cover].artist
-                  : metaNow.score?.creditEn || metaNow.score?.composer,
-              albumTitle: metaNow.resolvedAlbumTitle,
+                metaCover >= 0
+                  ? albums[metaCover].artist
+                  : metaScore?.creditEn || metaScore?.composer,
+              albumTitle: metaAlbumTitle,
               href: currentPage() === 'listen' ? location.pathname : editorHref(sid),
               source: isPublicScoreId(sid) ? 'catalog' : 'imported',
               keyBadge:
@@ -543,28 +548,33 @@ export function ScoreSidebar({
             importedScore,
             rubatoStyleId: editionStyleId,
           } = current;
-          const metaNow = scoreMetaRef.current;
-          store().openPerformanceMidi(piece.scoreMidi, metaNow.title, t('原谱演奏'), undefined, {
-            autoShowSheet: true,
-            isTranscribed: true,
-            artist: metaNow.artist,
-            album: metaNow.resolvedAlbumTitle ?? '',
-            skipTimbreLoad: cacheOpts?.skipTimbreLoad,
-            piece: {
-              ...piece,
-              loadPages: cacheOpts?.syncData?.loadPages ?? piece.loadPages,
-              source,
-              id: currentScore?.id,
-              midiNotation: importedScore?.kind === 'midi',
-              performance,
-              performanceModel: defaultModel,
-              rubatoStyleId: editionStyleId ?? store().rubatoStyleId,
-              rubatoCfgScale: store().rubatoCfgScale,
-              interpretation,
-              cachedSyncNotes: cacheOpts?.syncData?.notes,
-              cachedSyncDuration: cacheOpts?.syncData?.duration,
+          store().openPerformanceMidi(
+            piece.scoreMidi,
+            scoreMetaRef.current.title,
+            t('原谱演奏'),
+            undefined,
+            {
+              autoShowSheet: true,
+              suppressMissingOriginal: true,
+              artist: scoreMetaRef.current.artist,
+              album: scoreMetaRef.current.resolvedAlbumTitle ?? '',
+              skipTimbreLoad: cacheOpts?.skipTimbreLoad,
+              piece: {
+                ...piece,
+                loadPages: cacheOpts?.syncData?.loadPages ?? piece.loadPages,
+                source,
+                id: currentScore?.id,
+                midiNotation: importedScore?.kind === 'midi',
+                performance,
+                performanceModel: defaultModel,
+                rubatoStyleId: editionStyleId ?? store().rubatoStyleId,
+                rubatoCfgScale: store().rubatoCfgScale,
+                interpretation,
+                cachedSyncNotes: cacheOpts?.syncData?.notes,
+                cachedSyncDuration: cacheOpts?.syncData?.duration,
+              },
             },
-          });
+          );
           const take = store().takes[0];
           id = take.id;
           toScore = performance
@@ -1304,6 +1314,7 @@ export function ScoreSidebar({
               .getState()
               .openPerformanceMidi(midiBytes, title, t('均衡音乐厅'), undefined, {
                 autoShowSheet: true,
+                suppressMissingOriginal: true,
                 pieceId: selectedPresetId,
                 artist,
                 album: resolvedAlbumTitle ?? '',

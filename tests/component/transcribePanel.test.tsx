@@ -1408,4 +1408,154 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(multiRegion).toContainElement(page3);
     await expectNoA11yViolations(multiContainer);
   });
+
+  it('coalesces multiple onNotes batches into one requestAnimationFrame drawPreview on roll tab, skips sheet tab, and cancels pending rAF on unmount', async () => {
+    const user = userEvent.setup();
+
+    let emitNotes:
+      | ((
+          events: Array<{
+            type: 'start' | 'end';
+            index: number;
+            pitch?: number;
+            start?: number;
+            end?: number;
+            instrument?: string;
+          }>,
+        ) => void)
+      | undefined;
+
+    vi.mocked(transcribeAudioFile).mockImplementationOnce(
+      async (_file, opts) =>
+        new Promise(() => {
+          emitNotes = opts?.onNotes;
+        }),
+    );
+
+    const ctxMock = {
+      setTransform: vi.fn(),
+      fillRect: vi.fn(),
+      clearRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+      fillText: vi.fn(),
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      font: '',
+      globalAlpha: 1,
+    };
+    const getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockImplementation(
+        (() => ctxMock) as unknown as typeof HTMLCanvasElement.prototype.getContext,
+      );
+
+    let nextRafId = 1;
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    const cancelRafSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+      rafQueue.delete(id);
+    });
+
+    try {
+      const { container, unmount } = render(
+        <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+      );
+
+      // Start a transcription while on the default 'sheet' preview tab
+      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+      await user.upload(
+        fileInput,
+        new File([new Uint8Array([1, 2, 3])], 'burst.wav', { type: 'audio/wav' }),
+      );
+      await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+      await waitFor(() => {
+        expect(emitNotes).toBeTypeOf('function');
+      });
+
+      rafSpy.mockClear();
+      ctxMock.setTransform.mockClear();
+
+      // Dispatching notes on 'sheet' tab must not schedule a piano-roll rAF draw
+      act(() => {
+        emitNotes?.([
+          { type: 'start', index: 0, pitch: 60, start: 0.1, instrument: 'acoustic_piano' },
+          { type: 'end', index: 0, end: 0.5 },
+        ]);
+      });
+      expect(rafSpy).not.toHaveBeenCalled();
+
+      // Switch to 'roll' tab and give the piano-roll canvas non-zero dimensions
+      await user.click(screen.getByRole('tab', { name: /钢琴卷帘/ }));
+      const rollCanvas = screen.getByRole('img', { name: '实时扒谱钢琴卷帘预览' });
+      Object.defineProperty(rollCanvas, 'clientWidth', { configurable: true, value: 600 });
+      Object.defineProperty(rollCanvas, 'clientHeight', { configurable: true, value: 200 });
+
+      rafSpy.mockClear();
+      cancelRafSpy.mockClear();
+      ctxMock.setTransform.mockClear();
+      ctxMock.fillRect.mockClear();
+
+      // Dispatch 4 note batches in the same frame
+      act(() => {
+        for (let i = 1; i <= 4; i++) {
+          emitNotes?.([
+            {
+              type: 'start',
+              index: i,
+              pitch: 60 + i,
+              start: i * 0.5,
+              instrument: 'acoustic_piano',
+            },
+            { type: 'end', index: i, end: i * 0.5 + 0.4 },
+          ]);
+        }
+      });
+
+      // Only one rAF should be scheduled, and drawPreview must not have run synchronously
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+      expect(ctxMock.setTransform).not.toHaveBeenCalled();
+
+      // Flush the single animation frame -> drawPreview runs exactly once with all 5 notes
+      act(() => {
+        const entries = Array.from(rafQueue.entries());
+        rafQueue.clear();
+        for (const [, cb] of entries) cb(16);
+      });
+      expect(ctxMock.setTransform).toHaveBeenCalledTimes(1);
+      // 1 background fillRect + 5 note fillRects (index 0..4)
+      expect(ctxMock.fillRect).toHaveBeenCalledTimes(6);
+
+      // Schedule another pending rAF and unmount before it fires
+      rafSpy.mockClear();
+      cancelRafSpy.mockClear();
+      ctxMock.setTransform.mockClear();
+
+      act(() => {
+        emitNotes?.([
+          { type: 'start', index: 5, pitch: 72, start: 3.0, instrument: 'acoustic_piano' },
+          { type: 'end', index: 5, end: 3.5 },
+        ]);
+      });
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+      const pendingId = rafSpy.mock.results[0].value as number;
+
+      unmount();
+      expect(cancelRafSpy).toHaveBeenCalledWith(pendingId);
+      expect(rafQueue.size).toBe(0);
+      expect(ctxMock.setTransform).not.toHaveBeenCalled();
+    } finally {
+      getContextSpy.mockRestore();
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+    }
+  });
 });

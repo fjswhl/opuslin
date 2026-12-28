@@ -14,6 +14,7 @@ import {
   type MediaSessionActionHandlers,
   type MediaSessionMetadataInput,
 } from '../engine/mediaSession';
+import { defaultModel } from '../engine/performance/types';
 import { unlockPlayback } from '../engine/playbackContext';
 import {
   getLocale,
@@ -362,6 +363,14 @@ export const registerQueueNavigationHandler = (fn: typeof navFn) => {
 };
 export const mountCachedAudio = (el: CachedAudioElementLike | null) => cachedAudio.mount(el);
 
+function prewarmRubatoIfDefault(): void {
+  if (defaultModel === 'rubato') {
+    void import('../engine/performance/client')
+      .then((m) => m.prewarmRubatoWorker())
+      .catch(() => {});
+  }
+}
+
 function ensureLive(): Promise<LivePlaybackAdapter | null> {
   if (live) return Promise.resolve(live);
   if (!liveLoading) {
@@ -646,6 +655,7 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       queue,
     });
     syncMs(true);
+    if (!opts?.managedByView) prewarmRubatoIfDefault();
     void ensureLive().then((a) => {
       if (seq === playSeq && a && !opts?.managedByView) {
         void a.loadAndPlayPiece(scoreId, {
@@ -814,6 +824,7 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     setMsState(wasPlaying ? 'playing' : 'paused');
     const usePerf = opts?.useCachedPerformanceMidi ?? reason === 'sound';
     if (!opts?.managedByView) {
+      if (!usePerf) prewarmRubatoIfDefault();
       void ensureLive().then((a) => {
         if (seq === playSeq && a) {
           void a.loadAndPlayPiece(scoreId, {

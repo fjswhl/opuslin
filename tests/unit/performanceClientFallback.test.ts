@@ -15,6 +15,9 @@ import {
   prewarmRubatoWorker,
   renderLocal,
   resetRubatoClientStateForTests,
+  setRubatoPlaybackActive,
+  setRubatoPlaybackActivePredicate,
+  WARM_IDLE_MS,
   WEBGPU_STARTUP_WATCHDOG_MS,
 } from '../../src/engine/performance/client';
 
@@ -172,7 +175,7 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
     });
     const stalledGpuWorker = FakeWorker.instances[0];
     expect(stalledGpuWorker.posted[0]).toMatchObject({ backend: 'WebGPU' });
-    expect(WEBGPU_STARTUP_WATCHDOG_MS).toBeLessThanOrEqual(10_000);
+    expect(WEBGPU_STARTUP_WATCHDOG_MS).toBe(3_500);
 
     await vi.advanceTimersByTimeAsync(WEBGPU_STARTUP_WATCHDOG_MS);
     const result = await promise;
@@ -256,7 +259,7 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
     expect(isWebGpuDisabledForSession()).toBe(true);
 
     // Reclaim the warm WASM worker after idle timeout so prewarmRubatoWorker will pick a fresh backend.
-    await vi.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(WARM_IDLE_MS);
 
     stubCacheKeys(['/performance-packs/rubato_wg-0.bin', '/performance-packs/rubato-0.bin']);
     await prewarmRubatoWorker();
@@ -320,14 +323,14 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
     });
     const gpuWorker = FakeWorker.instances[0];
 
-    // Simulate a 20s download (exceeding 9s watchdog) with steady byte progress every 4s.
+    // Simulate a 12s download (exceeding 3.5s watchdog) with steady byte progress every 2s.
     const total = 40_925_060;
-    for (let step = 1; step <= 5; step++) {
-      await vi.advanceTimersByTimeAsync(4_000);
+    for (let step = 1; step <= 6; step++) {
+      await vi.advanceTimersByTimeAsync(2_000);
       gpuWorker.emitMessage({
         id: gpuReqId,
         status: 'progress',
-        done: step * 8_000_000,
+        done: step * 6_500_000,
         total,
         loading: true,
       });
@@ -343,7 +346,7 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
     const result = await promise;
     expect(result.backend).toBe('WebGPU');
     expect(FakeWorker.instances).toHaveLength(1);
-    expect(progressCalls).toHaveLength(5);
+    expect(progressCalls).toHaveLength(6);
   });
 
   it('preserves caller AbortSignal cancellation without falling back to WASM or disabling WebGPU', async () => {
@@ -359,5 +362,49 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
     await expect(promise).rejects.toThrow('Cancelled by user');
     expect(isWebGpuDisabledForSession()).toBe(false);
     expect(FakeWorker.instances).toHaveLength(1);
+  });
+
+  it('retains the warm Rubato worker while playback is active and reclaims after 300s of post-playback idle time', async () => {
+    vi.useFakeTimers();
+    expect(WARM_IDLE_MS).toBe(300_000);
+
+    FakeWorker.onPostMessage = (worker, msg) => {
+      if (msg.backend === 'WebGPU' && 'model' in msg) {
+        queueMicrotask(() => {
+          worker.emitMessage({ id: msg.id as number, status: 'result', output: makePerformance() });
+        });
+      }
+    };
+
+    let playing = true;
+    setRubatoPlaybackActivePredicate(() => playing);
+    setRubatoPlaybackActive(true);
+
+    const controller = new AbortController();
+    const first = await renderLocal(makeRequest(), () => {}, controller.signal, true);
+    expect(first.backend).toBe('WebGPU');
+    expect(FakeWorker.instances).toHaveLength(1);
+    const warmWorker = FakeWorker.instances[0];
+
+    // Playback lasts 12 minutes (> 2x WARM_IDLE_MS): warm worker must remain alive and reusable.
+    await vi.advanceTimersByTimeAsync(WARM_IDLE_MS * 2 + 120_000);
+    expect(warmWorker.terminated).toBe(false);
+
+    // Next piece reuses the same warm WebGPU worker without spawning a new one.
+    const second = await renderLocal(makeRequest(), () => {}, controller.signal, true);
+    expect(second.backend).toBe('WebGPU');
+    expect(FakeWorker.instances).toHaveLength(1);
+    expect(warmWorker.terminated).toBe(false);
+
+    // Stop playback mid-interval; worker must survive until a full WARM_IDLE_MS after playback ends.
+    await vi.advanceTimersByTimeAsync(150_000);
+    playing = false;
+    setRubatoPlaybackActive(false);
+
+    await vi.advanceTimersByTimeAsync(WARM_IDLE_MS - 1);
+    expect(warmWorker.terminated).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(warmWorker.terminated).toBe(true);
   });
 });

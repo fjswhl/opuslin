@@ -50,7 +50,8 @@ import {
   type Piece,
 } from './browseIndex';
 import { canonicalComposer } from './composerNames';
-import { BrowseBack, useBrowseReturn } from './browseReturn';
+import { useBrowseReturn } from './browseReturn';
+import { CatalogPageHeader } from './CatalogPageHeader';
 import {
   curatedSetsHeading,
   guideHref,
@@ -218,12 +219,26 @@ function SetStarterAlert({
   );
 }
 
+const SKELETON_ROW_KEYS = [
+  'row-1',
+  'row-2',
+  'row-3',
+  'row-4',
+  'row-5',
+  'row-6',
+  'row-7',
+  'row-8',
+  'row-9',
+  'row-10',
+  'row-11',
+  'row-12',
+] as const;
+
 function EditorialRowsSkeleton({ count = 6, grid = false }: { count?: number; grid?: boolean }) {
-  const slots = Array.from({ length: count }, (_, n) => `skeleton-${n}`);
   return (
     <div className={grid ? 'browse-rows browse-grid' : 'browse-rows'} aria-hidden="true">
-      {slots.map((slot) => (
-        <div className="browse-row" key={slot}>
+      {SKELETON_ROW_KEYS.slice(0, count).map((rowKey) => (
+        <div className="browse-row" key={rowKey}>
           <div className="browse-title">
             <span className="h-14 w-14 shrink-0 rounded-md bg-[var(--bg-2)] animate-pulse" />
             <span className="grid flex-1 gap-2 min-w-0">
@@ -1283,10 +1298,11 @@ function Browser({
   return (
     <div onClickCapture={remember}>
       {!home && (
-        <>
-          <BrowseBack />
-          <h1>{title}</h1>
-        </>
+        <CatalogPageHeader
+          back
+          kicker={genre ? t('按体裁') : period ? t('按时期') : t('曲库')}
+          title={title}
+        />
       )}
       {home ? (
         <Home data={data} openScore={openScore} />

@@ -9,11 +9,14 @@ import {
   BasicSoundBank,
   Generator,
   GeneratorTypes,
+  Modulator,
   ModulatorControllerSources,
+  ModulatorCurveTypes,
+  ModulatorSource,
+  ModulatorTransformTypes,
   SampleTypes,
   SoundBankLoader,
   SpessaSynthProcessor,
-  type Modulator,
 } from 'spessasynth_core';
 import { attachLazySampleDeclick, smoothPianoSoundBank } from '../../src/engine/soundBankSmoothing';
 import { splitSingleTrackPianoMidi } from '../../src/engine/midiHandSplit';
@@ -103,30 +106,32 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
       expect(smoothPianoSoundBank(bank)).toBe(0);
       expect(smoothPianoSoundBank(bank)).toBe(0);
 
-      // Every zone on AB5range1..AB5range11 gets the crisp 850 tc inverted linear velocity->attackVolEnv
-      // soft-felt modulator, native per-voice ModEnv/ModEnv2 nonlinear physics, and calibrated releaseVolEnv
-      // (E5..F6 tightened to ~0.45-0.65 s while keeping F6+ undamped!).
+      // Every zone on AB5range1..AB5range11 gets the calibrated 1200 tc inverted linear velocity->attackVolEnv
+      // soft-felt modulator, native per-voice ModEnv2 ff pitch-glide, safe non-choking ModEnv filter sweeps
+      // (only when headroom above safeFcFloor >= 350c), and calibrated releaseVolEnv (E5..F6 ~1.07-1.16 s
+      // while keeping F6+ undamped!).
       const insts = bank.presets[0].zones.map((pz) => pz.instrument);
       expect(insts).toHaveLength(11);
       for (const inst of insts) {
         expect(inst.zones).toHaveLength(10); // 5 layers x L/R
         const rangeNum = Number(inst.name.replace(/^AB5range/, ''));
-        const minRel = rangeNum >= 11 ? 3300 : rangeNum >= 10 ? 1900 : rangeNum >= 8 ? -1450 : 450;
-        const maxRel = rangeNum >= 8 && rangeNum <= 9 ? -650 : 4000;
+        const minRel = rangeNum >= 11 ? 3300 : rangeNum >= 10 ? 1900 : rangeNum >= 8 ? 50 : 450;
+        const maxRel = rangeNum >= 8 && rangeNum <= 9 ? 350 : 4000;
+        let modEnvZones = 0;
         for (const z of inst.zones) {
           const atkMod = z.modulators.find((m) => m.destination === GeneratorTypes.attackVolEnv);
           expect(atkMod).toBeDefined();
           expect(atkMod!.primarySource.index).toBe(ModulatorControllerSources.noteOnVelocity);
           expect(atkMod!.primarySource.isNegative).toBe(true);
-          expect(atkMod!.transformAmount).toBeGreaterThanOrEqual(700);
-          expect(atkMod!.transformAmount).toBeLessThanOrEqual(1000);
+          expect(atkMod!.transformAmount).toBeGreaterThanOrEqual(1050);
+          expect(atkMod!.transformAmount).toBeLessThanOrEqual(1350);
 
           const relGen = z.generators.find((g) => g.type === GeneratorTypes.releaseVolEnv);
           expect(relGen, `${inst.name} zone missing releaseVolEnv`).toBeDefined();
           expect(relGen!.value).toBeGreaterThanOrEqual(minRel);
           expect(relGen!.value).toBeLessThanOrEqual(maxRel);
 
-          // Native per-voice ModEnv (progressive decay + wool-felt release) & ModEnv2 (ff pitch glide)
+          // Native per-voice ModEnv2 (ff pitch glide) & safe-headroom ModEnv (progressive decay + wool-felt release)
           const pitchGlideMod = z.modulators.find(
             (m) => m.destination === GeneratorTypes.modEnv2ToPitch,
           );
@@ -134,9 +139,15 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
           expect(pitchGlideMod!.transformAmount).toBeGreaterThanOrEqual(4);
           expect(pitchGlideMod!.transformAmount).toBeLessThanOrEqual(12);
           const modEnvFc = z.generators.find((g) => g.type === GeneratorTypes.modEnvToFilterFc);
-          expect(modEnvFc, `${inst.name} zone missing modEnvToFilterFc`).toBeDefined();
-          expect(modEnvFc!.value).toBeGreaterThanOrEqual(1400);
+          if (modEnvFc) {
+            expect(modEnvFc.value).toBeGreaterThanOrEqual(350);
+            modEnvZones++;
+          }
         }
+        expect(
+          modEnvZones,
+          `${inst.name} should have safe ModEnv filter sweeps on open layers`,
+        ).toBeGreaterThan(0);
       }
 
       const rate = 44100;
@@ -206,12 +217,20 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
         return tailDb - susDb;
       };
 
-      // Damped register (G5, AB5range8 — Beethoven Op.2 No.1 Bar 7 register): calibrated crisp treble
-      // felt damper (releaseVolEnv ~0.55-0.65 s + wool-felt LP release): audible natural tail (never 1 ms chop)
-      // yet cleanly detached vs legacy sluggish 1.4 s release!
+      // Damped register (G5, AB5range8 — Beethoven Op.2 No.1 Bar 7 / Chopin Op.25 No.11 register):
+      // singing concert-grand damper tail (releaseVolEnv ~1.16 s + safe >= 2.6x f0 wool-felt LP release),
+      // guarding against overly choppy filter-choked tails across both mf (v72) and ff (v98)!
       const dampedDrop = measureDryReleaseDropDb(79, 72);
-      expect(dampedDrop).toBeGreaterThan(-34);
-      expect(dampedDrop).toBeLessThan(-20);
+      expect(dampedDrop).toBeGreaterThan(-22);
+      expect(dampedDrop).toBeLessThan(-6);
+      const dampedDropFf = measureDryReleaseDropDb(79, 98);
+      expect(dampedDropFf).toBeGreaterThan(-22);
+      expect(dampedDropFf).toBeLessThan(-6);
+
+      // Mid-register ff (A4 v98) must never choke on release
+      const midDropFf = measureDryReleaseDropDb(69, 98);
+      expect(midDropFf).toBeGreaterThan(-15);
+      expect(midDropFf).toBeLessThan(-3);
 
       // Undamped upper treble (C7, AB5range11): long natural ring-out
       const undampedDrop = measureDryReleaseDropDb(96, 72);
@@ -491,17 +510,22 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
     for (let b = 0; b < 75; b++) synth.process(L, R, 0, 128); // ~293 ms
     expect(vFf.tuningCents).toBe(0); // settled back to exact pitch!
 
-    // 2. Progressive Harmonic Decay: filter smoothly darkens organically during 2.2 s sustain (~1000-1300c, never suffocated!)
+    // 2. Progressive Harmonic Decay: filter smoothly darkens organically during 2.2 s sustain (~700-1000c, never suffocated!)
     for (let b = 0; b < 750; b++) synth.process(L, R, 0, 128); // ~2.29 s total
     const sustainFc = vFf.filter.lastTargetCutoff;
-    expect(sustainFc).toBeLessThan(attackFc - 800);
-    expect(sustainFc).toBeGreaterThan(attackFc - 1600);
+    expect(sustainFc).toBeLessThan(attackFc - 650);
+    expect(sustainFc).toBeGreaterThan(attackFc - 1300);
 
-    // 3. Wool-Felt Frequency-Selective Release: sweeps LP down rapidly on noteOff (< 100 ms)
+    // 3. Wool-Felt Frequency-Selective Release: sweeps LP organically over ~150-260 ms on noteOff
+    //    while staying safely above safeFcFloor (~2.6x top-key f0 = 10450 cents for keyRange 21..88)!
     synth.noteOff(0, 60);
     for (let b = 0; b < 35; b++) synth.process(L, R, 0, 128); // +93 ms post-noteOff
-    const releaseFc = vFf.filter.lastTargetCutoff;
-    expect(releaseFc).toBeLessThan(sustainFc - 2000);
+    const midReleaseFc = vFf.filter.lastTargetCutoff;
+    expect(midReleaseFc).toBeLessThan(sustainFc - 900);
+    for (let b = 0; b < 55; b++) synth.process(L, R, 0, 128); // +240 ms total post-noteOff
+    const fullReleaseFc = vFf.filter.lastTargetCutoff;
+    expect(fullReleaseFc).toBeLessThan(sustainFc - 1800);
+    expect(fullReleaseFc).toBeGreaterThanOrEqual(10400);
 
     // 4. Undamped high treble (C7, MIDI 96 >= 89) stays bright on key-off!
     synth.stopAll(true);
@@ -512,6 +536,219 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
     for (let b = 0; b < 35; b++) synth.process(L, R, 0, 128);
     expect(vHi.filter.lastTargetCutoff).toBeGreaterThan(12500);
   });
+
+  it('caps ModEnv filter sweep against velocity-filtered & mellow zones and calibrates E5..F6 releaseVolEnv bidirectionally', async () => {
+    const sr = 48000;
+    const makeSample = (name: string, root: number) => {
+      const s = new BasicSample(name, sr, root, 0, SampleTypes.monoSample, 0, 0);
+      const raw = new Int16Array(2048);
+      raw.fill(10000);
+      s.setRawData(raw);
+      return s;
+    };
+
+    const sVelFilt = makeSample('VelFiltE5', 79);
+    const sMellow = makeSample('MellowE6', 84);
+    const bank = new BasicSoundBank();
+    bank.addSamples(sVelFilt, sMellow);
+
+    const inst = new BasicInstrument();
+    inst.name = 'FilterFloorTest';
+    // Zone 1: Abbey-like ff zone with -13315 inverted velocity->filterFc and overly long 1.45 s releaseVolEnv
+    const zVelFilt = inst.createZone(sVelFilt);
+    zVelFilt.keyRange = { min: 76, max: 82 };
+    zVelFilt.velRange = { min: 96, max: 127 };
+    zVelFilt.generators.push(
+      new Generator(GeneratorTypes.initialFilterFc, 13500),
+      new Generator(GeneratorTypes.releaseVolEnv, Math.round(1200 * Math.log2(1.45))),
+    );
+    zVelFilt.addModulators(
+      new Modulator(
+        new ModulatorSource(
+          ModulatorControllerSources.noteOnVelocity,
+          ModulatorCurveTypes.linear,
+          false,
+          false,
+          true,
+        ),
+        new ModulatorSource(),
+        GeneratorTypes.initialFilterFc,
+        -13315,
+        ModulatorTransformTypes.linear,
+      ),
+    );
+    // Zone 2: Mellow zone (base 9500c < safeFcFloor 10450c) with overly clipped 0.52 s releaseVolEnv
+    const zMellow = inst.createZone(sMellow);
+    zMellow.keyRange = { min: 83, max: 88 };
+    zMellow.velRange = { min: 0, max: 127 };
+    zMellow.generators.push(
+      new Generator(GeneratorTypes.initialFilterFc, 9500),
+      new Generator(GeneratorTypes.releaseVolEnv, Math.round(1200 * Math.log2(0.52))),
+    );
+    bank.addInstruments(inst);
+
+    const preset = new BasicPreset(bank);
+    preset.name = 'FilterFloorGrand';
+    preset.program = 0;
+    preset.bankMSB = 0;
+    preset.createZone(inst);
+    bank.addPresets(preset);
+
+    smoothPianoSoundBank(bank);
+
+    // Mellow zone has no headroom above safeFcFloor (10450c), so ModEnv filter sweep is skipped entirely
+    expect(
+      zMellow.generators.find((g) => g.type === GeneratorTypes.modEnvToFilterFc),
+    ).toBeUndefined();
+    // Overly clipped 0.52 s releaseVolEnv lifted cleanly to ~1.01 s
+    const mellowRelSec = Math.pow(
+      2,
+      zMellow.generators.find((g) => g.type === GeneratorTypes.releaseVolEnv)!.value / 1200,
+    );
+    expect(mellowRelSec).toBeGreaterThanOrEqual(0.98);
+    expect(mellowRelSec).toBeLessThanOrEqual(1.12);
+
+    // Overly long 1.45 s releaseVolEnv trimmed gently to ~1.16 s
+    const velFiltRelSec = Math.pow(
+      2,
+      zVelFilt.generators.find((g) => g.type === GeneratorTypes.releaseVolEnv)!.value / 1200,
+    );
+    expect(velFiltRelSec).toBeGreaterThanOrEqual(1.1);
+    expect(velFiltRelSec).toBeLessThanOrEqual(1.2);
+
+    // Velocity-filtered ff zone caps dFc so modulated initialFilterFc stays >= safeFcFloor (9850c) at v=96!
+    const synth = new SpessaSynthProcessor(sr, { effectsEnabled: false, eventsEnabled: false });
+    await synth.ready;
+    synth.soundBankManager.addSoundBank(bank, 'main', 0);
+    synth.noteOn(0, 82, 96);
+    const active = (
+      synth as unknown as { voices: Array<{ isActive: boolean; modulatedGenerators: Int16Array }> }
+    ).voices.find((v) => v.isActive)!;
+    expect(active.modulatedGenerators[GeneratorTypes.initialFilterFc]).toBeGreaterThanOrEqual(9850);
+  });
+
+  const allSixPianoBanks = [
+    'public/soundfonts/abbey_steinway_d_v3.sf3',
+    'public/soundfonts/opuslin_concert_grand_v1.sf3',
+    'public/soundfonts/finalencore_g275.sf3',
+    'public/soundfonts/ny_steinway_b_mellow.sf3',
+    'public/soundfonts/chateau_grand_v22.sf3',
+    'public/soundfonts/fazioli_f308.sf3',
+  ] as const;
+
+  it.skipIf(!allSixPianoBanks.every((p) => existsSync(p)))(
+    'never drops modulatedGenerators[initialFilterFc] below midi*100 + 1200 cents (2x f0) on any damped note across all 6 soundfonts and velocities, and keeps Flagship E5..E6 damper tails smooth',
+    async () => {
+      const testVels = [25, 45, 65, 80, 96, 110, 125];
+      // Covers every register and top-of-zone boundary across all 6 soundfonts (A0..E6)
+      const dampedKeys = [
+        21, 24, 28, 33, 36, 40, 45, 46, 48, 54, 57, 60, 61, 64, 67, 68, 69, 72, 75, 76, 79, 81, 82,
+        83, 85, 86, 88,
+      ];
+      type VoiceFilterView = {
+        isActive: boolean;
+        modulatedGenerators: Int16Array | number[];
+      };
+
+      for (const sfPath of allSixPianoBanks) {
+        const sfBuf = await readFile(sfPath);
+        const bank = SoundBankLoader.fromArrayBuffer(
+          sfBuf.buffer.slice(sfBuf.byteOffset, sfBuf.byteOffset + sfBuf.byteLength),
+        );
+        smoothPianoSoundBank(bank);
+
+        const synth = new SpessaSynthProcessor(44100, {
+          effectsEnabled: false,
+          eventsEnabled: false,
+        });
+        synth.soundBankManager.addSoundBank(bank, 'main', 0);
+        await synth.ready;
+
+        const voices = (synth as unknown as { voices: VoiceFilterView[] }).voices;
+        for (const midi of dampedKeys) {
+          const minSafeFc = midi * 100 + 1200; // >= 2x fundamental f0
+          for (const vel of testVels) {
+            synth.stopAll(true);
+            synth.noteOn(0, midi, vel);
+            let found = false;
+            for (const v of voices) {
+              if (!v.isActive) continue;
+              found = true;
+              const fc = v.modulatedGenerators[GeneratorTypes.initialFilterFc];
+              expect(
+                fc,
+                `${sfPath} midi=${midi} vel=${vel} modulated initialFilterFc=${fc}c < ${minSafeFc}c (2x f0)`,
+              ).toBeGreaterThanOrEqual(minSafeFc);
+            }
+            expect(found, `${sfPath} midi=${midi} vel=${vel} spawned no active voice`).toBe(true);
+          }
+        }
+
+        // Verify Flagship Concert Grand's E5..E6 clipped releaseVolEnv zones (0.50-0.70 s) are lifted
+        // to singing concert-grand tails (~0.98-1.15 s) while keeping F6+ undamped (3.6 s)
+        if (sfPath.endsWith('opuslin_concert_grand_v1.sf3')) {
+          const inst = bank.presets[0].zones[0].instrument;
+          for (const z of inst.zones) {
+            const relTc = z.generators.find((g) => g.type === GeneratorTypes.releaseVolEnv)?.value;
+            expect(relTc).toBeDefined();
+            const relSec = Math.pow(2, relTc! / 1200);
+            if (z.keyRange.min >= 76 && z.keyRange.max <= 88) {
+              expect(
+                relSec,
+                `Flagship ${z.keyRange.min}-${z.keyRange.max} releaseSec`,
+              ).toBeGreaterThanOrEqual(0.95);
+              expect(
+                relSec,
+                `Flagship ${z.keyRange.min}-${z.keyRange.max} releaseSec`,
+              ).toBeLessThanOrEqual(1.2);
+            } else if (z.keyRange.min >= 89) {
+              expect(
+                relSec,
+                `Flagship undamped ${z.keyRange.min}-${z.keyRange.max} releaseSec`,
+              ).toBeGreaterThan(3.0);
+            }
+          }
+
+          // Dry release drop on Flagship G5 and E6 must be natural & singing (never choppy)
+          synth.setSystemParameter('effectsEnabled', false);
+          synth.controllerChange(0, 91, 0);
+          synth.controllerChange(0, 93, 0);
+          const flushL = new Float32Array(512);
+          const flushR = new Float32Array(512);
+          const measureDrop = (pitch: number, vel: number) => {
+            synth.stopAll(true);
+            synth.controllerChange(0, 64, 0);
+            for (let i = 0; i < 512; i += 128) synth.process(flushL, flushR, i, 128);
+            synth.noteOn(0, pitch, vel);
+            const holdN = 5376;
+            const holdL = new Float32Array(holdN);
+            const holdR = new Float32Array(holdN);
+            for (let i = 0; i < holdN; i += 128) synth.process(holdL, holdR, i, 128);
+            let susE = 0;
+            for (let i = holdN - 1764; i < holdN; i++)
+              susE += 0.5 * (holdL[i] * holdL[i] + holdR[i] * holdR[i]);
+            const susDb = 10 * Math.log10(Math.max(1e-12, susE / 1764));
+            synth.noteOff(0, pitch);
+            const relN = 6144;
+            const relL = new Float32Array(relN);
+            const relR = new Float32Array(relN);
+            for (let i = 0; i < relN; i += 128) synth.process(relL, relR, i, 128);
+            let tailE = 0;
+            for (let i = 2646; i < 4851; i++)
+              tailE += 0.5 * (relL[i] * relL[i] + relR[i] * relR[i]);
+            const tailDb = 10 * Math.log10(Math.max(1e-12, tailE / (4851 - 2646)));
+            return tailDb - susDb;
+          };
+          for (const pitch of [79, 88]) {
+            const drop = measureDrop(pitch, 98);
+            expect(drop, `Flagship midi=${pitch} dry release drop`).toBeGreaterThan(-20);
+            expect(drop, `Flagship midi=${pitch} dry release drop`).toBeLessThan(-6);
+          }
+        }
+      }
+    },
+    30_000,
+  );
 
   it('lazily applies 32-sample half-cosine de-click on first decode, skips cached reads, and re-applies after releaseDecoded() eviction', () => {
     const makeS16LeSample = (name: string, length: number, onsetFloat: number) => {

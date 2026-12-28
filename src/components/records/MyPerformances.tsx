@@ -109,7 +109,8 @@ export default function MyPerformances({
           .openPerformanceMidi(record.bytes, item.title, t('本机唱片'), record.notation, {
             pieceId: item.pieceId,
             autoShowSheet: true,
-            isTranscribed: true,
+            returnOrigin: 'records',
+            suppressMissingOriginal: true,
           });
         navigate('/studio');
       }

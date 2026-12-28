@@ -1,7 +1,8 @@
-import { display, getLocale, isChineseLocale, t, useLocale, type MessageKey } from './i18n';
+import { display, isChineseLocale, t, useLocale, type MessageKey } from './i18n';
 import {
   HOME_PATH,
   editorHref,
+  editorPageId,
   navigate,
   replaceUrl,
   searchHref,
@@ -18,7 +19,6 @@ import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
 import { RouteSkeleton, type RouteSkeletonVariant } from './components/RouteSkeleton';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
 import { Collection, Discover } from './components/records/Collection';
 import { RecordAudio } from './components/records/Listening';
 import { PlayerBar, returnToResults } from './components/PlayerBar';
@@ -59,8 +59,15 @@ import {
   type PlaybackHandoff,
 } from './store/useScoreStore';
 
-const BrowseBack = lazy(() =>
-  import('./components/repertoire/browseReturn').then((m) => ({ default: m.BrowseBack })),
+const CatalogPageHeader = lazy(() =>
+  import('./components/repertoire/CatalogPageHeader').then((m) => ({
+    default: m.CatalogPageHeader,
+  })),
+);
+const CatalogImportButton = lazy(() =>
+  import('./components/repertoire/CatalogPageHeader').then((m) => ({
+    default: m.CatalogImportButton,
+  })),
 );
 
 function useLazyComposers(enabled: boolean): ComposerCatalogue {
@@ -139,44 +146,6 @@ import {
   prepareRoute,
 } from './routes';
 
-function syncListenRoute(nextPath: string, nextSearch: string) {
-  const match = recordRoute(nextPath, nextSearch);
-  if (match.index < 0) {
-    usePlaybackStore.getState().pause();
-    return;
-  }
-  const album = albums[match.index];
-  const pb = usePlaybackStore.getState();
-  const keepQueue = pb.queue?.ids.includes(album.score) ? pb.queue : buildFeaturedPicksQueue();
-  const scoreState = useScoreStore.getState();
-  const same =
-    scoreState.selectedPresetId === album.score &&
-    (scoreState.loading ||
-      Boolean(scoreState.lyCode) ||
-      Boolean(scoreState.importedScore) ||
-      scoreState.selectedPreset?.id === album.score);
-  if (!same) {
-    void scoreState.selectPreset(album.score, {
-      play: false,
-      albumPlayback: {
-        playlistTitle: keepQueue.playlistTitle,
-        playlistHref: keepQueue.playlistHref,
-        tracks: keepQueue.tracks,
-        ids: keepQueue.ids,
-        continuous: keepQueue.continuous,
-        shuffleOrder: keepQueue.shuffleOrder,
-        daCapo: keepQueue.daCapo,
-      },
-      startAtPlaybackTime: match.time,
-    });
-  } else if (match.time !== undefined) {
-    useScoreStore.setState({ startAtPlaybackTime: match.time });
-  }
-  if (nextPath + nextSearch !== recordHref(match.index)) {
-    replaceUrl(recordHref(match.index));
-  }
-}
-
 export function App() {
   const sk = (variant: RouteSkeletonVariant, key: MessageKey = '正在打开曲库…') => (
     <RouteSkeleton variant={variant} label={t(key)} />
@@ -210,9 +179,10 @@ export function App() {
         : '';
   const [{ url, pathname, page, workId, albumId, playlistId, composerId, shareId }, setRoute] =
     useState(readRoute);
+  const initialLanguageRef = useRef(language);
   useEffect(watchFavorites, []);
   useEffect(() => {
-    initAnalytics(getLocale());
+    initAnalytics(initialLanguageRef.current);
     trackPageview(location.pathname);
     const initial = readRoute();
     if (initial.stand) {
@@ -280,8 +250,9 @@ export function App() {
   const detail = !!(albumId || playlistId || workId || composerId);
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   const [returnHref, setReturnHref] = useState(HOME_PATH);
+  const [studioDisplayedScoreId, setStudioDisplayedScoreId] = useState<string | null>(null);
   useEffect(() => {
-    if (canSearch || page === 'editor' || page === 'about' || page === 'picks') {
+    if (canSearch || page === 'about' || page === 'picks') {
       setReturnTo(page);
       setReturnHref(url);
     }
@@ -328,9 +299,47 @@ export function App() {
   const pipelineBusy = useScoreStore((s) => s.pipelineBusy);
   const { selectPreset, importFile } = useScoreStore.getState();
   const fileError = useScoreStore((s) => s.error);
+  const syncListenRouteRef = useRef((nextPath: string, nextSearch: string) => {
+    const match = recordRoute(nextPath, nextSearch);
+    if (match.index < 0) {
+      usePlaybackStore.getState().pause();
+      return;
+    }
+    const album = albums[match.index];
+    const pb = usePlaybackStore.getState();
+    const keepQueue = pb.queue?.ids.includes(album.score) ? pb.queue : buildFeaturedPicksQueue();
+    const scoreState = useScoreStore.getState();
+    const same =
+      scoreState.selectedPresetId === album.score &&
+      (scoreState.loading ||
+        Boolean(scoreState.lyCode) ||
+        Boolean(scoreState.importedScore) ||
+        scoreState.selectedPreset?.id === album.score);
+    if (!same) {
+      void scoreState.selectPreset(album.score, {
+        play: false,
+        albumPlayback: {
+          playlistTitle: keepQueue.playlistTitle,
+          playlistHref: keepQueue.playlistHref,
+          tracks: keepQueue.tracks,
+          ids: keepQueue.ids,
+          continuous: keepQueue.continuous,
+          shuffleOrder: keepQueue.shuffleOrder,
+          daCapo: keepQueue.daCapo,
+        },
+        startAtPlaybackTime: match.time,
+      });
+    } else if (match.time !== undefined) {
+      useScoreStore.setState({ startAtPlaybackTime: match.time });
+    }
+    if (nextPath + nextSearch !== recordHref(match.index)) {
+      replaceUrl(recordHref(match.index));
+    }
+  });
+  const initialListenRouteRef = useRef({ page, pathname });
   useEffect(() => {
-    const initial = readRoute();
-    if (initial.page === 'listen') syncListenRoute(initial.pathname, location.search);
+    const initial = initialListenRouteRef.current;
+    if (initial.page === 'listen') syncListenRouteRef.current(initial.pathname, location.search);
   }, []);
   useEffect(
     () =>
@@ -379,7 +388,7 @@ export function App() {
           next !== 'listen'
         )
           cancelStart();
-        if (next === 'listen') syncListenRoute(route.pathname, route.search);
+        if (next === 'listen') syncListenRouteRef.current(route.pathname, route.search);
         if (next === 'editor') followEditorLink(route.editorId, route.search);
         changeQuery(urlSearchQuery(route.search));
         const policy = resolveRouteAudioPolicy(next, Boolean(route.shareId));
@@ -406,6 +415,17 @@ export function App() {
   const listenMatch = page === 'listen' ? recordRoute(pathname, location.search) : null;
   const listenScoreId =
     listenMatch && listenMatch.index >= 0 ? albums[listenMatch.index].score : null;
+  const displayedEditorId = page === 'editor' ? editorPageId(pathname) || selectedPresetId : '';
+  const playerActiveView = Boolean(
+    activePiece &&
+      ((page === 'listen' && Boolean(listenScoreId) && listenScoreId === activePiece.scoreId) ||
+        (page === 'studio' &&
+          Boolean(studioDisplayedScoreId) &&
+          studioDisplayedScoreId === activePiece.scoreId) ||
+        (page === 'editor' &&
+          Boolean(displayedEditorId) &&
+          displayedEditorId === activePiece.scoreId)),
+  );
 
   function openScore(
     id: string,
@@ -537,21 +557,21 @@ export function App() {
         hasAccount={Boolean(publishableKey)}
       />
       <main id="main-content" className="content" tabIndex={-1}>
-        {(
-          [
-            favoriteError && [
-              'favorite',
+        {[
+          favoriteError &&
+            ([
+              'favorite-error',
               t('浏览器无法保存收藏，刷新后更改会丢失。'),
               () => useRecords.setState({ favoriteError: false }),
-            ],
-            page !== 'editor' &&
-              fileError && [
-                'file',
-                display(fileError),
-                () => useScoreStore.setState({ error: '' }),
-              ],
-          ] as Array<false | '' | [string, string, () => void]>
-        ).map(
+            ] as const),
+          page !== 'editor' &&
+            fileError &&
+            ([
+              'file-error',
+              display(fileError),
+              () => useScoreStore.setState({ error: '' }),
+            ] as const),
+        ].map(
           (item) =>
             item && (
               <div
@@ -650,21 +670,20 @@ export function App() {
           {scores && (
             <>
               <Suspense fallback={null}>
-                <BrowseBack />
+                <CatalogPageHeader
+                  back
+                  kicker={t('乐谱')}
+                  title={t('筛选曲谱')}
+                  count={
+                    composers.total != null
+                      ? composers.total === 1
+                        ? t('1 部作品')
+                        : t('{0} 部作品', composers.total.toLocaleString(language))
+                      : undefined
+                  }
+                  actions={<CatalogImportButton disabled={pipelineBusy} onClick={importScore} />}
+                />
               </Suspense>
-              <div className="shelf-heading catalog-title">
-                <h1>{t('筛选曲谱')}</h1>
-                <Button
-                  variant="ghost"
-                  disabled={pipelineBusy}
-                  onClick={importScore}
-                  aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}
-                >
-                  <Plus />
-                  <span className="import-long">{t('导入乐谱 (.ly / .mid / MusicXML)')}</span>
-                  <span className="import-short">{t('导入')}</span>
-                </Button>
-              </div>
               <Suspense fallback={sk('catalog')}>
                 <Library
                   search={search}
@@ -783,6 +802,7 @@ export function App() {
                 listenScoreId={listenScoreId ?? undefined}
                 shareId={shareId}
                 publishableKey={online ? publishableKey : null}
+                onStudioDisplayedScoreChange={setStudioDisplayedScoreId}
               />
             </Suspense>
           )}
@@ -803,7 +823,7 @@ export function App() {
       )}
       {showPlayerBar && (
         <PlayerBar
-          activeView={page === 'editor' || page === 'listen' || page === 'studio'}
+          activeView={playerActiveView}
           returnHref={returnHref}
           onReturn={page === 'listen' ? returnToResults : undefined}
         />

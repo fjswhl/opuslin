@@ -119,7 +119,10 @@ self.addEventListener('activate', (event) => {
           await Promise.all(
             catalogKeys.map((request) => {
               const url = new URL(request.url);
-              if (editorialApi.test(url.pathname)) return catalogCache.delete(request);
+              if (editorialApi.test(url.pathname)) {
+                deleteLruKey(CATALOG, request);
+                return catalogCache.delete(request);
+              }
               return false;
             }),
           );
@@ -183,18 +186,115 @@ self.addEventListener('message', (event) => {
   event.waitUntil?.(warming);
 });
 
-async function trim(cache, limit) {
-  const keys = await cache.keys();
-  const overflow = keys.length - limit;
-  if (overflow <= 0) return;
-  await Promise.all(keys.slice(0, overflow).map((key) => cache.delete(key)));
+const lruMaps = new Map();
+const lruInitPromises = new Map();
+
+function normalizeKey(key) {
+  return new URL(typeof key === 'string' ? key : key.url, self.location.href).href;
 }
 
-async function write(cache, key, response, limit) {
+async function getLruMap(name, cache) {
+  const existing = lruMaps.get(name);
+  if (existing) return existing;
+  let pending = lruInitPromises.get(name);
+  if (!pending) {
+    pending = cache
+      .keys()
+      .then((keys) => {
+        const map = new Map();
+        for (const k of keys) {
+          map.set(k.url, true);
+        }
+        lruMaps.set(name, map);
+        lruInitPromises.delete(name);
+        return map;
+      })
+      .catch((error) => {
+        lruInitPromises.delete(name);
+        throw error;
+      });
+    lruInitPromises.set(name, pending);
+  }
+  return pending;
+}
+
+function markRecent(map, keyUrl) {
+  map.delete(keyUrl);
+  map.set(keyUrl, true);
+}
+
+function deleteLruKey(name, key) {
+  const lru = lruMaps.get(name);
+  if (lru) lru.delete(normalizeKey(key));
+}
+
+function parseMaxAgeSeconds(cacheControl) {
+  if (!cacheControl) return null;
+  if (/\b(?:no-cache|no-store)\b/i.test(cacheControl)) return null;
+  const match = /(?:^|[,\s])max-age=(\d+)\b/i.exec(cacheControl);
+  if (!match) return null;
+  const seconds = Number(match[1]);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
+function isFreshCatalogResponse(response) {
+  const maxAge = parseMaxAgeSeconds(response.headers.get('cache-control'));
+  if (maxAge === null) return false;
+
+  const now = Date.now();
+  const ageHeader = response.headers.get('age');
+  const parsedAge = ageHeader !== null ? Number(ageHeader) : 0;
+  const ageSec = Number.isFinite(parsedAge) && parsedAge > 0 ? parsedAge : 0;
+
+  const dateHeader = response.headers.get('date');
+  const dateMs = dateHeader ? Date.parse(dateHeader) : NaN;
+  const cachedAtHeader = response.headers.get('x-pwa-cached-at');
+  const cachedAtMs = cachedAtHeader !== null ? Number(cachedAtHeader) : NaN;
+
+  let currentAgeSec;
+  if (Number.isFinite(dateMs) && Number.isFinite(cachedAtMs)) {
+    const apparentAge = Math.max(0, (cachedAtMs - dateMs) / 1000);
+    const initialAge = Math.max(apparentAge, ageSec);
+    const residentSec = Math.max(0, (now - cachedAtMs) / 1000);
+    currentAgeSec = initialAge + residentSec;
+  } else if (Number.isFinite(dateMs)) {
+    currentAgeSec = Math.max(0, (now - dateMs) / 1000) + ageSec;
+  } else if (Number.isFinite(cachedAtMs)) {
+    currentAgeSec = Math.max(0, (now - cachedAtMs) / 1000) + ageSec;
+  } else {
+    return false;
+  }
+
+  return currentAgeSec < maxAge;
+}
+
+function withCacheTimestamp(response) {
+  const headers = new Headers(response.headers);
+  headers.set('x-pwa-cached-at', String(Date.now()));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+async function trim(name, cache, limit) {
+  const lru = await getLruMap(name, cache);
+  const overflow = lru.size - limit;
+  if (overflow <= 0) return;
+  const toEvict = [];
+  for (const keyUrl of lru.keys()) {
+    if (toEvict.length >= overflow) break;
+    toEvict.push(keyUrl);
+  }
+  for (const keyUrl of toEvict) {
+    lru.delete(keyUrl);
+  }
+  await Promise.all(toEvict.map((keyUrl) => cache.delete(keyUrl)));
+}
+
+async function write(name, cache, key, response, limit) {
   const backup = limit ? response.clone() : null;
-  // Delete existing entry before re-inserting so Cache Storage key order
-  // tracks true LRU recency instead of keeping the original insertion slot.
-  if (limit) await cache.delete(key).catch(() => {});
   try {
     await cache.put(key, response);
     cancelBody(backup);
@@ -203,31 +303,35 @@ async function write(cache, key, response, limit) {
       cancelBody(backup);
       throw error;
     }
-    const keys = await cache.keys();
-    if (!keys.length) {
+    const lru = await getLruMap(name, cache);
+    if (!lru.size) {
       cancelBody(backup);
       throw error;
     }
-    const evict = Math.max(1, Math.ceil(keys.length * 0.25));
-    const target = Math.min(limit - 1, Math.max(0, keys.length - evict));
-    await trim(cache, target);
+    const evict = Math.max(1, Math.ceil(lru.size * 0.25));
+    const target = Math.min(limit - 1, Math.max(0, lru.size - evict));
+    await trim(name, cache, target);
     await cache.put(key, backup);
   }
-  if (limit) await trim(cache, limit);
+  if (limit) {
+    const lru = await getLruMap(name, cache);
+    markRecent(lru, normalizeKey(key));
+    await trim(name, cache, limit);
+  }
 }
 
-async function touch(cache, key, response, limit) {
+async function touch(name, cache, key) {
   try {
-    const keys = await cache.keys();
-    const targetUrl = new URL(typeof key === 'string' ? key : key.url, self.location.href).href;
-    const index = keys.findIndex((k) => k.url === targetUrl);
-    if (index < 0 || index === keys.length - 1) {
-      cancelBody(response);
+    const keyUrl = normalizeKey(key);
+    const existing = lruMaps.get(name);
+    if (existing) {
+      markRecent(existing, keyUrl);
       return;
     }
-    await write(cache, key, response, limit);
+    const lru = await getLruMap(name, cache);
+    markRecent(lru, keyUrl);
   } catch {
-    cancelBody(response);
+    /* Ignore Cache Storage enumeration errors under storage pressure. */
   }
 }
 
@@ -237,7 +341,7 @@ async function immutable(event, name, key, limit) {
     cache = await caches.open(name);
     const hit = await cache.match(key);
     if (hit) {
-      if (limit) event.waitUntil(touch(cache, key, hit.clone(), limit));
+      if (limit) event.waitUntil(touch(name, cache, key));
       return hit;
     }
   } catch {
@@ -250,12 +354,13 @@ async function immutable(event, name, key, limit) {
     BUILD.runtime[new URL(event.request.url).pathname] ? { cache: 'no-cache' } : {},
   );
   if (cache && storable(response))
-    event.waitUntil(write(cache, key, response.clone(), limit).catch(() => {}));
+    event.waitUntil(write(name, cache, key, response.clone(), limit).catch(() => {}));
   return response;
 }
 
 async function catalog(event, request, url) {
   const key = catalogKey(url);
+  const isEditorial = editorialApi.test(url.pathname);
   let cache, hit;
   try {
     cache = await caches.open(CATALOG);
@@ -264,16 +369,37 @@ async function catalog(event, request, url) {
     /* Online requests still work without disk storage. */
   }
 
+  if (
+    hit &&
+    !isEditorial &&
+    request.cache !== 'reload' &&
+    request.cache !== 'no-cache' &&
+    isFreshCatalogResponse(hit)
+  ) {
+    if (cache) event.waitUntil(touch(CATALOG, cache, key));
+    return hit;
+  }
+
   let settledByFallback = false;
-  const fetchCacheMode = request.cache === 'reload' ? 'reload' : 'no-cache';
+  const fetchCacheMode =
+    request.cache === 'reload'
+      ? 'reload'
+      : isEditorial || request.cache === 'no-cache'
+        ? 'no-cache'
+        : 'default';
   const networkPromise = fetch(request, { cache: fetchCacheMode }).then((response) => {
     if (
       cache &&
       storable(response) &&
       /application\/json/i.test(response.headers.get('content-type') || '')
     ) {
-      event.waitUntil(write(cache, key, response.clone(), CATALOG_LIMIT).catch(() => {}));
+      event.waitUntil(
+        write(CATALOG, cache, key, withCacheTimestamp(response.clone()), CATALOG_LIMIT).catch(
+          () => {},
+        ),
+      );
     } else if (cache && (response.status === 404 || response.status === 410)) {
+      deleteLruKey(CATALOG, key);
       event.waitUntil(cache.delete(key).catch(() => {}));
     }
     if (settledByFallback) cancelBody(response);
@@ -300,11 +426,11 @@ async function catalog(event, request, url) {
     } else {
       event.waitUntil(networkPromise.catch(() => {}));
     }
-    if (cache) event.waitUntil(touch(cache, key, hit.clone(), CATALOG_LIMIT));
+    if (cache) event.waitUntil(touch(CATALOG, cache, key));
     return hit;
   } catch {
     settledByFallback = true;
-    if (cache) event.waitUntil(touch(cache, key, hit.clone(), CATALOG_LIMIT));
+    if (cache) event.waitUntil(touch(CATALOG, cache, key));
     return hit;
   } finally {
     clearTimeout(timerId);

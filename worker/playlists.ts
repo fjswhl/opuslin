@@ -1,5 +1,10 @@
 import { allComposerSearchAliases } from '../catalog/composerLocales';
 import { PLAYLIST_CATEGORIES, type PlaylistCategoryId } from '../catalog/curatedPlaylists';
+import {
+  CATEGORY_SEARCH_ALIASES,
+  quoteFtsTerm,
+  tokenizeSearch,
+} from '../catalog/editorialSearchIndex.mjs';
 import type {
   PlaylistCover,
   PlaylistDetail,
@@ -10,7 +15,7 @@ import type {
 } from '../catalog/playlistTypes';
 import seedPlaylistsJson from '../catalog/works/playlists.json';
 
-interface PlaylistRow {
+interface PlaylistSummaryRow {
   id: string;
   category: string;
   featured: number;
@@ -19,13 +24,16 @@ interface PlaylistRow {
   accent: string;
   title: string;
   tagline: string;
-  description: string;
   i18n: string;
   covers: string;
   estimated_minutes: number;
   track_count: number;
   composer_count: number;
   updated_at: number;
+}
+
+interface PlaylistDetailRow extends PlaylistSummaryRow {
+  description: string;
 }
 
 interface PlaylistTrackRow {
@@ -61,40 +69,6 @@ interface SeedPlaylistRaw {
 
 export const PLAYLIST_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const KNOWN_CATEGORY_ORDER = PLAYLIST_CATEGORIES.map((c) => c.id);
-const CATEGORY_SEARCH_ALIASES: Record<string, string[]> = {
-  essentials: [
-    '经典必听',
-    '經典必聽',
-    'essentials',
-    '定番名曲',
-    '필수 명곡',
-    'klassiker',
-    'incontournables',
-  ],
-  mood: [
-    '场景心境',
-    '場景心境',
-    'moods',
-    'moments',
-    '気分',
-    'シーン',
-    '무드',
-    'stimmung',
-    'humeurs',
-  ],
-  style: ['风格漫游', '風格漫遊', 'styles', 'eras', 'スタイル', '스타일', 'stile'],
-  learning: [
-    '学琴与亲子',
-    '學琴與親子',
-    'learning',
-    'family',
-    '練習',
-    '親子',
-    '연습',
-    'lernen',
-    'apprentissage',
-  ],
-};
 
 function parseJson<T>(raw: string, fallback: T): T {
   try {
@@ -104,7 +78,7 @@ function parseJson<T>(raw: string, fallback: T): T {
   }
 }
 
-function rowToSummary(row: PlaylistRow): PlaylistSummary {
+function rowToSummary(row: PlaylistSummaryRow): PlaylistSummary {
   return {
     id: row.id,
     category: row.category,
@@ -134,21 +108,6 @@ function rowToTrack(row: PlaylistTrackRow): PlaylistTrack {
     ...(row.album_position ? { position: row.album_position } : {}),
     ...(row.seconds ? { seconds: row.seconds } : {}),
   };
-}
-
-function tokenizeSearch(text: string): string[] {
-  const norm = text
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/\p{Script=Latin}+/gu, (word) => word.normalize('NFKD').replace(/\p{M}/gu, ''))
-    .replaceAll('ł', 'l')
-    .replace(/opus/g, 'op')
-    .replace(/\bkv(?=\W*\d)/g, 'k');
-  return (
-    norm.match(
-      /\d+|[\p{Script=Han}]|[\p{Script=Hiragana}\p{Script=Katakana}ー]+|[\p{Script=Hangul}]+|[\p{Script=Latin}]+/gu,
-    ) ?? []
-  );
 }
 
 function matchesPlaylistQuery(
@@ -186,13 +145,7 @@ function matchesPlaylistQuery(
   return words.every((w) => haystack.includes(w));
 }
 
-function buildCategoryCounts(
-  items: readonly { category: string }[],
-): { id: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const item of items) {
-    counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
-  }
+function orderCategoryCounts(counts: Map<string, number>): { id: string; count: number }[] {
   const ordered: { id: string; count: number }[] = [];
   for (const id of KNOWN_CATEGORY_ORDER) {
     const count = counts.get(id) ?? 0;
@@ -200,9 +153,35 @@ function buildCategoryCounts(
     counts.delete(id);
   }
   for (const [id, count] of [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    ordered.push({ id, count });
+    if (count > 0) ordered.push({ id, count });
   }
   return ordered;
+}
+
+function buildCategoryCounts(
+  items: readonly { category: string }[],
+): { id: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+  }
+  return orderCategoryCounts(counts);
+}
+
+function buildCategoryCountsFromRows(rows: readonly { category: string; count: number }[]): {
+  categories: { id: string; count: number }[];
+  total: number;
+} {
+  const counts = new Map<string, number>();
+  let total = 0;
+  for (const row of rows) {
+    const n = Number(row.count ?? 0);
+    if (n > 0) {
+      counts.set(row.category, (counts.get(row.category) ?? 0) + n);
+      total += n;
+    }
+  }
+  return { categories: orderCategoryCounts(counts), total };
 }
 
 function selectRelated(
@@ -282,7 +261,6 @@ export function querySeedPlaylistDetail(id: string): PlaylistDetail | null {
 }
 
 const PLAYLIST_DETAIL_CACHE_TTL_MS = 30 * 1000;
-const SEEDED_TABLE_TTL_MS = 5 * 60 * 1000;
 const PLAYLIST_DETAIL_CACHE_MAX = 128;
 
 export const playlistsSeedRevision = (() => {
@@ -292,17 +270,11 @@ export const playlistsSeedRevision = (() => {
   return (hash >>> 0).toString(36);
 })();
 
-interface CachedSeededState {
-  expires: number;
-  seeded: boolean;
-}
-
 interface CachedPlaylistDetail {
   expires: number;
   detail: PlaylistDetail;
 }
 
-const seededTableCache = new WeakMap<D1Database, CachedSeededState>();
 const playlistDetailCache = new WeakMap<D1Database, Map<string, CachedPlaylistDetail>>();
 
 function readPlaylistDetailCache(db: D1Database, id: string): PlaylistDetail | undefined {
@@ -340,97 +312,113 @@ function writePlaylistDetailCache(db: D1Database, id: string, detail: PlaylistDe
   store.set(id, { expires: now + PLAYLIST_DETAIL_CACHE_TTL_MS, detail });
 }
 
-async function hasSeededPlaylistsTable(db: D1Database): Promise<boolean> {
-  const cached = seededTableCache.get(db);
-  if (cached && cached.seeded && Date.now() < cached.expires) return true;
-  try {
-    const count = await db
-      .prepare('SELECT COUNT(*) AS n FROM catalog_playlists')
-      .first<number>('n');
-    const seeded = typeof count === 'number' && count > 0;
-    if (seeded) {
-      seededTableCache.set(db, { seeded: true, expires: Date.now() + SEEDED_TABLE_TTL_MS });
-    } else {
-      seededTableCache.delete(db);
+const PLAYLIST_SUMMARY_COLS =
+  'id, category, featured, published, sort_order, accent, title, tagline, i18n, covers, estimated_minutes, track_count, composer_count, updated_at';
+
+const PLAYLIST_SUMMARY_COLS_ALIASED =
+  'p.id, p.category, p.featured, p.published, p.sort_order, p.accent, p.title, p.tagline, p.i18n, p.covers, p.estimated_minutes, p.track_count, p.composer_count, p.updated_at';
+
+export function buildPlaylistListQuery(query: PlaylistListQuery): {
+  sql: string;
+  bindings: unknown[];
+} {
+  const words = query.q ? [...new Set(tokenizeSearch(query.q))] : [];
+  const ftsTerms = words.filter((t) => [...t].length >= 3);
+
+  if (words.length === 0) {
+    const where = ['published = 1'];
+    const bindings: unknown[] = [];
+    if (query.featured) where.push('featured = 1');
+    if (query.category) {
+      where.push('category = ?');
+      bindings.push(query.category);
     }
-    return seeded;
-  } catch {
-    seededTableCache.delete(db);
-    return false;
+    return {
+      sql: `SELECT ${PLAYLIST_SUMMARY_COLS}
+            FROM catalog_playlists
+            WHERE ${where.join(' AND ')}
+            ORDER BY sort_order ASC, id ASC`,
+      bindings,
+    };
   }
+
+  const where: string[] = [];
+  const bindings: unknown[] = [];
+  if (ftsTerms.length > 0) {
+    where.push('catalog_playlist_search_fts MATCH ?');
+    bindings.push(ftsTerms.map(quoteFtsTerm).join(' '));
+  }
+  for (const term of words) {
+    where.push('INSTR(ps.search_text, ?) > 0');
+    bindings.push(term);
+  }
+  where.push('p.published = 1');
+  if (query.featured) where.push('p.featured = 1');
+  if (query.category) {
+    where.push('p.category = ?');
+    bindings.push(query.category);
+  }
+
+  const fromClause =
+    ftsTerms.length > 0
+      ? `FROM catalog_playlist_search_fts
+         JOIN catalog_playlist_search ps ON ps.rowid = catalog_playlist_search_fts.rowid
+         JOIN catalog_playlists p ON p.id = ps.playlist_id`
+      : `FROM catalog_playlist_search ps
+         JOIN catalog_playlists p ON p.id = ps.playlist_id`;
+
+  return {
+    sql: `SELECT ${PLAYLIST_SUMMARY_COLS_ALIASED}
+          ${fromClause}
+          WHERE ${where.join(' AND ')}
+          ORDER BY p.sort_order ASC, p.id ASC`,
+    bindings,
+  };
 }
 
 export async function listPlaylistsFromD1(
   db: D1Database,
   query: PlaylistListQuery,
 ): Promise<PlaylistListResponse> {
-  if (!(await hasSeededPlaylistsTable(db))) {
-    return querySeedPlaylistsList(query);
-  }
-
-  const [{ results: publishedRows }, uniqueCount] = await Promise.all([
-    db
-      .prepare(
-        `SELECT id, category, featured, published, sort_order, accent, title, tagline, description, i18n, covers, estimated_minutes, track_count, composer_count, updated_at
+  const listQuery = buildPlaylistListQuery(query);
+  try {
+    const [itemsResult, categoriesResult, statsResult] = await db.batch([
+      db.prepare(listQuery.sql).bind(...listQuery.bindings),
+      db.prepare(
+        `SELECT category, COUNT(*) AS count
          FROM catalog_playlists
          WHERE published = 1
-         ORDER BY sort_order ASC, id ASC`,
-      )
-      .all<PlaylistRow>(),
-    db
-      .prepare(
-        `SELECT COUNT(DISTINCT t.score_id) AS n
-         FROM catalog_playlist_tracks t
-         JOIN catalog_playlists p ON p.id = t.playlist_id
-         WHERE p.published = 1`,
-      )
-      .first<number>('n'),
-  ]);
+         GROUP BY category`,
+      ),
+      db.prepare(
+        `SELECT COALESCE((SELECT unique_tracks FROM catalog_playlist_stats WHERE id = 1), 0) AS unique_tracks,
+                EXISTS(SELECT 1 FROM catalog_playlists) AS seeded`,
+      ),
+    ]);
 
-  const summaries = publishedRows.map(rowToSummary);
-  const words = query.q ? tokenizeSearch(query.q) : [];
-
-  let tracksByPlaylist: Map<string, PlaylistTrack[]> | null = null;
-  if (words.length > 0 && publishedRows.length > 0) {
-    const { results: trackRows } = await db
-      .prepare(
-        `SELECT t.playlist_id, t.position, t.score_id, t.composer, t.title_zh, t.title_en, t.subtitle_zh, t.subtitle_en, t.album_id, t.album_position, t.seconds
-         FROM catalog_playlist_tracks t
-         JOIN catalog_playlists p ON p.id = t.playlist_id
-         WHERE p.published = 1
-         ORDER BY t.playlist_id ASC, t.position ASC`,
-      )
-      .all<PlaylistTrackRow>();
-    tracksByPlaylist = new Map();
-    for (const row of trackRows) {
-      const list = tracksByPlaylist.get(row.playlist_id);
-      const track = rowToTrack(row);
-      if (list) list.push(track);
-      else tracksByPlaylist.set(row.playlist_id, [track]);
+    const statsRow = statsResult.results[0] as
+      | { unique_tracks?: number; seeded?: number }
+      | undefined;
+    if (!statsRow?.seeded) {
+      return querySeedPlaylistsList(query);
     }
-  }
 
-  const filtered: PlaylistSummary[] = [];
-  for (let i = 0; i < publishedRows.length; i++) {
-    const row = publishedRows[i];
-    const summary = summaries[i];
-    if (query.featured && !summary.featured) continue;
-    if (query.category && summary.category !== query.category) continue;
-    if (words.length > 0) {
-      const tracks = tracksByPlaylist?.get(summary.id) ?? [];
-      if (!matchesPlaylistQuery(summary, row.description, tracks, words)) continue;
-    }
-    filtered.push(summary);
-  }
+    const items = (itemsResult.results as PlaylistSummaryRow[]).map(rowToSummary);
+    const { categories, total } = buildCategoryCountsFromRows(
+      categoriesResult.results as { category: string; count: number }[],
+    );
 
-  return {
-    items: filtered,
-    total: summaries.length,
-    filteredTotal: filtered.length,
-    categories: buildCategoryCounts(summaries),
-    uniqueTracks: uniqueCount ?? 0,
-    source: 'd1',
-  };
+    return {
+      items,
+      total,
+      filteredTotal: items.length,
+      categories,
+      uniqueTracks: Number(statsRow.unique_tracks ?? 0),
+      source: 'd1',
+    };
+  } catch {
+    return querySeedPlaylistsList(query);
+  }
 }
 
 export async function getPlaylistDetailFromD1(
@@ -440,41 +428,49 @@ export async function getPlaylistDetailFromD1(
   if (!PLAYLIST_ID_PATTERN.test(id)) return null;
   const cached = readPlaylistDetailCache(db, id);
   if (cached) return cached;
-  if (!(await hasSeededPlaylistsTable(db))) {
+
+  let row: PlaylistDetailRow | undefined;
+  let trackRows: PlaylistTrackRow[];
+  try {
+    const [detailResult, tracksResult, seededResult] = await db.batch([
+      db
+        .prepare(
+          `SELECT id, category, featured, published, sort_order, accent, title, tagline, description, i18n, covers, estimated_minutes, track_count, composer_count, updated_at
+           FROM catalog_playlists
+           WHERE id = ? AND published = 1`,
+        )
+        .bind(id),
+      db
+        .prepare(
+          `SELECT playlist_id, position, score_id, composer, title_zh, title_en, subtitle_zh, subtitle_en, album_id, album_position, seconds
+           FROM catalog_playlist_tracks
+           WHERE playlist_id = ?
+           ORDER BY position ASC`,
+        )
+        .bind(id),
+      db.prepare('SELECT EXISTS(SELECT 1 FROM catalog_playlists) AS seeded'),
+    ]);
+
+    row = detailResult.results[0] as PlaylistDetailRow | undefined;
+    if (!row) {
+      const seededRow = seededResult.results[0] as { seeded?: number } | undefined;
+      return seededRow?.seeded ? null : querySeedPlaylistDetail(id);
+    }
+    trackRows = tracksResult.results as PlaylistTrackRow[];
+  } catch {
     return querySeedPlaylistDetail(id);
   }
 
-  const row = await db
+  const { results: siblingRows } = await db
     .prepare(
-      `SELECT id, category, featured, published, sort_order, accent, title, tagline, description, i18n, covers, estimated_minutes, track_count, composer_count, updated_at
+      `SELECT ${PLAYLIST_SUMMARY_COLS}
        FROM catalog_playlists
-       WHERE id = ? AND published = 1`,
+       WHERE published = 1 AND id <> ?
+       ORDER BY (CASE WHEN category = ? THEN 0 WHEN featured = 1 THEN 1 ELSE 2 END) ASC, sort_order ASC, id ASC
+       LIMIT 3`,
     )
-    .bind(id)
-    .first<PlaylistRow>();
-  if (!row) return null;
-
-  const [{ results: trackRows }, { results: siblingRows }] = await Promise.all([
-    db
-      .prepare(
-        `SELECT playlist_id, position, score_id, composer, title_zh, title_en, subtitle_zh, subtitle_en, album_id, album_position, seconds
-         FROM catalog_playlist_tracks
-         WHERE playlist_id = ?
-         ORDER BY position ASC`,
-      )
-      .bind(id)
-      .all<PlaylistTrackRow>(),
-    db
-      .prepare(
-        `SELECT id, category, featured, published, sort_order, accent, title, tagline, description, i18n, covers, estimated_minutes, track_count, composer_count, updated_at
-         FROM catalog_playlists
-         WHERE published = 1 AND id <> ?
-         ORDER BY (CASE WHEN category = ? THEN 0 WHEN featured = 1 THEN 1 ELSE 2 END) ASC, sort_order ASC, id ASC
-         LIMIT 3`,
-      )
-      .bind(id, row.category)
-      .all<PlaylistRow>(),
-  ]);
+    .bind(id, row.category)
+    .all<PlaylistSummaryRow>();
 
   const summary = rowToSummary(row);
   const detail: PlaylistDetail = {

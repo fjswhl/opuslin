@@ -4,6 +4,7 @@ import { StudioPanel } from '@/components/StudioPanel';
 import enDict from 'virtual:i18n-locale/en';
 import { setLocale } from '@/i18n';
 import { registerLocale } from '@/i18n/catalog';
+import { usePlaybackStore } from '@/store/playbackStore';
 import { useScoreStore } from '@/store/useScoreStore';
 import { useStudioStore } from '@/store/useStudioStore';
 
@@ -97,5 +98,70 @@ describe('StudioPanel returnOrigin back link', () => {
       'href',
       '/editor/chopin-nocturne-op9-2',
     );
+  });
+
+  it('links back to /records with localized Return to My music label when returnOrigin is records', () => {
+    useStudioStore.setState({
+      returnOrigin: 'records',
+      suppressMissingOriginal: true,
+      pieceId: 'chopin_op9_1',
+    });
+
+    const { rerender } = render(<StudioPanel publishableKey={null} />);
+    expect(screen.getByRole('link', { name: '返回我的音乐' })).toHaveAttribute('href', '/records');
+
+    setLocale('en');
+    rerender(<StudioPanel publishableKey={null} />);
+    expect(screen.getByRole('link', { name: 'Return to My music' })).toHaveAttribute(
+      'href',
+      '/records',
+    );
+  });
+
+  it('preserves playback queue and canonical editorHref for public catalog pieces on /studio', () => {
+    const prevPath = location.pathname + location.search;
+    history.replaceState(null, '', '/studio');
+    try {
+      const playlistQueue = {
+        playlistTitle: 'Classical Essentials',
+        playlistHref: '/playlists/classical-essentials',
+        ids: ['chopin_op9_1', 'beethoven_fur_elise'],
+        tracks: [],
+        continuous: true,
+      };
+      usePlaybackStore.setState({
+        backend: 'live',
+        playing: false,
+        waiting: false,
+        queue: playlistQueue,
+        activePiece: {
+          scoreId: 'chopin_op9_1',
+          title: 'Nocturne Op. 9 No. 1',
+          artist: 'Chopin',
+          href: '/editor/chopin_op9_1',
+          source: 'catalog',
+        },
+      });
+      useStudioStore.setState({
+        pieceId: 'chopin_op9_1',
+        returnOrigin: null,
+        performanceTitle: 'Nocturne Op. 9 No. 1',
+      });
+
+      render(<StudioPanel publishableKey={null} />);
+
+      const pb = usePlaybackStore.getState();
+      expect(pb.queue?.ids).toEqual(['chopin_op9_1', 'beethoven_fur_elise']);
+      expect(pb.activePiece?.href).toBe('/editor/chopin_op9_1');
+    } finally {
+      history.replaceState(null, '', prevPath);
+      usePlaybackStore.setState({
+        queue: null,
+        activePiece: null,
+        backend: 'none',
+        playing: false,
+        waiting: false,
+      });
+    }
   });
 });

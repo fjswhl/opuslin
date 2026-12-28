@@ -9,6 +9,7 @@ import {
   Play,
   Pause,
   Square,
+  Loader2,
   LoaderCircle,
   RotateCw,
   FolderOpen,
@@ -269,8 +270,8 @@ export function PlayerBar({
         <PlaybackModeButton />
         {tracks?.previous}
         <button
-          type="button"
           id="playBtn"
+          type="button"
           data-retry={needsRetry ? 'true' : undefined}
           disabled={playDisabled}
           onClick={needsRetry ? () => void retryTimbre() : togglePlay}
@@ -294,8 +295,8 @@ export function PlayerBar({
           <Tooltip>
             <TooltipTrigger asChild>
               <button
-                type="button"
                 id="stopBtn"
+                type="button"
                 disabled={loading || !hasScore}
                 onClick={stopPlayback}
                 aria-label={t('停止')}
@@ -592,8 +593,8 @@ export function SoundPanel({
               {t('带走这一版')}
             </h2>
             <button
-              type="button"
               id="dlMidiBtn"
+              type="button"
               className="row-link"
               disabled={!hasScore}
               onClick={downloadMidi}
@@ -608,20 +609,25 @@ export function SoundPanel({
               <ChevronRight />
             </button>
             <button
-              type="button"
               id="exportWavBtn"
+              type="button"
               className="row-link"
               disabled={!hasScore || exportingWav}
+              aria-busy={exportingWav ? 'true' : undefined}
               onClick={() => void exportWav()}
             >
               <i>
-                <AudioWaveform />
+                {exportingWav ? (
+                  <Loader2 size={16} className="animate-spin" aria-hidden />
+                ) : (
+                  <AudioWaveform aria-hidden />
+                )}
               </i>
               <span>
                 <b>{exportingWav ? t('渲染中…') : t('导出 WAV')}</b>
                 <small>{t('包含音色与厅堂混响')}</small>
               </span>
-              <ChevronRight />
+              <ChevronRight aria-hidden />
             </button>
           </footer>
         )}

@@ -31,9 +31,16 @@ const TAIL_FFT_PLAN = getRadix2FftPlan(TAIL_FFT_N);
 const LN10_INV_20 = 20 / Math.LN10; // 8.685889638...
 
 /**
- * Computes Chromium / W3C Web Audio `ConvolverNode.normalize = true` scale factor
- * (both 2-channel stereo and 4-channel True-Stereo with exact W3C `0.5` matrix compensation)
- * so worker-rendered concert hall reverb matches WebAudio ConvolverNode loudness 1:1.
+ * Computes the concert-hall IR normalization scale factor:
+ * - 2-channel stereo IRs use Chromium / W3C Web Audio `ConvolverNode.normalize = true` scaling.
+ * - 4-channel True-Stereo IRs (`Y_L = X_L*LL + X_R*RL`, `Y_R = X_L*LR + X_R*RR`) use `Math.SQRT1_2`
+ *   (+3.01 dB above W3C's coherent `0.5` matrix scale) because two uncorrelated diffuse stereo
+ *   channels sum in power (`sqrt(2)`), not coherent amplitude (`2`), maintaining exact 0 dB
+ *   diffuse loudness parity with 2-channel stereo IRs.
+ *
+ * `pianoAudio.ts` applies matching `Math.SQRT2` (+3.01 dB) wet-gain compensation whenever a
+ * 4-channel buffer is assigned directly to Web Audio `ConvolverNode` so Worker playback,
+ * preview `ConvolverNode`, and offline WAV export match 1:1.
  */
 export function computeWebAudioIrScale(
   left: Float32Array,
@@ -74,7 +81,7 @@ export function computeWebAudioIrScale(
   let rms = Math.sqrt(sumSq / (numChannels * len));
   if (!Number.isFinite(rms) || rms < MIN_POWER) rms = MIN_POWER;
   let scale = (1 / rms) * GAIN_CALIBRATION * (GAIN_CALIBRATION_SR / (sampleRate || 48000));
-  if (isTrueStereo) scale *= 0.5;
+  if (isTrueStereo) scale *= Math.SQRT1_2;
   return scale;
 }
 
@@ -466,7 +473,7 @@ export class WorkerHallConvolver {
 
   /**
    * Loads a 2-channel stereo IR (`left`, `right`) or 4-channel True-Stereo IR
-   * (`left = LL`, `right = RR`, `lr = L->R`, `rl = R->L`) with exact W3C normalization.
+   * (`left = LL`, `right = RR`, `lr = L->R`, `rl = R->L`) with equal-power diffuse normalization.
    */
   setImpulseResponse(
     left: Float32Array,
