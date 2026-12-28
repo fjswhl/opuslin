@@ -4,14 +4,18 @@ import { normalizeSearch, searchTerms } from '../../../catalog/searchText';
 import { ensureScoreTitles, hasScoreTitles, localizeScore, scoreSearchNames } from '../../../catalog/search';
 import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowUpRight, AudioLines, BookOpen, Disc3, Play, Trash2, History } from 'lucide-react';
-import { isChineseLocale, t, useLocale } from '../../i18n';
+import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { localizeCatalogText } from '../../../catalog/composerLocales';
 import { navigate } from '../../navigation';
+import { getCachedIndex } from '../../engine/audioCache';
+import { unlockPlayback } from '../../engine/playbackContext';
 import { composerName } from '../../engine/presets';
 import { listRecords, readRecord, removeRecord, type LocalRecord } from '../../store/localRecords';
+import { buildFeaturedPicksQueue, usePlaybackStore } from '../../store/playbackStore';
 import { useStudioStore } from '../../store/useStudioStore';
+import type { PlaybackHandoff } from '../../store/useScoreStore';
 import type { HistoryEntry } from '../../store/generationHistory';
-import { albums, clock, openRecording, seconds, useRecords } from '../../store/recordPlayer';
+import { albums, clock, useRecords } from '../../store/recordPlayer';
 import { FavoriteButton } from './Collection';
 import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -22,11 +26,11 @@ export default function MyPerformances({
   openScore,
   search,
 }: {
-  openScore: (id: string) => void;
+  openScore: (id: string, handoff?: boolean | PlaybackHandoff) => void;
   search: string;
 }) {
   const favorites = useRecords((s) => s.favorites);
-  const recent = useRecords((s) => s.recent);
+  const recent = usePlaybackStore((s) => s.recent);
   const [history, remember] = useState<HistoryEntry[]>([]);
   const [saved, setSaved] = useState<LocalRecord[]>([]);
   const [confirming, setConfirming] = useState('');
@@ -83,6 +87,7 @@ export default function MyPerformances({
         setSaved((rows) => rows.filter((row) => row.id !== item.id));
         setConfirming('');
       } else {
+        unlockPlayback();
         const record = await readRecord(item.id);
         if (!record) throw new Error();
         useStudioStore
@@ -140,29 +145,51 @@ export default function MyPerformances({
   const emptyMsg = search ? t('没有符合这些条件的曲谱。') : t('点曲目旁的爱心，把喜欢的作品收进这台设备。');
   return (
     <section className="my-performances">
-      {!search && recent.length > 0 && (
-        <div className="resume-dock" data-count="1" style={{ margin: '0 0 20px' }}>
-          <div className="resume-card">
-            <Button
-              className="resume-piece"
-              variant="ghost"
-              onClick={() => openRecording(recent[0].index, recent[0].time)}
-            >
-              <Jacket id={recent[0].index} />
-              <span className="resume-body">
-                <span className="resume-meta">
-                  <span className="resume-tag">{t('继续听')}</span>
-                  <span className="resume-time">
-                    {clock(recent[0].time)} / {clock(seconds(recent[0].index))}
+      {!search && recent.length > 0 && (() => {
+        const top = recent[0];
+        const topCover = getCachedIndex(top.scoreId);
+        const topTitle =
+          topCover >= 0
+            ? t(albums[topCover].title as MessageKey)
+            : !isChineseLocale(locale) && top.titleEn
+              ? top.titleEn
+              : localizeCatalogText(top.title, locale);
+        return (
+          <div className="resume-dock" data-count="1" style={{ margin: '0 0 20px' }}>
+            <div className="resume-card">
+              <Button
+                className="resume-piece"
+                variant="ghost"
+                onClick={() =>
+                  openScore(top.scoreId, {
+                    play: true,
+                    startAtPlaybackTime: top.time,
+                    albumPlayback: topCover >= 0 ? buildFeaturedPicksQueue() : undefined,
+                  })
+                }
+              >
+                {topCover >= 0 ? (
+                  <Jacket id={topCover} />
+                ) : (
+                  <Jacket scoreId={top.scoreId} title={top.artist || 'Opuslin'} subtitle={topTitle} />
+                )}
+                <span className="resume-body">
+                  <span className="resume-meta">
+                    <span className="resume-tag">{t('继续听')}</span>
+                    <span className="resume-time">
+                      {top.duration && top.duration > 0
+                        ? `${clock(top.time)} / ${clock(top.duration)}`
+                        : t('已听至 {0}', clock(top.time))}
+                    </span>
                   </span>
+                  <strong>{topTitle}</strong>
                 </span>
-                <strong>{t(albums[recent[0].index].title)}</strong>
-              </span>
-              <span className="resume-go" aria-hidden="true"><Play fill="currentColor" /></span>
-            </Button>
+                <span className="resume-go" aria-hidden="true"><Play fill="currentColor" /></span>
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
       <div className="shelf-heading">
         <h2>
           <LiveStatus as="span">
@@ -276,6 +303,7 @@ export default function MyPerformances({
                     variant="ghost"
                     disabled={busy || blocked}
                     onClick={async () => {
+                      unlockPlayback();
                       if (await useStudioStore.getState().openGeneration(row.id)) navigate('/studio');
                       else setError(true);
                     }}

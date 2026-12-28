@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IdentifySnapshot } from '@/engine/scoreIdentify/types';
 import { setLocale } from '@/i18n';
+import { clearEditorialClientCache } from '@/components/repertoire/editorialCatalog';
 import { clearPlaylistClientCache } from '@/components/repertoire/playlistCatalog';
 import { useStudioStore } from '@/store/useStudioStore';
 import { useScoreStore } from '@/store/useScoreStore';
@@ -98,6 +99,7 @@ describe('Scoped live regions and error alerts across all seven views', () => {
     window.history.replaceState(null, '', '/');
     (globalThis as Record<string, unknown>).__CATALOGUE_TOTALS__ = [3900, 940, 230];
     clearPlaylistClientCache();
+    clearEditorialClientCache();
     capturedIdentifyOnSnapshot = null;
     mockLoadAlbumIndex.mockReset();
     mockUseAlbumIndex.mockReset();
