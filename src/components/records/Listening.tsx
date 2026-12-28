@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { LoaderCircle, Pause, Play } from 'lucide-react';
 import { t } from '../../i18n';
 import { cachedAudio } from '../../engine/audioCache';
-import { mountCachedAudio, usePlaybackStore } from '../../store/playbackStore';
+import { mountCachedAudio, setStandActive, usePlaybackStore } from '../../store/playbackStore';
 import {
   isRecordBreathPausing,
   onRecordBreathCancel,
@@ -17,12 +17,17 @@ import { Button } from '../ui/button';
 export { PlaybackModeButton, playbackModeMeta, returnToResults };
 
 /** Persistent hidden `<audio>` element backing the pre-generated audio cache layer with A-B loop support. */
-export function RecordAudio(_props?: { stand?: boolean }) {
+export function RecordAudio({ stand = false }: { stand?: boolean } = {}) {
   const id = useRecords((s) => s.index);
   const playing = usePlaybackStore((s) => s.playing && s.backend === 'cache');
   const loopRange = useRecords((s) => s.loopRange);
   const breathTimerRef = useRef<number | null>(null);
   const loopArmedRef = useRef(false);
+
+  useEffect(() => {
+    setStandActive(stand);
+    return () => setStandActive(false);
+  }, [stand]);
 
   const clearBreathTimer = () => {
     if (breathTimerRef.current !== null) {
