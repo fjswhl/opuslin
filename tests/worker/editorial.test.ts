@@ -1,5 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CURATED_GUIDES, CURATED_SETS } from '../../catalog/curatedEditorial';
 import type {
@@ -7,9 +10,113 @@ import type {
   CuratedSetDetail,
   CuratedSetListResponse,
 } from '../../catalog/editorialTypes';
+import type { PlaylistListResponse } from '../../catalog/playlistTypes';
 import { catalogApi } from '../../worker/catalog';
-import { listPlaylistsFromD1 } from '../../worker/playlists';
+import {
+  buildGuideListQuery,
+  buildSetListQuery,
+  listGuidesFromD1,
+  listSetsFromD1,
+  querySeedGuidesList,
+  querySeedSetsList,
+} from '../../worker/editorial';
+import {
+  buildPlaylistListQuery,
+  listPlaylistsFromD1,
+  querySeedPlaylistsList,
+} from '../../worker/playlists';
 import { createCatalogD1, createExecutionContext, createMemoryR2 } from '../helpers/cloudflare';
+import { clearWorkerCache } from '../setup/worker';
+
+function instrumentEditorialD1(db: D1Database) {
+  let rowsRead = 0;
+  let batchCalls = 0;
+  let standaloneQueries = 0;
+  const queries: string[] = [];
+  const unwrapped = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
+
+  const wrapStmt = (stmt: D1PreparedStatement): D1PreparedStatement => {
+    const wrappedStmt: D1PreparedStatement = {
+      bind(...values: unknown[]) {
+        return wrapStmt(stmt.bind(...values));
+      },
+      async first<T = Record<string, unknown>>(colName?: string): Promise<T | null> {
+        standaloneQueries += 1;
+        const result = colName !== undefined ? await stmt.first<T>(colName) : await stmt.first<T>();
+        if (result !== null) rowsRead += 1;
+        return result;
+      },
+      async run<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+        standaloneQueries += 1;
+        const res = await stmt.run<T>();
+        rowsRead += res.meta?.rows_read ?? 0;
+        return res;
+      },
+      async all<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+        standaloneQueries += 1;
+        const res = await stmt.all<T>();
+        rowsRead += res.meta?.rows_read ?? 0;
+        return res;
+      },
+      async raw<T = unknown[]>(options?: { columnNames?: boolean }): Promise<T[]> {
+        standaloneQueries += 1;
+        const rows = options?.columnNames
+          ? ((await stmt.raw<T>({ columnNames: true })) as unknown as T[])
+          : await stmt.raw<T>({ columnNames: false });
+        rowsRead += rows.length;
+        return rows;
+      },
+    } as D1PreparedStatement;
+    unwrapped.set(wrappedStmt, stmt);
+    return wrappedStmt;
+  };
+
+  const wrapped: D1Database = {
+    prepare(query: string) {
+      queries.push(query);
+      return wrapStmt(db.prepare(query));
+    },
+    async batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]> {
+      batchCalls += 1;
+      const results = await db.batch<T>(statements.map((stmt) => unwrapped.get(stmt) ?? stmt));
+      for (const res of results) {
+        rowsRead += res.meta?.rows_read ?? 0;
+      }
+      return results;
+    },
+    exec: db.exec.bind(db),
+    dump: db.dump.bind(db),
+    withSession: db.withSession.bind(db),
+  };
+
+  return {
+    db: wrapped,
+    reset() {
+      rowsRead = 0;
+      batchCalls = 0;
+      standaloneQueries = 0;
+      queries.length = 0;
+    },
+    get rowsRead() {
+      return rowsRead;
+    },
+    get batchCalls() {
+      return batchCalls;
+    },
+    get standaloneQueries() {
+      return standaloneQueries;
+    },
+    get queries() {
+      return [...queries];
+    },
+  };
+}
+
+function percentile(values: number[], p: number): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  return sorted[idx];
+}
 
 const REQUIRED_LOCALES = ['en', 'zh-TW', 'ja', 'ko', 'de', 'fr'] as const;
 
@@ -607,7 +714,7 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     const fullJaItem = partialJaBody.items.find((s) => s.id === 'chopin-nocturnes');
     expect(Object.keys(fullJaItem?.i18n ?? {})).toEqual(['ja']);
 
-    // 8. listPlaylistsFromD1 omits `description` from SELECT when q is empty and includes it when q is present
+    // 8. listPlaylistsFromD1 omits `description` from SELECT both with and without q (FTS5 handles search)
     const preparedSqls: string[] = [];
     const spyingDb: D1Database = {
       ...catalogDb,
@@ -621,16 +728,450 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       withSession: catalogDb.withSession.bind(catalogDb),
     };
     await listPlaylistsFromD1(spyingDb, { lang: 'en' });
-    const listSqlNoQ = preparedSqls.find((s) => s.includes('FROM catalog_playlists') && s.includes('WHERE published = 1'));
+    const listSqlNoQ = preparedSqls.find((s) => s.includes('FROM catalog_playlists') && s.includes('ORDER BY'));
     expect(listSqlNoQ).toBeTruthy();
-    expect(listSqlNoQ).not.toContain('description');
+    expect(listSqlNoQ).not.toMatch(/\bdescription\b/i);
 
     preparedSqls.length = 0;
     await listPlaylistsFromD1(spyingDb, { q: 'Nocturne', lang: 'en' });
-    const listSqlWithQ = preparedSqls.find((s) => s.includes('FROM catalog_playlists') && s.includes('WHERE published = 1'));
+    const listSqlWithQ = preparedSqls.find((s) => s.includes('catalog_playlist_search') && s.includes('ORDER BY'));
     expect(listSqlWithQ).toBeTruthy();
-    expect(listSqlWithQ).toContain('description');
+    expect(listSqlWithQ).not.toMatch(/\bdescription\b/i);
 
     await ctx.flush();
+  });
+
+  it('uses composite SQLite indexes and FTS5 virtual tables in EXPLAIN QUERY PLAN for filtered and search queries', () => {
+    const explain = (sql: string, bindings: unknown[]) =>
+      (
+        catalogDb.rawDb
+          .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+          .all(...(bindings as (string | number | null)[])) as Array<{ detail: string }>
+      )
+        .map((r) => r.detail)
+        .join('\n');
+
+    // Playlist list SELECT must omit description
+    const plFeatured = buildPlaylistListQuery({ featured: true });
+    expect(plFeatured.sql).not.toMatch(/\bdescription\b/i);
+    const plFeaturedPlan = explain(plFeatured.sql, plFeatured.bindings);
+    expect(plFeaturedPlan).toContain('USING INDEX catalog_playlists_featured_order');
+    expect(plFeaturedPlan).not.toContain('USE TEMP B-TREE FOR ORDER BY');
+
+    const plCategory = buildPlaylistListQuery({ category: 'mood' });
+    const plCategoryPlan = explain(plCategory.sql, plCategory.bindings);
+    expect(plCategoryPlan).toContain('USING INDEX catalog_playlists_category_order');
+    expect(plCategoryPlan).not.toContain('USE TEMP B-TREE FOR ORDER BY');
+
+    const plSearch = buildPlaylistListQuery({ q: 'chopin' });
+    const plSearchPlan = explain(plSearch.sql, plSearch.bindings);
+    expect(plSearchPlan).toContain('VIRTUAL TABLE INDEX');
+    expect(plSearchPlan).not.toMatch(/\bSCAN catalog_playlists\b/);
+
+    // Sets composite indexes & FTS5
+    const setFeatured = buildSetListQuery({ featured: true });
+    const setFeaturedPlan = explain(setFeatured.sql, setFeatured.bindings);
+    expect(setFeaturedPlan).toContain('USING INDEX catalog_sets_featured_order');
+    expect(setFeaturedPlan).not.toContain('USE TEMP B-TREE FOR ORDER BY');
+
+    const setGenre = buildSetListQuery({ genre: 'sonata' });
+    const setGenrePlan = explain(setGenre.sql, setGenre.bindings);
+    expect(setGenrePlan).toContain('USING INDEX catalog_sets_genre_order');
+    expect(setGenrePlan).not.toContain('USE TEMP B-TREE FOR ORDER BY');
+
+    const setComposer = buildSetListQuery({ composer: 'Burgmuller' });
+    const setComposerPlan = explain(setComposer.sql, setComposer.bindings);
+    expect(setComposerPlan).toContain('USING INDEX catalog_sets_composer_order');
+    expect(setComposerPlan).not.toContain('USE TEMP B-TREE FOR ORDER BY');
+
+    const setSearch = buildSetListQuery({ q: 'Goldberg' });
+    const setSearchPlan = explain(setSearch.sql, setSearch.bindings);
+    expect(setSearchPlan).toContain('VIRTUAL TABLE INDEX');
+
+    // Guides composite indexes & FTS5
+    const guideFeatured = buildGuideListQuery({ featured: true });
+    const guideFeaturedPlan = explain(guideFeatured.sql, guideFeatured.bindings);
+    expect(guideFeaturedPlan).toContain('USING INDEX catalog_guides_featured_order');
+    expect(guideFeaturedPlan).not.toContain('USE TEMP B-TREE FOR ORDER BY');
+
+    const guideComposer = buildGuideListQuery({ composer: 'Chopin' });
+    const guideComposerPlan = explain(guideComposer.sql, guideComposer.bindings);
+    expect(guideComposerPlan).toContain('USING INDEX catalog_guides_composer_order');
+    expect(guideComposerPlan).not.toContain('USE TEMP B-TREE FOR ORDER BY');
+
+    const guideSearch = buildGuideListQuery({ q: 'arpeggios' });
+    const guideSearchPlan = explain(guideSearch.sql, guideSearch.bindings);
+    expect(guideSearchPlan).toContain('VIRTUAL TABLE INDEX');
+  });
+
+  it('bounds D1 rows_read for featured=1 requests and avoids catalog_playlist_tracks on playlist search in one batch', async () => {
+    const ctx = createExecutionContext();
+
+    // 1. /api/catalog/playlists?featured=1 reads only 6 featured rows + 4 category aggregates + 1 stats row
+    clearWorkerCache();
+    const plFeaturedMeter = instrumentEditorialD1(catalogDb);
+    const plFeaturedResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists?featured=1'),
+      { CATALOG: plFeaturedMeter.db, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(plFeaturedResp.status).toBe(200);
+    const plFeaturedBody = (await plFeaturedResp.json()) as PlaylistListResponse;
+    expect(plFeaturedBody.items).toHaveLength(6);
+    expect(plFeaturedBody.total).toBe(64);
+    expect(plFeaturedMeter.batchCalls).toBe(1);
+    expect(plFeaturedMeter.standaloneQueries).toBe(0);
+    expect(plFeaturedMeter.rowsRead).toBeLessThanOrEqual(11);
+    expect(plFeaturedMeter.queries.every((q) => !/catalog_playlist_tracks/i.test(q))).toBe(true);
+
+    // 2. /api/catalog/sets?featured=1 reads only 8 featured rows + 1 aggregate count row (never all 24 sets)
+    clearWorkerCache();
+    const setsFeaturedMeter = instrumentEditorialD1(catalogDb);
+    const setsFeaturedResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/sets?featured=1'),
+      { CATALOG: setsFeaturedMeter.db, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(setsFeaturedResp.status).toBe(200);
+    const setsFeaturedBody = (await setsFeaturedResp.json()) as CuratedSetListResponse;
+    expect(setsFeaturedBody.items).toHaveLength(8);
+    expect(setsFeaturedBody.total).toBe(24);
+    expect(setsFeaturedMeter.batchCalls).toBe(1);
+    expect(setsFeaturedMeter.standaloneQueries).toBe(0);
+    expect(setsFeaturedMeter.rowsRead).toBe(9);
+
+    // 3. /api/catalog/guides?featured=1 reads only 8 featured rows + 1 aggregate count row (never all 20 guides)
+    clearWorkerCache();
+    const guidesFeaturedMeter = instrumentEditorialD1(catalogDb);
+    const guidesFeaturedResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/guides?featured=1'),
+      { CATALOG: guidesFeaturedMeter.db, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(guidesFeaturedResp.status).toBe(200);
+    const guidesFeaturedBody = (await guidesFeaturedResp.json()) as CuratedGuideListResponse;
+    expect(guidesFeaturedBody.items).toHaveLength(8);
+    expect(guidesFeaturedBody.total).toBe(20);
+    expect(guidesFeaturedMeter.batchCalls).toBe(1);
+    expect(guidesFeaturedMeter.standaloneQueries).toBe(0);
+    expect(guidesFeaturedMeter.rowsRead).toBe(9);
+
+    // 4. /api/catalog/playlists?q=chopin executes in one batch and never queries catalog_playlist_tracks
+    clearWorkerCache();
+    const plSearchMeter = instrumentEditorialD1(catalogDb);
+    const plSearchResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists?q=chopin'),
+      { CATALOG: plSearchMeter.db, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(plSearchResp.status).toBe(200);
+    const plSearchBody = (await plSearchResp.json()) as PlaylistListResponse;
+    expect(plSearchBody.items.length).toBeGreaterThan(0);
+    expect(plSearchMeter.batchCalls).toBe(1);
+    expect(plSearchMeter.standaloneQueries).toBe(0);
+    expect(plSearchMeter.queries.every((q) => !/catalog_playlist_tracks/i.test(q))).toBe(true);
+    expect(plSearchMeter.rowsRead).toBe(plSearchBody.items.length + 5);
+
+    await ctx.flush();
+  });
+
+  it('maintains 100% parity between D1 queries and seed queries across multilingual, diacritic, short-token, and multi-word filters', async () => {
+    const playlistQueries = [
+      {},
+      { featured: true },
+      { category: 'essentials' },
+      { category: 'mood' },
+      { category: 'style' },
+      { category: 'learning' },
+      { featured: true, category: 'mood' },
+      { q: 'chopin' },
+      { q: 'Burgmuller' },
+      { q: 'Burgmüller' },
+      { q: 'Dvorak' },
+      { q: 'Dvořák' },
+      { q: '周杰伦' },
+      { q: '巴赫' },
+      { q: '夜曲' },
+      { q: '經典必聽' },
+      { q: 'ノクターン' },
+      { q: '녹턴' },
+      { q: 'op 9' },
+      { q: 'k 545' },
+      { q: 'chopin nocturne' },
+      { q: 'beethoven moon' },
+      { category: 'mood', q: 'sleep' },
+      { featured: true, q: 'chopin' },
+      { q: '!!!' },
+      { q: 'nonexistent-xyz-token' },
+    ];
+
+    for (const query of playlistQueries) {
+      const [d1Res, seedRes] = [await listPlaylistsFromD1(catalogDb, query), querySeedPlaylistsList(query)];
+      expect(d1Res.source).toBe('d1');
+      expect(d1Res.items.map((p) => p.id), JSON.stringify(query)).toEqual(seedRes.items.map((p) => p.id));
+      expect(d1Res.total, JSON.stringify(query)).toBe(seedRes.total);
+      expect(d1Res.filteredTotal, JSON.stringify(query)).toBe(seedRes.filteredTotal);
+      expect(d1Res.categories, JSON.stringify(query)).toEqual(seedRes.categories);
+      expect(d1Res.uniqueTracks, JSON.stringify(query)).toBe(seedRes.uniqueTracks);
+    }
+
+    const setQueries = [
+      {},
+      { featured: true },
+      { genre: 'sonata' },
+      { genre: 'prelude' },
+      { kind: 'cycle' as const },
+      { kind: 'album' as const },
+      { composer: 'Bach' },
+      { composer: 'Burgmuller' },
+      { composer: 'Burgmüller' },
+      { composer: 'Bach', genre: 'suite' },
+      { q: 'Goldberg' },
+      { q: '巴赫' },
+      { q: '奏鸣曲' },
+      { q: '前奏曲' },
+      { q: 'ノクターン' },
+      { q: '녹턴' },
+      { q: 'Burgmuller' },
+      { q: 'op 28' },
+      { q: 'bwv 988' },
+      { q: 'chopin nocturnes' },
+      { q: 'beethoven 32 sonatas' },
+      { featured: true, q: 'chopin' },
+      { kind: 'album' as const, q: 'prelude' },
+      { q: '!!!' },
+    ];
+
+    for (const query of setQueries) {
+      const [d1Res, seedRes] = [await listSetsFromD1(catalogDb, query), querySeedSetsList(query)];
+      expect(d1Res.source).toBe('d1');
+      expect(d1Res.items.map((s) => s.id), JSON.stringify(query)).toEqual(seedRes.items.map((s) => s.id));
+      expect(d1Res.total, JSON.stringify(query)).toBe(seedRes.total);
+      expect(d1Res.filteredTotal, JSON.stringify(query)).toBe(seedRes.filteredTotal);
+    }
+
+    const guideQueries = [
+      {},
+      { featured: true },
+      { composer: 'Chopin' },
+      { composer: 'Bach' },
+      { composer: 'Scarlatti' },
+      { q: 'arpeggios' },
+      { q: '三连音' },
+      { q: '巴赫' },
+      { q: '肖邦' },
+      { q: '月光' },
+      { q: 'op 9' },
+      { q: 'bwv' },
+      { q: 'chopin pedal' },
+      { featured: true, q: 'bach' },
+      { composer: 'Chopin', q: 'arpeggios' },
+      { q: '!!!' },
+    ];
+
+    for (const query of guideQueries) {
+      const [d1Res, seedRes] = [await listGuidesFromD1(catalogDb, query), querySeedGuidesList(query)];
+      expect(d1Res.source).toBe('d1');
+      expect(d1Res.items.map((g) => g.id), JSON.stringify(query)).toEqual(seedRes.items.map((g) => g.id));
+      expect(d1Res.total, JSON.stringify(query)).toBe(seedRes.total);
+      expect(d1Res.filteredTotal, JSON.stringify(query)).toBe(seedRes.filteredTotal);
+    }
+  });
+
+  it('preserves published=0 flags and search indexes when re-applying sync scripts', () => {
+    const syncDb = createCatalogD1();
+    syncDb.rawDb.prepare("UPDATE catalog_playlists SET published=0 WHERE id='midnight-sleep'").run();
+    syncDb.rawDb.prepare("UPDATE catalog_sets SET published=0 WHERE id='kuhlau-op20'").run();
+    syncDb.rawDb.prepare("UPDATE catalog_guides SET published=0 WHERE id='bach-invention-dialogue'").run();
+
+    const playlistsSqlPath = join(tmpdir(), `opuslin-sync-playlists-${Date.now()}.sql`);
+    const editorialSqlPath = join(tmpdir(), `opuslin-sync-editorial-${Date.now()}.sql`);
+    execFileSync(
+      process.execPath,
+      ['scripts/sync-playlists-d1.mjs', '--upsert', '--sql-out', playlistsSqlPath],
+      { cwd: process.cwd(), stdio: 'pipe' },
+    );
+    execFileSync(
+      process.execPath,
+      ['scripts/sync-editorial-d1.mjs', '--sql-out', editorialSqlPath],
+      { cwd: process.cwd(), stdio: 'pipe' },
+    );
+
+    expect(() => syncDb.rawDb.exec(readFileSync(playlistsSqlPath, 'utf8'))).not.toThrow();
+    expect(() => syncDb.rawDb.exec(readFileSync(editorialSqlPath, 'utf8'))).not.toThrow();
+
+    expect(
+      (syncDb.rawDb.prepare("SELECT published FROM catalog_playlists WHERE id='midnight-sleep'").get() as { published: number })
+        .published,
+    ).toBe(0);
+    expect(
+      (syncDb.rawDb.prepare("SELECT published FROM catalog_sets WHERE id='kuhlau-op20'").get() as { published: number })
+        .published,
+    ).toBe(0);
+    expect(
+      (syncDb.rawDb.prepare("SELECT published FROM catalog_guides WHERE id='bach-invention-dialogue'").get() as { published: number })
+        .published,
+    ).toBe(0);
+  });
+
+  it('records before-and-after D1 row reads, query count, and p95 latency across editorial endpoints', async () => {
+    // Legacy baseline helpers mirroring pre-index sequential COUNT(*) + full-table scan + JS filtering
+    const runLegacyPlaylists = async (d1: D1Database, opts: { featured?: boolean; category?: string; q?: string }) => {
+      await d1.prepare('SELECT COUNT(*) AS n FROM catalog_playlists').first<number>('n');
+      const [{ results: rows }, uniqueCount] = await Promise.all([
+        d1
+          .prepare(
+            `SELECT id, category, featured, published, sort_order, accent, title, tagline, description, i18n, covers, estimated_minutes, track_count, composer_count, updated_at
+             FROM catalog_playlists WHERE published = 1 ORDER BY sort_order ASC, id ASC`,
+          )
+          .all<{ id: string; category: string; featured: number }>(),
+        d1
+          .prepare(
+            `SELECT COUNT(DISTINCT t.score_id) AS n FROM catalog_playlist_tracks t
+             JOIN catalog_playlists p ON p.id = t.playlist_id WHERE p.published = 1`,
+          )
+          .first<number>('n'),
+      ]);
+      if (opts.q) {
+        await d1
+          .prepare(
+            `SELECT t.playlist_id, t.position, t.score_id, t.composer, t.title_zh, t.title_en, t.subtitle_zh, t.subtitle_en, t.album_id, t.album_position, t.seconds
+             FROM catalog_playlist_tracks t JOIN catalog_playlists p ON p.id = t.playlist_id
+             WHERE p.published = 1 ORDER BY t.playlist_id ASC, t.position ASC`,
+          )
+          .all();
+      }
+      return { total: rows.length, uniqueTracks: uniqueCount ?? 0 };
+    };
+
+    const runLegacySets = async (d1: D1Database) => {
+      await d1.prepare('SELECT COUNT(*) AS n FROM catalog_sets').first<number>('n');
+      const { results } = await d1
+        .prepare(
+          `SELECT id, kind, album_id, composer, genre, featured, published, sort_order, title, en_title, caption, i18n, covers, volume_count, track_count, da_capo, updated_at
+           FROM catalog_sets WHERE published = 1 ORDER BY sort_order ASC, id ASC`,
+        )
+        .all();
+      return results.length;
+    };
+
+    const runLegacyGuides = async (d1: D1Database) => {
+      await d1.prepare('SELECT COUNT(*) AS n FROM catalog_guides').first<number>('n');
+      const { results } = await d1
+        .prepare(
+          `SELECT id, score_id, composer, album_id, album_position, featured, published, sort_order, piece_zh, piece_en, title, note, i18n, cover, updated_at
+           FROM catalog_guides WHERE published = 1 ORDER BY sort_order ASC, id ASC`,
+        )
+        .all();
+      return results.length;
+    };
+
+    const scenarios: Array<{
+      name: string;
+      url: string;
+      runBaseline: (d1: D1Database) => Promise<unknown>;
+    }> = [
+      {
+        name: 'playlists:featured=1',
+        url: 'https://opuslin.uk/api/catalog/playlists?featured=1',
+        runBaseline: (d1) => runLegacyPlaylists(d1, { featured: true }),
+      },
+      {
+        name: 'playlists:category=mood',
+        url: 'https://opuslin.uk/api/catalog/playlists?category=mood',
+        runBaseline: (d1) => runLegacyPlaylists(d1, { category: 'mood' }),
+      },
+      {
+        name: 'playlists:q=chopin',
+        url: 'https://opuslin.uk/api/catalog/playlists?q=chopin',
+        runBaseline: (d1) => runLegacyPlaylists(d1, { q: 'chopin' }),
+      },
+      {
+        name: 'sets:featured=1',
+        url: 'https://opuslin.uk/api/catalog/sets?featured=1',
+        runBaseline: (d1) => runLegacySets(d1),
+      },
+      {
+        name: 'sets:genre=sonata',
+        url: 'https://opuslin.uk/api/catalog/sets?genre=sonata',
+        runBaseline: (d1) => runLegacySets(d1),
+      },
+      {
+        name: 'sets:q=Goldberg',
+        url: 'https://opuslin.uk/api/catalog/sets?q=Goldberg',
+        runBaseline: (d1) => runLegacySets(d1),
+      },
+      {
+        name: 'guides:featured=1',
+        url: 'https://opuslin.uk/api/catalog/guides?featured=1',
+        runBaseline: (d1) => runLegacyGuides(d1),
+      },
+      {
+        name: 'guides:composer=Chopin',
+        url: 'https://opuslin.uk/api/catalog/guides?composer=Chopin',
+        runBaseline: (d1) => runLegacyGuides(d1),
+      },
+      {
+        name: 'guides:q=arpeggios',
+        url: 'https://opuslin.uk/api/catalog/guides?q=arpeggios',
+        runBaseline: (d1) => runLegacyGuides(d1),
+      },
+    ];
+
+    const ITERATIONS = 7;
+    const summary: Array<{
+      scenario: string;
+      baselineRowsRead: number;
+      postFixRowsRead: number;
+      baselineQueries: number;
+      postFixBatchCalls: number;
+      baselineP95Ms: number;
+      postFixP95Ms: number;
+    }> = [];
+
+    for (const sc of scenarios) {
+      const baselineLatencies: number[] = [];
+      const postFixLatencies: number[] = [];
+      let baselineRowsRead = 0;
+      let postFixRowsRead = 0;
+      let baselineQueries = 0;
+      let postFixBatchCalls = 0;
+
+      for (let i = 0; i < ITERATIONS; i++) {
+        const baseMeter = instrumentEditorialD1(catalogDb);
+        const t0 = performance.now();
+        await sc.runBaseline(baseMeter.db);
+        baselineLatencies.push(performance.now() - t0);
+        baselineRowsRead = baseMeter.rowsRead;
+        baselineQueries = baseMeter.standaloneQueries + baseMeter.batchCalls;
+
+        clearWorkerCache();
+        const postMeter = instrumentEditorialD1(catalogDb);
+        const ctx = createExecutionContext();
+        const t1 = performance.now();
+        const resp = await catalogApi(new Request(sc.url), { CATALOG: postMeter.db, BIG_FILES: bigFiles }, ctx);
+        expect(resp.status).toBe(200);
+        await resp.json();
+        postFixLatencies.push(performance.now() - t1);
+        postFixRowsRead = postMeter.rowsRead;
+        postFixBatchCalls = postMeter.batchCalls;
+        await ctx.flush();
+      }
+
+      expect(postFixBatchCalls, `${sc.name} should execute in 1 db.batch call`).toBe(1);
+      expect(postFixRowsRead, `${sc.name} should reduce D1 rows_read`).toBeLessThan(baselineRowsRead);
+
+      summary.push({
+        scenario: sc.name,
+        baselineRowsRead,
+        postFixRowsRead,
+        baselineQueries,
+        postFixBatchCalls,
+        baselineP95Ms: Number(percentile(baselineLatencies, 95).toFixed(2)),
+        postFixP95Ms: Number(percentile(postFixLatencies, 95).toFixed(2)),
+      });
+    }
+
+    console.info('[editorial-d1-benchmark]', JSON.stringify(summary));
   });
 });
