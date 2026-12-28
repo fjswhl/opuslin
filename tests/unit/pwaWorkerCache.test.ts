@@ -41,6 +41,7 @@ class MockCache {
   private readonly entries = new Map<string, Response>();
   public quotaErrorOnce: boolean;
   public putCount = 0;
+  public deleteCount = 0;
 
   constructor(options: MockCacheOptions = {}) {
     this.quotaErrorOnce = Boolean(options.quotaErrorOnce);
@@ -67,6 +68,7 @@ class MockCache {
   }
 
   async delete(request: RequestInfo | URL): Promise<boolean> {
+    this.deleteCount += 1;
     const key = normalizeCacheUrl(request);
     return this.entries.delete(key);
   }
@@ -193,11 +195,14 @@ function createSwHarness(options: {
     setTimeout,
     clearTimeout,
     Promise,
+    Map,
     Set,
     Symbol,
     RegExp,
     Array,
     Math,
+    Date,
+    Number,
     Boolean,
     Error,
   };
@@ -699,5 +704,265 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
     expect(await qCache.match(ORIGIN + '/api/catalog/scores?q=2')).toBeUndefined();
     expect(await qCache.match(ORIGIN + '/api/catalog/scores?q=3')).toBeDefined();
     expect(await qCache.match(ORIGIN + '/api/catalog/scores?q=9')).toBeDefined();
+  });
+
+  it('serves fresh max-age=60 non-editorial catalog routes from cache with zero network fetches, and revalidates after 60s or on reload', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+
+    let version = 1;
+    const sw = createSwHarness({
+      fetchImpl: async (input) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        return makeJsonResponse(
+          { url, version },
+          {
+            headers: {
+              'cache-control': 'public, max-age=60, s-maxage=300, must-revalidate',
+              date: new Date().toUTCString(),
+            },
+          },
+        );
+      },
+    });
+
+    const catalogCache = await sw.caches.open('pianora-pwa-catalog-v2');
+    const routes = [
+      '/api/catalog/scores',
+      '/api/catalog/scores/short_etude',
+      '/api/catalog/composers',
+      '/api/catalog/collections',
+    ];
+
+    // Initial fetch populates cache using { cache: 'default' }
+    for (const path of routes) {
+      sw.fetchMock.mockClear();
+      const first = await sw.dispatchFetch(makeRequest(path));
+      expect(first.responded).toBe(true);
+      expect(await first.response!.json()).toEqual({ url: ORIGIN + path, version: 1 });
+      expect(sw.fetchMock).toHaveBeenCalledTimes(1);
+      expect(sw.fetchMock).toHaveBeenCalledWith(expect.anything(), { cache: 'default' });
+      await first.flushWaitUntil();
+    }
+
+    // Within 60s window (at t=30s): all non-editorial routes return directly from cache
+    // with zero network fetches and zero Cache Storage writes/deletes.
+    vi.advanceTimersByTime(30_000);
+    version = 2;
+    sw.fetchMock.mockClear();
+    const putsBeforeFreshHits = catalogCache.putCount;
+    const deletesBeforeFreshHits = catalogCache.deleteCount;
+
+    for (const path of routes) {
+      const hit = await sw.dispatchFetch(makeRequest(path));
+      expect(hit.responded).toBe(true);
+      expect(await hit.response!.json()).toEqual({ url: ORIGIN + path, version: 1 });
+      await hit.flushWaitUntil();
+    }
+    expect(sw.fetchMock).toHaveBeenCalledTimes(0);
+    expect(catalogCache.putCount).toBe(putsBeforeFreshHits);
+    expect(catalogCache.deleteCount).toBe(deletesBeforeFreshHits);
+
+    // Explicit cache: 'reload' bypasses fresh cache and forwards { cache: 'reload' }
+    const reloadRes = await sw.dispatchFetch(makeRequest('/api/catalog/scores', { cache: 'reload' }));
+    expect(reloadRes.responded).toBe(true);
+    expect(await reloadRes.response!.json()).toEqual({ url: ORIGIN + '/api/catalog/scores', version: 2 });
+    expect(sw.fetchMock).toHaveBeenCalledTimes(1);
+    expect(sw.fetchMock).toHaveBeenCalledWith(expect.anything(), { cache: 'reload' });
+    await reloadRes.flushWaitUntil();
+
+    // After 60s total (t=61s): other routes are now stale and revalidate with { cache: 'default' }
+    vi.advanceTimersByTime(31_000);
+    version = 3;
+    sw.fetchMock.mockClear();
+    const staleComposers = await sw.dispatchFetch(makeRequest('/api/catalog/composers'));
+    expect(staleComposers.responded).toBe(true);
+    expect(await staleComposers.response!.json()).toEqual({
+      url: ORIGIN + '/api/catalog/composers',
+      version: 3,
+    });
+    expect(sw.fetchMock).toHaveBeenCalledTimes(1);
+    expect(sw.fetchMock).toHaveBeenCalledWith(expect.anything(), { cache: 'default' });
+    await staleComposers.flushWaitUntil();
+
+    // Respects Age header when computing remaining freshness
+    const ageSw = createSwHarness({
+      fetchImpl: async () =>
+        makeJsonResponse(
+          { version },
+          {
+            headers: {
+              'cache-control': 'public, max-age=60, s-maxage=300, must-revalidate',
+              date: new Date().toUTCString(),
+              age: '45',
+            },
+          },
+        ),
+    });
+    const ageFirst = await ageSw.dispatchFetch(makeRequest('/api/catalog/collections'));
+    await ageFirst.flushWaitUntil();
+    ageSw.fetchMock.mockClear();
+
+    // 10s later -> total age 55s < 60s -> still fresh
+    vi.advanceTimersByTime(10_000);
+    const ageFresh = await ageSw.dispatchFetch(makeRequest('/api/catalog/collections'));
+    expect(ageSw.fetchMock).toHaveBeenCalledTimes(0);
+    await ageFresh.flushWaitUntil();
+
+    // 6s more -> total age 61s >= 60s -> stale, revalidates
+    vi.advanceTimersByTime(6_000);
+    const ageStale = await ageSw.dispatchFetch(makeRequest('/api/catalog/collections'));
+    expect(ageSw.fetchMock).toHaveBeenCalledTimes(1);
+    await ageStale.flushWaitUntil();
+  });
+
+  it('tracks non-MRU score hits in memory with zero Cache Storage deletes or puts while preserving 64-entry LRU eviction', async () => {
+    const scoreUrl = (n: number) =>
+      `/api/catalog/files/${n.toString(16).padStart(64, '0')}.ly`;
+
+    const sw = createSwHarness({
+      fetchImpl: async (input) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        return makeResponse('ly-body-' + url, {
+          status: 200,
+          headers: { 'content-type': 'text/plain' },
+        });
+      },
+    });
+
+    const scoresCache = await sw.caches.open('pianora-pwa-scores-v1');
+    for (let i = 1; i <= 64; i++) {
+      const r = await sw.dispatchFetch(makeRequest(scoreUrl(i)));
+      await r.flushWaitUntil();
+    }
+    expect(scoresCache.rawKeys()).toHaveLength(64);
+
+    // Hit multiple non-MRU scores (#1, #10, #25): zero cache.delete and zero cache.put calls
+    const putsBefore = scoresCache.putCount;
+    const deletesBefore = scoresCache.deleteCount;
+    sw.fetchMock.mockClear();
+
+    for (const id of [1, 10, 25]) {
+      const hit = await sw.dispatchFetch(makeRequest(scoreUrl(id)));
+      expect(hit.responded).toBe(true);
+      expect(await hit.response!.text()).toContain(scoreUrl(id));
+      await hit.flushWaitUntil();
+    }
+
+    expect(sw.fetchMock).toHaveBeenCalledTimes(0);
+    expect(scoresCache.putCount - putsBefore).toBe(0);
+    expect(scoresCache.deleteCount - deletesBefore).toBe(0);
+
+    // Fetch #65: #2 (true LRU) must be evicted while #1, #10, #25 survive
+    const score65 = await sw.dispatchFetch(makeRequest(scoreUrl(65)));
+    await score65.flushWaitUntil();
+
+    expect(scoresCache.rawKeys()).toHaveLength(64);
+    expect(await scoresCache.match(ORIGIN + scoreUrl(1))).toBeDefined();
+    expect(await scoresCache.match(ORIGIN + scoreUrl(10))).toBeDefined();
+    expect(await scoresCache.match(ORIGIN + scoreUrl(25))).toBeDefined();
+    expect(await scoresCache.match(ORIGIN + scoreUrl(2))).toBeUndefined();
+    expect(await scoresCache.match(ORIGIN + scoreUrl(65))).toBeDefined();
+
+    // Cold worker startup lazily seeds LRU from existing Cache Storage keys
+    const coldSw = createSwHarness({
+      fetchImpl: async (input) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        return makeResponse('ly-body-' + url, {
+          status: 200,
+          headers: { 'content-type': 'text/plain' },
+        });
+      },
+    });
+    const coldScores = await coldSw.caches.open('pianora-pwa-scores-v1');
+    for (let i = 1; i <= 64; i++) {
+      await coldScores.put(
+        ORIGIN + scoreUrl(i),
+        makeResponse('preseeded-' + i, { status: 200, headers: { 'content-type': 'text/plain' } }),
+      );
+    }
+    const coldPutsBefore = coldScores.putCount;
+    const coldDeletesBefore = coldScores.deleteCount;
+    const coldHit1 = await coldSw.dispatchFetch(makeRequest(scoreUrl(1)));
+    await coldHit1.flushWaitUntil();
+    expect(coldScores.putCount - coldPutsBefore).toBe(0);
+    expect(coldScores.deleteCount - coldDeletesBefore).toBe(0);
+
+    const cold65 = await coldSw.dispatchFetch(makeRequest(scoreUrl(65)));
+    await cold65.flushWaitUntil();
+    expect(await coldScores.match(ORIGIN + scoreUrl(1))).toBeDefined();
+    expect(await coldScores.match(ORIGIN + scoreUrl(2))).toBeUndefined();
+    expect(await coldScores.match(ORIGIN + scoreUrl(65))).toBeDefined();
+  });
+
+  it('benchmark: repeat catalog lookups perform 0 network fetches within 60s and 64-entry score hits perform 0 deletes and 0 puts', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+
+    const scoreUrl = (n: number) =>
+      `/api/catalog/files/${n.toString(16).padStart(64, '0')}.ly`;
+
+    const sw = createSwHarness({
+      fetchImpl: async (input) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (url.includes('/api/catalog/files/')) {
+          return makeResponse('ly-score-' + url, {
+            status: 200,
+            headers: { 'content-type': 'text/plain' },
+          });
+        }
+        return makeJsonResponse(
+          { items: [{ id: 'bwv846' }], url },
+          {
+            headers: {
+              'cache-control': 'public, max-age=60, s-maxage=300, must-revalidate',
+              date: new Date().toUTCString(),
+            },
+          },
+        );
+      },
+    });
+
+    // Warm 3 catalog endpoints
+    const catalogEndpoints = [
+      '/api/catalog/scores',
+      '/api/catalog/composers',
+      '/api/catalog/collections',
+    ];
+    for (const path of catalogEndpoints) {
+      const r = await sw.dispatchFetch(makeRequest(path));
+      await r.flushWaitUntil();
+    }
+
+    // Measure 30 repeat catalog lookups within 60s
+    sw.fetchMock.mockClear();
+    const repeatCatalogLookups = 30;
+    for (let i = 0; i < repeatCatalogLookups; i++) {
+      const r = await sw.dispatchFetch(makeRequest(catalogEndpoints[i % catalogEndpoints.length]));
+      await r.flushWaitUntil();
+    }
+    const repeatCatalogNetworkFetches = sw.fetchMock.mock.calls.length;
+
+    // Warm 64 score files
+    const scoresCache = await sw.caches.open('pianora-pwa-scores-v1');
+    for (let i = 1; i <= 64; i++) {
+      const r = await sw.dispatchFetch(makeRequest(scoreUrl(i)));
+      await r.flushWaitUntil();
+    }
+
+    // Measure 63 non-MRU score hits
+    const putsBefore = scoresCache.putCount;
+    const deletesBefore = scoresCache.deleteCount;
+    for (let i = 1; i <= 63; i++) {
+      const r = await sw.dispatchFetch(makeRequest(scoreUrl(i)));
+      await r.flushWaitUntil();
+    }
+    const scoreHitDeletes = scoresCache.deleteCount - deletesBefore;
+    const scoreHitPuts = scoresCache.putCount - putsBefore;
+
+    // Baseline was 1 network fetch per repeat catalog lookup (30/30) and 1 delete + 1 put per non-MRU score hit (63/63).
+    expect(repeatCatalogNetworkFetches).toBe(0);
+    expect(scoreHitDeletes).toBe(0);
+    expect(scoreHitPuts).toBe(0);
   });
 });
