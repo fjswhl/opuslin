@@ -91,14 +91,14 @@ type SessionItem = TranscribeSessionItem;
 
 const engravingInFlight = new Set<string>();
 
-const LiveSvgPage = memo(function LiveSvgPage({ svg }: { svg: string }) {
+const LiveSvgPage = memo(function LiveSvgPage({ svg, alt }: { svg: string; alt: string }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
     const object = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     setUrl(object);
     return () => URL.revokeObjectURL(object);
   }, [svg]);
-  return url ? <img src={url} alt="" className="block h-auto w-full" /> : null;
+  return url ? <img src={url} alt={alt} className="block h-auto w-full" /> : null;
 });
 
 function fmtSec(sec: number): string {
@@ -135,7 +135,9 @@ function populatePrintDocument(doc: Document, title: string, pages: string[]): v
     const parsed = parser.parseFromString(pageSvg, 'image/svg+xml');
     const root = parsed.documentElement;
     if (!root || root.localName !== 'svg' || parsed.querySelector('parsererror')) continue;
-    for (const el of root.querySelectorAll('script, foreignObject')) el.remove();
+    root.querySelectorAll('script, foreignObject').forEach((el) => {
+      el.remove();
+    });
     for (const el of [root, ...root.querySelectorAll('*')]) {
       for (const attr of Array.from(el.attributes)) {
         if (
@@ -149,6 +151,22 @@ function populatePrintDocument(doc: Document, title: string, pages: string[]): v
     }
     doc.body.append(doc.importNode(root, true));
   }
+}
+
+const VU_SEGMENTS = Array.from({ length: 24 }, (_, idx) => idx);
+
+function parseSettingsFrom(bpmStr: string, tsStr: string) {
+  const parsedBpm = bpmStr.trim() ? Number(bpmStr.trim()) : null;
+  const bpm =
+    parsedBpm !== null && Number.isFinite(parsedBpm) && parsedBpm >= 30 && parsedBpm <= 260
+      ? Math.round(parsedBpm)
+      : null;
+  const [numStr, denStr] = tsStr.split('/');
+  return {
+    bpm,
+    timeSigNum: Number(numStr) || 4,
+    timeSigDen: Number(denStr) || 4,
+  };
 }
 
 interface RefChannel<T> {
@@ -276,25 +294,29 @@ const PianoRollCanvas = memo(function PianoRollCanvas({
   );
   const clampedPlayhead = interactive ? Math.max(0, Math.min(playheadSec, durationSec)) : 0;
 
-  return interactive ? (
-    <canvas
-      ref={canvasRef}
-      role="slider"
-      tabIndex={0}
-      aria-label={t('实时扒谱钢琴卷帘预览')}
-      aria-valuemin={0}
-      aria-valuemax={Math.max(0.1, durationSec)}
-      aria-valuenow={clampedPlayhead}
-      aria-valuetext={`${fmtSec(clampedPlayhead)} / ${fmtSec(durationSec)}`}
-      className="block h-[280px] w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-      onKeyDown={onKeyDown}
-      onClick={(e) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-        onSeek(ratio * durationSec);
-      }}
-    />
-  ) : (
+  if (interactive) {
+    return (
+      <canvas
+        ref={canvasRef}
+        role="slider"
+        tabIndex={0}
+        aria-label={t('实时扒谱钢琴卷帘预览')}
+        aria-valuemin={0}
+        aria-valuemax={Math.max(0.1, durationSec)}
+        aria-valuenow={clampedPlayhead}
+        aria-valuetext={`${fmtSec(clampedPlayhead)} / ${fmtSec(durationSec)}`}
+        className="block h-[280px] w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        onKeyDown={onKeyDown}
+        onClick={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+          onSeek(ratio * durationSec);
+        }}
+      />
+    );
+  }
+
+  return (
     <canvas
       ref={canvasRef}
       role="img"
@@ -303,22 +325,6 @@ const PianoRollCanvas = memo(function PianoRollCanvas({
     />
   );
 });
-
-const VU_SEGMENTS = Array.from({ length: 24 }, (_, idx) => idx);
-
-function parseSettingsFrom(bpmStr: string, tsStr: string) {
-  const parsedBpm = bpmStr.trim() ? Number(bpmStr.trim()) : null;
-  const bpm =
-    parsedBpm !== null && Number.isFinite(parsedBpm) && parsedBpm >= 30 && parsedBpm <= 260
-      ? Math.round(parsedBpm)
-      : null;
-  const [numStr, denStr] = tsStr.split('/');
-  return {
-    bpm,
-    timeSigNum: Number(numStr) || 4,
-    timeSigDen: Number(denStr) || 4,
-  };
-}
 
 function parseMidiToPlayable(bytes: Uint8Array<ArrayBuffer>): {
   notes: SimpleNote[];
@@ -440,6 +446,31 @@ export default function TranscribePanel({
   const [wavePeaks, setWavePeaks] = useState<Float32Array | null>(null);
   const [dragging, setDragging] = useState(false);
   const uploadDropRef = useRef<HTMLElement>(null);
+  const selectUploadFileRef = useRef<(f: File) => void>(() => {});
+  useEffect(() => {
+    if (mode !== 'upload') return;
+    const el = uploadDropRef.current;
+    if (!el) return;
+    const onDragOver = (e: DragEvent) => {
+      e.preventDefault();
+      setDragging(true);
+    };
+    const onDragLeave = () => setDragging(false);
+    const onDrop = (e: DragEvent) => {
+      e.preventDefault();
+      setDragging(false);
+      const f = e.dataTransfer?.files?.[0];
+      if (f) selectUploadFileRef.current(f);
+    };
+    el.addEventListener('dragover', onDragOver);
+    el.addEventListener('dragleave', onDragLeave);
+    el.addEventListener('drop', onDrop);
+    return () => {
+      el.removeEventListener('dragover', onDragOver);
+      el.removeEventListener('dragleave', onDragLeave);
+      el.removeEventListener('drop', onDrop);
+    };
+  }, [mode]);
   const [chunkProgress, setChunkProgress] = useState<{ completed: number; total: number } | null>(
     null,
   );
@@ -896,6 +927,7 @@ export default function TranscribePanel({
     },
     [stopLocalPlayback],
   );
+  selectUploadFileRef.current = selectUploadFile;
 
   const resetPreview = () => {
     stopLocalPlayback(true);
@@ -1606,31 +1638,6 @@ export default function TranscribePanel({
         ? Math.round((chunkProgress.completed / chunkProgress.total) * 100)
         : 0;
 
-  useEffect(() => {
-    if (mode !== 'upload') return;
-    const el = uploadDropRef.current;
-    if (!el) return;
-    const onDragOver = (e: DragEvent) => {
-      e.preventDefault();
-      setDragging(true);
-    };
-    const onDragLeave = () => setDragging(false);
-    const onDrop = (e: DragEvent) => {
-      e.preventDefault();
-      setDragging(false);
-      const f = e.dataTransfer?.files?.[0];
-      if (f) selectUploadFile(f);
-    };
-    el.addEventListener('dragover', onDragOver);
-    el.addEventListener('dragleave', onDragLeave);
-    el.addEventListener('drop', onDrop);
-    return () => {
-      el.removeEventListener('dragover', onDragOver);
-      el.removeEventListener('dragleave', onDragLeave);
-      el.removeEventListener('drop', onDrop);
-    };
-  }, [mode, selectUploadFile]);
-
   return (
     <div className="tx-studio">
       {/* Hidden original audio element for synchronized A/B comparison */}
@@ -2157,10 +2164,9 @@ export default function TranscribePanel({
 
               <TabsContent value="sheet">
                 <section
-                  ref={(el) => {
-                    sheetScrollRef.current = el;
-                    if (el) el.tabIndex = 0;
-                  }}
+                  ref={sheetScrollRef}
+                  // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard-scrollable score viewport region (WCAG scrollable-region-focusable)
+                  tabIndex={0}
                   aria-label={t('实时扒谱五线谱预览')}
                   data-empty={
                     !activeSession && !busy && liveSheetPages.length === 0 ? 'true' : undefined
@@ -2170,10 +2176,13 @@ export default function TranscribePanel({
                   {liveSheetPages.length > 0 ? (
                     <div className="flex flex-col gap-4">
                       {liveSheetPages
-                        .map((svg, pageIndex) => ({ id: `sheet-page-${pageIndex + 1}`, svg }))
-                        .map((page) => (
-                          <div key={page.id} className="overflow-hidden rounded bg-white">
-                            <LiveSvgPage svg={page.svg} />
+                        .map((svg, idx) => ({ id: `tx-page-${idx + 1}`, svg, page: idx + 1 }))
+                        .map(({ id, svg, page }) => (
+                          <div key={id} className="overflow-hidden rounded bg-white">
+                            <LiveSvgPage
+                              svg={svg}
+                              alt={t('第 {0} 页钢琴谱，共 {1} 页', page, liveSheetPages.length)}
+                            />
                           </div>
                         ))}
                     </div>

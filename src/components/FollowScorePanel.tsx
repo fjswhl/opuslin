@@ -485,8 +485,8 @@ function ScoreWindow({
     [positionHighlightLayer, paintHighlight],
   );
 
-  // Pre-create and decode the next 2 upcoming rows during idle time so row turns never hitch.
   const mountedNextRowIndex = mountedEntry?.nextRowIndex ?? -1;
+  // Pre-create and decode the next 2 upcoming rows during idle time so row turns never hitch.
   useEffect(() => {
     if (mountedNextRowIndex < 0) return;
     const upcoming: number[] = [];
@@ -550,7 +550,8 @@ function ScoreWindow({
         : recording
           ? (recording.originMs?.() ?? null)
           : pianoPlayer.playbackOriginMs;
-      motion?.sync(now, origin);
+      const rate = recording ? (recording.playbackRate?.() ?? 1) : pianoPlayer.playbackRate;
+      motion?.sync(now, origin, undefined, rate);
       if (hidden) return;
 
       let nextBoundary = Infinity;
@@ -592,7 +593,10 @@ function ScoreWindow({
         origin === null
           ? 45
           : Number.isFinite(nextBoundary)
-            ? Math.max(12, Math.min(500, Math.ceil((nextBoundary - now) * 1000) + 2))
+            ? Math.max(
+                12,
+                Math.min(500, Math.ceil(((nextBoundary - now) / Math.max(0.1, rate)) * 1000) + 2),
+              )
             : 400;
       timer = window.setTimeout(syncNow, delayMs);
     }

@@ -28,6 +28,7 @@ import { Select, SelectOption } from './ui/select';
 import { albums } from '../store/recordPlayer';
 import { Jacket } from './records/Artwork';
 import { PlaybackModeButton } from './records/Listening';
+import { PlaybackSpeedControl } from './PlaybackSpeedControl';
 import type { useAlbumTracks } from './music/useAlbumTracks';
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
@@ -92,6 +93,8 @@ export function PlayerBar({
   const retryTimbre = useStudioStore((s) => s.retryTimbre);
   const stopPlayback = useStudioStore((s) => s.stopPlayback);
   const seekTo = useStudioStore((s) => s.seekTo);
+  const playbackRate = useStudioStore((s) => s.playbackRate);
+  const setPlaybackRate = useStudioStore((s) => s.setPlaybackRate);
   const track = useStudioStore((s) => s.activeTrack);
   const activeTake = useStudioStore((s) => s.takes.find((take) => take.id === s.activeTakeId));
   const takeIndex = useStudioStore((s) => s.takes.findIndex((take) => take.id === s.activeTakeId));
@@ -303,6 +306,11 @@ export function PlayerBar({
             <TooltipContent>{t('停止')}</TooltipContent>
           </Tooltip>
         )}
+        <PlaybackSpeedControl
+          rate={playbackRate}
+          onRateChange={setPlaybackRate}
+          disabled={loading}
+        />
       </div>
       <div className="player-timeline">
         <span ref={nowRef} id="timeTxt">

@@ -38,6 +38,12 @@ import {
 } from './listeningHistory';
 import { cancelStart, finishStart, measureStart } from './playbackMetrics';
 import {
+  clampPlaybackRate,
+  getSharedPlaybackRate,
+  setSharedPlaybackRate,
+  subscribePlaybackRate,
+} from './playbackRate';
+import {
   useScoreStore,
   type AlbumPlayback,
   type PlaybackMode,
@@ -145,8 +151,10 @@ export interface PlaybackState {
   failed: boolean;
   errorMsg: string;
   duration: number;
+  playbackRate: number;
   queue: PlaybackQueue | null;
   recent: RecentPiece[];
+  setPlaybackRate: (rate: number) => void;
   playPiece: (scoreId: string, opts?: PlayPieceOptions) => void;
   togglePlayPiece: (scoreId: string, opts?: PlayPieceOptions) => void;
   play: () => void;
@@ -318,12 +326,13 @@ const setMsState = (s: 'playing' | 'paused') => {
   if (msOwned) mediaSession.setPlaybackState(OWNER, s);
 };
 const setMsPos = (duration: number, position: number, force = false) => {
-  if (msOwned && duration > 0)
+  if (msOwned && duration > 0) {
     mediaSession.setPositionState(
       OWNER,
-      { duration, position },
+      { duration, position, playbackRate: usePlaybackStore.getState().playbackRate },
       force ? { force: true } : undefined,
     );
+  }
 };
 const startMetric = (src: 'record' | 'score', mode: 'recording' | 'rubato', scoreId: string) => {
   if (typeof window !== 'undefined')
@@ -390,6 +399,10 @@ export function getPlaybackOriginMs(): number | null {
       : null;
 }
 
+export function getPlaybackRate(): number {
+  return usePlaybackStore.getState().playbackRate;
+}
+
 export const subscribePlaybackClock = (fn: () => void) => {
   clockSubs.add(fn);
   return () => {
@@ -425,7 +438,7 @@ function syncMs(forcePos = false): void {
     transport: st.backend === 'cache' ? 'media-element' : 'webaudio',
     metadata: buildMeta(st.activePiece, st.queue),
     playbackState: st.playing ? 'playing' : 'paused',
-    position: duration > 0 ? { duration, position } : undefined,
+    position: duration > 0 ? { duration, position, playbackRate: st.playbackRate } : undefined,
     handlers: buildHandlers(),
   });
   if (forcePos) setMsPos(duration, position, true);
@@ -532,6 +545,19 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
   waiting: false,
   failed: false,
   errorMsg: '',
+  playbackRate: getSharedPlaybackRate(),
+
+  setPlaybackRate(rate) {
+    const clamped = clampPlaybackRate(rate);
+    set({ playbackRate: clamped });
+    cachedAudio.setPlaybackRate(clamped);
+    setSharedPlaybackRate(clamped);
+    if (msOwned) {
+      const dur = getPlaybackDuration();
+      if (dur > 0) setMsPos(dur, getPlaybackTime(), true);
+    }
+    notifyClock();
+  },
 
   playPiece(scoreId, opts) {
     const prev = get();
@@ -951,8 +977,24 @@ cachedAudio.setCallbacks({
   },
 });
 
+cachedAudio.setPlaybackRate(getSharedPlaybackRate());
+
 cachedAudio.subscribeClock(() => {
   if (usePlaybackStore.getState().backend === 'cache') notifyClock();
+});
+
+subscribePlaybackRate((rate) => {
+  if (usePlaybackStore.getState().playbackRate !== rate) {
+    usePlaybackStore.setState({ playbackRate: rate });
+  }
+  if (cachedAudio.getPlaybackRate() !== rate) {
+    cachedAudio.setPlaybackRate(rate);
+  }
+  if (msOwned) {
+    const dur = getPlaybackDuration();
+    if (dur > 0) setMsPos(dur, getPlaybackTime(), true);
+  }
+  notifyClock();
 });
 
 useLocale.subscribe(() => {

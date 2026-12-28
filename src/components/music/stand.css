@@ -109,6 +109,9 @@ main#stand-main:focus {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
+.stand-picker-list > li + li {
+  border-top: 1px solid var(--line);
+}
 .stand-picker-row {
   display: flex;
   align-items: center;
@@ -120,10 +123,6 @@ main#stand-main:focus {
   color: inherit;
   text-decoration: none;
   transition: background-color 150ms ease;
-}
-.stand-picker-list > li + li,
-.stand-picker-row + .stand-picker-row {
-  border-top: 1px solid var(--line);
 }
 .stand-picker-row:focus-visible {
   outline: 2px solid var(--red);
@@ -265,12 +264,12 @@ main#stand-main:focus {
   padding: 3px;
   border-radius: var(--pill);
 }
-.stand-page [data-slot="button"] {
+.stand-page [data-slot="button"]:not(.speed-popover-reset):not(.speed-popover-preset) {
   min-width: 44px;
   min-height: 44px;
   touch-action: manipulation;
 }
-.stand-page [data-slot="button"] svg {
+.stand-page [data-slot="button"]:not(.speed-popover-reset):not(.speed-popover-preset) svg {
   width: 20px;
   height: 20px;
   stroke-width: 1.8;
@@ -1077,6 +1076,11 @@ main#stand-main:focus {
     gap: 2px;
     padding: 0 5px;
     font-size: 11px;
+  }
+  .stand-page .stand-speed[data-slot="button"] {
+    min-width: 40px;
+    padding: 0 6px;
+    font-size: 11.5px;
   }
   .stand-actions {
     gap: 2px;

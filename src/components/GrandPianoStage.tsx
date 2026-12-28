@@ -1,7 +1,16 @@
 import './grandPiano.css';
 import * as THREE from 'three';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  RotateCcw,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import type { Midi } from '@tonejs/midi';
 import type { SimpleNote } from '../engine/arpeggio';
 import { pianoPlayer } from '../engine/instances';
@@ -93,6 +102,16 @@ const CAMERA_PRESETS: Record<CameraPresetId, CameraSpec> = {
   },
 };
 
+const MIN_CAMERA_PITCH = 0.14;
+const MAX_CAMERA_PITCH = 1.4;
+const MIN_CAMERA_DIST = 1.05;
+const MAX_CAMERA_DIST = 4.2;
+const ORBIT_STEP_YAW = 0.18;
+const ORBIT_STEP_PITCH = 0.12;
+const ZOOM_STEP_DIST = 0.28;
+const KEYBOARD_AUDITION_PITCH = 60;
+const STAGE_KEYSHORTCUTS = 'ArrowLeft ArrowRight ArrowUp ArrowDown + - 0 Home 1 2 3 Enter Space';
+
 const performanceTime = () => pianoPlayer.getCurrentTime();
 
 export function GrandPianoStage({
@@ -104,8 +123,9 @@ export function GrandPianoStage({
   onFallbackView,
   className,
 }: GrandPianoStageProps = {}) {
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageHelpId = useId();
 
   const studioPlaying = useStudioStore((s) => s.isPlaying);
   const studioMidi = useStudioStore((s) => s.scoreMidi);
@@ -157,6 +177,9 @@ export function GrandPianoStage({
 
   const wakeRef = useRef<(() => void) | null>(null);
   const refreshShadowMapRef = useRef<(() => void) | null>(null);
+  const strikeSoundRef = useRef<((pitch: number, delay: number) => () => void) | null>(null);
+  const keyboardAuditionStopRef = useRef<(() => void) | null>(null);
+  const keyboardAuditionHeldRef = useRef(false);
 
   const camTargetRef = useRef({
     yaw: CAMERA_PRESETS.pianist.yaw,
@@ -181,6 +204,119 @@ export function GrandPianoStage({
     };
     wakeRef.current?.();
   }, []);
+
+  const stepOrbit = useCallback((dYaw: number, dPitch: number) => {
+    camTargetRef.current.yaw += dYaw;
+    camTargetRef.current.pitch = Math.max(
+      MIN_CAMERA_PITCH,
+      Math.min(MAX_CAMERA_PITCH, camTargetRef.current.pitch + dPitch),
+    );
+    wakeRef.current?.();
+  }, []);
+
+  const stepZoom = useCallback((dDist: number) => {
+    camTargetRef.current.dist = Math.max(
+      MIN_CAMERA_DIST,
+      Math.min(MAX_CAMERA_DIST, camTargetRef.current.dist + dDist),
+    );
+    wakeRef.current?.();
+  }, []);
+
+  const releaseKeyboardAudition = useCallback(() => {
+    if (!keyboardAuditionHeldRef.current && !keyboardAuditionStopRef.current) return;
+    keyboardAuditionHeldRef.current = false;
+    physicsRef.current?.releaseManualNote(KEYBOARD_AUDITION_PITCH);
+    const stop = keyboardAuditionStopRef.current;
+    keyboardAuditionStopRef.current = null;
+    if (stop && !physicsRef.current?.isSustainDown()) {
+      stop();
+    }
+    wakeRef.current?.();
+  }, []);
+
+  const triggerKeyboardAudition = useCallback(() => {
+    if (keyboardAuditionHeldRef.current) return;
+    keyboardAuditionHeldRef.current = true;
+    physicsRef.current?.triggerManualNote(KEYBOARD_AUDITION_PITCH, 0.82, 'key', true);
+    keyboardAuditionStopRef.current?.();
+    keyboardAuditionStopRef.current = strikeSoundRef.current
+      ? strikeSoundRef.current(KEYBOARD_AUDITION_PITCH, 0)
+      : null;
+    wakeRef.current?.();
+  }, []);
+
+  const handleStageKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (event.target !== wrapRef.current) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      switch (event.key) {
+        case 'ArrowLeft':
+          event.preventDefault();
+          stepOrbit(-ORBIT_STEP_YAW, 0);
+          return;
+        case 'ArrowRight':
+          event.preventDefault();
+          stepOrbit(ORBIT_STEP_YAW, 0);
+          return;
+        case 'ArrowUp':
+          event.preventDefault();
+          stepOrbit(0, ORBIT_STEP_PITCH);
+          return;
+        case 'ArrowDown':
+          event.preventDefault();
+          stepOrbit(0, -ORBIT_STEP_PITCH);
+          return;
+        case '+':
+        case '=':
+          event.preventDefault();
+          stepZoom(-ZOOM_STEP_DIST);
+          return;
+        case '-':
+        case '_':
+          event.preventDefault();
+          stepZoom(ZOOM_STEP_DIST);
+          return;
+        case '0':
+        case 'Home':
+          event.preventDefault();
+          applyCameraPreset(cameraPreset);
+          return;
+        case '1':
+          event.preventDefault();
+          applyCameraPreset('pianist');
+          return;
+        case '2':
+          event.preventDefault();
+          applyCameraPreset('overview');
+          return;
+        case '3':
+          event.preventDefault();
+          applyCameraPreset('strings');
+          return;
+        case 'Enter':
+        case ' ':
+          event.preventDefault();
+          if (!event.repeat) {
+            triggerKeyboardAudition();
+          }
+          return;
+        default:
+          return;
+      }
+    },
+    [applyCameraPreset, cameraPreset, stepOrbit, stepZoom, triggerKeyboardAudition],
+  );
+
+  const handleStageKeyUp = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (event.target !== wrapRef.current) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        releaseKeyboardAudition();
+      }
+    },
+    [releaseKeyboardAudition],
+  );
 
   useEffect(() => {
     physicsRef.current?.setTimeline(timeline);
@@ -299,6 +435,7 @@ export function GrandPianoStage({
 
     const soundController = new AbortController();
     const strikeSound = createKeyboardSound(soundController.signal);
+    strikeSoundRef.current = strikeSound;
     const activeVoices = new Map<number, () => void>();
     const pointerPitches = new Map<number, { pitch: number; kind: 'key' | 'string' }>();
 
@@ -440,11 +577,7 @@ export function GrandPianoStage({
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (lastPinchDist > 0) {
           const delta = (lastPinchDist - dist) * 0.0055;
-          camTargetRef.current.dist = Math.max(
-            1.05,
-            Math.min(4.2, camTargetRef.current.dist + delta),
-          );
-          wake();
+          stepZoom(delta);
         }
         lastPinchDist = dist;
         return;
@@ -455,12 +588,7 @@ export function GrandPianoStage({
         const dy = e.clientY - lastPtrY;
         lastPtrX = e.clientX;
         lastPtrY = e.clientY;
-        camTargetRef.current.yaw -= dx * 0.0065;
-        camTargetRef.current.pitch = Math.max(
-          0.14,
-          Math.min(1.4, camTargetRef.current.pitch + dy * 0.0062),
-        );
-        wake();
+        stepOrbit(-dx * 0.0065, dy * 0.0062);
         return;
       }
 
@@ -485,11 +613,7 @@ export function GrandPianoStage({
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      camTargetRef.current.dist = Math.max(
-        1.05,
-        Math.min(4.2, camTargetRef.current.dist + e.deltaY * 0.0014),
-      );
-      wake();
+      stepZoom(e.deltaY * 0.0014);
     };
 
     const onDoubleClick = () => {
@@ -521,7 +645,7 @@ export function GrandPianoStage({
     const updateCamera = (dt: number): boolean => {
       const c = camCurRef.current;
       const g = camTargetRef.current;
-      const alpha = 1 - Math.exp(-dt * 11);
+      const alpha = motionMq.matches ? 1 : 1 - Math.exp(-dt * 11);
       c.yaw += (g.yaw - c.yaw) * alpha;
       c.pitch += (g.pitch - c.pitch) * alpha;
       c.dist += (g.dist - c.dist) * alpha;
@@ -571,7 +695,8 @@ export function GrandPianoStage({
         camMoving ||
         physics.totalEnergy > 0.002 ||
         (physics.sustainDepth > 0.01 && physics.sustainDepth < 0.99) ||
-        pointerPitches.size > 0;
+        pointerPitches.size > 0 ||
+        keyboardAuditionHeldRef.current;
       if (active) {
         raf = requestAnimationFrame(renderFrame);
       }
@@ -625,6 +750,8 @@ export function GrandPianoStage({
       assetAbort.abort();
       if (raf) cancelAnimationFrame(raf);
       soundController.abort();
+      releaseKeyboardAudition();
+      strikeSoundRef.current = null;
       for (const stop of activeVoices.values()) stop();
       activeVoices.clear();
       ro?.disconnect();
@@ -643,11 +770,13 @@ export function GrandPianoStage({
       envTex.dispose();
       renderer.dispose();
     };
-  }, [usesPianoClock, externalSubscribe]);
+  }, [usesPianoClock, externalSubscribe, stepOrbit, stepZoom, releaseKeyboardAudition]);
 
   if (webglFailed) {
     return (
       <Card
+        role="status"
+        aria-live="polite"
         className={
           'grand-fallback grid items-center text-center' + (className ? ' ' + className : '')
         }
@@ -666,14 +795,25 @@ export function GrandPianoStage({
 
   return (
     <div className={'grand-surface' + (className ? ' ' + className : '')}>
+      <p id={stageHelpId} className="sr-only">
+        {t(
+          '使用方向键旋转视角，加号和减号缩放，0 或 Home 重置视角，1 至 3 切换视角预设，Enter 或空格试听中央 C；如需完整 88 键键盘演奏，请使用曲谱视图中的平面键盘。',
+        )}
+      </p>
       <div className="grand-stage">
-        <div
+        <section
           ref={wrapRef}
           className="grand-canvas-wrap"
           data-dragging={dragging}
           data-ready={modelReady}
-          role="application"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard-operable 3D stage viewport region (WCAG 2.1.1)
+          tabIndex={0}
           aria-label={t('3D 施坦威三角钢琴演奏视图')}
+          aria-describedby={stageHelpId}
+          aria-keyshortcuts={STAGE_KEYSHORTCUTS}
+          onKeyDown={handleStageKeyDown}
+          onKeyUp={handleStageKeyUp}
+          onBlur={releaseKeyboardAudition}
         >
           <canvas ref={canvasRef} className="grand-canvas" />
           {!modelReady && (
@@ -684,7 +824,7 @@ export function GrandPianoStage({
               </div>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       <div className="grand-bar">
@@ -713,15 +853,82 @@ export function GrandPianoStage({
         </fieldset>
 
         <div className="grand-bar-actions">
-          <button
+          <fieldset className="grand-bar-group" aria-label={t('旋转视角')}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('向左旋转视角')}
+              title={t('向左旋转视角')}
+              onClick={() => stepOrbit(-ORBIT_STEP_YAW, 0)}
+            >
+              <ChevronLeft size={14} aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('向右旋转视角')}
+              title={t('向右旋转视角')}
+              onClick={() => stepOrbit(ORBIT_STEP_YAW, 0)}
+            >
+              <ChevronRight size={14} aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('向上旋转视角')}
+              title={t('向上旋转视角')}
+              onClick={() => stepOrbit(0, ORBIT_STEP_PITCH)}
+            >
+              <ChevronUp size={14} aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('向下旋转视角')}
+              title={t('向下旋转视角')}
+              onClick={() => stepOrbit(0, -ORBIT_STEP_PITCH)}
+            >
+              <ChevronDown size={14} aria-hidden="true" />
+            </Button>
+          </fieldset>
+
+          <fieldset className="grand-bar-group" aria-label={t('缩放视角')}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('缩小视角')}
+              title={t('缩小视角')}
+              onClick={() => stepZoom(ZOOM_STEP_DIST)}
+            >
+              <ZoomOut size={14} aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('放大视角')}
+              title={t('放大视角')}
+              onClick={() => stepZoom(-ZOOM_STEP_DIST)}
+            >
+              <ZoomIn size={14} aria-hidden="true" />
+            </Button>
+          </fieldset>
+
+          <Button
             type="button"
-            className="grand-reset-btn"
+            variant="ghost"
+            size="icon-sm"
             aria-label={t('重置视角')}
             title={t('重置视角')}
             onClick={() => applyCameraPreset(cameraPreset)}
           >
             <RotateCcw size={14} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
     </div>

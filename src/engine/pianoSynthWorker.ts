@@ -28,6 +28,7 @@ import {
 import { smoothPianoSoundBank } from './soundBankSmoothing';
 import { SympatheticResonanceEngine } from './sympatheticResonance';
 import { CONV_BLOCK, WorkerHallConvolver, WorkerMasterLimiter } from './workerConvolver';
+import { clampPlaybackRate, DEFAULT_PLAYBACK_RATE } from '../store/playbackRate';
 
 const BLOCK_SIZE = 128;
 const BLOCKS_PER_CONV = CONV_BLOCK / BLOCK_SIZE; // 8 x 128 = 1024 frames
@@ -82,6 +83,7 @@ type InitMsg = {
   compact: boolean;
   resonanceAmount: number;
   reverbWet: number;
+  playbackRate?: number;
 };
 
 type LoadBankMsg = {
@@ -124,6 +126,7 @@ type PlayMsg = {
   generation: number;
   offsetSec: number;
   targetSongSec: number;
+  playbackRate?: number;
 };
 
 type RenderUntilMsg = {
@@ -134,6 +137,7 @@ type RenderUntilMsg = {
 
 type StopMsg = { type: 'stop'; generation: number };
 type ResonanceMsg = { type: 'setResonance'; amount: number };
+type SetPlaybackRateMsg = { type: 'setPlaybackRate'; playbackRate: number };
 
 type MainInMsg =
   | InitMsg
@@ -145,7 +149,8 @@ type MainInMsg =
   | PlayMsg
   | RenderUntilMsg
   | StopMsg
-  | ResonanceMsg;
+  | ResonanceMsg
+  | SetPlaybackRateMsg;
 
 // =========================================================================
 // Worker State & Macrotask-Yielding Segmented Renderer
@@ -159,6 +164,7 @@ let sr = 48000;
 let compactDevice = false;
 let resonanceAmount = 0.55;
 let reverbWet = 0.28;
+let playbackRate = DEFAULT_PLAYBACK_RATE;
 
 let activeMultiChannel = false;
 let bankLoaded = false;
@@ -299,7 +305,7 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   // Subtle physical piano-action repetition variation on rapid same-key re-strikes:
   // breaks identical static-sample repetition without affecting phrasing or chord balance.
   if (!activeMultiChannel && !soften && !isDrum) {
-    const dt = blockTime - lastKeyStrikeSec[pitch];
+    const dt = (blockTime - lastKeyStrikeSec[pitch]) / playbackRate;
     dtSinceSameKey = dt;
     if (dt > 0.005 && dt < 0.28) {
       const run = Math.min(255, keyRepeatRun[pitch] + 1);
@@ -376,9 +382,9 @@ function renderOneSegment(): void {
   const left = new Float32Array(totalFrames);
   const right = new Float32Array(totalFrames);
   const startSongSec = songSec;
-  const blockDur = BLOCK_SIZE / sr;
+  const blockDur = (BLOCK_SIZE / sr) * playbackRate;
   const isFirstSeg = segSeq === 0;
-  const endHorizon = duration + (reverbWet > 0.05 ? 2.2 : 1.5);
+  const endHorizon = duration + (reverbWet > 0.05 ? 2.2 : 1.5) * playbackRate;
 
   for (let cb = 0; cb < convBlocks; cb++) {
     const convOff = cb * CONV_BLOCK;
@@ -503,6 +509,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     compactDevice = Boolean(msg.compact);
     resonanceAmount = msg.resonanceAmount ?? 0.55;
     reverbWet = msg.reverbWet ?? 0.28;
+    playbackRate = clampPlaybackRate(msg.playbackRate ?? DEFAULT_PLAYBACK_RATE);
     synth = new SpessaSynthProcessor(sr, {
       effectsEnabled: false,
       eventsEnabled: false,
@@ -636,6 +643,11 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     return;
   }
 
+  if (msg.type === 'setPlaybackRate') {
+    playbackRate = clampPlaybackRate(msg.playbackRate);
+    return;
+  }
+
   if (msg.type === 'stop') {
     if (msg.generation >= generation) {
       generation = msg.generation;
@@ -663,6 +675,9 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
   if (msg.type === 'play') {
     if (!synth) return;
     generation = msg.generation;
+    if (msg.playbackRate !== undefined) {
+      playbackRate = clampPlaybackRate(msg.playbackRate);
+    }
     segSeq = 0;
     playing = true;
     pendingOffs = [];
