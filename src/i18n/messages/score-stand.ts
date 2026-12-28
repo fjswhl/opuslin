@@ -385,6 +385,14 @@ export default defineMessages({
     de: 'Hände',
     fr: 'Mains',
   },
+  '分屏': {
+    en: 'Split',
+    'zh-TW': '分割',
+    ja: '分割',
+    ko: '분할',
+    de: 'Geteilt',
+    fr: 'Partagé',
+  },
   '切换作品集曲目': {
     en: 'Choose an album track',
     'zh-TW': '切換作品集曲目',

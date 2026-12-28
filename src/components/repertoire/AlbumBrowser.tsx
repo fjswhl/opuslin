@@ -23,13 +23,14 @@ import './albums.css';
 interface Props {
   id: string;
   search: string;
+  routeUrl?: string;
   changeSearch: (term: string) => void;
   preview: boolean;
   openScore: (id: string, play: boolean, playback?: AlbumPlayback) => void;
 }
 const pageSize = 20;
 
-export default function AlbumBrowser({id, search, changeSearch, preview, openScore}: Props) {
+export default function AlbumBrowser({id, search, routeUrl, changeSearch, preview, openScore}: Props) {
   const locale = useLocale();
   const {index, failed, retry} = useAlbumIndex();
   const isList = !preview && !id;
@@ -94,14 +95,17 @@ export default function AlbumBrowser({id, search, changeSearch, preview, openSco
   if (id) {
     const album = index.byId.get(id);
     const origin = albumOrigin(id);
+    const stableUrl = routeUrl ?? (location.pathname + location.search);
+    const qIndex = stableUrl.indexOf('?');
+    const stableSearch = qIndex < 0 ? '' : stableUrl.slice(qIndex);
     return <section className="set-browser">
       {origin ? <Button asChild variant="ghost">
         <a href={origin.href} className="set-back" onClick={returnToComposer}>
           <ArrowLeft aria-hidden/>{t('返回{0}主页', composerName(origin.composer))}
         </a>
       </Button> : <BrowseBack fallback="/albums" label="返回作品集"/>}
-      {album ? <AlbumPage key={location.pathname + location.search} album={album} openScore={openScore}
-        part={albumPart(album, id, new URLSearchParams(location.search))}/> : (
+      {album ? <AlbumPage key={stableUrl} album={album} openScore={openScore}
+        part={albumPart(album, id, new URLSearchParams(stableSearch))}/> : (
         <Alert variant="info" role="status" className="set-notice">
           <AlertDescription>{t('找不到这个作品集。')}</AlertDescription>
         </Alert>

@@ -179,7 +179,15 @@ export default function Stand(props: Props) {
   }, [request, direct, compact, attempt, fail, isEmptyStand]);
   return <div ref={root} className="stand" role="dialog" aria-modal="true" aria-label={t('谱架')} tabIndex={-1}
     onKeyDown={event => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !root.current?.querySelector('[data-quiet=true]')) close();
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        event.target instanceof Node &&
+        root.current?.contains(event.target) &&
+        !root.current?.querySelector('[data-quiet=true]')
+      ) {
+        close();
+      }
     }}>
     <a className="skip-link" href="#stand-main">{t('跳至主内容')}</a>
     {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
@@ -377,6 +385,7 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
   const [followEst, setFollowEst] = useState<FollowEstimateView | null>(null);
   const [followBackend, setFollowBackend] = useState<'dsp' | 'neural'>('dsp');
   const [followSettingsOpen, setFollowSettingsOpen] = useState(false);
+  const [followSettingsLoaded, setFollowSettingsLoaded] = useState(false);
   const followSettingsOpenRef = useRef(false);
   followSettingsOpenRef.current = followSettingsOpen;
   const [followSource, setFollowSource] = useState<FollowInputSource>('mic');
@@ -1193,8 +1202,9 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
+      if (followSettingsOpen) return;
       if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
-        if (followSettingsOpen || picking || reanchoring || loopPicking !== 'idle') return;
+        if (picking || reanchoring || loopPicking !== 'idle') return;
         e.preventDefault();
         if (!e.repeat) toggle();
         return;
@@ -1202,11 +1212,6 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') {
         if (document.querySelector('[role="listbox"], [data-slot="speed-popover"]')) return;
-        if (followSettingsOpen) {
-          e.preventDefault();
-          setFollowSettingsOpen(false);
-          return;
-        }
         if (reanchoring) {
           e.preventDefault();
           setReanchoring(false);
@@ -1224,7 +1229,6 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
           return;
         }
       }
-      if (followSettingsOpen) return;
       const targetEl = e.target as Element | null;
       if (targetEl?.closest('input, textarea, select')) return;
       const next = ['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key);
@@ -1526,11 +1530,6 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
       }}
       onPointerUp={e => {
         activePointers.current.delete(e.pointerId);
-        if (followSettingsOpen) {
-          gesture.current = null;
-          setFollowSettingsOpen(false);
-          return;
-        }
         const g = gesture.current;
         if (g?.id === e.pointerId) gesture.current = null;
         if (!g || g.id !== e.pointerId || g.multiTouch || (window.visualViewport?.scale ?? 1) > 1.02) return;
@@ -1570,9 +1569,11 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
       )}
     </main>
 
-    {followSettingsOpen && !expanded && (
+    {(followSettingsLoaded || (followSettingsOpen && !expanded)) && (
       <Suspense fallback={null}>
         <StandFollowSettings
+          open={followSettingsOpen && !expanded}
+          onOpenChange={setFollowSettingsOpen}
           midiSupported={midiSupported}
           systemAudioSupported={systemAudioSupported}
           followOn={followOn}
@@ -1588,7 +1589,6 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
             pick(false);
             setReanchoring(true);
           }}
-          onClose={() => setFollowSettingsOpen(false)}
         />
       </Suspense>
     )}
@@ -1735,7 +1735,10 @@ function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
             aria-pressed={followSettingsOpen}
             aria-label={tf('翻谱设置')}
             title={tf('翻谱设置')}
-            onClick={() => setFollowSettingsOpen(v => !v)}
+            onClick={() => {
+              setFollowSettingsLoaded(true);
+              setFollowSettingsOpen(v => !v);
+            }}
           >
             <SlidersHorizontal aria-hidden/>
           </Button>

@@ -72,6 +72,10 @@
   --border: var(--line);
   --input: var(--control-border);
   --ring: var(--ink);
+  --focus-outline-width: 2px;
+  --focus-outline-color: var(--ring);
+  --focus-outline-offset: 2px;
+  --focus-outline-offset-inset: -2px;
 }
 
 @theme inline {
@@ -144,7 +148,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 button, a, [role='button'] { touch-action: manipulation; }
 button, [role='button'] { user-select: none; -webkit-user-select: none; }
 button:not(:disabled), summary, label:has(> input[type='file']) { cursor: pointer; }
-:where(:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+:where(:focus-visible) { outline: var(--focus-outline-width) solid var(--focus-outline-color); outline-offset: var(--focus-outline-offset); }
 main#main-content:focus { outline: none; }
 .skip-link {
   position: fixed;
@@ -239,7 +243,7 @@ input[type='range']:disabled { opacity: 0.4; }
 }
 .choice-option[hidden] { display: none; }
 .choice-option[data-state='checked'] { font-weight: 600; }
-.choice-option[data-highlighted] { background: var(--bg-2); outline: 2px solid var(--ring); outline-offset: -2px; }
+.choice-option[data-highlighted] { background: var(--bg-2); outline: var(--focus-outline-width) solid var(--focus-outline-color); outline-offset: var(--focus-outline-offset-inset); }
 .choice-scroll { display: grid; place-items: center; height: 18px; color: var(--ink-3); }
 .choice-checkbox {
   position: relative;
@@ -253,14 +257,14 @@ input[type='range']:disabled { opacity: 0.4; }
   background: var(--card-bg); color: white;
 }
 .choice-checkbox[data-state='checked'] .choice-checkbox-box { background: var(--ink); border-color: var(--ink); }
-.choice-checkbox:focus-visible { outline: 2px solid var(--ring); outline-offset: 0px; }
+.choice-checkbox:focus-visible { outline: var(--focus-outline-width) solid var(--focus-outline-color); outline-offset: 0px; }
 .choice-checkbox:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (pointer: coarse) {
   input[type='range'] { height: 44px; }
   .choice-option, .choice-trigger { min-height: 44px; }
   .choice-checkbox { width: 44px; height: 44px; margin: -13px; }
 }
-@media (forced-colors: active) { .choice-option[data-highlighted] { outline: 2px solid Highlight; outline-offset: -2px; } }
+@media (forced-colors: active) { .choice-option[data-highlighted] { outline: var(--focus-outline-width) solid Highlight; outline-offset: var(--focus-outline-offset-inset); } }
 
 /* ---------- Primitives ---------- */
 .eyebrow { font-size: 13px; font-weight: 600; color: var(--ink-3); }
