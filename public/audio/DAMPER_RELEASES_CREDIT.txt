@@ -1,0 +1,15 @@
+Key-Off Damper-Contact Release Micro-Sample Bank (public/audio/damper_releases.wav)
+===================================================================================
+
+Harvested from the upstream Salamander Grand Piano v3 key-off damper release
+recordings (rel1.flac .. rel88.flac, 30 minor-third zones A0..C8):
+
+  Author: Alexander Holm (Salamander Grand Piano v3)
+  Source: https://github.com/sfzinstruments/SalamanderGrandPiano
+  License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+           https://creativecommons.org/licenses/by/3.0/
+
+Modifications:
+  Resampled to 32 kHz 16-bit mono PCM atlas (330.5 KB), 55 Hz - 9.5 kHz band-cleaned,
+  onset-trimmed (1.5 ms pre-roll), cosine-faded (220 ms bass -> 130 ms treble),
+  register-leveled, and embedded with an OREL RIFF zone metadata chunk.

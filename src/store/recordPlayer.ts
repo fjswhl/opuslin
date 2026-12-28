@@ -105,7 +105,24 @@ export const playbackFailed = () => usePlaybackStore.setState({ playing: false, 
 export const activeStudioPlayback = () => inspectStudio?.() ?? null;
 export const mountAudio = (el: HTMLAudioElement | null) => mountCachedAudio(el);
 export const recordAudio = () => cachedAudio.getElement() as HTMLAudioElement | null;
-export const pauseForStand = () => { usePlaybackStore.getState().pauseAndReleaseForCapture(); stopStudio?.(); };
+export function pauseForStand(
+  policy: { pauseRecord: boolean; stopStudio: boolean } = { pauseRecord: true, stopStudio: true },
+) {
+  if (policy.pauseRecord && policy.stopStudio) {
+    usePlaybackStore.getState().pauseAndReleaseForCapture();
+    stopStudio?.();
+    return;
+  }
+  if (policy.pauseRecord) {
+    const pb = usePlaybackStore.getState();
+    if (pb.backend === 'cache') pb.pause();
+  }
+  if (policy.stopStudio) {
+    const pb = usePlaybackStore.getState();
+    if (pb.backend === 'live') pb.pause();
+    stopStudio?.();
+  }
+}
 
 export function openRecording(index: number, time?: number, state?: unknown) {
   const a = albums[index];

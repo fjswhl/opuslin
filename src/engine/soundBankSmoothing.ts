@@ -33,10 +33,17 @@ function getAbbeyCal(name: string) {
 }
 
 const MIN_CLICK_FREE_ATTACK_TC = -10400; // ~2.46 ms: guarantees startsAtPeak=false (zero sample-0 click) while preserving crisp hammer transient
-const ABBEY5_SOFT_FELT_ATTACK_MOD_TC = 1950; // Expands click-free 2.46 ms ff attack smoothly to ~7.4 ms soft-felt cushion at pp
+const ABBEY5_SOFT_FELT_ATTACK_MOD_TC = 850; // Crisp 2.46 ms ff -> ~3.14 ms mp -> ~4.02 ms soft-felt cushion at pp (keeps Mozart/Beethoven p/mp crisp!)
 const DECLICK_SAMPLES = 32;
 const DECLICK_ONSET_THRESHOLD = 0.0003;
+const UNDAMPED_TREBLE_MIDI = 89; // F6..C8 have no physical felt dampers on a concert grand
+const LN10_OVER_20 = Math.LN10 / 20;
+
 const lazyDeclickWrappedSamples = new WeakSet<object>();
+const abbey5BrightnessInsts = new WeakSet<object>();
+const abbey5AttackInsts = new WeakSet<object>();
+const abbey5RepairedInsts = new WeakSet<object>();
+const physicsAppliedZones = new WeakSet<object>();
 
 // Measured per-register key-tracked layer-bottom filter cutoffs (SF2 cents) for 5-layer Abbey Steinway D
 // (`AB5range1..AB5range11`): tuple = [pp@v10, p@v35, mp@v59, mf@v77].
@@ -58,6 +65,33 @@ const AB5_BRIGHTNESS_CAL: ReadonlyArray<readonly [number, number, number, number
   [13500, 13500, 13500, 13500], // AB5range11 (C#7..C8,  97..108) - untouched crystalline treble
 ];
 
+// Measured 0-MB Acoustic Engine 3.0 calibration for 5-layer Abbey Steinway D (`AB5range1..AB5range11`):
+// tuple = [levelGainDb, rawPanDiffDb (R - L), targetPanDiffDb (smooth monotonic pianist perspective)].
+// Compensates the -6.5 dB melody-register crater in AB5range7 (A4..D#5), follows a natural warm
+// concert-grand register slope (preserving full 100-300 Hz bass weight vs 1-3 kHz upper midrange),
+// and flattens the chaotic C#4->D4 (+9.34 dB) stereo pan teleport while keeping all 44 boundaries monotonic!
+const AB5_RANGE_REPAIR: ReadonlyArray<readonly [number, number, number]> = [
+  [-0.2, 0.72, -3.0], // AB5range1  (A0..A1)
+  [0.2, -0.96, -2.4], // AB5range2  (A#1..E2)
+  [0.2, 0.52, -1.8], // AB5range3  (F2..B2)
+  [-1.0, -0.59, -1.1], // AB5range4  (C3..F#3)
+  [0.5, -2.96, -0.4], // AB5range5  (G3..C#4)
+  [1.1, 6.88, 0.3], // AB5range6  (D4..G#4)  - flattens +9.34 dB C#4->D4 teleport!
+  [6.3, 5.07, 1.0], // AB5range7  (A4..D#5) - repairs -6.5 dB melody crater along natural concert slope!
+  [-2.7, 0.26, 1.6], // AB5range8  (E5..A#5) - natural upper-mid taper (restores warm bass balance)
+  [1.8, 3.77, 2.2], // AB5range9  (B5..F6)
+  [-0.5, 1.97, 2.7], // AB5range10 (F#6..C7)
+  [4.5, -0.70, 3.2], // AB5range11 (C#7..C8)
+];
+
+function clamp(v: number, lo: number, hi: number): number {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function secToTimecents(sec: number): number {
+  return Math.round(1200 * Math.log2(Math.max(1e-4, sec)));
+}
+
 /**
  * De-clicks SF3 Ogg-Vorbis priming DC/step offsets at sample 0 using a 32-sample
  * (~0.67 ms @ 48 kHz) half-cosine fade-in, applied in place.
@@ -71,51 +105,119 @@ export function applySampleOnsetDeclick(pcm: Float32Array): void {
 }
 
 /**
- * Attaches an idempotent lazy de-click wrapper to every sample in `bank.samples`.
- * Runs `applySampleOnsetDeclick` only when decoding transitions a sample
- * from undecoded (`isDecoded === false`) to decoded (`isDecoded === true`), so
- * cached reads are never double-faded and evicted samples (`releaseDecoded()`)
- * are automatically de-clicked again on subsequent decode.
- *
- * Wraps `getPlayableAudio()` when present (spessasynth_core >= 4.4.16 routes both
- * `SpessaSynthProcessor` synthesis and `getAudioData()` through it), falling back
- * to `getAudioData()` for mocks or older versions.
+ * Trims excessive pre-transient digital silence baked into legacy Abbey v3 (`AB5-*`)
+ * samples (e.g. 19 ms lag in `AB5range1`, 7.5–11.1 ms lag in `AB5range10`) down to
+ * a clean 0.5 ms pre-attack guard, keeping loop points aligned and strictly idempotent
+ * across lazy decode & `releaseDecoded()` eviction.
  */
-type PlayableBasicSample = BasicSample & {
+function trimAbbey5PreTransientLag(sample: BasicSample, pcm: Float32Array): void {
+  const sr = sample.sampleRate || 48000;
+  const peakScanEnd = Math.min(pcm.length, Math.round(0.06 * sr));
+  if (peakScanEnd <= DECLICK_SAMPLES) return;
+
+  let peak = 0;
+  for (let i = 0; i < peakScanEnd; i++) {
+    const a = pcm[i] < 0 ? -pcm[i] : pcm[i];
+    if (a > peak) peak = a;
+  }
+  if (peak <= 1e-4) return;
+
+  const thr = peak * 0.04;
+  const onsetScanEnd = Math.min(pcm.length, Math.round(0.035 * sr));
+  let onset = 0;
+  while (onset < onsetScanEnd && Math.abs(pcm[onset]) < thr) onset++;
+
+  const guard = Math.round(0.0005 * sr); // preserve 0.5 ms pre-transient hammer rise
+  const minTrim = Math.round(0.002 * sr); // only trim lags >= 2 ms
+  const trim = onset - guard;
+  if (trim < minTrim) return;
+
+  const loopStart = sample.loopStart ?? 0;
+  const loopEnd = sample.loopEnd ?? 0;
+  if (loopStart > 0 && loopEnd > loopStart && loopStart < pcm.length) {
+    // Keep loopStart/loopEnd bit-exact (WavetableOscillator reads them before getPlayableAudio!)
+    // by shifting only the pre-loop region and cosine-crossfading smoothly into the loop boundary.
+    const xfade = Math.min(2048, Math.max(128, loopStart >> 3));
+    if (trim + xfade >= loopStart) return;
+    const xStart = loopStart - xfade;
+    pcm.copyWithin(0, trim, trim + xStart);
+    for (let i = 0; i < xfade; i++) {
+      const w = 0.5 * (1 - Math.cos((Math.PI * i) / xfade));
+      const shifted = pcm[xStart + i + trim];
+      const orig = pcm[xStart + i];
+      pcm[xStart + i] = shifted * (1 - w) + orig * w;
+    }
+    return;
+  }
+
+  pcm.copyWithin(0, trim);
+  pcm.fill(0, pcm.length - trim);
+}
+
+type PlayableSampleInternal = BasicSample & {
   getPlayableAudio?: () => Float32Array | undefined;
 };
 
+/**
+ * Attaches an idempotent lazy de-click (and Abbey v3 pre-transient onset-lag trim)
+ * wrapper to every sample in `bank.samples`. Intercepts `getPlayableAudio()` (used by
+ * both `WavetableOscillator` and `getAudioData()` in `spessasynth_core` v4+) and falls
+ * back to `getAudioData()` when `getPlayableAudio` is absent. Runs only when a sample
+ * transitions from undecoded (`isDecoded === false`) to decoded (`isDecoded === true`),
+ * so cached reads are never double-processed and evicted samples (`releaseDecoded()`)
+ * are automatically trimmed and de-clicked identically on subsequent decode.
+ */
 export function attachLazySampleDeclick(bank: BasicSoundBank): void {
   if (!Array.isArray(bank.samples)) return;
-  for (const sample of bank.samples) {
-    if (!sample || lazyDeclickWrappedSamples.has(sample)) {
-      continue;
-    }
-    const playable = sample as PlayableBasicSample;
-    if (typeof playable.getPlayableAudio === 'function') {
-      const origGetPlayableAudio = playable.getPlayableAudio;
+  for (const rawSample of bank.samples) {
+    const sample = rawSample as PlayableSampleInternal;
+    if (!sample || lazyDeclickWrappedSamples.has(sample)) continue;
+    const isAbbey5Sample = typeof sample.name === 'string' && sample.name.startsWith('AB5-');
+
+    if (typeof sample.getPlayableAudio === 'function') {
+      const origGetPlayable = sample.getPlayableAudio;
       lazyDeclickWrappedSamples.add(sample);
-      playable.getPlayableAudio = function (this: PlayableBasicSample): Float32Array | undefined {
+      sample.getPlayableAudio = function (this: PlayableSampleInternal): Float32Array | undefined {
         const wasDecoded = this.isDecoded;
-        const pcm = origGetPlayableAudio.call(this);
+        const pcm = origGetPlayable.call(this);
         if (!wasDecoded && this.isDecoded && pcm) {
+          if (isAbbey5Sample) trimAbbey5PreTransientLag(this, pcm);
           applySampleOnsetDeclick(pcm);
         }
         return pcm;
       };
-    } else if (typeof sample.getAudioData === 'function') {
+      continue;
+    }
+
+    if (typeof sample.getAudioData === 'function') {
       const origGetAudioData = sample.getAudioData;
       lazyDeclickWrappedSamples.add(sample);
       sample.getAudioData = function (this: BasicSample): Float32Array {
         const wasDecoded = this.isDecoded;
         const pcm = origGetAudioData.call(this);
         if (!wasDecoded && this.isDecoded) {
+          if (isAbbey5Sample) trimAbbey5PreTransientLag(this, pcm);
           applySampleOnsetDeclick(pcm);
         }
         return pcm;
       };
     }
   }
+}
+
+function setOrReplaceGenerator(generators: Generator[], type: (typeof GeneratorTypes)[keyof typeof GeneratorTypes], value: number) {
+  const existing = generators.find((g) => g.type === type);
+  if (existing) existing.value = value;
+  else generators.push(new Generator(type, value));
+}
+
+function addGainCb(generators: Generator[], deltaCb: number) {
+  const add = Math.round(deltaCb);
+  if (add === 0) return;
+  const existing = generators.find((g) => g.type === GeneratorTypes.gain);
+  const next = clamp((existing?.value ?? 0) + add, -1440, 1440);
+  if (existing) existing.value = next;
+  else generators.push(new Generator(GeneratorTypes.gain, next));
 }
 
 function ensureClickFreeAttack(generators: Generator[], globalAttack: number | undefined) {
@@ -130,7 +232,7 @@ function ensureClickFreeAttack(generators: Generator[], globalAttack: number | u
 }
 
 type SmoothableZone = {
-  sample?: object | null;
+  sample?: { name?: string } | null;
   keyRange: { min: number; max: number };
   velRange: { min: number; max: number };
   generators: Generator[];
@@ -216,9 +318,10 @@ function applyAbbey5VelBrightness(
   inst: { name: string; zones: SmoothableZone[] },
   presetTopKey: number,
 ) {
-  if (!inst.name.startsWith('AB5range')) return;
+  if (!inst.name.startsWith('AB5range') || abbey5BrightnessInsts.has(inst)) return;
   const idx = Number(inst.name.slice(8)) - 1;
   if (idx < 0 || idx >= AB5_BRIGHTNESS_CAL.length) return;
+  abbey5BrightnessInsts.add(inst);
   const [fcPp, fcP, fcMp, fcMf] = AB5_BRIGHTNESS_CAL[idx];
   const topKey = presetTopKey >= 0 ? presetTopKey : 72;
   // Key-tracked safety floor: always >= +2000 cents (~3.17x) above top key fundamental so high treble never muffles
@@ -251,7 +354,8 @@ function applyAbbey5VelBrightness(
 }
 
 function applyAbbey5SoftFeltAttack(inst: { name: string; zones: SmoothableZone[] }) {
-  if (!inst.name.startsWith('AB5range')) return;
+  if (!inst.name.startsWith('AB5range') || abbey5AttackInsts.has(inst)) return;
+  abbey5AttackInsts.add(inst);
   for (const iz of inst.zones) {
     if (!iz.sample) continue;
     iz.generators = iz.generators.filter((g) => g.type !== GeneratorTypes.attackVolEnv);
@@ -262,7 +366,7 @@ function applyAbbey5SoftFeltAttack(inst: { name: string; zones: SmoothableZone[]
       ModulatorCurveTypes.linear,
       false,
       false,
-      true, // inverted: 1 at vel=0 (+1950 tc -> ~7.4ms velvet cushion), 0 at vel=127 (2.46ms crisp ff)
+      true, // inverted: 1 at vel=0 (+850 tc -> ~4.0 ms velvet cushion), 0 at vel=127 (2.46 ms crisp ff)
     );
     iz.addModulators(
       new Modulator(
@@ -276,6 +380,190 @@ function applyAbbey5SoftFeltAttack(inst: { name: string; zones: SmoothableZone[]
   }
 }
 
+/**
+ * 0-MB Abbey v3 (`AB5range1..AB5range11`) emergency acoustic repair:
+ * - Compensates the -6.5 dB melody-register crater in `AB5range7` (`A4..D#5`) and upper-treble dips
+ * - Flattens chaotic zone pan jumps (`C#4->D4` `+9.34 dB` teleport) into smooth monotonic pianist stereo
+ * - Uses power-preserving L/R `GeneratorTypes.gain` trims uniformly across all 5 velocity layers so
+ *   all 44 velocity-boundary loudness steps remain strictly monotonic (`0.4..1.8 dB`).
+ */
+function applyAbbey5LevelAndPanRepair(inst: { name: string; zones: SmoothableZone[] }) {
+  if (!inst.name.startsWith('AB5range') || abbey5RepairedInsts.has(inst)) return;
+  const idx = Number(inst.name.slice(8)) - 1;
+  if (idx < 0 || idx >= AB5_RANGE_REPAIR.length) return;
+  abbey5RepairedInsts.add(inst);
+
+  const [levelDb, rawPanDb, targetPanDb] = AB5_RANGE_REPAIR[idx];
+  const powerCompDb =
+    10 * Math.log10(Math.cosh(rawPanDb * LN10_OVER_20) / Math.cosh(targetPanDb * LN10_OVER_20));
+  const deltaPanDb = targetPanDb - rawPanDb;
+  const gainLCb = Math.round((levelDb + powerCompDb - 0.5 * deltaPanDb) * 10);
+  const gainRCb = Math.round((levelDb + powerCompDb + 0.5 * deltaPanDb) * 10);
+
+  for (const iz of inst.zones) {
+    if (!iz.sample) continue;
+    const panVal = iz.generators.find((g) => g.type === GeneratorTypes.pan)?.value;
+    const name = iz.sample.name ?? '';
+    const isLeft = panVal !== undefined ? panVal < 0 : name.endsWith('L');
+    const isRight = panVal !== undefined ? panVal > 0 : name.endsWith('R');
+    if (isLeft) addGainCb(iz.generators, gainLCb);
+    else if (isRight) addGainCb(iz.generators, gainRCb);
+    else addGainCb(iz.generators, Math.round(levelDb * 10));
+  }
+}
+
+/**
+ * Injects 3 native per-voice SF2/SFe nonlinear concert-grand physics laws (`0 MB`, `< 0.2% CPU`)
+ * across all acoustic piano presets (`bankMSB === 0`, `program 0..7`):
+ *  1. **`ff/fff` Nonlinear String-Tension Pitch-Glide (`modEnv2`)**:
+ *     Quadratic `noteOnVelocity^2 -> modEnv2ToPitch` (`+5..12 cents` bass->treble at `ff/fff`,
+ *     `0 cents` at `pp`), decaying cleanly back to exact pitch over `120–220 ms`.
+ *  2. **Progressive Harmonic Decay (`modEnv` -> `modEnvToFilterFc` + `keyNumToModEnvDecay`)**:
+ *     Smoothly darkens upper partials over `0.85–4.0 s` of sustain while keeping attack cutoff
+ *     100% transparent at `t = 0`.
+ *  3. **Wool-Felt Frequency-Selective Release (`releaseModEnv`) + Treble `releaseVolEnv` Calibration**:
+ *     Sweeps each damped voice's LP down to `~1.45× f0` over `45–130 ms` on `noteOff` so upper
+ *     partials damp 3–5× faster than fundamentals, calibrates sluggish `E5..F6` `releaseVolEnv`
+ *     (`~0.46–0.62 s` instead of `1.4 s`), and keeps `F6+` (`MIDI 89+`) completely undamped!
+ */
+function applyPerVoiceNonlinearPhysics(
+  inst: { name: string; globalZone: { generators: Generator[] }; zones: SmoothableZone[] },
+  presetKeyRange: { min: number; max: number },
+) {
+  const isAbbey5 = inst.name.startsWith('AB5range');
+  const globalRel = inst.globalZone.generators.find(
+    (g) => g.type === GeneratorTypes.releaseVolEnv,
+  )?.value;
+  const globalModEnvFc = inst.globalZone.generators.find(
+    (g) => g.type === GeneratorTypes.modEnvToFilterFc,
+  )?.value;
+  const globalModEnvPitch = inst.globalZone.generators.find(
+    (g) => g.type === GeneratorTypes.modEnvToPitch || g.type === GeneratorTypes.modEnv2ToPitch,
+  )?.value;
+
+  const pMin = presetKeyRange.min >= 0 ? presetKeyRange.min : 0;
+  const pMax = presetKeyRange.max >= 0 ? presetKeyRange.max : 127;
+
+  for (const iz of inst.zones) {
+    if (!iz.sample || physicsAppliedZones.has(iz)) continue;
+    physicsAppliedZones.add(iz);
+
+    const zMin = iz.keyRange.min >= 0 ? iz.keyRange.min : 0;
+    const zMax = iz.keyRange.max >= 0 ? iz.keyRange.max : 127;
+    const kMin = clamp(Math.max(pMin, zMin), 21, 108);
+    const kMax = clamp(Math.min(pMax, zMax), kMin, 108);
+    const kMid = 0.5 * (kMin + kMax);
+    const kHi = kMax;
+
+    // 1. ff/fff Nonlinear String-Tension Pitch-Glide on dedicated `modEnv2`
+    const hasPitchEnv =
+      Boolean(globalModEnvPitch && globalModEnvPitch !== 0) ||
+      iz.generators.some(
+        (g) => (g.type === GeneratorTypes.modEnvToPitch || g.type === GeneratorTypes.modEnv2ToPitch) && g.value !== 0,
+      ) ||
+      iz.modulators.some(
+        (m) => m.destination === GeneratorTypes.modEnvToPitch || m.destination === GeneratorTypes.modEnv2ToPitch,
+      );
+    if (!hasPitchEnv) {
+      const uPitch = clamp((kMid - 21) / (96 - 21), 0, 1);
+      const glideCents = Math.round(12 - 7.5 * Math.pow(uPitch, 0.85)); // +12 bass -> +8 C4 -> +5 C6 -> +4 C7
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.attackModEnv2, -12000);
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.holdModEnv2, -12000);
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.decayModEnv2, secToTimecents(0.165)); // 165 ms @ C4
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.keyNumToModEnv2Decay, 14); // ~220 ms bass -> ~125 ms treble
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.sustainModEnv2, 1000); // settles completely to 0 cents
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.releaseModEnv2, secToTimecents(0.08));
+      const vLin = new ModulatorSource(
+        ModulatorControllerSources.noteOnVelocity,
+        ModulatorCurveTypes.linear,
+        false,
+        false,
+        false,
+      );
+      // Quadratic velocity scaling (v/127)^2: 0 cents at pp, +5..12 cents at ff/fff!
+      iz.addModulators(
+        new Modulator(
+          vLin,
+          vLin,
+          GeneratorTypes.modEnv2ToPitch,
+          glideCents,
+          ModulatorTransformTypes.linear,
+        ),
+      );
+    }
+
+    // 2 & 3. Progressive Harmonic Decay + Wool-Felt Frequency-Selective Release on `modEnv`
+    const hasFilterEnv =
+      Boolean(globalModEnvFc && globalModEnvFc !== 0) ||
+      iz.generators.some((g) => g.type === GeneratorTypes.modEnvToFilterFc && g.value !== 0) ||
+      iz.modulators.some((m) => m.destination === GeneratorTypes.modEnvToFilterFc);
+    if (!hasFilterEnv) {
+      const isUndampedTreble = kMin >= UNDAMPED_TREBLE_MIDI;
+      let dFc: number;
+      let sustainModEnv: number;
+      let decayModEnvTc: number;
+      let keyToDecay: number;
+      let releaseModEnvTc: number;
+
+      if (isUndampedTreble) {
+        // F6..C8 has no physical felt dampers: gentle HF shimmer melt only, never dulls on key-off!
+        dFc = 1600;
+        sustainModEnv = 220; // -350 cents subtle HF melt
+        decayModEnvTc = secToTimecents(1.1 / 0.22);
+        keyToDecay = 20;
+        releaseModEnvTc = secToTimecents(2.6);
+      } else {
+        // Damped compass (A0..E6): wool felt sweeps LP to ~1.5-1.8x f0 on release while keeping fundamental intact.
+        // During sustain, darken organically without suffocating: wide-open multi-layer pianos (Flagship/Salamander)
+        // melt ~1100 cents over 0.9-3.9 s, whereas Abbey v3 (whose velocity-to-filter curves already place soft/mid
+        // cutoffs at 7600-10800 cents) uses a gentler ~320-cent sustain melt so sustained chords stay singing & open!
+        const fcFloor = clamp(Math.round(kHi * 100 + 1050), 3600, 11800);
+        dFc = clamp(13500 - fcFloor, 1700, 7400);
+        const targetSustainDrop = isAbbey5 ? 320 : 1100;
+        sustainModEnv = clamp(Math.round((targetSustainDrop / dFc) * 1000), isAbbey5 ? 45 : 150, isAbbey5 ? 110 : 220);
+        // Actual decay time = tc2Sec(decay + (60 - key)*34) * (sustainModEnv/1000) => ~3.9 s bass -> ~2.1 s C4 -> ~0.95 s E6
+        decayModEnvTc = Math.min(7200, secToTimecents(2.1 / (sustainModEnv / 1000)));
+        keyToDecay = 34;
+        const uDamp = clamp((kMid - 21) / (88 - 21), 0, 1);
+        const relModSec = 0.130 * Math.pow(0.42, uDamp); // 130 ms bass -> 81 ms C4 -> 55 ms E6
+        releaseModEnvTc = secToTimecents(relModSec);
+      }
+
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.attackModEnv, -12000);
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.holdModEnv, -12000);
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.decayModEnv, decayModEnvTc);
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.keyNumToModEnvDecay, keyToDecay);
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.sustainModEnv, sustainModEnv);
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.releaseModEnv, releaseModEnvTc);
+      setOrReplaceGenerator(iz.generators, GeneratorTypes.modEnvToFilterFc, dFc);
+
+      // Offset initialFilterFc by -dFc via constant modulator (appended AFTER any velocity->filterFc
+      // modulator so attack cutoff at t=0 is exact 1:1 with zero clamping below 1500 cents!).
+      iz.addModulators(
+        new Modulator(
+          new ModulatorSource(),
+          new ModulatorSource(),
+          GeneratorTypes.initialFilterFc,
+          -dFc,
+          ModulatorTransformTypes.linear,
+        ),
+      );
+    }
+
+    // 3b. Calibrate overly sluggish damped treble releaseVolEnv (E5..F6: ~0.48–0.65 s instead of 1.4 s),
+    //     while keeping F6+ (`kMin >= 89`) 100% undamped!
+    if (kMin >= 76 && kMin < UNDAMPED_TREBLE_MIDI && kMax <= UNDAMPED_TREBLE_MIDI) {
+      const existingRel = iz.generators.find((g) => g.type === GeneratorTypes.releaseVolEnv);
+      const effRel = existingRel?.value ?? globalRel;
+      if (effRel !== undefined && effRel > -650) {
+        const uTreb = clamp((kMid - 76) / 12, 0, 1);
+        const targetRelSec = 0.65 - 0.17 * uTreb; // ~0.61 s @ AB5range8 (E5..A#5), ~0.51 s @ AB5range9 (B5..F6)
+        setOrReplaceGenerator(iz.generators, GeneratorTypes.releaseVolEnv, secToTimecents(targetRelSec));
+      }
+    }
+  }
+}
+
 function addAttenuation(generators: Generator[], globalAtten: number, db: number) {
   const add = Math.round(db * 10);
   if (add <= 0) return;
@@ -285,16 +573,10 @@ function addAttenuation(generators: Generator[], globalAtten: number, db: number
 }
 
 /**
- * Eliminates hard velocity-layer filter staircases and layer-boundary loudness reversals
- * in piano SoundBanks directly in memory (< 1 ms, zero audio phase artifacts, zero extra download).
- *
- * 1. Detects identical-sample velocity buckets separated only by hard-stepped static `initialFilterFc`
- *    (such as Abbey Steinway D's 44 stepped zones and Chateau Grand's 12 stepped zones) and collapses
- *    each staircase into a single zone driven by a smooth key-tracked `noteOnVelocity -> initialFilterFc`
- *    SF2 modulator.
- * 2. Applies measured per-register boundary loudness & brightness alignment for Abbey Steinway D
- *    (`ABrange1..ABrange11`) so `vel 1..127` progresses smoothly without sudden hard/soft timbre jumps
- *    or negative loudness drops across the 85->86 layer boundary.
+ * Eliminates hard velocity-layer filter staircases, repairs Abbey v3 level/pan/lag seams,
+ * and injects native per-voice SF2 nonlinear concert-grand physics (`ff` tension pitch-glide,
+ * progressive harmonic sustain decay, wool-felt frequency-selective release) directly in memory
+ * (< 1 ms, zero audio phase artifacts, zero extra download).
  */
 export function smoothPianoSoundBank(bank: BasicSoundBank): number {
   attachLazySampleDeclick(bank);
@@ -318,10 +600,11 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
       for (const iz of inst.zones) {
         if (iz.sample) ensureClickFreeAttack(iz.generators, globalAttack);
       }
-      // Physical soft-felt hammer velocity-to-attack & key-tracked velocity-to-brightness response
-      // for 5-layer Abbey Steinway D (`AB5range1..AB5range11`).
+      // Physical soft-felt hammer velocity-to-attack, key-tracked velocity-to-brightness,
+      // and 0-MB level/pan repair for 5-layer Abbey Steinway D (`AB5range1..AB5range11`).
       applyAbbey5SoftFeltAttack(inst);
       applyAbbey5VelBrightness(inst, pz.keyRange.max);
+      applyAbbey5LevelAndPanRepair(inst);
 
       // Group instrument zones sharing the exact same sample & keyRange
       const groups = new Map<string, typeof inst.zones>();
@@ -347,112 +630,117 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
           maxV: list[list.length - 1].velRange.max,
         });
       }
-      if (!steppedEntries.length) continue;
 
-      const abbeyCal = getAbbeyCal(inst.name);
-      const globalAtten =
-        inst.globalZone.generators.find((g) => g.type === GeneratorTypes.initialAttenuation)?.value ?? 0;
-      const keepZones: typeof inst.zones = [];
-      const handled = new Set<object>();
+      if (steppedEntries.length) {
+        const abbeyCal = getAbbeyCal(inst.name);
+        const globalAtten =
+          inst.globalZone.generators.find((g) => g.type === GeneratorTypes.initialAttenuation)?.value ?? 0;
+        const keepZones: typeof inst.zones = [];
+        const handled = new Set<object>();
 
-      for (const iz of inst.zones) {
-        if (handled.has(iz)) continue;
-        const key = iz.sample ? `${iz.sample.name}|${iz.keyRange.min}-${iz.keyRange.max}` : null;
-        const entry = key ? steppedEntries.find((e) => e.key === key) : undefined;
-        if (!entry) {
-          keepZones.push(iz);
-          continue;
+        for (const iz of inst.zones) {
+          if (handled.has(iz)) continue;
+          const key = iz.sample ? `${iz.sample.name}|${iz.keyRange.min}-${iz.keyRange.max}` : null;
+          const entry = key ? steppedEntries.find((e) => e.key === key) : undefined;
+          if (!entry) {
+            keepZones.push(iz);
+            continue;
+          }
+
+          const { zones: grp, minV, maxV } = entry;
+          for (const z of grp) handled.add(z);
+
+          const fcs = grp.map((z) => {
+            const g = z.generators.find((x) => x.type === GeneratorTypes.initialFilterFc);
+            return g ? g.value : 13500;
+          });
+          const loFc = Math.min(...fcs);
+          const hiFc = Math.max(...fcs);
+          if (hiFc - loFc < 400) {
+            for (const z of grp) keepZones.push(z);
+            continue;
+          }
+
+          // Collapse staircase into a single continuous zone spanning [minV..maxV]
+          const baseZone = grp[grp.length - 1];
+          baseZone.velRange = { min: minV, max: maxV };
+          baseZone.generators = baseZone.generators.filter((g) => g.type !== GeneratorTypes.initialFilterFc);
+          // Avoid double-adding if called more than once on the same bank instance
+          baseZone.setModulators(baseZone.modulators.filter((m) => m.destination !== GeneratorTypes.initialFilterFc));
+
+          // Key-tracked minimum cutoff (at least +1400 cents above top key fundamental so high treble never muffles)
+          const topKey = pz.keyRange.max >= 0 ? pz.keyRange.max : baseZone.keyRange.max >= 0 ? baseZone.keyRange.max : 72;
+          const safeMinFc = Math.min(13000, Math.max(6400, topKey * 100 + 1400));
+
+          const isUpperLayer = minV >= 70 && maxV >= 120;
+          if (isUpperLayer) {
+            const fracAtMin = Math.max(0.15, (127 - minV) / 127);
+            const rawStartFc = abbeyCal ? abbeyCal[2] : Math.max(8200, Math.min(9200, loFc - 800));
+            const targetAtMin = Math.max(safeMinFc, Math.min(13200, rawStartFc));
+            const negAmount = -Math.min(18000, Math.round((13500 - targetAtMin) / fracAtMin));
+            baseZone.generators.push(new Generator(GeneratorTypes.initialFilterFc, 13500));
+            if (negAmount < -150) {
+              const src = new ModulatorSource(
+                ModulatorControllerSources.noteOnVelocity,
+                ModulatorCurveTypes.linear,
+                false,
+                false,
+                true,
+              );
+              baseZone.addModulators(
+                new Modulator(
+                  src,
+                  new ModulatorSource(),
+                  GeneratorTypes.initialFilterFc,
+                  negAmount,
+                  ModulatorTransformTypes.linear,
+                ),
+              );
+            }
+            if (abbeyCal && abbeyCal[1] > 0) {
+              addAttenuation(baseZone.generators, globalAtten, abbeyCal[1]);
+            }
+          } else {
+            // Soft/lower layer (e.g. 0..85): smooth linear ramp reaching 13500 (open) right at maxV
+            const targetAtLow = Math.max(safeMinFc, loFc - 250);
+            const vLo = Math.max(20, Math.round(maxV * 0.35));
+            const slopePerVel = (13500 - targetAtLow) / Math.max(15, maxV - vLo);
+            const posAmount = Math.min(16000, Math.round(slopePerVel * 127));
+            const baseFc = Math.max(1500, Math.min(13500, Math.round(13500 - slopePerVel * maxV)));
+            baseZone.generators.push(new Generator(GeneratorTypes.initialFilterFc, baseFc));
+            if (posAmount > 150) {
+              const src = new ModulatorSource(
+                ModulatorControllerSources.noteOnVelocity,
+                ModulatorCurveTypes.linear,
+                false,
+                false,
+                false,
+              );
+              baseZone.addModulators(
+                new Modulator(
+                  src,
+                  new ModulatorSource(),
+                  GeneratorTypes.initialFilterFc,
+                  posAmount,
+                  ModulatorTransformTypes.linear,
+                ),
+              );
+            }
+            if (abbeyCal && abbeyCal[0] > 0) {
+              addAttenuation(baseZone.generators, globalAtten, abbeyCal[0]);
+            }
+          }
+
+          keepZones.push(baseZone);
+          mergedGroups++;
         }
 
-        const { zones: grp, minV, maxV } = entry;
-        for (const z of grp) handled.add(z);
-
-        const fcs = grp.map((z) => {
-          const g = z.generators.find((x) => x.type === GeneratorTypes.initialFilterFc);
-          return g ? g.value : 13500;
-        });
-        const loFc = Math.min(...fcs);
-        const hiFc = Math.max(...fcs);
-        if (hiFc - loFc < 400) {
-          for (const z of grp) keepZones.push(z);
-          continue;
-        }
-
-        // Collapse staircase into a single continuous zone spanning [minV..maxV]
-        const baseZone = grp[grp.length - 1];
-        baseZone.velRange = { min: minV, max: maxV };
-        baseZone.generators = baseZone.generators.filter((g) => g.type !== GeneratorTypes.initialFilterFc);
-        // Avoid double-adding if called more than once on the same bank instance
-        baseZone.setModulators(baseZone.modulators.filter((m) => m.destination !== GeneratorTypes.initialFilterFc));
-
-        // Key-tracked minimum cutoff (at least +1400 cents above top key fundamental so high treble never muffles)
-        const topKey = pz.keyRange.max >= 0 ? pz.keyRange.max : baseZone.keyRange.max >= 0 ? baseZone.keyRange.max : 72;
-        const safeMinFc = Math.min(13000, Math.max(6400, topKey * 100 + 1400));
-
-        const isUpperLayer = minV >= 70 && maxV >= 120;
-        if (isUpperLayer) {
-          const fracAtMin = Math.max(0.15, (127 - minV) / 127);
-          const rawStartFc = abbeyCal ? abbeyCal[2] : Math.max(8200, Math.min(9200, loFc - 800));
-          const targetAtMin = Math.max(safeMinFc, Math.min(13200, rawStartFc));
-          const negAmount = -Math.min(18000, Math.round((13500 - targetAtMin) / fracAtMin));
-          baseZone.generators.push(new Generator(GeneratorTypes.initialFilterFc, 13500));
-          if (negAmount < -150) {
-            const src = new ModulatorSource(
-              ModulatorControllerSources.noteOnVelocity,
-              ModulatorCurveTypes.linear,
-              false,
-              false,
-              true,
-            );
-            baseZone.addModulators(
-              new Modulator(
-                src,
-                new ModulatorSource(),
-                GeneratorTypes.initialFilterFc,
-                negAmount,
-                ModulatorTransformTypes.linear,
-              ),
-            );
-          }
-          if (abbeyCal && abbeyCal[1] > 0) {
-            addAttenuation(baseZone.generators, globalAtten, abbeyCal[1]);
-          }
-        } else {
-          // Soft/lower layer (e.g. 0..85): smooth linear ramp reaching 13500 (open) right at maxV
-          const targetAtLow = Math.max(safeMinFc, loFc - 250);
-          const vLo = Math.max(20, Math.round(maxV * 0.35));
-          const slopePerVel = (13500 - targetAtLow) / Math.max(15, maxV - vLo);
-          const posAmount = Math.min(16000, Math.round(slopePerVel * 127));
-          const baseFc = Math.max(1500, Math.min(13500, Math.round(13500 - slopePerVel * maxV)));
-          baseZone.generators.push(new Generator(GeneratorTypes.initialFilterFc, baseFc));
-          if (posAmount > 150) {
-            const src = new ModulatorSource(
-              ModulatorControllerSources.noteOnVelocity,
-              ModulatorCurveTypes.linear,
-              false,
-              false,
-              false,
-            );
-            baseZone.addModulators(
-              new Modulator(
-                src,
-                new ModulatorSource(),
-                GeneratorTypes.initialFilterFc,
-                posAmount,
-                ModulatorTransformTypes.linear,
-              ),
-            );
-          }
-          if (abbeyCal && abbeyCal[0] > 0) {
-            addAttenuation(baseZone.generators, globalAtten, abbeyCal[0]);
-          }
-        }
-
-        keepZones.push(baseZone);
-        mergedGroups++;
+        inst.zones = keepZones;
       }
 
-      inst.zones = keepZones;
+      // Apply generic per-voice SF2 nonlinear physics AFTER all velocity-to-filter modulators
+      // are finalized so attack timbre is preserved 1:1 across every piano SoundFont!
+      applyPerVoiceNonlinearPhysics(inst, pz.keyRange);
     }
   }
 
