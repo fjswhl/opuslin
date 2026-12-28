@@ -404,13 +404,13 @@ describe('OpuslinTempoCalibrator', () => {
 });
 
 describe('NY Steinway Model B Mellow SF3 soundbank', () => {
-  const sfPath = resolve(process.cwd(), 'public/soundfonts/ny_steinway_b_mellow.sf3');
+  const sfPath = resolve(process.cwd(), 'public/soundfonts/ny_steinway_b_v2.sf3');
 
   it('exposes Abbey Steinway D as default and replaces single-layer Nice Steinway with 7-layer NY Steinway Model B Mellow', () => {
     expect(DEFAULT_TIMBRE_ID).toBe('abbey_steinway_d');
     const ny = PIANO_PRESETS.find((p) => p.id === 'ny_steinway_b_mellow');
     expect(ny).toBeDefined();
-    expect(ny?.sf2Url).toContain('/soundfonts/ny_steinway_b_mellow.sf3');
+    expect(ny?.sf2Url).toContain('/soundfonts/ny_steinway_b_v2.sf3');
     expect(PIANO_PRESETS.find((p) => p.id === 'nice_steinway_v38')).toBeUndefined();
   });
 

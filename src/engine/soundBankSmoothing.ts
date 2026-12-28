@@ -657,6 +657,7 @@ function applyPerVoiceNonlinearPhysics(
       iz.modulators.some((m) => m.destination === GeneratorTypes.modEnvToFilterFc);
     if (!hasFilterEnv) {
       const isUndampedTreble = kMin >= UNDAMPED_TREBLE_MIDI;
+      const isNarrowPianoZone = kMax - kMin <= 12;
       // Safe release floor ~2.6x above top-key fundamental f0 (+1650 cents) so fundamental
       // and 2nd harmonic are NEVER attenuated on release, even at the lowest zone velocity!
       const safeFcFloor = clamp(Math.round(kHi * 100 + 1650), 4200, 12200);
@@ -679,16 +680,42 @@ function applyPerVoiceNonlinearPhysics(
           releaseModEnvTc = secToTimecents(2.6);
         }
       } else {
-        // Damped compass (A0..E6): wool felt gently sweeps LP down to >= safeFcFloor (~2.6x f0)
-        // over 150-260 ms on release, keeping fundamental & 2nd harmonic intact across all dynamics.
-        const desiredDFc = clamp(13500 - safeFcFloor, 1300, 7400);
+        // Damped compass (A0..E6): wool felt gently sweeps LP down to >= safeFcFloor on release,
+        // keeping fundamental & 2nd harmonic intact across all dynamics.
+        // Acoustic Engine 4.0 fix: wide-open flagship zones (`initialFilterFc = 13500` / 19.9 kHz)
+        // sweep sustain cutoff cleanly into the musical upper-harmonic region so held notes across
+        // C2..A4..E6 naturally darken `-2.5..-4.5 dB` over 2-4 s while attack at `t = 0` remains
+        // 100% open (`19.9 kHz`) and release keeps clean wool-felt sweep headroom!
+        const desiredDFc = clamp(13500 - safeFcFloor, 1300, 8600);
         dFc = Math.min(desiredDFc, maxSafeDFc);
         if (dFc >= 350) {
-          const targetSustainDrop = isAbbey5 ? 280 : 850;
-          const maxSustainFrac = isAbbey5 ? 350 : 400;
+          let targetSustainDrop: number;
+          let maxSustainFrac: number;
+          if (isAbbey5) {
+            targetSustainDrop = 280;
+            maxSustainFrac = 350;
+          } else if (isNarrowPianoZone) {
+            // Musical sustain cutoff target across multi-sampled piano zones:
+            // C2 ~8850c (1.36 kHz) -> C4 ~9040c (1.51 kHz) -> A4 ~9500c (1.97 kHz) -> C6 ~10380c
+            const sustainFcTarget = clamp(
+              Math.round(8850 + Math.max(0, kMid - 36) * 8 + Math.max(0, kMid - 60) * 44),
+              8850,
+              10800,
+            );
+            const rawDrop = Math.max(850, minAtkFc - sustainFcTarget);
+            // Always preserve >= 850 cents of wool-felt release sweep above safeFcFloor
+            const maxDropForRelease = dFc > 1700 ? dFc - 850 : Math.round(dFc * 0.45);
+            targetSustainDrop = Math.min(rawDrop, Math.max(850, maxDropForRelease));
+            maxSustainFrac = 840;
+          } else {
+            // Wide/single-zone fallback (e.g., synthetic full-compass zone 21..88): preserve >= 1860c release headroom
+            const maxDropForRelease = dFc > 2460 ? dFc - 1860 : Math.round(dFc * 0.40);
+            targetSustainDrop = Math.min(1150, Math.max(850, maxDropForRelease));
+            maxSustainFrac = 650;
+          }
           sustainModEnv = clamp(Math.round((targetSustainDrop / dFc) * 1000), 40, maxSustainFrac);
-          // Actual decay time = tc2Sec(decay + (60 - key)*34) * (sustainModEnv/1000) => ~3.9 s bass -> ~2.1 s C4 -> ~0.95 s E6
-          decayModEnvTc = Math.min(7200, secToTimecents(2.1 / (sustainModEnv / 1000)));
+          // Actual decay time = tc2Sec(decay + (60 - key)*34) * (sustainModEnv/1000) => ~2.6 s bass -> ~1.65 s C4 -> ~0.85 s E6
+          decayModEnvTc = Math.min(7200, secToTimecents(1.65 / (sustainModEnv / 1000)));
           keyToDecay = 34;
           const uDamp = clamp((kMid - 21) / (88 - 21), 0, 1);
           const relModSec = 0.260 * Math.pow(0.58, uDamp); // 260 ms bass -> 189 ms C4 -> 151 ms E6
@@ -756,6 +783,7 @@ function addAttenuation(generators: Generator[], globalAtten: number, db: number
  */
 export function smoothPianoSoundBank(bank: BasicSoundBank): number {
   attachLazySampleDeclick(bank);
+  if (!bank || !Array.isArray(bank.presets)) return 0;
   let mergedGroups = 0;
 
   for (const preset of bank.presets) {

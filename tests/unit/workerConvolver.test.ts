@@ -405,74 +405,80 @@ describe('WorkerHallConvolver (NUPOLA)', () => {
     }
   });
 
-  it('keeps public/irs/musikverein_hall.wav True-Stereo 4-ch, balanced, and richer than french_salon.wav', () => {
+  it('keeps all 4 hall IRs True-Stereo 4-ch, balanced, <= 2.5 MiB, with clean richness progression', () => {
+    const irFiles = [
+      'public/irs/french_salon.wav',
+      'public/irs/la_scala_opera.wav',
+      'public/irs/musikverein_hall.wav',
+      'public/irs/st_nicolaes_church.wav',
+    ] as const;
+
+    const totalWetDbByFile: Record<string, number> = {};
+    for (const relPath of irFiles) {
+      const buf = readFileSync(resolve(process.cwd(), relPath));
+      expect(buf.byteLength, `${relPath} size`).toBeLessThanOrEqual(2.5 * 1024 * 1024);
+
+      const parsed = parsePcmWav(buf);
+      expect(parsed.numChannels, `${relPath} channels`).toBe(4);
+      expect(parsed.sampleRate, `${relPath} sampleRate`).toBe(44100);
+
+      const [ll, lr, rl, rr] = parsed.channels;
+      const len = ll.length;
+      const scale = computeWebAudioIrScale(ll, rr, parsed.sampleRate, lr, rl);
+      let totalSq = 0;
+      let outLSq = 0;
+      let outRSq = 0;
+      let inLSq = 0;
+      let inRSq = 0;
+      let peak = 0;
+      for (let i = 0; i < len; i++) {
+        const a = ll[i];
+        const b = lr[i];
+        const c = rl[i];
+        const d = rr[i];
+        totalSq += a * a + b * b + c * c + d * d;
+        outLSq += a * a + c * c;
+        outRSq += b * b + d * d;
+        inLSq += a * a + b * b;
+        inRSq += c * c + d * d;
+        peak = Math.max(peak, Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d));
+      }
+
+      totalWetDbByFile[relPath] = 10 * Math.log10((totalSq / 2) * scale * scale);
+      expect(peak, `${relPath} peak`).toBeLessThan(0.98);
+      expect(Math.abs(10 * Math.log10(outLSq / outRSq)), `${relPath} L/R out balance`).toBeLessThan(0.05);
+      expect(Math.abs(10 * Math.log10(inLSq / inRSq)), `${relPath} L/R in balance`).toBeLessThan(0.05);
+
+      for (let i = len - 16; i < len; i++) {
+        expect(Math.abs(ll[i]), `${relPath} tail L`).toBeLessThan(1e-3);
+        expect(Math.abs(rr[i]), `${relPath} tail R`).toBeLessThan(1e-3);
+      }
+    }
+
+    // Musikverein remains rich, balanced, and tight in concert-stage pre-delay
     const musikBuf = readFileSync(resolve(process.cwd(), 'public/irs/musikverein_hall.wav'));
-    const salonBuf = readFileSync(resolve(process.cwd(), 'public/irs/french_salon.wav'));
     expect(musikBuf.byteLength).toBeLessThanOrEqual(950 * 1024);
-
     const musik = parsePcmWav(musikBuf);
-    const salon = parsePcmWav(salonBuf);
-    expect(musik.numChannels).toBe(4);
-    expect(musik.sampleRate).toBe(44100);
-    expect(salon.numChannels).toBe(2);
-
     const [ll, lr, rl, rr] = musik.channels;
-    const len = ll.length;
     const scaleM = computeWebAudioIrScale(ll, rr, musik.sampleRate, lr, rl);
-    const scaleS = computeWebAudioIrScale(salon.channels[0], salon.channels[1], salon.sampleRate);
-
-    const early80Len = Math.min(len, Math.round(0.08 * musik.sampleRate));
-    let totalSqM = 0;
+    const early80Len = Math.min(ll.length, Math.round(0.08 * musik.sampleRate));
     let earlySqM = 0;
-    let outLSq = 0;
-    let outRSq = 0;
-    let inLSq = 0;
-    let inRSq = 0;
-    let peakM = 0;
-    for (let i = 0; i < len; i++) {
-      const a = ll[i];
-      const b = lr[i];
-      const c = rl[i];
-      const d = rr[i];
-      const e = a * a + b * b + c * c + d * d;
-      totalSqM += e;
-      if (i < early80Len) earlySqM += e;
-      outLSq += a * a + c * c;
-      outRSq += b * b + d * d;
-      inLSq += a * a + b * b;
-      inRSq += c * c + d * d;
-      peakM = Math.max(peakM, Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d));
+    for (let i = 0; i < early80Len; i++) {
+      earlySqM += ll[i] ** 2 + lr[i] ** 2 + rl[i] ** 2 + rr[i] ** 2;
     }
-
-    let totalSqS = 0;
-    for (let i = 0; i < salon.channels[0].length; i++) {
-      totalSqS += salon.channels[0][i] ** 2 + salon.channels[1][i] ** 2;
-    }
-
-    const totalWetDbM = 10 * Math.log10((totalSqM / 2) * scaleM * scaleM);
     const early80DbM = 10 * Math.log10((earlySqM / 2) * scaleM * scaleM);
-    const totalWetDbS = 10 * Math.log10((totalSqS / 2) * scaleS * scaleS);
-
-    expect(totalWetDbM).toBeGreaterThanOrEqual(-8.2);
-    expect(totalWetDbM).toBeGreaterThan(totalWetDbS);
+    expect(totalWetDbByFile['public/irs/musikverein_hall.wav']).toBeGreaterThanOrEqual(-8.2);
+    expect(totalWetDbByFile['public/irs/musikverein_hall.wav']).toBeGreaterThan(
+      totalWetDbByFile['public/irs/french_salon.wav'],
+    );
     expect(early80DbM).toBeGreaterThanOrEqual(-11.0);
-    expect(peakM).toBeLessThan(0.98);
 
-    // Exact mirror-symmetric L/R output and input balance (< 0.05 dB)
-    expect(Math.abs(10 * Math.log10(outLSq / outRSq))).toBeLessThan(0.05);
-    expect(Math.abs(10 * Math.log10(inLSq / inRSq))).toBeLessThan(0.05);
-
-    // Tight concert-stage pre-delay (~7 ms ipsi / ~10.5 ms contra) & clean cosine tail fade-out
     const firstIpsi = ll.findIndex((v) => Math.abs(v) > 1e-4) / musik.sampleRate;
     const firstContra = lr.findIndex((v) => Math.abs(v) > 1e-4) / musik.sampleRate;
     expect(firstIpsi).toBeGreaterThan(0.005);
     expect(firstIpsi).toBeLessThan(0.011);
     expect(firstContra).toBeGreaterThan(firstIpsi);
     expect(firstContra).toBeLessThan(0.014);
-    for (let i = len - 16; i < len; i++) {
-      expect(Math.abs(ll[i])).toBeLessThan(1e-3);
-      expect(Math.abs(rr[i])).toBeLessThan(1e-3);
-    }
   });
 
   it('compensates Web Audio ConvolverNode wet gain by Math.SQRT2 only for direct 4-ch True-Stereo buffers', async () => {
