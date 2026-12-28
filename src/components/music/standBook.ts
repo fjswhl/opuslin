@@ -1,14 +1,17 @@
+import type { Midi } from '@tonejs/midi';
 import type { RawArpeggioAnnotation, SimpleNote } from '../../engine/arpeggio';
 import { atTime, barOccurrence, followTimeline, readFollowScore, type FollowScore } from '../../engine/followScore';
 import { pianoPlayer } from '../../engine/instances';
 import { hasAudioCache } from '../../engine/audioCache';
-import type { ScoreOrnament } from '../../engine/ornaments';
+import { playOrnaments, type ScoreOrnament } from '../../engine/ornaments';
 import { preparePiece } from '../../engine/piece';
+import { unlockPlayback } from '../../engine/playbackContext';
 import { composerName, getPreset, label } from '../../engine/presets';
+import type { StandLayoutSnapshot } from '../../engine/scoreFollow/types';
 import { display, t } from '../../i18n';
 import type { StandMode } from '../../navigation';
 import { buildFeaturedPicksQueue, getPlaybackTime, usePlaybackStore } from '../../store/playbackStore';
-import { albums } from '../../store/recordPlayer';
+import { albums, recordAudio, useRecords } from '../../store/recordPlayer';
 import { loadPresetSource, useScoreStore } from '../../store/useScoreStore';
 import { useStudioStore } from '../../store/useStudioStore';
 
@@ -28,6 +31,391 @@ type Timeline = ReturnType<typeof followTimeline>;
 type Measure = FollowScore['measures'][number];
 export const positionKey = (id: string) => 'opuslin.stand.measure.' + id;
 
+export interface StandPlaybackSnapshot {
+  playing: boolean;
+  loading: boolean;
+  time: number;
+  duration: number;
+  error?: string;
+}
+
+export interface StandPlaybackController {
+  getSnapshot(): StandPlaybackSnapshot;
+  getCurrentTime(): number;
+  play(fromSec?: number): Promise<void> | void;
+  pause(): void;
+  toggle(): Promise<void> | void;
+  seek(timeSec: number): void;
+  subscribe(listener: () => void): () => void;
+  dispose(): void;
+}
+
+export type PlaybackPageAction =
+  | { action: 'none' }
+  | { action: 'turn_next' }
+  | { action: 'jump'; bar: number; preview: boolean };
+
+export function midiToSimpleNotes(
+  midi: Midi,
+  ornaments: ScoreOrnament[] = [],
+): { notes: SimpleNote[]; duration: number } {
+  const base: SimpleNote[] = midi.tracks
+    .flatMap((track) =>
+      track.notes.map((n): SimpleNote => ({
+        p: n.midi,
+        s: n.time,
+        d: n.duration,
+        v: Math.round(n.velocity * 127),
+        scoreTime: n.time,
+      })),
+    )
+    .sort((a, b) => a.s - b.s || a.p - b.p);
+  const notes = ornaments.length ? playOrnaments(base, ornaments) : base;
+  const duration = notes.reduce((end, n) => Math.max(end, n.s + n.d), midi.duration);
+  return { notes, duration };
+}
+
+export function createRecordPlaybackController(
+  index: number,
+  recording: {
+    duration: number;
+    time: () => number;
+    seek: (time: number) => void;
+    play?: (fromSec?: number) => void;
+  },
+): StandPlaybackController {
+  const isThisRecord = () => {
+    const s = useRecords.getState();
+    return s.index === index && !s.studio;
+  };
+  const getCurrentTime = () => (isThisRecord() ? recording.time() : 0);
+  const getSnapshot = (): StandPlaybackSnapshot => {
+    const s = useRecords.getState();
+    const active = s.index === index && !s.studio;
+    return {
+      playing: active && s.playing,
+      loading: active && s.waiting,
+      time: active ? recording.time() : 0,
+      duration: recording.duration,
+      error: active && s.failed ? t('这首曲子未能播放，请重试。') : undefined,
+    };
+  };
+  return {
+    getSnapshot,
+    getCurrentTime,
+    play(fromSec?: number) {
+      if (recording.play) {
+        recording.play(fromSec);
+        return;
+      }
+      if (fromSec !== undefined) {
+        useRecords.setState({ index });
+        recording.seek(fromSec);
+      }
+      useRecords.getState().play(index);
+    },
+    pause() {
+      const s = useRecords.getState();
+      if (s.index === index && s.playing) s.pause();
+    },
+    toggle() {
+      if (getSnapshot().playing) this.pause();
+      else this.play();
+    },
+    seek(timeSec: number) {
+      useRecords.setState({ index });
+      recording.seek(timeSec);
+    },
+    subscribe(listener: () => void) {
+      const unsubStore = useRecords.subscribe((state, prev) => {
+        if (
+          state.index !== prev.index ||
+          state.playing !== prev.playing ||
+          state.waiting !== prev.waiting ||
+          state.failed !== prev.failed ||
+          state.studio !== prev.studio
+        ) {
+          listener();
+        }
+      });
+      const audio = recordAudio();
+      const events = ['play', 'playing', 'pause', 'seeked', 'ended', 'loadedmetadata'] as const;
+      if (audio) {
+        for (const ev of events) audio.addEventListener(ev, listener);
+      }
+      return () => {
+        unsubStore();
+        if (audio) {
+          for (const ev of events) audio.removeEventListener(ev, listener);
+        }
+      };
+    },
+    dispose() {
+      // Keep active recording playback running for clean handoff back to Listening / RecordBar.
+    },
+  };
+}
+
+export function createTrackPlaybackController(duration: number): StandPlaybackController {
+  const getSnapshot = (): StandPlaybackSnapshot => {
+    const st = useStudioStore.getState();
+    return {
+      playing: st.isPlaying,
+      loading: st.pianoLoading,
+      time: pianoPlayer.getCurrentTime(),
+      duration,
+      error: st.pianoError ? display(st.pianoError) : undefined,
+    };
+  };
+  return {
+    getSnapshot,
+    getCurrentTime: () => pianoPlayer.getCurrentTime(),
+    async play(fromSec?: number) {
+      unlockPlayback();
+      const st = useStudioStore.getState();
+      if (!pianoPlayer.ready) {
+        await st.switchTimbre(st.activeTimbreId, false);
+        if (!pianoPlayer.ready) return;
+      }
+      const cur = useStudioStore.getState();
+      if (fromSec !== undefined) cur.playFrom(fromSec);
+      else if (!cur.isPlaying) cur.togglePlay();
+    },
+    pause() {
+      const st = useStudioStore.getState();
+      if (st.isPlaying || pianoPlayer.isPlaying) st.togglePlay();
+    },
+    async toggle() {
+      if (useStudioStore.getState().isPlaying) this.pause();
+      else await this.play();
+    },
+    seek(timeSec: number) {
+      useStudioStore.getState().seekTo(timeSec);
+    },
+    subscribe(listener: () => void) {
+      const unsubStore = useStudioStore.subscribe((state, prev) => {
+        if (
+          state.isPlaying !== prev.isPlaying ||
+          state.pianoLoading !== prev.pianoLoading ||
+          state.pianoReady !== prev.pianoReady ||
+          state.pianoError !== prev.pianoError
+        ) {
+          listener();
+        }
+      });
+      const unsubClock = pianoPlayer.subscribeClock(listener);
+      return () => {
+        unsubStore();
+        unsubClock();
+      };
+    },
+    dispose() {
+      // Keep active studio/editor playback running for clean handoff back to Studio / Editor.
+    },
+  };
+}
+
+export function createScorePlaybackController(
+  midi: Midi,
+  ornaments: ScoreOrnament[] = [],
+): StandPlaybackController {
+  let playing = false;
+  let loading = false;
+  let error: string | undefined;
+  let offsetSec = 0;
+  let disposed = false;
+  let ownedPlayback = false;
+  let playToken = 0;
+  let cachedTrack: { notes: SimpleNote[]; duration: number } | null = null;
+  const listeners = new Set<() => void>();
+
+  const notify = () => {
+    for (const listener of listeners) {
+      try {
+        listener();
+      } catch { /* ignore subscriber errors */ }
+    }
+  };
+
+  const getTrack = () => {
+    if (!cachedTrack) cachedTrack = midiToSimpleNotes(midi, ornaments);
+    return cachedTrack;
+  };
+
+  const getDuration = () => cachedTrack?.duration ?? midi.duration;
+
+  const getCurrentTime = () => (ownedPlayback && playing ? pianoPlayer.getCurrentTime() : offsetSec);
+
+  const getSnapshot = (): StandPlaybackSnapshot => ({
+    playing,
+    loading,
+    time: getCurrentTime(),
+    duration: getDuration(),
+    error,
+  });
+
+  const controller: StandPlaybackController = {
+    getSnapshot,
+    getCurrentTime,
+    async play(fromSec?: number) {
+      if (disposed) return;
+      unlockPlayback();
+      const token = ++playToken;
+      if (fromSec !== undefined) {
+        offsetSec = Math.max(0, Math.min(fromSec, getDuration()));
+      }
+      error = undefined;
+      if (useRecords.getState().playing) useRecords.getState().pause();
+      if (usePlaybackStore.getState().playing) usePlaybackStore.getState().pause();
+
+      if (!pianoPlayer.ready) {
+        loading = true;
+        playing = false;
+        notify();
+        const studio = useStudioStore.getState();
+        await studio.switchTimbre(studio.activeTimbreId, false);
+        if (disposed || token !== playToken) {
+          loading = false;
+          notify();
+          return;
+        }
+        if (!pianoPlayer.ready) {
+          loading = false;
+          const err = useStudioStore.getState().pianoError;
+          error = err ? display(err) : t('这首曲子未能播放，请重试。');
+          notify();
+          return;
+        }
+      }
+
+      const track = getTrack();
+      if (!track.notes.length) {
+        loading = false;
+        playing = false;
+        notify();
+        return;
+      }
+
+      loading = false;
+      ownedPlayback = true;
+      playing = true;
+      pianoPlayer.setTrack(track.notes, track.duration);
+      notify();
+      await pianoPlayer.play(
+        offsetSec,
+        () => {
+          if (!disposed && token === playToken) {
+            playing = false;
+            offsetSec = 0;
+            notify();
+          }
+        },
+        () => !disposed && token === playToken,
+      );
+    },
+    pause() {
+      playToken++;
+      loading = false;
+      if (ownedPlayback && pianoPlayer.isPlaying) {
+        offsetSec = pianoPlayer.getCurrentTime();
+        pianoPlayer.pause();
+      }
+      playing = false;
+      notify();
+    },
+    async toggle() {
+      if (playing || loading) controller.pause();
+      else await controller.play();
+    },
+    seek(timeSec: number) {
+      offsetSec = Math.max(0, Math.min(timeSec, getDuration()));
+      if (ownedPlayback) pianoPlayer.seek(offsetSec);
+      notify();
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    dispose() {
+      disposed = true;
+      playToken++;
+      loading = false;
+      playing = false;
+      if (ownedPlayback) {
+        ownedPlayback = false;
+        pianoPlayer.stop(false);
+        const st = useStudioStore.getState();
+        if (st.takes.length > 0) {
+          const tr = st.getActiveTrackData();
+          if (tr.notes.length) pianoPlayer.setTrack(tr.notes, tr.duration, tr.pedals);
+        }
+      }
+      listeners.clear();
+    },
+  };
+
+  return controller;
+}
+
+/**
+ * Pure page-turn decision for inline playback in Music Stand.
+ * Supports both half-page pre-turning (flips the finished half before reaching the end
+ * of the visible spread) and full-page spread turning, plus jumps on repeats or mid-piece entry.
+ */
+export function resolvePlaybackPageAction(
+  layout: Pick<StandLayoutSnapshot, 'systemsPerGroup' | 'groupCount' | 'half' | 'first' | 'second' | 'base' | 'preview'>,
+  timeline: ReadonlyArray<{ bar: { number: number; row: number }; start: number; end: number; pass: number }>,
+  timelineIndex: number,
+  currentSec: number,
+  preTurnLeadSec = 2.2,
+): PlaybackPageAction {
+  if (layout.groupCount <= 0 || timelineIndex < 0 || timelineIndex >= timeline.length) {
+    return { action: 'none' };
+  }
+  const entry = timeline[timelineIndex];
+  const systemsPerGroup = Math.max(1, layout.systemsPerGroup);
+  const activeGroup = Math.max(0, Math.min(layout.groupCount - 1, Math.floor(entry.bar.row / systemsPerGroup)));
+
+  const onFirst = activeGroup === layout.first;
+  const onSecond = activeGroup === layout.second;
+
+  if (!onFirst && !onSecond) {
+    const nextGroupAfterSpread = layout.preview ? layout.first + 1 : layout.second + 1;
+    if (activeGroup === nextGroupAfterSpread && activeGroup < layout.groupCount) {
+      return { action: 'turn_next' };
+    }
+    return { action: 'jump', bar: entry.bar.number, preview: false };
+  }
+
+  if (!layout.half) return { action: 'none' };
+
+  // In half-page mode, pre-turn the already-finished half before playback reaches the end
+  // of the currently trailing visible half.
+  const trailingGroup = layout.preview ? layout.first : layout.second;
+  const nextUnshownGroup = layout.preview ? layout.base + 3 : layout.base + 2;
+  if (activeGroup !== trailingGroup || nextUnshownGroup >= layout.groupCount) {
+    return { action: 'none' };
+  }
+
+  let lastInGroup = timelineIndex;
+  while (lastInGroup + 1 < timeline.length) {
+    const next = timeline[lastInGroup + 1];
+    if (next.pass !== entry.pass) break;
+    const nextGroup = Math.max(0, Math.min(layout.groupCount - 1, Math.floor(next.bar.row / systemsPerGroup)));
+    if (nextGroup !== trailingGroup) break;
+    lastInGroup++;
+  }
+
+  const remainingSec = timeline[lastInGroup].end - currentSec;
+  const remainingBars = lastInGroup - timelineIndex;
+  if (remainingSec <= preTurnLeadSec || remainingBars === 0) {
+    return { action: 'turn_next' };
+  }
+  return { action: 'none' };
+}
+
 async function openSource({ id, mode }: StandRequest, direct: boolean, signal: AbortSignal) {
   const album = albums.find(a => a.score === id);
   const pb = usePlaybackStore.getState();
@@ -38,8 +426,21 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
       import('../../engine/audioCacheSync'),
       import('../../engine/editionMarks').catch(() => undefined),
     ]);
+    const index = albums.indexOf(album);
     const syncData = await loadCachedSyncData(album.score, signal);
     const marks = marksMod?.editionMarks(album.score, syncData.midi, `composer = "${album.artist}"`);
+    const playback = createRecordPlaybackController(index, {
+      duration: syncData.duration,
+      time: () => getPlaybackTime(),
+      seek: (time: number) => usePlaybackStore.getState().seek(time),
+      play: (fromSec?: number) => {
+        const cur = usePlaybackStore.getState();
+        cur.playPiece(album.score, {
+          queue: cur.queue?.ids.includes(album.score) ? cur.queue : buildFeaturedPicksQueue(),
+          startAtPlaybackTime: fromSec,
+        });
+      },
+    });
     return {
       midi: syncData.midi,
       notes: syncData.notes,
@@ -53,11 +454,9 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
       performanceNotes: syncData.notes,
       at: direct ? undefined : getPlaybackTime(),
       play(time: number) {
-        usePlaybackStore.getState().playPiece(album.score, {
-          queue: pb.queue?.ids.includes(album.score) ? pb.queue : buildFeaturedPicksQueue(),
-          startAtPlaybackTime: time,
-        });
+        playback.play(time);
       },
+      playback,
     };
   }
   if (mode === 'track' && !direct) {
@@ -76,6 +475,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
       lyComposer ||
       undefined;
     const performanceNotes = studio.activeTrack === 'score' ? ([] as SimpleNote[]) : track.notes;
+    const playback = createTrackPlaybackController(track.duration);
     return {
       title: display(studio.performanceTitle),
       credit: album ? album.artist + ' · ' + album.opus : t('演奏室'),
@@ -87,6 +487,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
       performanceNotes,
       duration: track.duration, loadPages: studio.loadSheetPages,
       at: pianoPlayer.getCurrentTime(), play: studio.playFrom,
+      playback,
     };
   }
   if (!id) throw Error('No public score');
@@ -97,6 +498,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
   const piece = await preparePiece(id, lyCode.trim(), importedScore, preset.url);
   const lyComposer = lyCode.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1];
   const composer = preset.composer || importedScore?.composer || album?.artist || lyComposer || undefined;
+  const playback = createScorePlaybackController(piece.scoreMidi, piece.ornaments);
   return {
     title: album ? t(album.title) : label(preset, 'displayName') || preset.title || label(preset, 'name'),
     credit: album ? album.artist + ' · ' + album.opus : composerName(preset.composer),
@@ -107,13 +509,17 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
     notes: [] as SimpleNote[],
     performanceNotes: [] as SimpleNote[],
     duration: piece.scoreMidi.duration,
-    loadPages: piece.loadPages, at: undefined, play: undefined,
+    loadPages: piece.loadPages, at: undefined,
+    play(time: number) {
+      void playback.play(time);
+    },
+    playback,
   };
 }
 
 // Anchor by printed measure, not by page. The same measure may move between
 // systems as the screen changes, or occur twice in the performed timeline.
-export async function openBook(request: StandRequest, direct: boolean, compact: boolean, signal: AbortSignal) {
+export async function openBook(request: StandRequest, direct: boolean, compact: boolean, signal: AbortSignal): Promise<Book> {
   const source = await openSource(request, direct, signal);
   signal.throwIfAborted();
   const pages = await source.loadPages(compact);
@@ -145,7 +551,8 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
     } catch { /* Private browsing may disable preferences. */ }
   }
   return {
-    score, rows, pages, anchor, times, title: source.title, credit: source.credit, play: source.play,
+    score, rows, pages, anchor, times, timeline, playback: source.playback,
+    title: source.title, credit: source.credit, play: source.play,
     midi: source.midi,
     ornaments: source.ornaments,
     rawAnnotations: source.rawAnnotations,
@@ -154,7 +561,24 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
     pausedBar: source.at !== undefined && source.at > 0 ? timeline[pivot]?.bar : undefined,
   };
 }
-export type Book = Awaited<ReturnType<typeof openBook>>;
+export type Book = {
+  score: FollowScore;
+  rows: Array<{ row: FollowScore['rows'][number]; index: number; measures: Measure[]; ratio: number }>;
+  pages: string[];
+  anchor: number;
+  times: Map<Measure, Timeline[number]>;
+  timeline?: Timeline;
+  playback?: StandPlaybackController;
+  title: string;
+  credit: string;
+  play?: (time: number) => void;
+  midi: Midi;
+  ornaments: ScoreOrnament[];
+  rawAnnotations: RawArpeggioAnnotation[];
+  composer: string | undefined;
+  notes: SimpleNote[];
+  pausedBar: Measure | undefined;
+};
 
 /**
  * Map within-measure alignment progress (`barProgress` in [0..1] or discrete `cueIndex`)
