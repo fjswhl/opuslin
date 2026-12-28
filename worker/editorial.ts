@@ -1,4 +1,10 @@
 import { allComposerSearchAliases } from '../catalog/composerLocales';
+import {
+  GENRE_SEARCH_ALIASES,
+  normalizeComposerKey,
+  quoteFtsTerm,
+  tokenizeSearch,
+} from '../catalog/editorialSearchIndex.mjs';
 import type {
   CuratedGuideItem,
   CuratedGuideListResponse,
@@ -63,16 +69,6 @@ export function isValidEditorialSetKind(value: string): value is CuratedSetKind 
   return value === 'cycle' || value === 'album';
 }
 
-const GENRE_SEARCH_ALIASES: Record<string, string[]> = {
-  nocturne: ['夜曲', 'nocturnes', 'ノクターン', '녹턴', 'notturno'],
-  sonata: ['奏鸣曲', '奏鳴曲', 'sonatas', 'sonatina', 'sonatinas', '小奏鸣曲', '小奏鳴曲', 'ソナタ', '소나타'],
-  prelude: ['前奏曲', 'preludes', 'préludes', 'プレリュード', '전주곡'],
-  suite: ['组曲', '組曲', 'suites', 'partita', 'partitas', '帕蒂塔', '모음곡'],
-  study: ['练习曲', '練習曲', 'etude', 'etudes', 'étude', 'études', 'エチュード', '연습곡'],
-  variation: ['变奏曲', '變奏曲', 'variations', '変奏曲', '변주곡'],
-  impromptu: ['即兴曲', '即興曲', 'impromptus', '즉흥곡'],
-};
-
 function parseJson<T>(raw: string, fallback: T): T {
   try {
     return JSON.parse(raw) as T;
@@ -81,33 +77,8 @@ function parseJson<T>(raw: string, fallback: T): T {
   }
 }
 
-function normalizeComposerKey(value: string): string {
-  return value
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/\p{Script=Latin}+/gu, (word) => word.normalize('NFKD').replace(/\p{M}/gu, ''))
-    .replaceAll('ł', 'l')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 function matchesComposer(itemComposer: string, queryComposer: string): boolean {
   return normalizeComposerKey(itemComposer) === normalizeComposerKey(queryComposer);
-}
-
-function tokenizeSearch(text: string): string[] {
-  const norm = text
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/\p{Script=Latin}+/gu, (word) => word.normalize('NFKD').replace(/\p{M}/gu, ''))
-    .replaceAll('ł', 'l')
-    .replace(/opus/g, 'op')
-    .replace(/\bkv(?=\W*\d)/g, 'k');
-  return (
-    norm.match(
-      /\d+|[\p{Script=Han}]|[\p{Script=Hiragana}\p{Script=Katakana}ー]+|[\p{Script=Hangul}]+|[\p{Script=Latin}]+/gu,
-    ) ?? []
-  );
 }
 
 function matchesSetQuery(summary: CuratedSetSummary, words: string[]): boolean {
@@ -239,57 +210,185 @@ export function filterGuides(items: readonly CuratedGuideItem[], query: GuideLis
   });
 }
 
-const SEEDED_TABLE_TTL_MS = 5 * 60 * 1000;
+const SET_SUMMARY_COLS =
+  'id, kind, album_id, composer, genre, featured, published, sort_order, title, en_title, caption, i18n, covers, volume_count, track_count, da_capo, updated_at';
 
-interface CachedSeededState {
-  expires: number;
-  seeded: boolean;
+const SET_SUMMARY_COLS_ALIASED =
+  's.id, s.kind, s.album_id, s.composer, s.genre, s.featured, s.published, s.sort_order, s.title, s.en_title, s.caption, s.i18n, s.covers, s.volume_count, s.track_count, s.da_capo, s.updated_at';
+
+const GUIDE_COLS =
+  'id, score_id, composer, album_id, album_position, featured, published, sort_order, piece_zh, piece_en, title, note, i18n, cover, updated_at';
+
+const GUIDE_COLS_ALIASED =
+  'g.id, g.score_id, g.composer, g.album_id, g.album_position, g.featured, g.published, g.sort_order, g.piece_zh, g.piece_en, g.title, g.note, g.i18n, g.cover, g.updated_at';
+
+export function buildSetListQuery(query: SetListQuery): {
+  sql: string;
+  bindings: unknown[];
+} {
+  const words = query.q ? [...new Set(tokenizeSearch(query.q))] : [];
+  const ftsTerms = words.filter((t) => [...t].length >= 3);
+  const composerKey = query.composer ? normalizeComposerKey(query.composer) : undefined;
+
+  if (words.length === 0) {
+    const where = ['published = 1'];
+    const bindings: unknown[] = [];
+    if (query.featured) where.push('featured = 1');
+    if (query.genre) {
+      where.push('genre = ?');
+      bindings.push(query.genre);
+    }
+    if (query.kind) {
+      where.push('kind = ?');
+      bindings.push(query.kind);
+    }
+    if (composerKey !== undefined) {
+      where.push('composer_key = ?');
+      bindings.push(composerKey);
+    }
+    return {
+      sql: `SELECT ${SET_SUMMARY_COLS}
+            FROM catalog_sets
+            WHERE ${where.join(' AND ')}
+            ORDER BY sort_order ASC, id ASC`,
+      bindings,
+    };
+  }
+
+  const where: string[] = [];
+  const bindings: unknown[] = [];
+  if (ftsTerms.length > 0) {
+    where.push('catalog_set_search_fts MATCH ?');
+    bindings.push(ftsTerms.map(quoteFtsTerm).join(' '));
+  }
+  for (const term of words) {
+    where.push('INSTR(ss.search_text, ?) > 0');
+    bindings.push(term);
+  }
+  where.push('s.published = 1');
+  if (query.featured) where.push('s.featured = 1');
+  if (query.genre) {
+    where.push('s.genre = ?');
+    bindings.push(query.genre);
+  }
+  if (query.kind) {
+    where.push('s.kind = ?');
+    bindings.push(query.kind);
+  }
+  if (composerKey !== undefined) {
+    where.push('s.composer_key = ?');
+    bindings.push(composerKey);
+  }
+
+  const fromClause =
+    ftsTerms.length > 0
+      ? `FROM catalog_set_search_fts
+         JOIN catalog_set_search ss ON ss.rowid = catalog_set_search_fts.rowid
+         JOIN catalog_sets s ON s.id = ss.set_id`
+      : `FROM catalog_set_search ss
+         JOIN catalog_sets s ON s.id = ss.set_id`;
+
+  return {
+    sql: `SELECT ${SET_SUMMARY_COLS_ALIASED}
+          ${fromClause}
+          WHERE ${where.join(' AND ')}
+          ORDER BY s.sort_order ASC, s.id ASC`,
+    bindings,
+  };
 }
 
-const seededSetsCache = new WeakMap<D1Database, CachedSeededState>();
-const seededGuidesCache = new WeakMap<D1Database, CachedSeededState>();
+export function buildGuideListQuery(query: GuideListQuery): {
+  sql: string;
+  bindings: unknown[];
+} {
+  const words = query.q ? [...new Set(tokenizeSearch(query.q))] : [];
+  const ftsTerms = words.filter((t) => [...t].length >= 3);
+  const composerKey = query.composer ? normalizeComposerKey(query.composer) : undefined;
 
-async function hasSeededSetsTable(db: D1Database): Promise<boolean> {
-  const cached = seededSetsCache.get(db);
-  if (cached && cached.seeded && Date.now() < cached.expires) return true;
-  try {
-    const count = await db.prepare('SELECT COUNT(*) AS n FROM catalog_sets').first<number>('n');
-    const seeded = typeof count === 'number' && count > 0;
-    if (seeded) {
-      seededSetsCache.set(db, { seeded: true, expires: Date.now() + SEEDED_TABLE_TTL_MS });
-    } else {
-      seededSetsCache.delete(db);
+  if (words.length === 0) {
+    const where = ['published = 1'];
+    const bindings: unknown[] = [];
+    if (query.featured) where.push('featured = 1');
+    if (composerKey !== undefined) {
+      where.push('composer_key = ?');
+      bindings.push(composerKey);
     }
-    return seeded;
-  } catch {
-    seededSetsCache.delete(db);
-    return false;
+    return {
+      sql: `SELECT ${GUIDE_COLS}
+            FROM catalog_guides
+            WHERE ${where.join(' AND ')}
+            ORDER BY sort_order ASC, id ASC`,
+      bindings,
+    };
   }
-}
 
-async function hasSeededGuidesTable(db: D1Database): Promise<boolean> {
-  const cached = seededGuidesCache.get(db);
-  if (cached && cached.seeded && Date.now() < cached.expires) return true;
-  try {
-    const count = await db.prepare('SELECT COUNT(*) AS n FROM catalog_guides').first<number>('n');
-    const seeded = typeof count === 'number' && count > 0;
-    if (seeded) {
-      seededGuidesCache.set(db, { seeded: true, expires: Date.now() + SEEDED_TABLE_TTL_MS });
-    } else {
-      seededGuidesCache.delete(db);
-    }
-    return seeded;
-  } catch {
-    seededGuidesCache.delete(db);
-    return false;
+  const where: string[] = [];
+  const bindings: unknown[] = [];
+  if (ftsTerms.length > 0) {
+    where.push('catalog_guide_search_fts MATCH ?');
+    bindings.push(ftsTerms.map(quoteFtsTerm).join(' '));
   }
+  for (const term of words) {
+    where.push('INSTR(gs.search_text, ?) > 0');
+    bindings.push(term);
+  }
+  where.push('g.published = 1');
+  if (query.featured) where.push('g.featured = 1');
+  if (composerKey !== undefined) {
+    where.push('g.composer_key = ?');
+    bindings.push(composerKey);
+  }
+
+  const fromClause =
+    ftsTerms.length > 0
+      ? `FROM catalog_guide_search_fts
+         JOIN catalog_guide_search gs ON gs.rowid = catalog_guide_search_fts.rowid
+         JOIN catalog_guides g ON g.id = gs.guide_id`
+      : `FROM catalog_guide_search gs
+         JOIN catalog_guides g ON g.id = gs.guide_id`;
+
+  return {
+    sql: `SELECT ${GUIDE_COLS_ALIASED}
+          ${fromClause}
+          WHERE ${where.join(' AND ')}
+          ORDER BY g.sort_order ASC, g.id ASC`,
+    bindings,
+  };
 }
 
 export async function listSetsFromD1(
   db: D1Database,
   query: SetListQuery,
 ): Promise<CuratedSetListResponse> {
-  if (!(await hasSeededSetsTable(db))) {
+  const listQuery = buildSetListQuery(query);
+  try {
+    const [itemsResult, metaResult] = await db.batch([
+      db.prepare(listQuery.sql).bind(...listQuery.bindings),
+      db.prepare(
+        `SELECT COUNT(*) AS total, EXISTS(SELECT 1 FROM catalog_sets) AS seeded
+         FROM catalog_sets
+         WHERE published = 1`,
+      ),
+    ]);
+
+    const meta = metaResult.results[0] as { total?: number; seeded?: number } | undefined;
+    if (!meta?.seeded) {
+      return {
+        items: [],
+        total: 0,
+        filteredTotal: 0,
+        source: 'd1',
+      };
+    }
+
+    const items = (itemsResult.results as SetSummaryRow[]).map(rowToSetSummary);
+    return {
+      items,
+      total: Number(meta.total ?? 0),
+      filteredTotal: items.length,
+      source: 'd1',
+    };
+  } catch {
     return {
       items: [],
       total: 0,
@@ -297,25 +396,6 @@ export async function listSetsFromD1(
       source: 'd1',
     };
   }
-
-  const { results } = await db
-    .prepare(
-      `SELECT id, kind, album_id, composer, genre, featured, published, sort_order, title, en_title, caption, i18n, covers, volume_count, track_count, da_capo, updated_at
-       FROM catalog_sets
-       WHERE published = 1
-       ORDER BY sort_order ASC, id ASC`,
-    )
-    .all<SetSummaryRow>();
-
-  const summaries = results.map(rowToSetSummary);
-  const filtered = filterSets(summaries, query);
-
-  return {
-    items: filtered,
-    total: summaries.length,
-    filteredTotal: filtered.length,
-    source: 'd1',
-  };
 }
 
 export async function getSetDetailFromD1(
@@ -323,28 +403,54 @@ export async function getSetDetailFromD1(
   id: string,
 ): Promise<CuratedSetDetail | null> {
   if (!EDITORIAL_ID_PATTERN.test(id)) return null;
-  if (!(await hasSeededSetsTable(db))) {
+  try {
+    const row = await db
+      .prepare(
+        `SELECT id, kind, album_id, composer, genre, featured, published, sort_order, title, en_title, caption, i18n, covers, volume_count, track_count, score_ids, da_capo, updated_at
+         FROM catalog_sets
+         WHERE id = ? AND published = 1`,
+      )
+      .bind(id)
+      .first<SetDetailRow>();
+    return row ? rowToSetDetail(row) : null;
+  } catch {
     return null;
   }
-
-  const row = await db
-    .prepare(
-      `SELECT id, kind, album_id, composer, genre, featured, published, sort_order, title, en_title, caption, i18n, covers, volume_count, track_count, score_ids, da_capo, updated_at
-       FROM catalog_sets
-       WHERE id = ? AND published = 1`,
-    )
-    .bind(id)
-    .first<SetDetailRow>();
-  if (!row) return null;
-
-  return rowToSetDetail(row);
 }
 
 export async function listGuidesFromD1(
   db: D1Database,
   query: GuideListQuery,
 ): Promise<CuratedGuideListResponse> {
-  if (!(await hasSeededGuidesTable(db))) {
+  const listQuery = buildGuideListQuery(query);
+  try {
+    const [itemsResult, metaResult] = await db.batch([
+      db.prepare(listQuery.sql).bind(...listQuery.bindings),
+      db.prepare(
+        `SELECT COUNT(*) AS total, EXISTS(SELECT 1 FROM catalog_guides) AS seeded
+         FROM catalog_guides
+         WHERE published = 1`,
+      ),
+    ]);
+
+    const meta = metaResult.results[0] as { total?: number; seeded?: number } | undefined;
+    if (!meta?.seeded) {
+      return {
+        items: [],
+        total: 0,
+        filteredTotal: 0,
+        source: 'd1',
+      };
+    }
+
+    const items = (itemsResult.results as GuideRow[]).map(rowToGuideItem);
+    return {
+      items,
+      total: Number(meta.total ?? 0),
+      filteredTotal: items.length,
+      source: 'd1',
+    };
+  } catch {
     return {
       items: [],
       total: 0,
@@ -352,23 +458,4 @@ export async function listGuidesFromD1(
       source: 'd1',
     };
   }
-
-  const { results } = await db
-    .prepare(
-      `SELECT id, score_id, composer, album_id, album_position, featured, published, sort_order, piece_zh, piece_en, title, note, i18n, cover, updated_at
-       FROM catalog_guides
-       WHERE published = 1
-       ORDER BY sort_order ASC, id ASC`,
-    )
-    .all<GuideRow>();
-
-  const items = results.map(rowToGuideItem);
-  const filtered = filterGuides(items, query);
-
-  return {
-    items: filtered,
-    total: items.length,
-    filteredTotal: filtered.length,
-    source: 'd1',
-  };
 }

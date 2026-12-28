@@ -296,8 +296,8 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
       }
       expect(ok).toBe(LIMIT);
       expect(blocked429).toBe(REQUESTS - LIMIT);
-      // 1 seeded check + 3 detail queries on first miss, then cached for subsequent hits
-      expect(counting.getCount()).toBe(4);
+      // 3 detail queries on first miss (detail, tracks, siblings), then cached for subsequent hits
+      expect(counting.getCount()).toBe(3);
 
       // Non-D1 SPA routes remain accessible for the same IP
       const staticSpa = await worker.fetch(
