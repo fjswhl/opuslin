@@ -389,7 +389,7 @@ export function ensureLivePlaybackBridge(): void {
         if (snap.duration > 0) {
           mediaSession.setPositionState(
             MEDIA_OWNER,
-            { duration: snap.duration, position: snap.currentTime },
+            { duration: snap.duration, position: snap.currentTime, playbackRate: pianoPlayer.playbackRate },
             { force: true },
           );
         }
@@ -404,7 +404,7 @@ export function ensureLivePlaybackBridge(): void {
         if (snap.duration > 0) {
           mediaSession.setPositionState(
             MEDIA_OWNER,
-            { duration: snap.duration, position: snap.currentTime },
+            { duration: snap.duration, position: snap.currentTime, playbackRate: pianoPlayer.playbackRate },
             { force: true },
           );
         }
@@ -414,7 +414,7 @@ export function ensureLivePlaybackBridge(): void {
         if (snap.duration > 0) {
           mediaSession.setPositionState(
             MEDIA_OWNER,
-            { duration: snap.duration, position: snap.currentTime },
+            { duration: snap.duration, position: snap.currentTime, playbackRate: pianoPlayer.playbackRate },
             { force: true },
           );
         }
@@ -425,7 +425,7 @@ export function ensureLivePlaybackBridge(): void {
         if (snap.duration > 0) {
           mediaSession.setPositionState(
             MEDIA_OWNER,
-            { duration: snap.duration, position: snap.currentTime },
+            { duration: snap.duration, position: snap.currentTime, playbackRate: pianoPlayer.playbackRate },
             { force: true },
           );
         }
@@ -448,6 +448,7 @@ export function ensureLivePlaybackBridge(): void {
           mediaSession.setPositionState(MEDIA_OWNER, {
             duration: snap.duration,
             position: snap.currentTime,
+            playbackRate: pianoPlayer.playbackRate,
           });
         }
         break;

@@ -70,26 +70,32 @@ export function applySampleOnsetDeclick(pcm: Float32Array): void {
   }
 }
 
+type PlayableAudioSample = BasicSample & {
+  getPlayableAudio?: () => Float32Array | undefined;
+};
+
 /**
  * Attaches an idempotent lazy de-click wrapper to every sample in `bank.samples`.
- * Runs `applySampleOnsetDeclick` only when `getAudioData()` transitions a sample
+ * Runs `applySampleOnsetDeclick` only when decoding transitions a sample
  * from undecoded (`isDecoded === false`) to decoded (`isDecoded === true`), so
  * cached reads are never double-faded and evicted samples (`releaseDecoded()`)
  * are automatically de-clicked again on subsequent decode.
+ *
+ * Wraps `getPlayableAudio()` when present (spessasynth_core >= 4.4.16 routes both
+ * `SpessaSynthProcessor` synthesis and `getAudioData()` through it), falling back
+ * to `getAudioData()` for mocks or older versions.
  */
 export function attachLazySampleDeclick(bank: BasicSoundBank): void {
   if (!Array.isArray(bank.samples)) return;
   for (const sample of bank.samples) {
-    if (!sample || typeof sample.getAudioData !== 'function' || lazyDeclickWrappedSamples.has(sample)) {
+    if (!sample || lazyDeclickWrappedSamples.has(sample)) {
       continue;
     }
-    const playableHolder = sample as BasicSample & {
-      getPlayableAudio?: (this: BasicSample) => Float32Array | undefined;
-    };
-    lazyDeclickWrappedSamples.add(sample);
-    if (typeof playableHolder.getPlayableAudio === 'function') {
-      const origGetPlayableAudio = playableHolder.getPlayableAudio;
-      playableHolder.getPlayableAudio = function (this: BasicSample): Float32Array | undefined {
+    const playableSample = sample as PlayableAudioSample;
+    if (typeof playableSample.getPlayableAudio === 'function') {
+      const origGetPlayableAudio = playableSample.getPlayableAudio;
+      lazyDeclickWrappedSamples.add(sample);
+      playableSample.getPlayableAudio = function (this: BasicSample): Float32Array | undefined {
         const wasDecoded = this.isDecoded;
         const pcm = origGetPlayableAudio.call(this);
         if (!wasDecoded && this.isDecoded && pcm) {
@@ -97,17 +103,21 @@ export function attachLazySampleDeclick(bank: BasicSoundBank): void {
         }
         return pcm;
       };
-    } else {
-      const origGetAudioData = sample.getAudioData;
-      sample.getAudioData = function (this: BasicSample): Float32Array {
-        const wasDecoded = this.isDecoded;
-        const pcm = origGetAudioData.call(this);
-        if (!wasDecoded && this.isDecoded) {
-          applySampleOnsetDeclick(pcm);
-        }
-        return pcm;
-      };
+      continue;
     }
+    if (typeof sample.getAudioData !== 'function') {
+      continue;
+    }
+    lazyDeclickWrappedSamples.add(sample);
+    const origGetAudioData = sample.getAudioData;
+    sample.getAudioData = function (this: BasicSample): Float32Array {
+      const wasDecoded = this.isDecoded;
+      const pcm = origGetAudioData.call(this);
+      if (!wasDecoded && this.isDecoded) {
+        applySampleOnsetDeclick(pcm);
+      }
+      return pcm;
+    };
   }
 }
 

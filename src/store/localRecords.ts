@@ -22,29 +22,73 @@ export async function recordSheet(studio: StudioState) {
 // Explicit local saves have no account dependency and never evict generated history.
 // Keep the MIDI out of the listing so opening the shelf doesn't load every recording.
 export type LocalRecord = { id: string; title: string; created: number; pieceId?: string; work?: string };
+function hasIndexedDb(): boolean {
+  try {
+    return typeof indexedDB !== 'undefined' && typeof indexedDB.open === 'function';
+  } catch {
+    return false;
+  }
+}
+
 async function run<T>(mode: IDBTransactionMode, work: (tx: IDBTransaction) => IDBRequest<T>) {
+  if (!hasIndexedDb()) {
+    throw new Error('IndexedDB unavailable');
+  }
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open('pianora-records', 1);
+    let req: IDBOpenDBRequest;
+    try {
+      req = indexedDB.open('pianora-records', 1);
+    } catch (err) {
+      reject(err);
+      return;
+    }
     req.onupgradeneeded = () => {
-      req.result.createObjectStore('titles', { keyPath: 'id' });
-      req.result.createObjectStore('midi');
+      const database = req.result;
+      if (!database.objectStoreNames.contains('titles')) {
+        database.createObjectStore('titles', { keyPath: 'id' });
+      }
+      if (!database.objectStoreNames.contains('midi')) {
+        database.createObjectStore('midi');
+      }
     };
-    req.onerror = () => reject(req.error);
-    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error('Failed to open local records DB'));
+    req.onblocked = () => reject(new Error('Local records DB upgrade blocked'));
+    req.onsuccess = () => {
+      const database = req.result;
+      database.onversionchange = () => database.close();
+      resolve(database);
+    };
   });
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(['titles', 'midi'], mode);
-      tx.onabort = () => reject(tx.error);
+      let settled = false;
+      const fail = (err: unknown) => {
+        if (settled) return;
+        settled = true;
+        reject(err);
+      };
+      let tx: IDBTransaction;
+      try {
+        tx = db.transaction(['titles', 'midi'], mode);
+      } catch (err) {
+        fail(err);
+        return;
+      }
+      tx.onabort = () => fail(tx.error ?? new Error('Local records transaction aborted'));
+      tx.onerror = () => fail(tx.error ?? new Error('Local records transaction error'));
       let request: IDBRequest<T>;
       try {
         request = work(tx);
       } catch (err) {
-        tx.abort();
-        reject(err);
+        try { tx.abort(); } catch { /* Already aborting */ }
+        fail(err);
         return;
       }
-      tx.oncomplete = () => resolve(request.result);
+      tx.oncomplete = () => {
+        if (settled) return;
+        settled = true;
+        resolve(request.result);
+      };
     });
   } finally {
     db.close();

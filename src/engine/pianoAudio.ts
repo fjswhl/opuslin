@@ -8,6 +8,7 @@ import { primeMediaSessionAudio } from './mediaSession';
 import { configureAudioSession, isCompactAudioDevice, playbackContext } from './playbackContext';
 import { loadKeyBank, type KeyBank } from './keyBank';
 import { finishStart } from '../store/playbackMetrics';
+import { clampPlaybackRate, DEFAULT_PLAYBACK_RATE } from '../store/playbackRate';
 import {
   extractPedalDepthEvents,
   pianoChannel,
@@ -407,6 +408,7 @@ export class StudioGrandPianoPlayer {
 
   private reverbWet = DEFAULT_REVERB_WET;
   private resonanceAmount = DEFAULT_RESONANCE_AMOUNT;
+  private _playbackRate = DEFAULT_PLAYBACK_RATE;
   private offsetSec = 0;
   private startAudioSec = 0;
   private timer: TimerHandle | null = null;
@@ -757,7 +759,9 @@ export class StudioGrandPianoPlayer {
     songSec: number,
   ): { originMs: number; calibrated: boolean } {
     const perfNow = performance.now();
-    if (!ctx) return { originMs: perfNow - songSec * 1000, calibrated: false };
+    const rate = this._playbackRate;
+    const songWallMs = (songSec / rate) * 1000;
+    if (!ctx) return { originMs: perfNow - songWallMs, calibrated: false };
     const ts = typeof ctx.getOutputTimestamp === 'function' ? ctx.getOutputTimestamp() : null;
     const tsFresh = Boolean(
       ts?.performanceTime &&
@@ -774,7 +778,7 @@ export class StudioGrandPianoPlayer {
         this.calibratedLatencySec = this.calibratedLatencySec === null ? lat : 0.7 * this.calibratedLatencySec + 0.3 * lat;
         try { sessionStorage.setItem(latKey, this.calibratedLatencySec.toFixed(4)); } catch {}
       }
-      return { originMs: ts.performanceTime! + (audioTime - ts.contextTime!) * 1000 - songSec * 1000, calibrated: true };
+      return { originMs: ts.performanceTime! + (audioTime - ts.contextTime!) * 1000 - songWallMs, calibrated: true };
     }
     if (this.calibratedLatencySec === null) {
       try {
@@ -787,7 +791,7 @@ export class StudioGrandPianoPlayer {
     const coldAndroidLat =
       !ctx.outputLatency && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) ? 0.09 : 0;
     const estLat = this.calibratedLatencySec ?? Math.max(reportedLat, coldAndroidLat);
-    return { originMs: perfNow + (audioTime - ctx.currentTime + estLat) * 1000 - songSec * 1000, calibrated: false };
+    return { originMs: perfNow + (audioTime - ctx.currentTime + estLat) * 1000 - songWallMs, calibrated: false };
   }
 
   private updateOriginFromClock(
@@ -1046,6 +1050,34 @@ export class StudioGrandPianoPlayer {
     }
   }
 
+  get playbackRate(): number {
+    return this._playbackRate;
+  }
+
+  setPlaybackRate(rate: number) {
+    const clamped = clampPlaybackRate(rate);
+    if (Math.abs(clamped - this._playbackRate) < 1e-4) return;
+    const wasPlaying = this.isPlaying;
+    const curSongSec = wasPlaying ? this.getCurrentTime() : this.offsetSec;
+    this._playbackRate = clamped;
+    if (this.synthWorker) {
+      this.synthWorker.postMessage({ type: 'setPlaybackRate', playbackRate: clamped });
+    }
+    if (wasPlaying) {
+      this.offsetSec = curSongSec;
+      this.genAnchorSongSec = curSongSec;
+      if (this.ctx) {
+        this.genAnchorAudioTime = this.ctx.currentTime;
+        this.startAudioSec = this.ctx.currentTime;
+      }
+      this.releaseAll();
+      this.notifyClock();
+      void this.play(curSongSec, this.onEnd);
+    } else {
+      this.notifyClock();
+    }
+  }
+
   // =========================================================================
   // Engine A: Instant Lightweight Preview Key Bank (same default Yamaha C5)
   // =========================================================================
@@ -1211,7 +1243,7 @@ export class StudioGrandPianoPlayer {
     src.start(startAt);
 
     this.genScheduledFrames += frames;
-    this.genScheduledSongEnd = msg.endSongSec ?? this.genScheduledSongEnd + frames / sr;
+    this.genScheduledSongEnd = msg.endSongSec ?? this.genScheduledSongEnd + (frames / sr) * this._playbackRate;
     this.scheduledSegmentCount++;
 
     const justStarted = !this.streamClockReady;
@@ -1283,16 +1315,16 @@ export class StudioGrandPianoPlayer {
       return;
     }
     const rawAudioSong = this.streamClockReady
-      ? this.genAnchorSongSec + Math.max(0, this.ctx.currentTime - this.genAnchorAudioTime)
+      ? this.genAnchorSongSec + Math.max(0, this.ctx.currentTime - this.genAnchorAudioTime) * this._playbackRate
       : this.offsetSec;
     const curSong = Math.max(this.getCurrentTime(), rawAudioSong);
     const activeLoopEnd =
       this.loopRange?.enabled && this.loopPassStartedBeforeEnd ? this.loopRange.endTime : null;
-    if (activeLoopEnd !== null && curSong >= activeLoopEnd - 0.015) {
+    if (activeLoopEnd !== null && curSong >= activeLoopEnd - 0.015 * this._playbackRate) {
       this.triggerLoopWrap(this.loopRange!);
       return;
     }
-    const rawTarget = curSong + this.getSf2LookaheadSec();
+    const rawTarget = curSong + this.getSf2LookaheadSec() * this._playbackRate;
     const target = activeLoopEnd !== null ? Math.min(rawTarget, activeLoopEnd) : rawTarget;
     if (this.genScheduledSongEnd < target) {
       this.synthWorker.postMessage({
@@ -1378,6 +1410,7 @@ export class StudioGrandPianoPlayer {
         compact,
         resonanceAmount: this.resonanceAmount,
         reverbWet: this.reverbWet,
+        playbackRate: this._playbackRate,
       });
 
       // Initialize Worker synth and decode concert hall IR in parallel!
@@ -1582,7 +1615,7 @@ export class StudioGrandPianoPlayer {
         this.loopRange = { ...this.loopRange, startTime: nextStart, endTime: nextEnd };
       }
       if (this.ctx) this.startAudioSec = this.ctx.currentTime;
-      this.cachedOriginMs = performance.now() - warpedSec * 1000;
+      this.cachedOriginMs = performance.now() - (warpedSec / this._playbackRate) * 1000;
       this.notifyClock();
       this.notifyPlayback('track', 'track');
     } else if (silentBeforeSec !== undefined) {
@@ -1629,25 +1662,28 @@ export class StudioGrandPianoPlayer {
 
   getCurrentTime(): number {
     if (!this.isPlaying || this.inLoopPause) return this.offsetSec;
+    const rate = this._playbackRate;
     const activeLoopEnd =
       this.loopRange?.enabled && this.loopPassStartedBeforeEnd ? this.loopRange.endTime : null;
     if (this.activeEngine === 'sf2') {
       if (!this.streamClockReady) return this.offsetSec;
       const rawAudio =
         this.genAnchorSongSec +
-        Math.max(0, (this.ctx?.currentTime ?? this.genAnchorAudioTime) - this.genAnchorAudioTime);
+        Math.max(0, (this.ctx?.currentTime ?? this.genAnchorAudioTime) - this.genAnchorAudioTime) * rate;
       let time = rawAudio;
       if (this.cachedOriginMs !== null) {
-        const heard = (performance.now() - this.cachedOriginMs) / 1000;
-        time = Math.max(this.offsetSec, Math.min(rawAudio + 0.08, heard));
+        const heard = ((performance.now() - this.cachedOriginMs) / 1000) * rate;
+        time = Math.max(this.offsetSec, Math.min(rawAudio + 0.08 * rate, heard));
       }
       return activeLoopEnd !== null ? Math.min(time, activeLoopEnd) : time;
     }
-    const rawPreview = this.offsetSec + Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec);
+    const rawPreview =
+      this.offsetSec +
+      Math.max(0, (this.ctx?.currentTime ?? this.startAudioSec) - this.startAudioSec) * rate;
     let time = rawPreview;
     if (this.cachedOriginMs !== null) {
-      const heard = (performance.now() - this.cachedOriginMs) / 1000;
-      time = Math.max(this.offsetSec, Math.min(rawPreview + 0.15, heard));
+      const heard = ((performance.now() - this.cachedOriginMs) / 1000) * rate;
+      time = Math.max(this.offsetSec, Math.min(rawPreview + 0.15 * rate, heard));
     }
     return activeLoopEnd !== null ? Math.min(time, activeLoopEnd) : time;
   }
@@ -1913,7 +1949,7 @@ export class StudioGrandPianoPlayer {
 
         const activeLoopEnd =
           this.loopRange?.enabled && this.loopPassStartedBeforeEnd ? this.loopRange.endTime : null;
-        const rawTarget = this.offsetSec + this.getSf2LookaheadSec();
+        const rawTarget = this.offsetSec + this.getSf2LookaheadSec() * this._playbackRate;
         const targetSongSec = activeLoopEnd !== null ? Math.min(rawTarget, activeLoopEnd) : rawTarget;
 
         worker.postMessage({
@@ -1922,6 +1958,7 @@ export class StudioGrandPianoPlayer {
           offsetSec: this.offsetSec,
           targetSongSec,
           loopEndSec: activeLoopEnd,
+          playbackRate: this._playbackRate,
         });
 
         this.segPumpTimer = unrefTimer(globalThis.setInterval(() => this.pumpMoreSegments(), 250));
@@ -1968,17 +2005,18 @@ export class StudioGrandPianoPlayer {
 
       const schedule = () => {
         if (!this.isPlaying || this.inLoopPause || !this.ctx || !this.dryBus) return;
+        const rate = this._playbackRate;
         const nowAudio = this.ctx.currentTime;
-        const songSec = this.offsetSec + Math.max(0, nowAudio - this.startAudioSec);
+        const songSec = this.offsetSec + Math.max(0, nowAudio - this.startAudioSec) * rate;
         this.updateOriginFromClock(this.ctx, this.startAudioSec, this.offsetSec);
         const activeLoop = this.loopRange?.enabled && this.loopPassStartedBeforeEnd ? this.loopRange : null;
 
-        if (activeLoop && songSec >= activeLoop.endTime - 0.015) {
+        if (activeLoop && songSec >= activeLoop.endTime - 0.015 * rate) {
           this.triggerLoopWrap(activeLoop);
           return;
         }
 
-        const rawHorizon = songSec + this.getPreviewLookaheadSec();
+        const rawHorizon = songSec + this.getPreviewLookaheadSec() * rate;
         const horizon = activeLoop ? Math.min(rawHorizon, activeLoop.endTime - 1e-4) : rawHorizon;
         this.previewScheduledUntilSec = Math.max(this.previewScheduledUntilSec, horizon);
 
@@ -1988,17 +2026,19 @@ export class StudioGrandPianoPlayer {
           if (n.s > this.lastScheduledSec) this.lastScheduledSec = n.s;
           if (n.ch === 9) continue;
 
-          const elapsed = resumed ? Math.max(0, songSec - n.s) : 0;
-          let dur = resumed ? n.d - elapsed : Math.max(0.06, n.d);
+          const elapsedSong = resumed ? Math.max(0, songSec - n.s) : 0;
+          let durSong = resumed ? n.d - elapsedSong : Math.max(0.06, n.d);
           if (activeLoop) {
             const remaining = activeLoop.endTime - (resumed ? songSec : n.s);
             if (remaining <= 0.01) continue;
-            dur = Math.min(dur, remaining);
+            durSong = Math.min(durSong, remaining);
           }
-          if (dur <= 0.01) continue;
+          if (durSong <= 0.01) continue;
+          const durAudio = durSong / rate;
+          const elapsedAudio = elapsedSong / rate;
           const targetAudio = resumed
             ? Math.max(nowAudio + 0.005, this.startAudioSec)
-            : Math.max(nowAudio + 0.005, this.startAudioSec + (n.s - this.offsetSec));
+            : Math.max(nowAudio + 0.005, this.startAudioSec + (n.s - this.offsetSec) / rate);
 
           this.triggerPreviewNote(
             this.ctx,
@@ -2006,10 +2046,10 @@ export class StudioGrandPianoPlayer {
             n.p,
             Math.max(1, Math.min(127, n.v)),
             targetAudio,
-            dur,
+            durAudio,
             true,
             n.pedalRelease,
-            elapsed,
+            elapsedAudio,
           );
           if (!signaledStart) {
             signaledStart = true;
@@ -2017,7 +2057,7 @@ export class StudioGrandPianoPlayer {
           }
         }
 
-        if (songSec >= this.duration + 1.5) {
+        if (songSec >= this.duration + 1.5 * rate) {
           if (activeLoop) {
             this.triggerLoopWrap(activeLoop);
             return;
