@@ -33,6 +33,7 @@ type Props = {
   pickShift: (n: number) => void;
   pickMode: (m: Mode) => void;
   pickSmart: (v: boolean) => void;
+  ensureHydrated?: (signal?: AbortSignal) => Promise<Edition>;
 };
 
 export function ModeControls({
@@ -53,6 +54,7 @@ export function ModeControls({
   pickShift,
   pickMode,
   pickSmart,
+  ensureHydrated,
 }: Props) {
   const arrangement: Arrangement | undefined = from.known && isModeChanged ? { mode, smart } : undefined;
   const target = targetInterval(to, arrangement);
@@ -109,8 +111,10 @@ export function ModeControls({
     setPlaying(which);
     setProgress(null);
     try {
+      const baseOriginal = ensureHydrated ? await ensureHydrated(controller.signal) : original;
+      if (controller.signal.aborted) return;
       await previewMode(
-        original,
+        baseOriginal,
         at,
         which === 'original' ? 0 : to.semitones,
         which === 'arranged' ? arrangement : undefined,

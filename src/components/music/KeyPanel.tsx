@@ -39,7 +39,7 @@ const section = {
   share: '分享调性链接',
 } as const;
 
-export default function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, apply }: KeyControls) {
+export default function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, apply, ensureHydrated }: KeyControls) {
   useEffect(() => {
     void loadExportPanel().catch(() => {});
   }, []);
@@ -101,7 +101,9 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
     setWorking(true);
     fail(false);
     try {
-      const target = await transposeEdition(original, next, controller.signal);
+      const baseOriginal = ensureHydrated ? await ensureHydrated(controller.signal) : original;
+      if (controller.signal.aborted) return;
+      const target = await transposeEdition(baseOriginal, next, controller.signal);
       if (controller.signal.aborted) return;
       apply(target, next);
       if (next.semitones !== 0 || next.arrangement) {
@@ -185,6 +187,7 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
               pickShift,
               pickMode,
               pickSmart,
+              ensureHydrated,
             }}
             disabled={saving}
           />
