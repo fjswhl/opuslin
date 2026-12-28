@@ -175,7 +175,15 @@ export default function Stand(props: Props) {
   }, [request, direct, compact, attempt, fail, isEmptyStand]);
   return <div ref={root} className="stand" role="dialog" aria-modal="true" aria-label={t('谱架')} tabIndex={-1}
     onKeyDown={event => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !root.current?.querySelector('[data-quiet=true]')) close();
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        event.target instanceof Node &&
+        root.current?.contains(event.target) &&
+        !root.current?.querySelector('[data-quiet=true]')
+      ) {
+        close();
+      }
     }}>
     <a className="skip-link" href="#stand-main">{t('跳至主内容')}</a>
     {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
@@ -322,6 +330,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
   const [followEst, setFollowEst] = useState<FollowEstimateView | null>(null);
   const [followBackend, setFollowBackend] = useState<'dsp' | 'neural'>('dsp');
   const [followSettingsOpen, setFollowSettingsOpen] = useState(false);
+  const [followSettingsLoaded, setFollowSettingsLoaded] = useState(false);
   const followSettingsOpenRef = useRef(false);
   followSettingsOpenRef.current = followSettingsOpen;
   const [navOpen, setNavOpen] = useState(false);
@@ -817,8 +826,9 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
+      if (followSettingsOpen) return;
       if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
-        if (followSettingsOpen || navOpen || picking || reanchoring) return;
+        if (navOpen || picking || reanchoring) return;
         e.preventDefault();
         if (!e.repeat) toggle();
         return;
@@ -829,11 +839,6 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
         if (navOpen) {
           e.preventDefault();
           setNavOpen(false);
-          return;
-        }
-        if (followSettingsOpen) {
-          e.preventDefault();
-          setFollowSettingsOpen(false);
           return;
         }
         if (reanchoring) {
@@ -847,7 +852,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
           return;
         }
       }
-      if (navOpen || followSettingsOpen || isEditableTarget(e.target)) return;
+      if (navOpen || isEditableTarget(e.target)) return;
       if ((e.key === 'g' || e.key === 'G') && !expanded) {
         e.preventDefault();
         if (e.repeat) return;
@@ -1115,9 +1120,8 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       }}
       onPointerUp={e => {
         activePointers.current.delete(e.pointerId);
-        if (followSettingsOpen || navOpen) {
+        if (navOpen) {
           gesture.current = null;
-          setFollowSettingsOpen(false);
           setNavOpen(false);
           return;
         }
@@ -1179,9 +1183,11 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       />
     )}
 
-    {followSettingsOpen && !expanded && (
+    {(followSettingsLoaded || (followSettingsOpen && !expanded)) && (
       <Suspense fallback={null}>
         <StandFollowSettings
+          open={followSettingsOpen && !expanded}
+          onOpenChange={setFollowSettingsOpen}
           midiSupported={midiSupported}
           systemAudioSupported={systemAudioSupported}
           followOn={followOn}
@@ -1197,7 +1203,6 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
             pick(false);
             setReanchoring(true);
           }}
-          onClose={() => setFollowSettingsOpen(false)}
         />
       </Suspense>
     )}
@@ -1333,6 +1338,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
             title={tf('翻谱设置')}
             onClick={() => {
               setNavOpen(false);
+              setFollowSettingsLoaded(true);
               setFollowSettingsOpen(v => !v);
             }}
           >
