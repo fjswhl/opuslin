@@ -303,12 +303,13 @@ export function App() {
     if (from.stand) {
       const original = beneath.current;
       beneath.current = undefined;
-      if (original?.url === route.url) {
-        const focus = original.focus;
-        if (focus instanceof HTMLElement) requestAnimationFrame(() => focus.focus({ preventScroll: true }));
-        return;
-      }
-      window.scrollTo(0, 0);
+      const same = original?.url === route.url;
+      const focus = same && original.focus instanceof HTMLElement ? original.focus : null;
+      if (!same) window.scrollTo(0, 0);
+      requestAnimationFrame(() =>
+        (focus?.isConnected ? focus : document.getElementById('main-content'))?.focus({ preventScroll: true }),
+      );
+      if (same) return;
     }
     const next = route.page;
     if ((from.page === 'editor' || from.page === 'listen') && next !== 'editor' && next !== 'listen') cancelStart();
@@ -485,7 +486,7 @@ export function App() {
         )}
         {page === 'albums' && (
           <Suspense fallback={sk(albumId ? 'detail' : 'catalog')}>
-            <AlbumBrowser search={search} id={albumId} preview={false} changeSearch={setQuery} openScore={openScore} />
+            <AlbumBrowser search={search} id={albumId} routeUrl={url} preview={false} changeSearch={setQuery} openScore={openScore} />
           </Suspense>
         )}
         {page === 'playlists' && (
@@ -575,26 +576,17 @@ export function App() {
           </Suspense>
         )}
         {page === 'profile' &&
-          (!online ? (
-            <div className="studio-empty items-center text-center rounded-xl bg-card" role="status">
-              <h1>{t('个人中心')}</h1>
-              <p>{t('联网后即可打开个人曲库。')}</p>
-              <div className="studio-empty-actions">
-                <Button asChild><a href="/records">{t('我的音乐')}</a></Button>
-                <Button asChild variant="outline"><a href="/">{t('发现')}</a></Button>
-              </div>
-            </div>
-          ) : publishableKey ? (
+          (online && publishableKey ? (
             <Suspense fallback={sk('catalog')}>
               <AccountLibrary publishableKey={publishableKey} />
             </Suspense>
-          ) : accountChecked ? (
+          ) : !online || accountChecked ? (
             <div className="studio-empty items-center text-center rounded-xl bg-card" role="status">
-              <h1>{t('账户服务尚未启用')}</h1>
-              <p>{t('本机移调、记住调性和导出乐谱都无需登录。')}</p>
+              <h1>{t(online ? '账户服务尚未启用' : '个人中心')}</h1>
+              <p>{t(online ? '本机移调、记住调性和导出乐谱都无需登录。' : '联网后即可打开个人曲库。')}</p>
               <div className="studio-empty-actions">
                 <Button asChild><a href="/records">{t('我的音乐')}</a></Button>
-                <Button asChild variant="outline"><a href="/browse">{t('浏览曲库')}</a></Button>
+                <Button asChild variant="outline"><a href={online ? '/browse' : '/'}>{t(online ? '浏览曲库' : '发现')}</a></Button>
               </div>
             </div>
           ) : (

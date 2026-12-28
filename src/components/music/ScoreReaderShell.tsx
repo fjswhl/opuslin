@@ -79,7 +79,7 @@ export function ScoreReaderShell({
       ref={reader}
       data-expanded={expanded}
       data-harmony={harmony?.enabled ? 'true' : undefined}
-      data-keys="true"
+      data-keys={stageView === 'score'}
       data-playing={playing}
       data-view={stageView}
     >
@@ -99,6 +99,14 @@ export function ScoreReaderShell({
             </button>
             <button
               type="button"
+              aria-pressed={stageView === 'split'}
+              onPointerEnter={() => void PianoRoll.preload()}
+              onClick={() => setStageView('split')}
+            >
+              {t('分屏')}
+            </button>
+            <button
+              type="button"
               aria-pressed={stageView === 'waterfall'}
               onPointerEnter={() => void PianoRoll.preload()}
               onClick={() => setStageView('waterfall')}
@@ -114,7 +122,7 @@ export function ScoreReaderShell({
               {t('钢琴')}
             </button>
           </div>
-          {harmony && stageView === 'score' && (
+          {harmony && (stageView === 'score' || stageView === 'split') && (
             <div className="desk-harmony-tools" role="group" aria-label={t('和声分析')}>
               <Button
                 type="button"
@@ -203,6 +211,23 @@ export function ScoreReaderShell({
           )
         ) : (
           <>
+            {stageView === 'split' && (
+              midi && notes ? (
+                <Suspense fallback={<div className="desk-roll-wait desk-roll-wait-split" role="status">{t('正在准备钢琴瀑布…')}</div>}>
+                  <PianoRoll
+                    midi={midi}
+                    notes={notes}
+                    clock={getTime}
+                    playing={playing}
+                    subscribe={subscribe}
+                    showCues={false}
+                    className="desk-roll desk-roll-split"
+                  />
+                </Suspense>
+              ) : (
+                waterfallFallback ?? <div className="desk-roll-wait desk-roll-wait-split" role="status">{t('正在准备钢琴瀑布…')}</div>
+              )
+            )}
             <div className="score-book">
               <div className="score-binding" aria-hidden="true" />
               <div className="score-ribbon" aria-hidden="true" />
@@ -223,7 +248,7 @@ export function ScoreReaderShell({
                 </div>
               )}
             </div>
-            {midi && notes && (
+            {stageView === 'score' && midi && notes && (
               <PlaybackKeyboard
                 midi={midi}
                 notes={notes}
