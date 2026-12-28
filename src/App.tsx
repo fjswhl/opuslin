@@ -15,7 +15,6 @@ import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
 import { RouteSkeleton, type RouteSkeletonVariant } from './components/RouteSkeleton';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
 import { Collection, Discover } from './components/records/Collection';
 import { RecordAudio } from './components/records/Listening';
 import { PlayerBar, returnToResults } from './components/PlayerBar';
@@ -44,8 +43,11 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import type { ComposerCatalogue } from './engine/presets';
 import { CLEAR_START, followEditorLink, useScoreStore, type AlbumPlayback, type PlaybackHandoff } from './store/useScoreStore';
 
-const BrowseBack = lazy(() =>
-  import('./components/repertoire/browseReturn').then((m) => ({ default: m.BrowseBack })),
+const CatalogPageHeader = lazy(() =>
+  import('./components/repertoire/CatalogPageHeader').then((m) => ({ default: m.CatalogPageHeader })),
+);
+const CatalogImportButton = lazy(() =>
+  import('./components/repertoire/CatalogPageHeader').then((m) => ({ default: m.CatalogImportButton })),
 );
 
 function useLazyComposers(enabled: boolean): ComposerCatalogue {
@@ -523,16 +525,21 @@ export function App() {
         )}
         {scores && (
           <>
-            <Suspense fallback={null}><BrowseBack/></Suspense>
-            <div className="shelf-heading catalog-title">
-              <h1>{t('筛选曲谱')}</h1>
-              <Button variant="ghost" disabled={pipelineBusy} onClick={importScore}
-                aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}>
-                <Plus />
-                <span className="import-long">{t('导入乐谱 (.ly / .mid / MusicXML)')}</span>
-                <span className="import-short">{t('导入')}</span>
-              </Button>
-            </div>
+            <Suspense fallback={null}>
+              <CatalogPageHeader
+                back
+                kicker={t('乐谱')}
+                title={t('筛选曲谱')}
+                count={
+                  composers.total != null
+                    ? composers.total === 1
+                      ? t('1 部作品')
+                      : t('{0} 部作品', composers.total.toLocaleString(language))
+                    : undefined
+                }
+                actions={<CatalogImportButton disabled={pipelineBusy} onClick={importScore} />}
+              />
+            </Suspense>
             <Suspense fallback={sk('catalog')}>
               <Library search={search} clearSearch={() => setQuery('')} openScore={openScore} composers={composers} />
             </Suspense>
