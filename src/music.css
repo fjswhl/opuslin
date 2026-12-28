@@ -97,6 +97,19 @@
 .music-tabs button[aria-pressed=true],.music-desk [data-variant=outline][aria-pressed=true],.themes button[aria-pressed=true] { color: var(--bg); background: var(--ink); }
 .page-turn { gap: 3px; margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .page-turn span { min-width: 58px; text-align: center; white-space: nowrap; }
+.page-turn .page-turn-counter[data-slot=button] {
+  min-width: 58px; min-height: 36px; height: 36px; padding: 0 8px; font-weight: 400;
+  color: inherit; border-radius: 8px;
+}
+.page-turn .page-turn-counter[data-slot=button] span { min-width: 0; }
+.page-turn-editor {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 58px; justify-content: center;
+}
+.page-turn-editor > span { min-width: 0; }
+.page-turn-input {
+  width: 52px; height: 30px; padding: 0 6px; text-align: center;
+  font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600;
+}
 .playback-keyboard {
   position: relative;
   height: clamp(52px, 9.3cqw, 86px);

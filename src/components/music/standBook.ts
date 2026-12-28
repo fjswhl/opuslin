@@ -27,9 +27,67 @@ export type StandRequest = {
   setlistId?: string;
   program?: StandSetlistProgram;
 };
+export type StandBookmark = { id: string; bar: number; label: string };
 type Timeline = ReturnType<typeof followTimeline>;
 type Measure = FollowScore['measures'][number];
 export const positionKey = (id: string) => 'opuslin.stand.measure.' + id;
+export const bookmarksKey = (id: string) => 'opuslin.stand.bookmarks.' + id;
+
+export function clampMeasureNumber(
+  measures: readonly { number: number }[],
+  target: number,
+): number | undefined {
+  if (!measures.length || !Number.isFinite(target)) return undefined;
+  let best = measures[0].number;
+  let bestDist = Math.abs(best - target);
+  for (let i = 1; i < measures.length; i++) {
+    const num = measures[i].number;
+    if (num === target) return num;
+    const dist = Math.abs(num - target);
+    if (dist < bestDist || (dist === bestDist && num < best)) {
+      best = num;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+export function loadStandBookmarks(id: string): StandBookmark[] {
+  if (!id) return [];
+  try {
+    const raw = localStorage.getItem(bookmarksKey(id));
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const items: StandBookmark[] = [];
+    for (const entry of parsed) {
+      if (
+        entry &&
+        typeof entry === 'object' &&
+        typeof (entry as StandBookmark).id === 'string' &&
+        typeof (entry as StandBookmark).bar === 'number' &&
+        Number.isFinite((entry as StandBookmark).bar) &&
+        typeof (entry as StandBookmark).label === 'string'
+      ) {
+        items.push({
+          id: (entry as StandBookmark).id,
+          bar: (entry as StandBookmark).bar,
+          label: (entry as StandBookmark).label,
+        });
+      }
+    }
+    return items.sort((a, b) => a.bar - b.bar);
+  } catch {
+    return [];
+  }
+}
+
+export function saveStandBookmarks(id: string, bookmarks: readonly StandBookmark[]): void {
+  if (!id) return;
+  try {
+    localStorage.setItem(bookmarksKey(id), JSON.stringify(bookmarks));
+  } catch { /* Private browsing may disable storage. */ }
+}
 
 export interface StandPlaybackSnapshot {
   playing: boolean;
