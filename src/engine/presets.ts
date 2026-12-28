@@ -5,6 +5,7 @@ import { ensureScoreTitles, localizeScore } from '../../catalog/search';
 import type { Selections } from '../../catalog/discovery';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLocale, isChineseLocale, t } from '../i18n';
+import { classifyResponseFailure, DetailLoadError } from '../lib/routeError';
 import editions from '../../catalog/works/editions/manifest.json';
 
 export interface ScorePreset {
@@ -52,8 +53,13 @@ export function composerName(composer: string) {
 
 async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, { signal });
-  if (!response.ok) throw Error('Catalog HTTP ' + response.status);
-  return response.json();
+  const failure = classifyResponseFailure(response, 'json');
+  if (failure) throw failure;
+  try {
+    return await response.json();
+  } catch {
+    throw new DetailLoadError('invalid_payload', 'Invalid catalog JSON', response.status);
+  }
 }
 const known = new Map<string, { score: ScorePreset; expires: number }>();
 const warmedSingleScore = new Set<string>();

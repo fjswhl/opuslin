@@ -6,6 +6,12 @@ import type { ImportedScoreData } from '../engine/scoreImport';
 import { nextPlaybackMode, readPlaybackMode, savePlaybackMode } from '../engine/playbackMode';
 import { currentPage, editorHref, editorPageId, editorStartTime, replaceUrl } from '../navigation';
 import { trackLocalFileImported, trackPieceOpened } from '../lib/analytics';
+import {
+  classifyError,
+  classifyResponseFailure,
+  DetailLoadError,
+  type DetailErrorKind,
+} from '../lib/routeError';
 
 import type { KeyChoice } from '../engine/modes';
 import type { Transposition } from '../engine/transpose';
@@ -55,11 +61,17 @@ export async function loadPresetSource(preset: ScorePreset, signal?: AbortSignal
   if (!job) {
     job = (async (): Promise<CachedPreset> => {
       const response = await fetch(preset.url);
-      if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw new Error();
+      const failure = classifyResponseFailure(response, isDirectScoreFile(preset.url) ? 'binary' : 'text');
+      if (failure) throw failure;
       const entry: CachedPreset = isDirectScoreFile(preset.url)
         ? await (async () => {
             const originalFile = new File([await response.blob()], preset.file.split('/').pop()!);
-            return { originalFile, parsed: await parseDirectScoreFile(originalFile) };
+            try {
+              return { originalFile, parsed: await parseDirectScoreFile(originalFile) };
+            } catch (err) {
+              if (err instanceof DetailLoadError) throw err;
+              throw new DetailLoadError('invalid_payload', 'Invalid score file');
+            }
           })()
         : await response.text();
       sources.set(preset.url, entry);
@@ -120,6 +132,7 @@ interface ScoreState {
   importedScore: ImportedScoreData | null;
   loading: boolean;
   error: DisplayText;
+  errorKind: DetailErrorKind | null;
   pipelineBusy: boolean;
   playOnReady: boolean;
   startAtScoreTime?: number;
@@ -150,6 +163,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
   importedScore: null,
   loading: false,
   error: '',
+  errorKind: null,
   pipelineBusy: false,
   playOnReady: false,
   playbackMode: readPlaybackMode(),
@@ -174,7 +188,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
   async importFile(file, requestedShift) {
     const request = ++revision;
     if (currentPage() === 'editor') replaceUrl('/editor');
-    set({ transposition: undefined, requestedShift, openTranspose: false, loading: true, error: '', playOnReady: false, albumPlayback: undefined, ...CLEAR_START });
+    set({ transposition: undefined, requestedShift, openTranspose: false, loading: true, error: '', errorKind: null, playOnReady: false, albumPlayback: undefined, ...CLEAR_START });
     try {
       if (isDirectScoreFile(file.name)) {
         const parsed = await parseDirectScoreFile(file);
@@ -189,6 +203,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
             selectedPresetId: 'imported',
             loading: false,
             error: '',
+            errorKind: null,
           });
         }
         return true;
@@ -205,6 +220,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
           selectedPresetId: 'custom',
           loading: false,
           error: '',
+          errorKind: null,
         });
       }
       return true;
@@ -212,6 +228,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       if (request === revision) {
         set({
           loading: false,
+          errorKind: 'invalid_payload',
           error: errorText(err) || message("无法读取乐谱文件，请确认格式为 .ly / .mid / .musicxml / .mxl"),
         });
       }
@@ -236,6 +253,7 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       importedScore: null,
       loading: true,
       error: '',
+      errorKind: null,
       playOnReady: Boolean(h.play),
       albumPlayback: h.albumPlayback,
       startAtScoreTime: h.startAtScoreTime,
@@ -250,13 +268,24 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       set({selectedPreset:preset});
       const input = await loadPresetSource(preset);
       if (request === revision) set({ ...input, loading: false });
-    } catch {
-      if (request === revision)
+    } catch (err) {
+      if (request === revision) {
+        const kind = classifyError(err);
         set({
-          selectedPreset: null, lyCode: '',
+          selectedPreset: null,
+          lyCode: '',
           loading: false,
-          error: navigator.onLine ? message("曲谱加载失败，请重新选择。") : message("本机尚未缓存这份乐谱，请联网打开一次。"),
+          errorKind: kind,
+          error:
+            kind === 'not_found'
+              ? message('找不到这份乐谱。')
+              : kind === 'offline'
+                ? message('本机尚未缓存这份乐谱，请联网打开一次。')
+                : kind === 'invalid_payload'
+                  ? message('这份乐谱数据无效，暂时无法打开。')
+                  : message('曲谱加载失败，请重新选择。'),
         });
+      }
     }
   },
 }));

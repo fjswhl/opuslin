@@ -39,6 +39,8 @@ import { message, type DisplayText } from '../i18n';
 import { CLEAR_START, useScoreStore, type AlbumPlayback } from '../store/useScoreStore';
 import { useScores, label, composerName } from '../engine/presets';
 import { FileUp, AlertCircle, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
+import { usePageSeo } from '../lib/seo';
+import { RouteRecoveryCard } from './RouteRecoveryCard';
 const SaveControl = lazy(() => import('./SaveControl').then((m) => ({ default: m.SaveControl })));
 import { useStudioStore, type TrackKey } from '../store/useStudioStore';
 
@@ -86,6 +88,7 @@ export function ScoreSidebar({
   const locale = useLocale();
   const loading = useScoreStore((s) => s.loading);
   const error = useScoreStore((s) => s.error);
+  const errorKind = useScoreStore((s) => s.errorKind);
   const importedScore = useScoreStore((s) => s.importedScore);
   const originalFile = useScoreStore((s) => s.originalFile);
   const selectedPresetId = useScoreStore((s) => s.selectedPresetId);
@@ -1134,6 +1137,62 @@ export function ScoreSidebar({
   if (audioLoading) editorNotices.push(display(pianoStatus));
   const hasBlockingNotice = audioError || keyError;
   const noticeVariant = hasBlockingNotice ? 'destructive' : fallback ? 'warning' : 'info';
+
+  const editorNotFound = !ready && Boolean(error) && errorKind === 'not_found';
+  const editorPath = typeof location !== 'undefined' ? location.pathname : editorHref(selectedPresetId);
+  usePageSeo(
+    editorNotFound ? editorPath : null,
+    editorNotFound
+      ? {
+          title: `${t('找不到这份乐谱。')} | Opuslin`,
+          description: t('这份乐谱链接可能已失效或输入有误。'),
+          canonicalPath: editorPath,
+          robots: 'noindex, follow',
+          ldJson: null,
+        }
+      : null,
+    `${selectedPresetId}:${locale}:${String(editorNotFound)}`,
+  );
+
+  if (!ready && error) {
+    const kind = errorKind ?? (navigator.onLine ? 'network' : 'offline');
+    const recoveryTitle =
+      kind === 'not_found'
+        ? t('找不到这份乐谱。')
+        : kind === 'offline'
+          ? t('本机尚未缓存这份乐谱，请联网打开一次。')
+          : t('曲谱加载失败，请重新选择。');
+    const recoveryDescription =
+      kind === 'not_found'
+        ? t('这份乐谱链接可能已失效或输入有误。')
+        : kind === 'invalid_payload'
+          ? t('这份乐谱数据无效，暂时无法打开。')
+          : t('请检查网络连接后重试。');
+    return (
+      <RouteRecoveryCard
+        kind={kind}
+        headingLevel={1}
+        title={recoveryTitle}
+        description={recoveryDescription}
+        onRetry={() => {
+          if (reloadOnRetry) {
+            window.location.reload();
+            return;
+          }
+          void selectPreset(
+            selectedPresetId === 'custom' || selectedPresetId === 'imported' ? 'short_etude' : selectedPresetId,
+            useScoreStore.getState().playOnReady,
+            playback,
+          );
+        }}
+        retryLabel={reloadOnRetry ? t('刷新重试') : t('重试')}
+        actions={[
+          { label: t('浏览曲库'), href: '/browse' },
+          { label: t('发现'), href: '/' },
+        ]}
+      />
+    );
+  }
 
   return (
     <div

@@ -453,7 +453,7 @@ export function App() {
       <main id="main-content" className="content" tabIndex={-1}>
         {[
           favoriteError && [t('浏览器无法保存收藏，刷新后更改会丢失。'), () => useRecords.setState({ favoriteError: false })],
-          page !== 'editor' && fileError && [display(fileError), () => useScoreStore.setState({ error: '' })],
+          page !== 'editor' && fileError && [display(fileError), () => useScoreStore.setState({ error: '', errorKind: null })],
         ].map((item, i) => item && (
           <div key={i} className="bg-danger text-danger-foreground rounded-md px-4 py-3 mb-4 text-sm justify-between" role="alert">
             <span>{item[0] as string}</span>

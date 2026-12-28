@@ -10,6 +10,8 @@ import { composerName } from '../../engine/presets';
 import { replaceUrl } from '../../navigation';
 import type { AlbumPlayback } from '../../store/useScoreStore';
 import { t, useLocale } from '../../i18n';
+import { usePageSeo } from '../../lib/seo';
+import { RouteRecoveryCard } from '../RouteRecoveryCard';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { LoadingStatus } from '../ui/loading-status';
@@ -62,6 +64,21 @@ export default function AlbumBrowser({id, search, routeUrl, changeSearch, previe
   const composers = useMemo(() => index ? [...index.composers].sort(([a],[b]) =>
     composerName(a).localeCompare(composerName(b), locale)) : [], [index, locale]);
   const remember = useListReturn(!!id, Boolean(index));
+  const missingAlbum = Boolean(id && index && !index.byId.get(id));
+  const missingAlbumPath = `/albums/${encodeURIComponent(id)}`;
+  usePageSeo(
+    missingAlbum ? missingAlbumPath : null,
+    missingAlbum
+      ? {
+          title: `${t('找不到这个作品集。')} | Opuslin`,
+          description: t('该作品集链接可能已失效，或此作品集不存在。'),
+          canonicalPath: missingAlbumPath,
+          robots: 'noindex, follow',
+          ldJson: null,
+        }
+      : null,
+    `${id}:${locale}:${String(missingAlbum)}`,
+  );
 
   useEffect(() => {
     if (!isList || !index) return;
@@ -106,9 +123,16 @@ export default function AlbumBrowser({id, search, routeUrl, changeSearch, previe
       </Button> : <BrowseBack fallback="/albums" label="返回作品集"/>}
       {album ? <AlbumPage key={stableUrl} album={album} openScore={openScore}
         part={albumPart(album, id, new URLSearchParams(stableSearch))}/> : (
-        <Alert variant="info" role="status" className="set-notice">
-          <AlertDescription>{t('找不到这个作品集。')}</AlertDescription>
-        </Alert>
+        <RouteRecoveryCard
+          kind="not_found"
+          headingLevel={1}
+          title={t('找不到这个作品集。')}
+          description={t('该作品集链接可能已失效，或此作品集不存在。')}
+          actions={[
+            { label: t('返回作品集'), href: '/albums' },
+            { label: t('浏览曲库'), href: '/browse' },
+          ]}
+        />
       )}
     </section>;
   }
