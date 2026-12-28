@@ -461,31 +461,74 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     await ctx.flush();
   });
 
-  it('falls back gracefully to bundled seed playlists when D1 playlist tables are unseeded or absent', async () => {
-    const emptyDb = createCatalogD1();
-    emptyDb.rawDb.exec('DROP TABLE catalog_playlist_tracks; DROP TABLE catalog_playlists;');
+  it('returns empty D1 results without caching when playlist tables are unseeded or absent, and recovers once seeded', async () => {
+    const missingDb = createCatalogD1();
+    missingDb.rawDb.exec('DROP TABLE catalog_playlist_tracks; DROP TABLE catalog_playlists;');
     const ctx = createExecutionContext();
 
     const fallbackResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/playlists'),
-      { CATALOG: emptyDb, BIG_FILES: bigFiles },
+      { CATALOG: missingDb, BIG_FILES: bigFiles },
       ctx,
     );
     expect(fallbackResp.status).toBe(200);
-    const fallbackBody = (await fallbackResp.json()) as { source: 'd1' | 'seed'; total: number; items: unknown[] };
-    expect(fallbackBody.source).toBe('seed');
-    expect(fallbackBody.total).toBe(CURATED_PLAYLISTS.length);
-    expect(fallbackBody.items).toHaveLength(CURATED_PLAYLISTS.length);
+    expect(fallbackResp.headers.get('cache-control')).toBe('no-store');
+    const fallbackBody = (await fallbackResp.json()) as {
+      source: 'd1' | 'seed';
+      total: number;
+      filteredTotal: number;
+      items: unknown[];
+      categories: unknown[];
+      uniqueTracks: number;
+    };
+    expect(fallbackBody.source).toBe('d1');
+    expect(fallbackBody.total).toBe(0);
+    expect(fallbackBody.filteredTotal).toBe(0);
+    expect(fallbackBody.items).toEqual([]);
+    expect(fallbackBody.categories).toEqual([]);
+    expect(fallbackBody.uniqueTracks).toBe(0);
 
     const detailResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/playlists/classical-essentials'),
+      { CATALOG: missingDb, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(detailResp.status).toBe(404);
+
+    // Empty tables also return empty D1 results and transition immediately once a row is inserted
+    const emptyDb = createCatalogD1();
+    emptyDb.rawDb.exec('DELETE FROM catalog_playlist_tracks; DELETE FROM catalog_playlists;');
+
+    const emptyListResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists'),
       { CATALOG: emptyDb, BIG_FILES: bigFiles },
       ctx,
     );
-    expect(detailResp.status).toBe(200);
-    const detail = (await detailResp.json()) as { id: string; tracks: unknown[] };
-    expect(detail.id).toBe('classical-essentials');
-    expect(detail.tracks).toHaveLength(20);
+    expect(emptyListResp.status).toBe(200);
+    expect(emptyListResp.headers.get('cache-control')).toBe('no-store');
+    expect(((await emptyListResp.json()) as { total: number; source: string }).total).toBe(0);
+
+    emptyDb.rawDb
+      .prepare(
+        `INSERT INTO catalog_playlists (id, category, featured, published, sort_order, accent, title, tagline, description, i18n, covers, estimated_minutes)
+         VALUES ('fresh-pl', 'essentials', 1, 1, 1, '#000', 'Fresh', 'Tag', 'Desc', '{}', '[]', 10)`,
+      )
+      .run();
+
+    const recoveredResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists'),
+      { CATALOG: emptyDb, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(recoveredResp.status).toBe(200);
+    const recoveredBody = (await recoveredResp.json()) as {
+      source: string;
+      total: number;
+      items: Array<{ id: string }>;
+    };
+    expect(recoveredBody.source).toBe('d1');
+    expect(recoveredBody.total).toBe(1);
+    expect(recoveredBody.items.map((p) => p.id)).toEqual(['fresh-pl']);
 
     await ctx.flush();
   });

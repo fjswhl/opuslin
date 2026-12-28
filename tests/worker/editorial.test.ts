@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { build } from 'esbuild';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CURATED_GUIDES, CURATED_SETS } from '../../catalog/curatedEditorial';
+import { editorialRevision } from '../../catalog/editorialRevision';
 import type {
   CuratedGuideListResponse,
   CuratedSetDetail,
   CuratedSetListResponse,
 } from '../../catalog/editorialTypes';
+import { readEditorialRevisionFromDisk } from '../../scripts/editorial-revision.mjs';
 import { catalogApi } from '../../worker/catalog';
 import { createCatalogD1, createExecutionContext, createMemoryR2 } from '../helpers/cloudflare';
 
@@ -392,7 +395,7 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     await ctx.flush();
   });
 
-  it('falls back gracefully to bundled seed JSON when D1 editorial tables are absent or empty', async () => {
+  it('returns empty D1 results without caching when editorial tables are absent or empty, and recovers immediately once seeded', async () => {
     const ctx = createExecutionContext();
 
     // Case A: tables dropped (e.g. Worker deployed ahead of migration 0009)
@@ -405,19 +408,19 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       ctx,
     );
     expect(setsFallbackResp.status).toBe(200);
+    expect(setsFallbackResp.headers.get('cache-control')).toBe('no-store');
     const setsFallback = (await setsFallbackResp.json()) as CuratedSetListResponse;
-    expect(setsFallback.source).toBe('seed');
-    expect(setsFallback.total).toBe(24);
-    expect(setsFallback.items).toHaveLength(24);
+    expect(setsFallback.source).toBe('d1');
+    expect(setsFallback.total).toBe(0);
+    expect(setsFallback.filteredTotal).toBe(0);
+    expect(setsFallback.items).toEqual([]);
 
     const detailFallbackResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/sets/chopin-nocturnes'),
       { CATALOG: missingTablesDb, BIG_FILES: bigFiles },
       ctx,
     );
-    expect(detailFallbackResp.status).toBe(200);
-    const detailFallback = (await detailFallbackResp.json()) as CuratedSetDetail;
-    expect(detailFallback.scoreIds).toHaveLength(21);
+    expect(detailFallbackResp.status).toBe(404);
 
     const guidesFallbackResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/guides?featured=1'),
@@ -425,24 +428,28 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       ctx,
     );
     expect(guidesFallbackResp.status).toBe(200);
+    expect(guidesFallbackResp.headers.get('cache-control')).toBe('no-store');
     const guidesFallback = (await guidesFallbackResp.json()) as CuratedGuideListResponse;
-    expect(guidesFallback.source).toBe('seed');
-    expect(guidesFallback.total).toBe(20);
-    expect(guidesFallback.filteredTotal).toBe(8);
+    expect(guidesFallback.source).toBe('d1');
+    expect(guidesFallback.total).toBe(0);
+    expect(guidesFallback.filteredTotal).toBe(0);
+    expect(guidesFallback.items).toEqual([]);
 
-    // Case B: tables exist but are empty
+    // Case B: tables exist but are empty -> immediate recovery once rows are inserted
     const emptyTablesDb = createCatalogD1();
     emptyTablesDb.rawDb.exec('DELETE FROM catalog_sets; DELETE FROM catalog_guides;');
 
     const emptySetsResp = await catalogApi(
-      new Request('https://opuslin.uk/api/catalog/sets?genre=variation'),
+      new Request('https://opuslin.uk/api/catalog/sets'),
       { CATALOG: emptyTablesDb, BIG_FILES: bigFiles },
       ctx,
     );
     expect(emptySetsResp.status).toBe(200);
+    expect(emptySetsResp.headers.get('cache-control')).toBe('no-store');
     const emptySets = (await emptySetsResp.json()) as CuratedSetListResponse;
-    expect(emptySets.source).toBe('seed');
-    expect(emptySets.items.map((s) => s.id)).toEqual(['bach-goldberg']);
+    expect(emptySets.source).toBe('d1');
+    expect(emptySets.total).toBe(0);
+    expect(emptySets.items).toEqual([]);
 
     const emptyGuidesResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/guides'),
@@ -450,10 +457,71 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       ctx,
     );
     expect(emptyGuidesResp.status).toBe(200);
+    expect(emptyGuidesResp.headers.get('cache-control')).toBe('no-store');
     const emptyGuides = (await emptyGuidesResp.json()) as CuratedGuideListResponse;
-    expect(emptyGuides.source).toBe('seed');
-    expect(emptyGuides.total).toBe(20);
+    expect(emptyGuides.source).toBe('d1');
+    expect(emptyGuides.total).toBe(0);
+    expect(emptyGuides.items).toEqual([]);
+
+    // Insert rows into emptyTablesDb; immediate next HTTP read must see populated D1 rows
+    emptyTablesDb.rawDb
+      .prepare(
+        `INSERT INTO catalog_sets (id, kind, album_id, composer, genre, featured, published, sort_order, title, en_title, caption, i18n, covers, volume_count, track_count, score_ids, da_capo)
+         VALUES ('fresh-set', 'album', 'alb1', 'Bach', 'variation', 1, 1, 1, 'Fresh Set', 'Fresh Set', 'Cap', '{}', '[]', 1, 1, '["s1"]', 0)`,
+      )
+      .run();
+    emptyTablesDb.rawDb
+      .prepare(
+        `INSERT INTO catalog_guides (id, score_id, composer, album_id, album_position, featured, published, sort_order, piece_zh, piece_en, title, note, i18n, cover)
+         VALUES ('fresh-guide', 's1', 'Bach', 'alb1', 1, 1, 1, 1, '曲', 'Piece', 'Guide', 'Note', '{}', '{}')`,
+      )
+      .run();
+
+    const recoveredSetsResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/sets'),
+      { CATALOG: emptyTablesDb, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(recoveredSetsResp.status).toBe(200);
+    const recoveredSets = (await recoveredSetsResp.json()) as CuratedSetListResponse;
+    expect(recoveredSets.source).toBe('d1');
+    expect(recoveredSets.total).toBe(1);
+    expect(recoveredSets.items.map((s) => s.id)).toEqual(['fresh-set']);
+
+    const recoveredGuidesResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/guides'),
+      { CATALOG: emptyTablesDb, BIG_FILES: bigFiles },
+      ctx,
+    );
+    expect(recoveredGuidesResp.status).toBe(200);
+    const recoveredGuides = (await recoveredGuidesResp.json()) as CuratedGuideListResponse;
+    expect(recoveredGuides.source).toBe('d1');
+    expect(recoveredGuides.total).toBe(1);
+    expect(recoveredGuides.items.map((g) => g.id)).toEqual(['fresh-guide']);
 
     await ctx.flush();
+  });
+
+  it('excludes editorial seed JSON files from the bundled Worker and keeps editorialRevision in sync', async () => {
+    expect(editorialRevision).toBe(readEditorialRevisionFromDisk(process.cwd()));
+    expect(editorialRevision).toMatch(/^[0-9a-z]+$/);
+
+    const result = await build({
+      entryPoints: [join(process.cwd(), 'worker/index.ts')],
+      bundle: true,
+      format: 'esm',
+      platform: 'browser',
+      conditions: ['workerd', 'worker', 'browser'],
+      minify: true,
+      metafile: true,
+      write: false,
+    });
+
+    const inputPaths = Object.keys(result.metafile.inputs);
+    expect(inputPaths.some((p) => p.endsWith('catalog/works/playlists.json'))).toBe(false);
+    expect(inputPaths.some((p) => p.endsWith('catalog/works/sets.json'))).toBe(false);
+    expect(inputPaths.some((p) => p.endsWith('catalog/works/guides.json'))).toBe(false);
+    expect(inputPaths.some((p) => p.endsWith('catalog/editorialRevision.ts'))).toBe(true);
+    expect(result.outputFiles[0].contents.byteLength).toBeLessThan(650_000);
   });
 });

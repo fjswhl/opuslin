@@ -24,7 +24,6 @@ import { resolveLocale } from './i18n';
 import {
   getPlaylistDetailFromD1,
   PLAYLIST_ID_PATTERN,
-  querySeedPlaylistDetail,
 } from './playlists';
 
 type ComposerTuple = [full: string, zh: string, albums: number, pieces: number];
@@ -677,8 +676,8 @@ export async function resolveRouteSeo(
     const id = playlistMatch[1];
     if (PLAYLIST_ID_PATTERN.test(id)) {
       const detail = db
-        ? await getPlaylistDetailFromD1(db, id).catch(() => querySeedPlaylistDetail(id))
-        : querySeedPlaylistDetail(id);
+        ? await getPlaylistDetailFromD1(db, id).catch(() => null)
+        : null;
       if (detail) return playlistMeta(detail, locale);
     }
     return buildNoindexFallback({

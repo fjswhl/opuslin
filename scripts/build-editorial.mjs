@@ -5,6 +5,7 @@
 //   node --experimental-strip-types scripts/build-editorial.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { CURATED_GUIDES, CURATED_SETS } from '../catalog/curatedEditorial.ts';
+import { writeEditorialRevision } from './editorial-revision.mjs';
 
 const REQUIRED_LOCALES = ['en', 'zh-TW', 'ja', 'ko', 'de', 'fr'];
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -212,11 +213,12 @@ const guidesOutput = JSON.stringify(resolvedGuides) + '\n';
 
 writeFileSync('catalog/works/sets.json', setsOutput, 'utf8');
 writeFileSync('catalog/works/guides.json', guidesOutput, 'utf8');
+const editorialRev = writeEditorialRevision();
 
 const totalSetTracks = resolvedSets.reduce((sum, s) => sum + s.trackCount, 0);
 console.log(
   `Wrote catalog/works/sets.json (${Buffer.byteLength(setsOutput)} bytes, ${resolvedSets.length} sets, ${resolvedSets.filter((s) => s.featured).length} featured, ${totalSetTracks} tracks)`,
 );
 console.log(
-  `Wrote catalog/works/guides.json (${Buffer.byteLength(guidesOutput)} bytes, ${resolvedGuides.length} guides, ${resolvedGuides.filter((g) => g.featured).length} featured)`,
+  `Wrote catalog/works/guides.json (${Buffer.byteLength(guidesOutput)} bytes, ${resolvedGuides.length} guides, ${resolvedGuides.filter((g) => g.featured).length} featured, editorialRevision=${editorialRev})`,
 );

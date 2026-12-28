@@ -1,10 +1,10 @@
 import { dimensions, matchesFacet, type Selections } from '../catalog/discovery';
 import { catalogComposer, editionCredit } from '../catalog/composers';
+import { editorialRevision } from '../catalog/editorialRevision';
 import { localizeScore, scoreTitleRevision } from '../catalog/search';
 import { discoverPage, type ScoreRow } from './discovery';
 import {
   EDITORIAL_ID_PATTERN,
-  editorialSeedRevision,
   getSetDetailFromD1,
   isValidEditorialGenre,
   isValidEditorialSetKind,
@@ -16,7 +16,6 @@ import {
   isValidPlaylistCategory,
   listPlaylistsFromD1,
   PLAYLIST_ID_PATTERN,
-  playlistsSeedRevision,
 } from './playlists';
 import formats from '../catalog/formats.json';
 import { storageKey } from '../catalog/objects.mjs';
@@ -40,13 +39,6 @@ const ISOLATE_CACHE_MAX_ENTRIES = 128;
 const ISOLATE_CACHE_MAX_BYTES = 4 * 1024 * 1024;
 const ISOLATE_CACHE_MAX_ENTRY_BYTES = 512 * 1024;
 const BINARY_SCORE_EXTENSIONS = new Set(['mxl', 'mid', 'midi', 'pdf', 'mscz']);
-
-const editorialRevision = (() => {
-  const data = `${playlistsSeedRevision}:${editorialSeedRevision}`;
-  let hash = 2166136261;
-  for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
-  return (hash >>> 0).toString(36);
-})();
 
 export function computeWeakEtag(input: string): string {
   let h1 = 0x811c9dc5;
@@ -208,12 +200,17 @@ function notModifiedHeaders(source: Headers): Headers {
   return out;
 }
 
-const json = (body: unknown, isEditorial = false) => {
+const json = (body: unknown, isEditorial = false, cacheable = true) => {
   const text = JSON.stringify(body);
   const etag = computeWeakEtag(text);
+  const headers = makeJsonHeaders(isEditorial, etag);
+  if (!cacheable) {
+    headers.set('cache-control', 'no-store');
+    headers.set('cdn-cache-control', 'no-store');
+  }
   return new Response(text, {
     status: 200,
-    headers: makeJsonHeaders(isEditorial, etag),
+    headers,
   });
 };
 function score(row: ScoreRow) {
@@ -364,7 +361,7 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       category: category ?? undefined,
       q: q || undefined,
     });
-    return json(payload, true);
+    return json(payload, true, payload.total > 0);
   }
   if (path.startsWith('/api/catalog/playlists/')) {
     const id = path.slice('/api/catalog/playlists/'.length);
@@ -398,7 +395,7 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       composer: composer ?? undefined,
       q: q || undefined,
     });
-    return json(payload, true);
+    return json(payload, true, payload.total > 0);
   }
   if (path.startsWith('/api/catalog/sets/')) {
     const id = path.slice('/api/catalog/sets/'.length);
@@ -422,7 +419,7 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       composer: composer ?? undefined,
       q: q || undefined,
     });
-    return json(payload, true);
+    return json(payload, true, payload.total > 0);
   }
   if (path === '/api/catalog/scores') {
     const after = pageNumber(
@@ -625,7 +622,8 @@ export async function catalogApi(
     } else {
       response = await readCatalog(url, env);
     }
-    if (cacheable && (response.ok || response.status === 302)) {
+    const noStore = response.headers.get('cache-control')?.includes('no-store') ?? false;
+    if (cacheable && !noStore && (response.ok || response.status === 302)) {
       if (isJsonEndpoint && response.status === 200) {
         const text = await response.clone().text();
         const etag = response.headers.get('etag') ?? computeWeakEtag(text);

@@ -8,7 +8,6 @@ import type {
   PlaylistSummary,
   PlaylistTrack,
 } from '../catalog/playlistTypes';
-import seedPlaylistsJson from '../catalog/works/playlists.json';
 
 interface PlaylistRow {
   id: string;
@@ -40,23 +39,6 @@ interface PlaylistTrackRow {
   album_id: string;
   album_position: number | null;
   seconds: number | null;
-}
-
-interface SeedPlaylistRaw {
-  id: string;
-  category: string;
-  featured: boolean;
-  sortOrder?: number;
-  accent: string;
-  title: string;
-  tagline: string;
-  description: string;
-  i18n?: Record<string, PlaylistI18nEntry>;
-  covers: PlaylistCover[];
-  trackCount: number;
-  composerCount: number;
-  estimatedMinutes: number;
-  tracks: PlaylistTrack[];
 }
 
 export const PLAYLIST_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -108,7 +90,7 @@ function rowToTrack(row: PlaylistTrackRow): PlaylistTrack {
   };
 }
 
-function tokenizeSearch(text: string): string[] {
+export function tokenizeSearch(text: string): string[] {
   const norm = text
     .normalize('NFC')
     .toLowerCase()
@@ -123,7 +105,7 @@ function tokenizeSearch(text: string): string[] {
   );
 }
 
-function matchesPlaylistQuery(
+export function matchesPlaylistQuery(
   summary: PlaylistSummary,
   description: string,
   tracks: readonly PlaylistTrack[],
@@ -158,7 +140,7 @@ function matchesPlaylistQuery(
   return words.every((w) => haystack.includes(w));
 }
 
-function buildCategoryCounts(items: readonly { category: string }[]): { id: string; count: number }[] {
+export function buildCategoryCounts(items: readonly { category: string }[]): { id: string; count: number }[] {
   const counts = new Map<string, number>();
   for (const item of items) {
     counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
@@ -175,40 +157,6 @@ function buildCategoryCounts(items: readonly { category: string }[]): { id: stri
   return ordered;
 }
 
-function selectRelated(
-  target: { id: string; category: string },
-  allPublished: readonly PlaylistSummary[],
-): PlaylistSummary[] {
-  const same = allPublished.filter((p) => p.id !== target.id && p.category === target.category);
-  const featuredOthers = allPublished.filter(
-    (p) => p.id !== target.id && p.category !== target.category && p.featured,
-  );
-  const rest = allPublished.filter(
-    (p) => p.id !== target.id && p.category !== target.category && !p.featured,
-  );
-  return [...same, ...featuredOthers, ...rest].slice(0, 3);
-}
-
-const seedRecords = (seedPlaylistsJson as unknown as SeedPlaylistRaw[]).map((item, idx) => ({
-  summary: {
-    id: item.id,
-    category: item.category,
-    featured: Boolean(item.featured),
-    sortOrder: item.sortOrder ?? (idx + 1) * 10,
-    accent: item.accent,
-    title: item.title,
-    tagline: item.tagline,
-    i18n: item.i18n ?? {},
-    covers: item.covers,
-    trackCount: item.trackCount,
-    composerCount: item.composerCount,
-    estimatedMinutes: item.estimatedMinutes,
-    updatedAt: 0,
-  } satisfies PlaylistSummary,
-  description: item.description,
-  tracks: item.tracks,
-}));
-
 export interface PlaylistListQuery {
   featured?: boolean;
   category?: string;
@@ -219,48 +167,9 @@ export function isValidPlaylistCategory(value: string): value is PlaylistCategor
   return /^[a-z0-9-]{1,32}$/.test(value);
 }
 
-export function querySeedPlaylistsList(query: PlaylistListQuery): PlaylistListResponse {
-  const words = query.q ? tokenizeSearch(query.q) : [];
-  const uniqueTracks = new Set(seedRecords.flatMap((r) => r.tracks.map((tr) => tr.id))).size;
-  const filtered = seedRecords.filter((rec) => {
-    if (query.featured && !rec.summary.featured) return false;
-    if (query.category && rec.summary.category !== query.category) return false;
-    return matchesPlaylistQuery(rec.summary, rec.description, rec.tracks, words);
-  });
-  return {
-    items: filtered.map((r) => r.summary),
-    total: seedRecords.length,
-    filteredTotal: filtered.length,
-    categories: buildCategoryCounts(seedRecords.map((r) => r.summary)),
-    uniqueTracks,
-    source: 'seed',
-  };
-}
-
-export function querySeedPlaylistDetail(id: string): PlaylistDetail | null {
-  const found = seedRecords.find((r) => r.summary.id === id);
-  if (!found) return null;
-  return {
-    ...found.summary,
-    description: found.description,
-    tracks: found.tracks,
-    related: selectRelated(
-      found.summary,
-      seedRecords.map((r) => r.summary),
-    ),
-  };
-}
-
 const PLAYLIST_DETAIL_CACHE_TTL_MS = 30 * 1000;
 const SEEDED_TABLE_TTL_MS = 5 * 60 * 1000;
 const PLAYLIST_DETAIL_CACHE_MAX = 128;
-
-export const playlistsSeedRevision = (() => {
-  const data = JSON.stringify(seedPlaylistsJson);
-  let hash = 2166136261;
-  for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
-  return (hash >>> 0).toString(36);
-})();
 
 interface CachedSeededState {
   expires: number;
@@ -333,7 +242,14 @@ export async function listPlaylistsFromD1(
   query: PlaylistListQuery,
 ): Promise<PlaylistListResponse> {
   if (!(await hasSeededPlaylistsTable(db))) {
-    return querySeedPlaylistsList(query);
+    return {
+      items: [],
+      total: 0,
+      filteredTotal: 0,
+      categories: [],
+      uniqueTracks: 0,
+      source: 'd1',
+    };
   }
 
   const [{ results: publishedRows }, uniqueCount] = await Promise.all([
@@ -409,7 +325,7 @@ export async function getPlaylistDetailFromD1(
   const cached = readPlaylistDetailCache(db, id);
   if (cached) return cached;
   if (!(await hasSeededPlaylistsTable(db))) {
-    return querySeedPlaylistDetail(id);
+    return null;
   }
 
   const row = await db
