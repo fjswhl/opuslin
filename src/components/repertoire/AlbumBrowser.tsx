@@ -21,13 +21,21 @@ import './albums.css';
 interface Props {
   id: string;
   search: string;
+  routeUrl?: string;
   changeSearch: (term: string) => void;
   preview: boolean;
   openScore: (id: string, play: boolean, playback?: AlbumPlayback) => void;
 }
 const pageSize = 20;
 
-export default function AlbumBrowser({ id, search, changeSearch, preview, openScore }: Props) {
+export default function AlbumBrowser({
+  id,
+  search,
+  routeUrl,
+  changeSearch,
+  preview,
+  openScore,
+}: Props) {
   const locale = useLocale();
   const { index, failed, retry } = useAlbumIndex();
   const isList = !preview && !id;
@@ -118,6 +126,9 @@ export default function AlbumBrowser({ id, search, changeSearch, preview, openSc
   if (id) {
     const album = index.byId.get(id);
     const origin = albumOrigin(id);
+    const stableUrl = routeUrl ?? location.pathname + location.search;
+    const qIndex = stableUrl.indexOf('?');
+    const stableSearch = qIndex < 0 ? '' : stableUrl.slice(qIndex);
     return (
       <section className="set-browser">
         {origin ? (
@@ -132,10 +143,10 @@ export default function AlbumBrowser({ id, search, changeSearch, preview, openSc
         )}
         {album ? (
           <AlbumPage
-            key={location.pathname + location.search}
+            key={stableUrl}
             album={album}
             openScore={openScore}
-            part={albumPart(album, id, new URLSearchParams(location.search))}
+            part={albumPart(album, id, new URLSearchParams(stableSearch))}
           />
         ) : (
           <Alert variant="info" role="status" className="set-notice">

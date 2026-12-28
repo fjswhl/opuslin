@@ -1,10 +1,27 @@
-import type { Page } from './navigation';
+import type { Page, StandMode } from './navigation';
 
 export interface RouteAudioPolicy {
   /** Pause active playback and release OS MediaSession when entering this route. */
   pausePlayback: boolean;
   /** Stop/replace active playback when entering with a shared take ID (e.g. /studio/:shareId). */
   pauseOnShare?: boolean;
+}
+
+export interface StandEntryTarget {
+  mode: StandMode;
+  id: string;
+}
+
+export interface ActivePlaybackState {
+  recordPlaying: boolean;
+  recordScoreId?: string;
+  studioPlaying: boolean;
+  studioScoreId?: string;
+}
+
+export interface StandAudioPolicy {
+  pauseRecord: boolean;
+  stopStudio: boolean;
 }
 
 export interface PausedAudioNotice {
@@ -57,5 +74,28 @@ export function resolveRouteAudioPolicy(
   return {
     pausePlayback: policy.pausePlayback || pauseOnShare,
     pauseOnShare,
+  };
+}
+
+/**
+ * Determine whether active background playback should continue when entering Music Stand.
+ * Preserves playback when the Stand opens the exact same piece that is already playing in
+ * the matching transport (`record` or `track`); pauses background audio otherwise.
+ */
+export function resolveStandAudioPolicy(
+  stand: StandEntryTarget,
+  active: ActivePlaybackState,
+): StandAudioPolicy {
+  const keepRecord =
+    (stand.mode === 'record' || stand.mode === 'track') &&
+    active.recordPlaying &&
+    Boolean(stand.id) &&
+    active.recordScoreId === stand.id;
+  const keepStudio =
+    stand.mode === 'track' && active.studioPlaying && (active.studioScoreId ?? '') === stand.id;
+
+  return {
+    pauseRecord: !keepRecord,
+    stopStudio: !keepStudio,
   };
 }

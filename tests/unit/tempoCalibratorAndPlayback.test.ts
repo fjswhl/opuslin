@@ -4,14 +4,19 @@ import { describe, expect, it } from 'vitest';
 import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
 import { DEFAULT_TIMBRE_ID, PIANO_PRESETS } from '@/engine/pianoAudio';
 import { smoothPianoSoundBank } from '@/engine/soundBankSmoothing';
+import { Midi } from '@tonejs/midi';
 import { pianoChannel, UNDAMPED_TREBLE_MIDI, withSustain } from '@/engine/performance/playback';
 import { wordTempo } from '@/engine/performance/expression';
+import { metronomeMidi } from '@/engine/performance/holds';
+import { lilyExpression } from '@/engine/performance/lilyExpression';
 import { extractOpuslinV4Features } from '@/engine/performance/rubatoScoreFeatures';
 import {
   calibrateConcertTempo,
+  clampStyledTempoBias,
   extractTempoFingerprint,
   predictConcertTempoFromFingerprint,
 } from '@/engine/performance/tempoCalibrator';
+import { parseDirectScoreFile } from '@/engine/scoreImport';
 import type { InputNote, ModelScore } from '@/engine/performance/types';
 
 function makeWaltzScore(opts: {
@@ -361,14 +366,110 @@ describe('Concert-grand playback physics', () => {
 });
 
 describe('Expression relative tempo grammar', () => {
-  it('treats relative modifiers and Da Capo Valse as non-absolute tempos', () => {
+  it('treats relative modifiers and Da Capo Valse as non-absolute tempos and uses concert-calibrated defaults', () => {
     expect(wordTempo('Più lento')).toBeUndefined();
     expect(wordTempo('Piu lento')).toBeUndefined();
     expect(wordTempo('Meno allegro')).toBeUndefined();
     expect(wordTempo('Da Capo Valse')).toBeUndefined();
     expect(wordTempo('Lento')).toBe(52);
-    expect(wordTempo('Allegro')).toBe(132);
+    expect(wordTempo('Adagio')).toBe(54);
+    expect(wordTempo('Andante')).toBe(70);
+    expect(wordTempo('Moderato')).toBe(96);
+    expect(wordTempo('Allegretto')).toBe(110);
+    expect(wordTempo('Allegro')).toBe(126);
+    expect(wordTempo('Vivace')).toBe(144);
+    expect(wordTempo('Presto')).toBe(162);
+    expect(wordTempo('Presto agitato')).toBe(162);
+    expect(wordTempo('Presto assai')).toBe(176);
+    expect(wordTempo('Prestissimo')).toBe(180);
     expect(wordTempo('Valse')).toBe(168);
+  });
+});
+
+describe('hasMetronome detection hygiene (LilyPond & MusicXML)', () => {
+  it('ignores \\hideTempo, \\set Score.tempoHideNote, \\midi tempo blocks, and tempoWholesPerMinute in LilyPond', () => {
+    const makeMidi = () => {
+      const m = new Midi();
+      m.header.setTempo(90);
+      return m;
+    };
+
+    const mPrinted = makeMidi();
+    lilyExpression(
+      mPrinted,
+      '\\score { \\relative c\' { \\tempo "Andante" 4 = 72 c4 d e f } }',
+      '',
+    );
+    expect(metronomeMidi.has(mPrinted)).toBe(true);
+
+    const mHide = makeMidi();
+    lilyExpression(mHide, "\\score { \\relative c' { \\hideTempo \\tempo 4 = 120 c4 d e f } }", '');
+    expect(metronomeMidi.has(mHide)).toBe(false);
+
+    const mHideProp = makeMidi();
+    lilyExpression(
+      mHideProp,
+      '\\score { \\relative c\' { \\set Score.tempoHideNote = ##t \\tempo "Allegro" 4 = 140 c4 d e f } }',
+      '',
+    );
+    expect(metronomeMidi.has(mHideProp)).toBe(false);
+
+    const mMidiOnly = makeMidi();
+    lilyExpression(
+      mMidiOnly,
+      '\\score { \\relative c\' { \\tempo "Adagio" c4 d e f } \\midi { \\tempo 4 = 54 } }',
+      '',
+    );
+    expect(metronomeMidi.has(mMidiOnly)).toBe(false);
+
+    const mWholes = makeMidi();
+    lilyExpression(
+      mWholes,
+      "\\score { \\relative c' { c4 d e f } \\midi { \\context { \\Score tempoWholesPerMinute = #(ly:make-moment 120/4) } } }",
+      '',
+    );
+    expect(metronomeMidi.has(mWholes)).toBe(false);
+  });
+
+  it('ignores hidden <metronome print-object="no"> and mid-piece playback-hack clusters in MusicXML while honoring genuine opening marks', async () => {
+    const makeXml = (measuresBody: string) =>
+      `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">${measuresBody}</part>
+</score-partwise>`;
+
+    const noteXml =
+      '<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note>';
+    const attrXml =
+      '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>';
+    const metDir = (bpm: number, extra = '') =>
+      `<direction${extra}><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`;
+
+    // 1. Genuine opening printed metronome -> hasMetronome = true
+    const openingXml = makeXml(
+      `<measure number="1">${attrXml}${metDir(120)}${noteXml}</measure><measure number="2">${noteXml}</measure>`,
+    );
+    const parsedOpening = await parseDirectScoreFile(new File([openingXml], 'opening.musicxml'));
+    expect(metronomeMidi.has(parsedOpening.midi)).toBe(true);
+
+    // 2. Hidden <direction print-object="no"><metronome> -> hasMetronome = false
+    const hiddenXml = makeXml(
+      `<measure number="1">${attrXml}${metDir(188, ' print-object="no"')}${noteXml}</measure><measure number="2">${noteXml}</measure>`,
+    );
+    const parsedHidden = await parseDirectScoreFile(new File([hiddenXml], 'hidden.musicxml'));
+    expect(metronomeMidi.has(parsedHidden.midi)).toBe(false);
+
+    // 3. MuseScore mid-piece playback-hack cluster (4 visible metronomes across later bars) -> hasMetronome = false
+    const clusterXml = makeXml(
+      `<measure number="1">${attrXml}${metDir(188)}${noteXml}</measure>` +
+        `<measure number="2">${noteXml}</measure>` +
+        `<measure number="3">${metDir(170)}${noteXml}</measure>` +
+        `<measure number="4">${metDir(150)}${noteXml}</measure>` +
+        `<measure number="5">${metDir(188)}${noteXml}</measure>`,
+    );
+    const parsedCluster = await parseDirectScoreFile(new File([clusterXml], 'cluster.musicxml'));
+    expect(metronomeMidi.has(parsedCluster.midi)).toBe(false);
   });
 });
 
@@ -436,6 +537,31 @@ describe('OpuslinTempoCalibrator', () => {
     expect(calibrateConcertTempo(sparse, f5.features, f5.barFeatures, f5.nBars).applied).toBe(
       false,
     );
+
+    // 6. Brief 2-bar Adagio coda (<10% of notes) does NOT trigger p90/p10 multi-tempo guard
+    const withBriefCoda = makeWaltzScore({ bpm: 50, bars: 26 });
+    for (const nt of withBriefCoda.notes) {
+      if (nt.bar >= 24) nt.bpm = 24; // 2/26 bars = 7.7% -> p10 still 50, p90/p10 = 1.0!
+    }
+    const f6 = extractOpuslinV4Features(withBriefCoda);
+    expect(
+      calibrateConcertTempo(withBriefCoda, f6.features, f6.barFeatures, f6.nBars).applied,
+    ).toBe(true);
+  });
+
+  it('asymmetric clampStyledTempoBias preserves full ±0.24 below 130 BPM and bounds fast Prestos cleanly', () => {
+    // Below 130 BPM: full expressive range in both directions
+    expect(clampStyledTempoBias(0.24, 0.24, 96)).toBeCloseTo(0.24, 6);
+    expect(clampStyledTempoBias(-0.24, 0.24, 96)).toBeCloseTo(-0.24, 6);
+
+    // Fast Presto (>= 165 BPM): positive ceiling <= +0.11, negative floor >= -0.16
+    expect(clampStyledTempoBias(0.24, 0.24, 165)).toBeCloseTo(0.11, 6);
+    expect(clampStyledTempoBias(-0.24, 0.24, 165)).toBeCloseTo(-0.16, 6);
+
+    // Score already faster than confident neural prediction (eff=165 > pred=145, sig=0.26): extra upward damping!
+    const damped = clampStyledTempoBias(0.14, 0.24, 165, 145, 0.26);
+    expect(damped).toBeLessThan(0.1);
+    expect(damped).toBeGreaterThan(0.05);
   });
 });
 

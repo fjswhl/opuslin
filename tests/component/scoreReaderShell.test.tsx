@@ -443,6 +443,107 @@ describe('ScoreReaderShell', () => {
     fireEvent.click(screen.getByRole('button', { name: '曲谱' }));
     expect(screen.getByRole('button', { name: '和声' })).toBeInTheDocument();
   });
+
+  it('switches to split view, preloads PianoRoll on hover, stacks waterfall above score book without PlaybackKeyboard, and preserves harmony controls', () => {
+    const harmonyData = {
+      midi: null,
+      events: [
+        {
+          tick: 0,
+          end: 960,
+          chord: { root: 0, kind: 'major', symbol: 'C' },
+          degree: 'I',
+          written: true,
+        },
+      ],
+      times: [{ start: 0, end: 1 }],
+      live: {
+        subscribe: () => () => {},
+        getSnapshot: () => 0,
+      },
+    };
+
+    const { container } = render(
+      <ScoreReaderShell
+        headerLeading={<h2>跟着谱子听</h2>}
+        bars={fakeBars}
+        getTime={() => 0}
+        onSeek={() => {}}
+        playing={true}
+        midi={fakeMidi}
+        notes={fakeNotes}
+        bookTitle="Moonlight Miniature"
+        harmony={{
+          enabled: true,
+          degrees: false,
+          onToggleHarmony: () => {},
+          onToggleDegrees: () => {},
+          data: harmonyData,
+        }}
+        scorePanel={<div data-testid="score-panel">Score SVG</div>}
+      />,
+    );
+
+    const scoreBtn = screen.getByRole('button', { name: '曲谱' });
+    const splitBtn = screen.getByRole('button', { name: '分屏' });
+    const waterfallBtn = screen.getByRole('button', { name: '瀑布' });
+    const grandBtn = screen.getByRole('button', { name: '钢琴' });
+
+    expect(splitBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.pointerEnter(splitBtn);
+    expect(pianoRollPreload).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(splitBtn);
+    const reader = container.querySelector('.desk-reader');
+    expect(reader).toHaveAttribute('data-view', 'split');
+    expect(reader).toHaveAttribute('data-keys', 'false');
+    expect(splitBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(scoreBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(waterfallBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(grandBtn).toHaveAttribute('aria-pressed', 'false');
+
+    const roll = screen.getByTestId('mock-piano-roll');
+    const scoreBook = container.querySelector('.score-book');
+    expect(roll).toHaveClass('desk-roll', 'desk-roll-split');
+    expect(scoreBook).toBeInTheDocument();
+    expect(screen.getByTestId('score-panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('mock-playback-keyboard')).not.toBeInTheDocument();
+    // Waterfall appears before score book in DOM order
+    expect(
+      roll.compareDocumentPosition(scoreBook!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // Harmony controls & footer remain intact in split mode
+    expect(screen.getByRole('button', { name: '和声' })).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('.score-book-harmony-foot')).toBeInTheDocument();
+
+    // Returning to score restores PlaybackKeyboard and removes PianoRoll
+    fireEvent.click(scoreBtn);
+    expect(reader).toHaveAttribute('data-view', 'score');
+    expect(reader).toHaveAttribute('data-keys', 'true');
+    expect(screen.queryByTestId('mock-piano-roll')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mock-playback-keyboard')).toBeInTheDocument();
+  });
+
+  it('renders waterfallFallback above scoreFallback in split view when midi/notes are absent', () => {
+    render(
+      <ScoreReaderShell
+        headerLeading={<button type="button">精选演奏</button>}
+        bars={[]}
+        getTime={() => 0}
+        onSeek={() => {}}
+        playing={false}
+        bookTitle="Nocturne"
+        scoreFallback={<p data-testid="score-fallback">准备随奏谱</p>}
+        waterfallFallback={<div data-testid="waterfall-fallback">准备瀑布</div>}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '分屏' }));
+    expect(screen.getByTestId('waterfall-fallback')).toBeInTheDocument();
+    expect(screen.getByTestId('score-fallback')).toBeInTheDocument();
+    expect(screen.queryByTestId('mock-playback-keyboard')).not.toBeInTheDocument();
+  });
 });
 
 function SplitTriggerHarness({ hideTrigger = false }: { hideTrigger?: boolean }) {

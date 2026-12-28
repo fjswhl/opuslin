@@ -1247,6 +1247,92 @@ describe('OpuslinRubato v10 ONNX/WASM single-window & full-performer inference',
     expect(tensorTracker.allocated.length).toBeGreaterThan(0);
     expect(tensorTracker.live.size).toBe(0);
   });
+
+  it('zero-centers globalTempoBias (styled - uncond) so unconditional macro leakage never rushes Balanced or compounds styled tempos', async () => {
+    const score = makeSmallScoreV10('V10 Zero-Center Tempo Bias', 6);
+    const zFast = new Float32Array(OPUSLIN_V10_STYLE_DIM);
+    zFast[0] = 1.0;
+
+    // Mock macro model with +0.07 unconditional baseline leakage on z_style = 0, and +0.15 raw on styled zFast!
+    // After zero-centering: Balanced gets EXACT 0.00 (NOT +0.07!), and styled gets +0.15 - 0.07 = +0.08!
+    const leakRun: Run = async (name, feeds) => {
+      if (name === 'macro') {
+        const nBars = feeds.bar_features.dims[1];
+        const z = feeds.z_style.data as Float32Array;
+        const isZeroZ = z.every((v) => v === 0);
+        return {
+          bar_ctx: tensorTracker.createFloat(new Float32Array(nBars * OPUSLIN_V10_MACRO_DIM), [
+            1,
+            nBars,
+            OPUSLIN_V10_MACRO_DIM,
+          ]),
+          macro_plan: tensorTracker.createFloat(
+            new Float32Array(nBars * OPUSLIN_V10_BAR_TARGET_DIM),
+            [1, nBars, OPUSLIN_V10_BAR_TARGET_DIM],
+          ),
+          global_tempo_bias: tensorTracker.createFloat([isZeroZ ? 0.07 : 0.15], [1]),
+        } as unknown as Awaited<ReturnType<Run>>;
+      }
+      if (name === 'encoder') {
+        const L = feeds.features.dims[1];
+        return {
+          flow_ctx: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_ENC_DIM), [
+            1,
+            L,
+            OPUSLIN_V10_ENC_DIM,
+          ]),
+          mu: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_TARGET_DIM), [
+            1,
+            L,
+            OPUSLIN_V10_TARGET_DIM,
+          ]),
+        } as unknown as Awaited<ReturnType<Run>>;
+      }
+      const L = feeds.x_t.dims[1];
+      return {
+        v: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_TARGET_DIM), [
+          1,
+          L,
+          OPUSLIN_V10_TARGET_DIM,
+        ]),
+        h_next: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_ENC_DIM), [
+          1,
+          L,
+          OPUSLIN_V10_ENC_DIM,
+        ]),
+      } as unknown as Awaited<ReturnType<Run>>;
+    };
+
+    const perfZero = await opuslinPerformerV10(
+      score,
+      leakRun,
+      () => 0,
+      () => {},
+      { steps: 2, temperature: 0 },
+    );
+    const perfStyled = await opuslinPerformerV10(
+      score,
+      leakRun,
+      () => 0,
+      () => {},
+      {
+        zStyle: zFast,
+        cfgScale: 1.0, // cfgScale=1.0 still captures uncondTempoBias for zero-centering!
+        steps: 2,
+        temperature: 0,
+      },
+    );
+
+    const n = score.notes.length;
+    const rawSpan = score.notes[n - 1].s - score.notes[0].s;
+    const balSpan = perfZero.notes[n - 1].s - perfZero.notes[0].s;
+    const stySpan = perfStyled.notes[n - 1].s - perfStyled.notes[0].s;
+    // Balanced has ZERO leakage (+0.07 ignored -> 1.00x written span)
+    expect(balSpan / rawSpan).toBeCloseTo(1.0, 3);
+    // Styled applies ONLY delta (+0.15 - 0.07 = +0.08 log2 -> 2^-0.08), NOT raw +0.15 (2^-0.15)!
+    expect(stySpan / balSpan).toBeCloseTo(Math.pow(2, -0.08), 2);
+    expect(tensorTracker.live.size).toBe(0);
+  });
 });
 
 function buildSyntheticOrv10Blob(opts?: { hasCritic?: boolean; badMagic?: boolean }): Uint8Array {

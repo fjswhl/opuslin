@@ -1114,7 +1114,8 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
   let tremoloPair = 0;
   const tempos: Array<{ ticks: number; bpm: number }> = [];
   let hasExplicitTempo = false;
-  let hasPrintedMetronome = false;
+  let visibleMetronomeCount = 0;
+  let hasOpeningMetronome = false;
   const staves = new Map<string, number>();
   staffByMidi.set(midi, staves);
   const timeSigs: Array<{ ticks: number; timeSignature: number[] }> = [];
@@ -1252,7 +1253,15 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
             .map((el) => el.textContent?.trim())
             .join(' ');
           if (pIdx === 0) {
-            if (child.querySelector('metronome')) hasPrintedMetronome = true;
+            const metro = child.querySelector('metronome');
+            if (metro) {
+              const hiddenDir = child.getAttribute('print-object')?.trim().toLowerCase() === 'no';
+              const hiddenMetro = metro.getAttribute('print-object')?.trim().toLowerCase() === 'no';
+              if (!hiddenDir && !hiddenMetro) {
+                visibleMetronomeCount++;
+                if (barNum <= 2 || tick <= PPQ * 8) hasOpeningMetronome = true;
+              }
+            }
             const number =
               tag === 'sound'
                 ? parseFloat(child.getAttribute('tempo') ?? '')
@@ -1744,6 +1753,10 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     midi.header.timeSignatures.push({ ticks: 0, timeSignature: [4, 4] });
   }
   midi.header.update();
+  // Ignore hidden <metronome print-object="no"> and MuseScore mid-piece playback-hack
+  // metronome clusters (>=3 changes, or mid-piece metronomes with no opening metronome).
+  const hasPrintedMetronome =
+    hasOpeningMetronome && visibleMetronomeCount >= 1 && visibleMetronomeCount <= 2;
   if (hasPrintedMetronome) metronomeMidi.add(midi);
   indexHolds(midi, performanceMarks);
   const ornaments = collectOrnaments(

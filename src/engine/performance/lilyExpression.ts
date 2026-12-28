@@ -19,6 +19,37 @@ interface EventNote {
   nextTick?: number;
 }
 
+/** Strip `\midi { ... }` blocks (balanced braces) so playback-only MIDI tempos are never mistaken for printed metronomes. */
+function stripLilyMidiBlocks(source: string): string {
+  let out = '';
+  let i = 0;
+  while (i < source.length) {
+    const idx = source.indexOf('\\midi', i);
+    if (idx < 0) {
+      out += source.slice(i);
+      break;
+    }
+    const prev = idx > 0 ? source[idx - 1] : '';
+    const after = source.slice(idx + 5);
+    const openRel = after.search(/\S/);
+    if ((prev && /[a-zA-Z]/.test(prev)) || openRel < 0 || after[openRel] !== '{') {
+      out += source.slice(i, idx + 5);
+      i = idx + 5;
+      continue;
+    }
+    out += source.slice(i, idx);
+    let pos = idx + 5 + openRel + 1;
+    let depth = 1;
+    while (pos < source.length && depth > 0) {
+      if (source[pos] === '{') depth++;
+      else if (source[pos] === '}') depth--;
+      pos++;
+    }
+    i = pos;
+  }
+  return out;
+}
+
 // MIDI discards printed articulation and can merge voices into a staff.
 // Match each interpreted note at most once. The MIDI writer rounds tuplets
 // and grace notes to integral ticks, occasionally in the opposite direction.
@@ -28,10 +59,16 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
     rests: WrittenRest[] = [];
   const music = source.replace(/%\{[\s\S]*?%\}|%[^\n]*/g, '');
   const heading = music.match(/\bpiece\s*=\s*"([^"]+)"/)?.[1];
-  // LilyPond emits a default 60 QPM even for a text-only tempo. A real
-  // metronome mark (including an explicit 60) always takes priority.
+  // LilyPond emits a default 60 QPM even for a text-only tempo. Any numeric tempo
+  // (including `\midi { \tempo ... }` or `tempoWholesPerMinute`) suppresses word-tempo
+  // estimation, while ONLY a real printed non-hidden `\tempo` locks `metronomeMidi`.
   const hasNumericTempo = /tempoWholesPerMinute|\\tempo\b[^\n]*?\d+\.*\s*=/.test(music);
-  if (hasNumericTempo) metronomeMidi.add(midi);
+  const printedMusic = stripLilyMidiBlocks(music);
+  const hidesPrintedTempo = /\\hideTempo\b|\\set\s+(?:Score\.)?tempoHideNote\s*=\s*##t/.test(
+    printedMusic,
+  );
+  const hasPrintedMetronome = !hidesPrintedTempo && /\\tempo\b[^\n]*?\d+\.*\s*=/.test(printedMusic);
+  if (hasPrintedMetronome) metronomeMidi.add(midi);
   const estimateTempo = midi.header.tempos.every((t) => t.bpm === 60) && !hasNumericTempo;
   const lastRest = new Map<number, WrittenRest>();
   const written = new Map<number, EventNote[]>();

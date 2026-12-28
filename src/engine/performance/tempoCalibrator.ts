@@ -250,9 +250,66 @@ export interface TempoCalibrationResult {
 }
 
 /**
- * Conservatively calibrates grossly mis-tagged open-source score tempos
- * (never overrides explicit printed metronomes, multi-tempo movements, or
- * contradicting slow/fast tempo markings).
+ * Asymmetrically cap `globalTempoBias` so fast movements (e.g. Presto >= 150 BPM) stay within
+ * realistic human concert bounds (positive speedup <= +0.11 log2 ~+8%, negative Presto floor
+ * smoothly bounded to -0.16 log2 at >= 165 BPM) and never compound extra speedup on top of a
+ * score already faster than its predicted concert tempo. Below 130 BPM, styles keep full `±maxBias`.
+ */
+export function clampStyledTempoBias(
+  rawBias: number,
+  maxBias: number,
+  effMedBpm?: number,
+  predBpm?: number,
+  sigmaOct?: number,
+): number {
+  if (!Number.isFinite(rawBias)) return 0.0;
+  if (rawBias <= 0) {
+    let negMax = maxBias;
+    if (effMedBpm != null && Number.isFinite(effMedBpm) && effMedBpm > 140) {
+      // Gently bound extreme slow-style drag on fast Prestos (`<= 140 BPM` keeps full `-maxBias`)
+      const fastT = Math.min(1.0, (effMedBpm - 140) / 25);
+      negMax = Math.min(negMax, maxBias + fastT * (0.16 - maxBias));
+    }
+    return Math.max(-negMax, rawBias);
+  }
+
+  let posMax = maxBias;
+  let damped = rawBias;
+
+  if (effMedBpm != null && Number.isFinite(effMedBpm) && effMedBpm > 130) {
+    // Smoothly lower positive ceiling from `maxBias` (at <=130 BPM) to `0.11` (at >=155 BPM)
+    const fastT = Math.min(1.0, (effMedBpm - 130) / 25);
+    posMax = Math.min(posMax, maxBias + fastT * (0.11 - maxBias));
+  }
+
+  // If the effective score tempo is ALREADY faster than the calibrator's concert prediction
+  // (confident `sigmaOct <= 0.32`), damp extra upward push so styles never stack speed on fast scores.
+  if (
+    effMedBpm != null &&
+    predBpm != null &&
+    Number.isFinite(effMedBpm) &&
+    Number.isFinite(predBpm) &&
+    predBpm > 20 &&
+    effMedBpm > predBpm &&
+    (sigmaOct == null || sigmaOct <= 0.32)
+  ) {
+    const overOct = Math.log2(effMedBpm / predBpm);
+    if (effMedBpm >= 135 || overOct >= 0.14) {
+      damped = rawBias / (1.0 + 2.2 * overOct);
+      posMax = Math.min(posMax, Math.max(0.06, posMax - 0.5 * overOct));
+    }
+  }
+
+  return Math.min(posMax, damped);
+}
+
+/**
+ * Conservatively calibrates mis-tagged open-source score tempos:
+ *   - Strictly preserves genuine printed metronomes, true multi-tempo movements (`p90/p10 > 1.65`),
+ *     and slow contemplative pieces (never accidentally speeds up slow movements!).
+ *   - Uses an asymmetric slowdown trigger (`diff <= -0.16 && z >= 0.75 && sigmaOct <= 0.28`) to
+ *     gently pull down systematically over-fast open-source scores (e.g. Moonlight 3 at 188 -> ~168 BPM,
+ *     Baroque/Romantic over-fast MusicXMLs) while keeping upward speedup guards strict (`>= +0.45`, `z >= 1.48`).
  */
 export function calibrateConcertTempo(
   score: ModelScore,
@@ -262,18 +319,16 @@ export function calibrateConcertTempo(
 ): TempoCalibrationResult {
   const n = score.notes.length;
   const bpms = new Float64Array(n);
-  let minBpm = Infinity;
-  let maxBpm = 0;
   let sumTempoAbs = 0;
   for (let i = 0; i < n; i++) {
     const b = Math.max(25, Math.min(320, score.notes[i].bpm || 100));
     bpms[i] = b;
-    if (b < minBpm) minBpm = b;
-    if (b > maxBpm) maxBpm = b;
     sumTempoAbs += features80[i * OPUSLIN_V4_FEATURE_DIM + 48];
   }
   bpms.sort();
   const scoreMedBpm = n ? bpms[n >> 1] : 100;
+  const p10Bpm = n ? bpms[Math.floor((n - 1) * 0.1)] : 100;
+  const p90Bpm = n ? bpms[Math.floor((n - 1) * 0.9)] : 100;
   const meanTempoAbs = n ? sumTempoAbs / n : 0;
 
   const noOp = (predBpm = scoreMedBpm, sigmaOct = 1, zScore = 0): TempoCalibrationResult => ({
@@ -287,18 +342,22 @@ export function calibrateConcertTempo(
 
   // Guard 1: Short fragments or explicit printed metronome mark
   if (n < 64 || nBars < 8 || score.hasMetronome) return noOp();
-  // Guard 2: Multi-tempo movements (e.g. Grave intro -> Allegro) stay untouched
-  if (minBpm > 0 && maxBpm / minBpm > 1.75) return noOp();
+  // Guard 2: True multi-tempo movements (`p90/p10 > 1.65`) stay untouched,
+  // while brief 2-bar Adagio codas or fermata hacks (e.g. Moonlight 3 bar 193) no longer block calibration!
+  if (p10Bpm > 0 && p90Bpm / p10Bpm > 1.65) return noOp();
 
   const fp = extractTempoFingerprint(features80, n, barFeatures36, nBars);
   const { muLog2, predBpm, sigmaOct } = predictConcertTempoFromFingerprint(fp);
   const scoreLog2 = Math.log2(scoreMedBpm / 100);
-  const diff = muLog2 - scoreLog2; // > 0 means score is slower than human concert tempo
+  const diff = muLog2 - scoreLog2; // > 0 means score is slower than human concert tempo; < 0 means too fast
   const z = Math.abs(diff) / Math.max(0.14, sigmaOct);
 
-  // Guard 3: Never contradict explicit slow/fast written tempo directions
+  // Guard 3: Never contradict slow tempo words upward; for fast tempo words downward,
+  // allow calming an over-fast Allegro/Presto when the neural concert tempo is STILL fast (`>= 115 BPM`)!
   if (meanTempoAbs <= -0.3 && diff > 0) return noOp(predBpm, sigmaOct, z);
-  if (meanTempoAbs >= 0.45 && diff < 0) return noOp(predBpm, sigmaOct, z);
+  if (meanTempoAbs >= 0.45 && diff < 0 && !(predBpm >= 115 && scoreMedBpm > predBpm)) {
+    return noOp(predBpm, sigmaOct, z);
+  }
 
   // Guard 4: Sparse contemplative pieces (e.g. Satie Gymnopedies, slow chorales with almost no
   // fast subdivisions and < 6.5 notes/bar) can legitimately be played slowly — never speed them up!
@@ -308,16 +367,39 @@ export function calibrateConcertTempo(
     return noOp(predBpm, sigmaOct, z);
   }
 
-  // Guard 5: High-confidence gross-outlier trigger (>= 37% off AND |z| >= 1.48 AND sigma <= 0.38)
-  if (sigmaOct > 0.38 || Math.abs(diff) < 0.45 || z < 1.48) {
-    return noOp(predBpm, sigmaOct, z);
+  // Guard 5: Asymmetric calibration triggers:
+  //   - Speedup (`diff > 0`): strict gross-outlier gate (`>= +0.55` oct, `z >= 1.60`, `sigma <= 0.38`,
+  //     and `predBpm >= 105` so slow/lyrical nocturnes are NEVER accidentally rushed!), plus an extreme
+  //     >=2x half-speed export rescue (`diff >= 0.98`, `z >= 2.10`, `sigma <= 0.50`, `predBpm >= 100`).
+  //   - Slowdown (`diff < 0`): gentle asymmetric gate starting at `diff <= -0.16` & `z >= 0.75`
+  //     (when confident `sigmaOct <= 0.28`), smoothly scaling blend from `0.60` (at moderate -12..25% over-fast)
+  //     up to `0.75` (on gross >=30% over-fast scores) — plus gross-outlier fallback (`sigma <= 0.38`)
+  //     and untagged-score default-120 BPM rescue (`|meanTempoAbs| < 0.05`, `absDiff >= 0.42`, `z >= 1.15`).
+  let blend = 0.72;
+  if (diff >= 0) {
+    const isStandardSpeedup = sigmaOct <= 0.38 && diff >= 0.55 && z >= 1.6 && predBpm >= 105;
+    const isGrossHalfSpeed = sigmaOct <= 0.5 && diff >= 0.98 && z >= 2.1 && predBpm >= 100;
+    if (!isStandardSpeedup && !isGrossHalfSpeed) {
+      return noOp(predBpm, sigmaOct, z);
+    }
+  } else {
+    const absDiff = -diff;
+    const isGrossSlowdown = sigmaOct <= 0.38 && absDiff >= 0.45 && z >= 1.48;
+    const isGentleSlowdown = sigmaOct <= 0.28 && absDiff >= 0.16 && z >= 0.75;
+    const isUnmarkedFastSlowdown =
+      Math.abs(meanTempoAbs) < 0.05 && sigmaOct <= 0.42 && absDiff >= 0.42 && z >= 1.15;
+    if (!isGrossSlowdown && !isGentleSlowdown && !isUnmarkedFastSlowdown) {
+      return noOp(predBpm, sigmaOct, z);
+    }
+    const t = Math.max(0, Math.min(1, (absDiff - 0.16) / 0.29));
+    blend = 0.6 + 0.15 * t;
   }
 
-  // Smooth conservative 72% blend toward human concert distribution, bounded [0.64x, 1.56x]
-  const rawScale = Math.pow(2, 0.72 * diff);
+  const rawScale = Math.pow(2, blend * diff);
   const scale = Math.max(0.64, Math.min(1.56, rawScale));
+  const minDelta = diff < 0 ? 0.05 : 0.08;
   return {
-    applied: Math.abs(scale - 1) >= 0.08,
+    applied: Math.abs(scale - 1) >= minDelta,
     scale,
     scoreMedBpm,
     predBpm,

@@ -533,9 +533,9 @@
   border: 1px solid var(--control-border);
   border-radius: 44px;
 }
-.record-search:focus-within {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+.record-search:has(input:focus-visible) {
+  outline: var(--focus-outline-width) solid var(--focus-outline-color);
+  outline-offset: var(--focus-outline-offset);
 }
 .record-search > svg {
   width: 17px;

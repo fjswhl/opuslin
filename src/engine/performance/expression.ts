@@ -36,17 +36,17 @@ const tempoTerms: Record<string, [number, number]> = {
   lento: [-0.9, 52],
   largo: [-0.7, 54],
   larghetto: [-0.6, 62],
-  adagio: [-0.6, 66],
-  adagietto: [-0.5, 72],
-  andante: [-0.5, 80],
-  andantino: [-0.4, 88],
-  moderato: [0, 100],
-  allegretto: [0.3, 112],
-  allegro: [0.5, 132],
-  vivace: [0.6, 152],
-  vivacissimo: [0.8, 172],
-  presto: [0.8, 180],
-  prestissimo: [0.9, 200],
+  adagio: [-0.6, 54],
+  adagietto: [-0.5, 64],
+  andante: [-0.5, 70],
+  andantino: [-0.4, 80],
+  moderato: [0, 96],
+  allegretto: [0.3, 110],
+  allegro: [0.5, 126],
+  vivace: [0.6, 144],
+  vivacissimo: [0.8, 162],
+  presto: [0.8, 162],
+  prestissimo: [0.9, 180],
   maestoso: [-0.2, 88],
   lent: [-0.9, 52],
   vif: [0.6, 144],
@@ -94,11 +94,11 @@ function tempoTerm(words: string): [number, number] | undefined {
     const [axis, bpm] = tempoTerms[key];
     const intense = /\b(molto|assai|con\s+fuoco)\b/.test(lower);
     if (intense) {
-      if (key === 'vivace') return [0.78, 192];
-      if (key === 'allegro') return [0.64, 152];
-      if (key === 'presto') return [0.88, 196];
-      if (key === 'adagio') return [-0.75, 58];
-      if (key === 'lento') return [-0.95, 46];
+      if (key === 'vivace') return [0.78, 172];
+      if (key === 'allegro') return [0.64, 144];
+      if (key === 'presto') return [0.88, 176];
+      if (key === 'adagio') return [-0.75, 48];
+      if (key === 'lento') return [-0.95, 44];
     }
     return [axis, bpm];
   }

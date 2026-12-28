@@ -73,6 +73,10 @@
   --border: var(--line);
   --input: var(--control-border);
   --ring: var(--ink);
+  --focus-outline-width: 2px;
+  --focus-outline-color: var(--ring);
+  --focus-outline-offset: 2px;
+  --focus-outline-offset-inset: -2px;
 }
 
 @theme inline {
@@ -173,8 +177,8 @@
     cursor: pointer;
   }
   :where(:focus-visible) {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline: var(--focus-outline-width) solid var(--focus-outline-color);
+    outline-offset: var(--focus-outline-offset);
   }
   main#main-content:focus {
     outline: none;
@@ -392,8 +396,8 @@
   }
   .choice-option[data-highlighted] {
     background: var(--bg-2);
-    outline: 2px solid var(--ring);
-    outline-offset: -2px;
+    outline: var(--focus-outline-width) solid var(--focus-outline-color);
+    outline-offset: var(--focus-outline-offset-inset);
   }
   .choice-scroll {
     display: grid;
@@ -431,7 +435,7 @@
     border-color: var(--ink);
   }
   .choice-checkbox:focus-visible {
-    outline: 2px solid var(--ring);
+    outline: var(--focus-outline-width) solid var(--focus-outline-color);
     outline-offset: 0px;
   }
   .choice-checkbox:disabled {
@@ -454,8 +458,8 @@
   }
   @media (forced-colors: active) {
     .choice-option[data-highlighted] {
-      outline: 2px solid Highlight;
-      outline-offset: -2px;
+      outline: var(--focus-outline-width) solid Highlight;
+      outline-offset: var(--focus-outline-offset-inset);
     }
   }
 

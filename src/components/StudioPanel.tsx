@@ -64,7 +64,7 @@ const VirtuosoStyle = lazyWithRecovery(() =>
   import('./VirtuosoStyle').then((module) => ({ default: module.VirtuosoStyle })),
 );
 
-type StageView = 'follow' | 'sheet' | 'roll' | 'grand';
+type StageView = 'follow' | 'split' | 'sheet' | 'roll' | 'grand';
 
 export function StudioPanel({ publishableKey }: { publishableKey: string | null }) {
   const locale = useLocale();
@@ -274,7 +274,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
         ? t('返回播放页')
         : t('浏览曲库');
   const displayBars = writtenBars ?? performanceBars;
-  const showFollowBook = stageView === 'follow' && Boolean(score);
+  const showFollowBook = (stageView === 'follow' || stageView === 'split') && Boolean(score);
   const canSaveLocal = !busy;
 
   return (
@@ -481,6 +481,14 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 </button>
                 <button
                   type="button"
+                  aria-pressed={stageView === 'split'}
+                  onPointerEnter={() => void PianoRoll.preload()}
+                  onClick={() => showStageView('split')}
+                >
+                  {t('分屏')}
+                </button>
+                <button
+                  type="button"
                   aria-pressed={stageView === 'sheet'}
                   onClick={() => showStageView('sheet')}
                 >
@@ -581,8 +589,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
               <div
                 className="desk-reader studio-reader"
                 data-expanded={expanded}
-                data-keys="true"
+                data-keys={stageView === 'follow'}
                 data-playing={playing}
+                data-view={stageView === 'split' ? 'split' : 'score'}
               >
                 {expanded && (
                   <div className="desk-header">
@@ -610,6 +619,25 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   </div>
                 )}
                 <div className="score-stage">
+                  {stageView === 'split' && (
+                    <Suspense
+                      fallback={
+                        <div className="desk-roll-wait desk-roll-wait-split" role="status">
+                          {t('正在准备钢琴瀑布…')}
+                        </div>
+                      }
+                    >
+                      <PianoRoll
+                        midi={score}
+                        notes={strikes}
+                        clock={getPianoTime}
+                        playing={playing}
+                        subscribe={subscribePiano}
+                        showCues={false}
+                        className="desk-roll desk-roll-split"
+                      />
+                    </Suspense>
+                  )}
                   <div className="score-book">
                     <div className="score-binding" aria-hidden="true" />
                     <div className="score-ribbon" aria-hidden="true" />
@@ -648,7 +676,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                       </div>
                     )}
                   </div>
-                  <PlaybackKeyboard midi={score} notes={strikes} />
+                  {stageView === 'follow' && <PlaybackKeyboard midi={score} notes={strikes} />}
                 </div>
               </div>
             ) : stageView === 'sheet' ? (

@@ -314,9 +314,9 @@ describe('NeuralOrnamentEngineV6 and numerical parity across refactored modules'
     const fp = Float32Array.from({ length: 128 }, (_, i) => Math.sin(i * 0.17) * 0.2);
     const tc = predictConcertTempoFromFingerprint(fp);
     expect(tc).toEqual({
-      muLog2: 0.8367734551429749,
-      predBpm: 178.60512209738462,
-      sigmaOct: 0.35759753619409435,
+      muLog2: 0.7198198080062866,
+      predBpm: 164.697631505077,
+      sigmaOct: 0.48432402619126785,
     });
   });
 });

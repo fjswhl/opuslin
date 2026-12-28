@@ -174,6 +174,10 @@ export interface PlaybackState {
 }
 
 const OWNER = 'playback';
+let standActive = false;
+export function setStandActive(active: boolean): void {
+  standActive = active;
+}
 
 export function dailyFeaturedIndex(): number {
   const d = new Date();
@@ -780,6 +784,11 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
             st.recent,
           ),
         });
+    }
+    if (standActive) {
+      set({ playing: false, waiting: false });
+      setMsState('paused');
+      return;
     }
     if (useScoreStore.getState().playbackMode === 'repeat-one') {
       st.seek(0);
