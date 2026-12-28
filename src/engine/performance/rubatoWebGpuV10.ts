@@ -3008,15 +3008,18 @@ export class RubatoWebGpuEngineV10 {
     const priorCfg = computePriorCfgV10(effCfg);
     const activeMuOff = isStyled ? OFF_MU_SK : OFF_MU_S0;
     let streamTempoAnchor: StreamingTempoAnchor | undefined;
+    let streamBestK = 0;
 
     // 3. Process every 512 -> 1024 progressive window
     for (let wIdx = 0; wIdx < windows.length; wIdx++) {
       const [start, end] = windows[wIdx];
       const L = end - start;
       const wc = cache.winCache[wIdx];
-      const winEncLoops: 2 | 3 | 4 =
-        options?.encLoops ?? (streamMode && wIdx >= 1 && this.gpuPaceTier >= 2 ? 2 : encLoops);
-      const winBestOf = streamMode && wIdx >= 1 && this.gpuPaceTier >= 2 ? Math.min(bestOf, 2) : bestOf;
+      // In streaming mode, pin candidate streamBestK (selected on W0) across all subsequent windows:
+      // guarantees coupled piece-wide x0Piece continuity across seams AND cuts W1+ flow/critic GPU cost 2-4x!
+      const isPinnedStreamTail = streamMode && wIdx >= 1;
+      const winEncLoops: 2 | 3 | 4 = options?.encLoops ?? encLoops;
+      const winBestOf = isPinnedStreamTail ? 1 : bestOf;
 
       const s0CachedOk = wc.encLoopsUncond === winEncLoops && Boolean(wc.muUncond) && (isStyled || Boolean(wc.flowCtxUncond));
       const skCachedOk = wc.encLoopsStyled === winEncLoops && Boolean(wc.muStyled) && Boolean(wc.flowCtxStyled);
@@ -3058,7 +3061,8 @@ export class RubatoWebGpuEngineV10 {
 
       const xtLen = L * OPUSLIN_V10_TARGET_DIM;
       for (let k = 0; k < winBestOf; k++) {
-        const slice = x0Piece[k].subarray(start * OPUSLIN_V10_TARGET_DIM, end * OPUSLIN_V10_TARGET_DIM);
+        const srcCand = isPinnedStreamTail ? streamBestK : k;
+        const slice = x0Piece[srcCand].subarray(start * OPUSLIN_V10_TARGET_DIM, end * OPUSLIN_V10_TARGET_DIM);
         this.device.queue.writeBuffer(
           this.actBuf, (OFF_CAND_XT + k * xtLen) * 4,
           slice.buffer, slice.byteOffset, slice.byteLength,
@@ -3438,6 +3442,9 @@ export class RubatoWebGpuEngineV10 {
         }
         candCriticWeight += L;
       }
+      if (streamMode && wIdx === 0) {
+        streamBestK = winBestK;
+      }
       if (needS0) {
         wc.encLoopsUncond = winEncLoops;
         wc.muUncond = mapped.subarray(offMu0Read / 4, (offMu0Read + muBytes) / 4).slice();
@@ -3451,7 +3458,8 @@ export class RubatoWebGpuEngineV10 {
 
       if (streamMode && committed) {
         const ovLen = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
-        const winPred12 = yAll.subarray(winBestK * xtLen, (winBestK + 1) * xtLen);
+        const candOffset = isPinnedStreamTail ? 0 : winBestK;
+        const winPred12 = yAll.subarray(candOffset * xtLen, (candOffset + 1) * xtLen);
         commitStreamingWindowPred12V10(committed, weightSum, winPred12, start, L, ovLen);
       } else {
         blendWindowPred12V10(candAccum, weightSum, yAll, windows, wIdx, winBestOf);
@@ -3468,11 +3476,18 @@ export class RubatoWebGpuEngineV10 {
           const { performance: pPerf, writtenDurArr: pDur, tempoAnchor } = decodeOpuslinV10Performance(
             score, partialPred, spans, features, globalTempoBias, barFeatures, nBars, styleId, streamTempoAnchor, noteBarIdx, activeMacroPlan,
           );
+          const immutablePrefixEnd =
+            wIdx + 1 < windows.length ? Math.min(end, windows[wIdx + 1][0]) : end;
           if (!streamTempoAnchor && wIdx === 0) {
-            streamTempoAnchor = { ...tempoAnchor, lockEndNote: end };
+            // Lock at windows[1][0] (256) so W1's overlap blend [256..512) NEVER mutates the locked prefix!
+            streamTempoAnchor = { ...tempoAnchor, lockEndNote: immutablePrefixEnd };
           }
-          const safePrefixNotes = wIdx === 0 ? end : start;
-          options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), wIdx + 1, windows.length, safePrefixNotes);
+          options.onPartial(
+            Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }),
+            wIdx + 1,
+            windows.length,
+            immutablePrefixEnd,
+          );
         }
       }
     }
