@@ -1041,6 +1041,57 @@ describe('OpuslinRubato v10 ONNX/WASM single-window & full-performer inference',
     expect(tensorTracker.allocated.length).toBeGreaterThan(0);
     expect(tensorTracker.live.size).toBe(0);
   });
+
+  it('zero-centers globalTempoBias (styled - uncond) so unconditional macro leakage never rushes Balanced or compounds styled tempos', async () => {
+    const score = makeSmallScoreV10('V10 Zero-Center Tempo Bias', 6);
+    const zFast = new Float32Array(OPUSLIN_V10_STYLE_DIM);
+    zFast[0] = 1.0;
+
+    // Mock macro model with +0.07 unconditional baseline leakage on z_style = 0, and +0.15 raw on styled zFast!
+    // After zero-centering: Balanced gets EXACT 0.00 (NOT +0.07!), and styled gets +0.15 - 0.07 = +0.08!
+    const leakRun: Run = async (name, feeds) => {
+      if (name === 'macro') {
+        const nBars = feeds.bar_features.dims[1];
+        const z = feeds.z_style.data as Float32Array;
+        const isZeroZ = z.every((v) => v === 0);
+        return {
+          bar_ctx: tensorTracker.createFloat(new Float32Array(nBars * OPUSLIN_V10_MACRO_DIM), [1, nBars, OPUSLIN_V10_MACRO_DIM]),
+          macro_plan: tensorTracker.createFloat(new Float32Array(nBars * OPUSLIN_V10_BAR_TARGET_DIM), [1, nBars, OPUSLIN_V10_BAR_TARGET_DIM]),
+          global_tempo_bias: tensorTracker.createFloat([isZeroZ ? 0.07 : 0.15], [1]),
+        } as unknown as Awaited<ReturnType<Run>>;
+      }
+      if (name === 'encoder') {
+        const L = feeds.features.dims[1];
+        return {
+          flow_ctx: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_ENC_DIM), [1, L, OPUSLIN_V10_ENC_DIM]),
+          mu: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_TARGET_DIM), [1, L, OPUSLIN_V10_TARGET_DIM]),
+        } as unknown as Awaited<ReturnType<Run>>;
+      }
+      const L = feeds.x_t.dims[1];
+      return {
+        v: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_TARGET_DIM), [1, L, OPUSLIN_V10_TARGET_DIM]),
+        h_next: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_ENC_DIM), [1, L, OPUSLIN_V10_ENC_DIM]),
+      } as unknown as Awaited<ReturnType<Run>>;
+    };
+
+    const perfZero = await opuslinPerformerV10(score, leakRun, () => 0, () => {}, { steps: 2, temperature: 0 });
+    const perfStyled = await opuslinPerformerV10(score, leakRun, () => 0, () => {}, {
+      zStyle: zFast,
+      cfgScale: 1.0, // cfgScale=1.0 still captures uncondTempoBias for zero-centering!
+      steps: 2,
+      temperature: 0,
+    });
+
+    const n = score.notes.length;
+    const rawSpan = score.notes[n - 1].s - score.notes[0].s;
+    const balSpan = perfZero.notes[n - 1].s - perfZero.notes[0].s;
+    const stySpan = perfStyled.notes[n - 1].s - perfStyled.notes[0].s;
+    // Balanced has ZERO leakage (+0.07 ignored -> 1.00x written span)
+    expect(balSpan / rawSpan).toBeCloseTo(1.0, 3);
+    // Styled applies ONLY delta (+0.15 - 0.07 = +0.08 log2 -> 2^-0.08), NOT raw +0.15 (2^-0.15)!
+    expect(stySpan / balSpan).toBeCloseTo(Math.pow(2, -0.08), 2);
+    expect(tensorTracker.live.size).toBe(0);
+  });
 });
 
 function buildSyntheticOrv10Blob(opts?: { hasCritic?: boolean; badMagic?: boolean }): Uint8Array {
@@ -1350,6 +1401,8 @@ function installMockWebGpuV10(opts: { tightGpu: boolean; fillReadback?: (arr: Fl
 
   let submittedWorkDoneCalls = 0;
   let queueSubmits = 0;
+  let mapAsyncCalls = 0;
+  const timeline: Array<'submit' | 'mapAsync'> = [];
   const shaderCodes: string[] = [];
   const dispatches: Array<{ x: number; y: number; z: number }> = [];
 
@@ -1373,7 +1426,10 @@ function installMockWebGpuV10(opts: { tightGpu: boolean; fillReadback?: (arr: Fl
       return {
         size,
         destroy() {},
-        async mapAsync() {},
+        async mapAsync() {
+          mapAsyncCalls++;
+          timeline.push('mapAsync');
+        },
         getMappedRange(offset = 0, len = size) {
           const view = new Float32Array(buf, offset, len / 4);
           opts.fillReadback?.(view);
@@ -1407,6 +1463,7 @@ function installMockWebGpuV10(opts: { tightGpu: boolean; fillReadback?: (arr: Fl
       writeBuffer() {},
       submit() {
         queueSubmits++;
+        timeline.push('submit');
       },
       async onSubmittedWorkDone() {
         submittedWorkDoneCalls++;
@@ -1433,10 +1490,19 @@ function installMockWebGpuV10(opts: { tightGpu: boolean; fillReadback?: (arr: Fl
   });
 
   return {
-    getStats: () => ({ submittedWorkDoneCalls, queueSubmits, dispatches: dispatches.slice(), shaderCodes: shaderCodes.slice() }),
+    getStats: () => ({
+      submittedWorkDoneCalls,
+      queueSubmits,
+      mapAsyncCalls,
+      timeline: timeline.slice(),
+      dispatches: dispatches.slice(),
+      shaderCodes: shaderCodes.slice(),
+    }),
     resetStats: () => {
       submittedWorkDoneCalls = 0;
       queueSubmits = 0;
+      mapAsyncCalls = 0;
+      timeline.length = 0;
       dispatches.length = 0;
     },
     restore: () => {
@@ -1551,6 +1617,103 @@ describe('RubatoWebGpuEngineV10 ORV10 header, 3-edge bar3 WGSL, runRawParity & p
     expect(tightDispatches).toEqual(desktopDispatches);
     expect(tightOut.notes).toEqual(desktopOut.notes);
     expect(tightOut.pedals).toEqual(desktopOut.pedals);
+  });
+
+  it('packs all CPU-side tensors into one shared ArrayBuffer without retaining blob.buffer or per-tensor slicing', async () => {
+    const mock = installMockWebGpuV10({ tightGpu: false });
+    try {
+      const blob = buildSyntheticOrv10Blob({ hasCritic: true });
+      const sliceSpy = vi.spyOn(blob.buffer, 'slice');
+      const engine = await RubatoWebGpuEngineV10.create(blob);
+      expect(sliceSpy).toHaveBeenCalledTimes(0);
+      sliceSpy.mockRestore();
+
+      const internal = engine as unknown as {
+        styleProtos: Float32Array;
+        mS0: { w: Float32Array; b: Float32Array };
+        mS1: { w: Float32Array; b: Float32Array };
+        mLemb: Float32Array;
+        mPreFilms: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        mCoreFilms: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        mCodaFilms: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        mSbias: { w: Float32Array; b: Float32Array };
+        mTb0: { w: Float32Array; b: Float32Array };
+        mTb1: { w: Float32Array; b: Float32Array };
+        pS0: { w: Float32Array; b: Float32Array };
+        pPreFilms: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        eS0: { w: Float32Array; b: Float32Array };
+        ePreFilms: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        fTfreqs: Float32Array;
+        fBada: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        fFada: { w: Int8Array; s: Float32Array; b: Float32Array };
+      };
+
+      const views: ArrayBufferView[] = [
+        internal.styleProtos,
+        internal.mS0.w, internal.mS0.b,
+        internal.mS1.w, internal.mS1.b,
+        internal.mLemb,
+        ...internal.mPreFilms.flatMap((f) => [f.w, f.s, f.b]),
+        ...internal.mCoreFilms.flatMap((f) => [f.w, f.s, f.b]),
+        ...internal.mCodaFilms.flatMap((f) => [f.w, f.s, f.b]),
+        internal.mSbias.w, internal.mSbias.b,
+        internal.mTb0.w, internal.mTb0.b,
+        internal.mTb1.w, internal.mTb1.b,
+        internal.pS0.w, internal.pS0.b,
+        ...internal.pPreFilms.flatMap((f) => [f.w, f.s, f.b]),
+        internal.eS0.w, internal.eS0.b,
+        ...internal.ePreFilms.flatMap((f) => [f.w, f.s, f.b]),
+        internal.fTfreqs,
+        ...internal.fBada.flatMap((f) => [f.w, f.s, f.b]),
+        internal.fFada.w, internal.fFada.s, internal.fFada.b,
+      ];
+
+      const uniqueBuffers = new Set(views.map((v) => v.buffer));
+      expect(uniqueBuffers.size).toBe(1);
+      expect(uniqueBuffers.has(blob.buffer)).toBe(false);
+      engine.dispose();
+    } finally {
+      mock.restore();
+    }
+  });
+
+  it('defers macro GPU readback until Window 0 with zero mapAsync calls before Window 0 and bit-exact parity across tightGpu and desktop paths', async () => {
+    const score = makePolyphonicScoreV10();
+    const blob = buildSyntheticOrv10Blob({ hasCritic: true });
+    const fillDeterministic = (arr: Float32Array) => {
+      for (let i = 0; i < arr.length; i++) arr[i] = ((i % 19) - 9) * 0.015;
+    };
+
+    const runPath = async (tightGpu: boolean) => {
+      const mock = installMockWebGpuV10({ tightGpu, fillReadback: fillDeterministic });
+      try {
+        const engine = await RubatoWebGpuEngineV10.create(blob);
+        mock.resetStats();
+        const styledOut = await engine.predict(score, () => 0, () => {}, {
+          styleId: 1,
+          cfgScale: OPUSLIN_V10_DEFAULT_CFG_SCALE,
+          encLoops: 2,
+          bestOf: 2,
+        });
+        const stats = mock.getStats();
+        // Macro pass submits first, followed by Window 0 submit(s), with ZERO mapAsync calls in between.
+        expect(stats.mapAsyncCalls).toBe(1);
+        expect(stats.timeline[0]).toBe('submit');
+        expect(stats.timeline[1]).toBe('submit');
+        expect(stats.timeline.at(-1)).toBe('mapAsync');
+        expect(stats.timeline.indexOf('mapAsync')).toBe(stats.timeline.length - 1);
+        engine.dispose();
+        return styledOut;
+      } finally {
+        mock.restore();
+      }
+    };
+
+    const tightStyled = await runPath(true);
+    const desktopStyled = await runPath(false);
+    expect(tightStyled.notes).toEqual(desktopStyled.notes);
+    expect(tightStyled.pedals).toEqual(desktopStyled.pedals);
+    expect(Array.from(tightStyled._pred12 ?? [])).toEqual(Array.from(desktopStyled._pred12 ?? []));
   });
 });
 

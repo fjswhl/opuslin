@@ -10,6 +10,7 @@ import {
   type CachedAudioElementLike,
 } from '../engine/audioCache';
 import { mediaSession, type MediaSessionActionHandlers, type MediaSessionMetadataInput } from '../engine/mediaSession';
+import { defaultModel } from '../engine/performance/types';
 import { unlockPlayback } from '../engine/playbackContext';
 import { getLocale, isChineseLocale, showsLocalizedComposer, t, useLocale, type MessageKey } from '../i18n';
 import { trackPlaybackMilestone } from '../lib/analytics';
@@ -158,6 +159,10 @@ export interface PlaybackState {
 }
 
 const OWNER = 'playback';
+let standActive = false;
+export function setStandActive(active: boolean): void {
+  standActive = active;
+}
 
 export function dailyFeaturedIndex(): number {
   const d = new Date();
@@ -302,6 +307,14 @@ export const getLivePlaybackAdapter = () => live;
 export const registerScoreTimeResolver = (fn: ((t: number) => number) | null) => { scoreTimeFn = fn; };
 export const registerQueueNavigationHandler = (fn: typeof navFn) => { navFn = fn; };
 export const mountCachedAudio = (el: CachedAudioElementLike | null) => cachedAudio.mount(el);
+
+function prewarmRubatoIfDefault(): void {
+  if (defaultModel === 'rubato') {
+    void import('../engine/performance/client')
+      .then((m) => m.prewarmRubatoWorker())
+      .catch(() => {});
+  }
+}
 
 function ensureLive(): Promise<LivePlaybackAdapter | null> {
   if (live) return Promise.resolve(live);
@@ -499,6 +512,7 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     startMetric('score', 'rubato', scoreId);
     set({ activePiece: piece, backend: 'live', playing: true, waiting: true, failed: false, errorMsg: '', duration: same ? prev.duration : 0, queue });
     syncMs(true);
+    if (!opts?.managedByView) prewarmRubatoIfDefault();
     void ensureLive().then((a) => {
       if (seq === playSeq && a && !opts?.managedByView) {
         void a.loadAndPlayPiece(scoreId, {
@@ -606,6 +620,11 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       trackPlaybackMilestone({ milestone: 'completed', mode: st.backend === 'cache' ? 'recording' : 'rubato', isPublic: true, scoreId: p.scoreId });
       if (dur > 0) set({ recent: recordRecentPosition({ scoreId: p.scoreId, title: p.title, time: dur, duration: dur }, st.recent) });
     }
+    if (standActive) {
+      set({ playing: false, waiting: false });
+      setMsState('paused');
+      return;
+    }
     if (useScoreStore.getState().playbackMode === 'repeat-one') { st.seek(0); st.play(); return; }
     if (st.queue && st.queue.ids.length >= 2 && st.skip(1)) return;
     set({ playing: false, waiting: false });
@@ -626,6 +645,7 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     setMsState(wasPlaying ? 'playing' : 'paused');
     const usePerf = opts?.useCachedPerformanceMidi ?? (reason === 'sound');
     if (!opts?.managedByView) {
+      if (!usePerf) prewarmRubatoIfDefault();
       void ensureLive().then((a) => {
         if (seq === playSeq && a) {
           void a.loadAndPlayPiece(scoreId, {

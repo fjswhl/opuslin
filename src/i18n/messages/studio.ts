@@ -873,6 +873,14 @@ export default defineMessages({
     de: 'Wird auf dem Gerät gespielt · Einspielung {0}/{1} · {2} %',
     fr: 'Interprétation sur l\'appareil · Prise {0}/{1} · {2} %',
   },
+  '正在渲染 WAV 音频，部分操作暂不可用…': {
+    en: 'Rendering WAV audio… Controls are paused until export finishes.',
+    'zh-TW': '正在渲染 WAV 音訊，部分操作暫時無法使用…',
+    ja: 'WAV オーディオを書き出し中です。完了まで一部の操作は一時停止されます…',
+    ko: 'WAV 오디오를 렌더링하는 중입니다. 완료될 때까지 일부 조작이 일시 중지됩니다…',
+    de: 'WAV-Audio wird gerendert… Bedienelemente sind bis zum Abschluss pausiert.',
+    fr: 'Rendu audio WAV en cours… Les commandes sont temporairement suspendues.',
+  },
   '正在生成演奏…': {
     en: 'Generating performance…',
     'zh-TW': '正在生成演奏…',
@@ -1424,6 +1432,14 @@ export default defineMessages({
     ko: '오디오 채보로 돌아가기',
     de: 'Zur Audio-Transkription',
     fr: 'Retour à la transcription',
+  },
+  '返回我的音乐': {
+    en: 'Return to My music',
+    'zh-TW': '返回我的音樂',
+    ja: 'マイ音楽へ戻る',
+    ko: '내 음악으로 돌아가기',
+    de: 'Zurück zu Meine Musik',
+    fr: 'Retour à Ma musique',
   },
   '返回播放页': {
     en: 'Back to player',

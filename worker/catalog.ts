@@ -1,7 +1,7 @@
 import { dimensions, matchesFacet, type Selections } from '../catalog/discovery';
 import { catalogComposer, editionCredit } from '../catalog/composers';
 import { localizeScore, scoreTitleRevision } from '../catalog/search';
-import { discoverPage, type ScoreRow } from './discovery';
+import { discoverPage, MAX_SEARCH_TERMS, uniqueSearchTerms, type ScoreRow } from './discovery';
 import {
   EDITORIAL_ID_PATTERN,
   editorialSeedRevision,
@@ -453,7 +453,8 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       selected[dimension] = value;
     }
     const search = url.searchParams.get('q')?.trim() ?? '';
-    if (search.length > 100) return invalid();
+    if (search.length > 100 || (search && uniqueSearchTerms(search).length > MAX_SEARCH_TERMS))
+      return invalid();
     const view = url.searchParams.get('view');
     if (view !== null && view !== 'compare' && view !== 'practice') return invalid();
     if (search || view || Object.keys(selected).length) {

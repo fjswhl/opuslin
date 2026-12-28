@@ -7,7 +7,6 @@ import './mobile.css';
 import './scoreBook.css';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { startPwa } from './components/AppAvailability';
 import { installReleaseRecovery } from './lib/releaseRecovery';
 import { initLocale } from './i18n';
 import { NAVIGATE_EVENT, currentPage, editorHref, editorStartTime, navigate, normalizeInitialUrl } from './navigation';
@@ -35,7 +34,7 @@ window.addEventListener('hashchange', handleKeyLink);
 window.addEventListener(NAVIGATE_EVENT, handleKeyLink);
 
 installReleaseRecovery();
-startPwa();
+void import('./components/AppAvailability').then((m) => m.startPwa());
 void initLocale().finally(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

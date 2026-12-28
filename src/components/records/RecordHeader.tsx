@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   Menu,
@@ -10,9 +10,12 @@ import {
 import { t } from '../../i18n';
 import { currentUrl, linkUrl, type Page } from '../../navigation';
 import { HeaderMenu } from '../../routes';
-import { AppAvailability } from '../AppAvailability';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+
+const AppAvailability = lazy(() =>
+  import('../AppAvailability').then((m) => ({ default: m.AppAvailability })),
+);
 
 type Props = {
   page: Page;
@@ -136,7 +139,7 @@ export function RecordHeader({
         <img src="/icons/opuslin-signature.svg" alt="Opuslin" width="146" height="35" />
       </a>
       <nav aria-label={t('工作空间')}>
-        <a href="/" aria-current={page === 'library' ? 'page' : undefined} onClick={goHome}>
+        <a href="/" aria-current={page === 'library' || page === 'picks' ? 'page' : undefined} onClick={goHome}>
           {t('发现')}
           <i aria-hidden="true" />
         </a>
@@ -198,7 +201,9 @@ export function RecordHeader({
             {searchOpen ? t('取消') : <Search />}
           </Button>
         )}
-        <AppAvailability online={online} />
+        <Suspense fallback={null}>
+          <AppAvailability online={online} />
+        </Suspense>
         {hasAccount && (
           <Button className="account-link" asChild variant="ghost" size="icon">
             <a href="/profile" aria-label={t('个人中心')} title={t('个人中心')}>
