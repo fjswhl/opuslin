@@ -1,10 +1,18 @@
 import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
+import { getRadix2FftPlan } from '@/engine/fft';
 import { buildMT3Vocab, FRAME_RATE, OpenNoteTracker } from '@/engine/transcription/mt3';
 import {
   createCollector,
   type CollectorNoteEvent,
 } from '@/engine/transcription/transcribe.worker';
+import {
+  buildTranskunDspTables,
+  computeTranskunMelChunk,
+  type TranskunDspJson,
+  type TranskunDspTables,
+} from '@/engine/transcription/transkunDsp';
+import transkunDspRaw from '@/engine/transcription/transkun_dsp.json';
 import {
   buildAttributeInputs,
   continuousBernoulliOffset,
@@ -371,5 +379,189 @@ describe('transcribe.worker createCollector chunk batching', () => {
     expect(baselineIterations).toBe(4002000);
     expect(batchedIterations).toBe(41000);
     expect(reductionRatio).toBeGreaterThan(0.9);
+  });
+});
+
+/** Unpacked single-channel-per-FFT reference implementation for verifying dual-real FFT packing. */
+function referenceComputeTranskunMelChunk(
+  slice44k: Float32Array,
+  dsp: TranskunDspTables,
+): Float32Array {
+  const { hopSize, windowSize, nFrames, nMels, nChannels, wins, eps, logEps, negLogEpsInv } = dsp;
+  const fftN = 4096;
+  const fftHalf = fftN / 2 + 1;
+  const plan = getRadix2FftPlan(fftN);
+  const { bitRev } = plan;
+
+  const lPad = windowSize >> 1;
+  const paddedLen = (nFrames - 1) * hopSize + windowSize;
+  const padded = new Float32Array(paddedLen);
+  padded.set(slice44k, lPad);
+
+  const totalElems = nFrames * windowSize;
+  let sum = 0;
+  let sumSq = 0;
+  for (let f = 0; f < nFrames; f++) {
+    const base = f * hopSize;
+    for (let j = 0; j < windowSize; j++) {
+      const v = padded[base + j];
+      sum += v;
+      sumSq += v * v;
+    }
+  }
+  const mean = sum / totalElems;
+  const variance = Math.max(0, (sumSq - sum * mean) / (totalElems - 1));
+  const invStd = 1.0 / (Math.sqrt(variance) + 1e-8);
+
+  const out = new Float32Array(nFrames * nMels * nChannels);
+  const frameBuf = new Float32Array(windowSize);
+  const re = new Float32Array(fftN);
+  const im = new Float32Array(fftN);
+  const power = new Float32Array(fftHalf);
+  const invN = 1.0 / fftN;
+  const { melStart, melLen, melOffset, melWeights } = dsp;
+
+  for (let f = 0; f < nFrames; f++) {
+    const base = f * hopSize;
+    for (let j = 0; j < windowSize; j++) {
+      frameBuf[j] = (padded[base + j] - mean) * invStd;
+    }
+    const frameOutBase = f * nMels * nChannels;
+    for (let ch = 0; ch < nChannels; ch++) {
+      const wBase = ch * windowSize;
+      for (let i = 0; i < fftN; i++) {
+        re[bitRev[i]] = frameBuf[i] * wins[wBase + i];
+        im[i] = 0;
+      }
+      plan.transformBitReversed(re, im);
+      for (let k = 0; k < fftHalf; k++) {
+        power[k] = (re[k] * re[k] + im[k] * im[k]) * invN;
+      }
+      for (let m = 0; m < nMels; m++) {
+        const s0 = melStart[m];
+        const len = melLen[m];
+        const wOff = melOffset[m];
+        let acc = 0;
+        for (let k = 0; k < len; k++) {
+          acc += power[s0 + k] * melWeights[wOff + k];
+        }
+        out[frameOutBase + m * nChannels + ch] = (Math.log(acc + eps) - logEps) * negLogEpsInv;
+      }
+    }
+  }
+
+  return out;
+}
+
+function makeTestSignal(length: number, fs: number, seedInit = 0x12345678): Float32Array {
+  const signal = new Float32Array(length);
+  let seed = seedInit >>> 0;
+  for (let i = 0; i < length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const noise = (seed / 0xffffffff - 0.5) * 0.2;
+    const nyquist = (i & 1 ? 1 : -1) * 0.05;
+    signal[i] =
+      0.03 +
+      nyquist +
+      0.5 * Math.sin((2 * Math.PI * 440 * i) / fs) +
+      0.25 * Math.sin((2 * Math.PI * 1234.5 * i) / fs) +
+      noise;
+  }
+  return signal;
+}
+
+function maxAbsDiff(a: Float32Array, b: Float32Array): number {
+  expect(a.length).toBe(b.length);
+  let maxErr = 0;
+  for (let i = 0; i < a.length; i++) {
+    const err = Math.abs(a[i] - b[i]);
+    if (err > maxErr) maxErr = err;
+  }
+  return maxErr;
+}
+
+describe('transkunDsp', () => {
+  const fullDsp = buildTranskunDspTables(transkunDspRaw as unknown as TranskunDspJson);
+
+  it('produces exact [691 * 229 * 6] shape and matches unpacked reference within 1e-5', () => {
+    const sliceLen = Math.ceil(fullDsp.segmentSizeInSecond * fullDsp.fs);
+    const slice = makeTestSignal(sliceLen, fullDsp.fs);
+
+    const actual = computeTranskunMelChunk(slice, fullDsp);
+    const expected = referenceComputeTranskunMelChunk(slice, fullDsp);
+
+    expect(actual.length).toBe(691 * 229 * 6);
+    expect(maxAbsDiff(actual, expected)).toBeLessThan(1e-5);
+  });
+
+  it('handles odd nChannels and preserves exact DC (k=0) and Nyquist (k=2048) bins', () => {
+    const shortFrames = 12;
+    const sliceLen = (shortFrames - 1) * fullDsp.hopSize;
+    const slice = makeTestSignal(sliceLen, fullDsp.fs, 0x9e3779b9);
+
+    for (const oddChannels of [5, 1]) {
+      const oddDsp: TranskunDspTables = {
+        ...fullDsp,
+        nFrames: shortFrames,
+        nChannels: oddChannels,
+        wins: fullDsp.wins.subarray(0, oddChannels * fullDsp.windowSize),
+      };
+      const actual = computeTranskunMelChunk(slice, oddDsp);
+      const expected = referenceComputeTranskunMelChunk(slice, oddDsp);
+      expect(actual.length).toBe(shortFrames * fullDsp.nMels * oddChannels);
+      expect(maxAbsDiff(actual, expected)).toBeLessThan(1e-5);
+    }
+
+    // Explicitly probe DC (bin 0), interior (bin 17), and Nyquist (bin 2048) in paired FFT path
+    const edgeBinsDsp: TranskunDspTables = {
+      ...fullDsp,
+      nFrames: shortFrames,
+      nMels: 3,
+      melStart: new Int32Array([0, 17, 2048]),
+      melLen: new Int32Array([1, 1, 1]),
+      melOffset: new Int32Array([0, 1, 2]),
+      melWeights: new Float32Array([1, 1, 1]),
+    };
+    const edgeActual = computeTranskunMelChunk(slice, edgeBinsDsp);
+    const edgeExpected = referenceComputeTranskunMelChunk(slice, edgeBinsDsp);
+    expect(maxAbsDiff(edgeActual, edgeExpected)).toBeLessThan(1e-5);
+  });
+
+  it('handles silent (all-zero) input cleanly without NaN or Infinity', () => {
+    const shortDsp: TranskunDspTables = { ...fullDsp, nFrames: 8 };
+    const silent = new Float32Array((shortDsp.nFrames - 1) * shortDsp.hopSize);
+
+    const actual = computeTranskunMelChunk(silent, shortDsp);
+    expect(actual.length).toBe(shortDsp.nFrames * shortDsp.nMels * shortDsp.nChannels);
+    for (let i = 0; i < actual.length; i++) {
+      expect(Number.isFinite(actual[i])).toBe(true);
+      expect(actual[i]).toBe(0);
+    }
+  });
+
+  it('returns identical outputs and distinct buffers on repeated calls with reused scratch memory', () => {
+    const shortDsp: TranskunDspTables = { ...fullDsp, nFrames: 16 };
+    const fullSliceLen = (shortDsp.nFrames - 1) * shortDsp.hopSize;
+    const signalA = makeTestSignal(fullSliceLen, shortDsp.fs, 0x11111111);
+    const shorterSignal = makeTestSignal(fullSliceLen - 3000, shortDsp.fs, 0x22222222);
+
+    const first = computeTranskunMelChunk(signalA, shortDsp);
+    const shorterActual = computeTranskunMelChunk(shorterSignal, shortDsp);
+    const shorterExpected = referenceComputeTranskunMelChunk(shorterSignal, shortDsp);
+    const second = computeTranskunMelChunk(signalA, shortDsp);
+
+    expect(first).not.toBe(second);
+    expect(second).toEqual(first);
+    expect(maxAbsDiff(shorterActual, shorterExpected)).toBeLessThan(1e-5);
+
+    // Different paddedLen forces scratch reallocation, followed by returning to original paddedLen
+    const altDsp: TranskunDspTables = { ...fullDsp, nFrames: 6 };
+    const altSlice = makeTestSignal((altDsp.nFrames - 1) * altDsp.hopSize, altDsp.fs, 0x33333333);
+    const altActual = computeTranskunMelChunk(altSlice, altDsp);
+    const altExpected = referenceComputeTranskunMelChunk(altSlice, altDsp);
+    expect(maxAbsDiff(altActual, altExpected)).toBeLessThan(1e-5);
+
+    const third = computeTranskunMelChunk(signalA, shortDsp);
+    expect(third).toEqual(first);
   });
 });

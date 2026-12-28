@@ -142,8 +142,8 @@ export function modelScore(
 
 class BackendError extends Error {}
 
-const WARM_IDLE_MS = 60_000;
-export const WEBGPU_STARTUP_WATCHDOG_MS = 9_000;
+export const WARM_IDLE_MS = 300_000;
+export const WEBGPU_STARTUP_WATCHDOG_MS = 3_500;
 
 interface WarmSlot {
   worker: Worker;
@@ -157,6 +157,28 @@ interface WarmSlot {
 let warmRubato: WarmSlot | null = null;
 let nextRequestId = 1;
 let webGpuDisabled = false;
+let playbackActiveFlag = false;
+let playbackActivePredicate: (() => boolean) | null = null;
+
+function isPlaybackActive(): boolean {
+  if (playbackActiveFlag) return true;
+  try {
+    return Boolean(playbackActivePredicate?.());
+  } catch {
+    return false;
+  }
+}
+
+export function setRubatoPlaybackActive(active: boolean): void {
+  playbackActiveFlag = active;
+  if (!active && warmRubato && !warmRubato.busy && !warmRubato.prewarming) {
+    scheduleWarmReclaim(warmRubato);
+  }
+}
+
+export function setRubatoPlaybackActivePredicate(predicate: (() => boolean) | null): void {
+  playbackActivePredicate = predicate;
+}
 
 export function isWebGpuDisabledForSession(): boolean {
   return webGpuDisabled;
@@ -165,6 +187,8 @@ export function isWebGpuDisabledForSession(): boolean {
 export function resetRubatoClientStateForTests(): void {
   disposeWarmRubato();
   webGpuDisabled = false;
+  playbackActiveFlag = false;
+  playbackActivePredicate = null;
 }
 
 function disposeWarmRubato(slot: WarmSlot | null = warmRubato) {
@@ -180,7 +204,13 @@ function disposeWarmRubato(slot: WarmSlot | null = warmRubato) {
 function scheduleWarmReclaim(slot: WarmSlot) {
   if (slot.idleTimer !== null) clearTimeout(slot.idleTimer);
   slot.idleTimer = globalThis.setTimeout(() => {
-    if (!slot.busy && !slot.prewarming) disposeWarmRubato(slot);
+    slot.idleTimer = null;
+    if (slot.busy || slot.prewarming) return;
+    if (isPlaybackActive()) {
+      scheduleWarmReclaim(slot);
+      return;
+    }
+    disposeWarmRubato(slot);
   }, WARM_IDLE_MS);
 }
 
@@ -229,7 +259,7 @@ export async function prewarmRubatoWorker() {
 }
 
 // Keep a lightweight persistent worker for OpuslinRubato so style switches and
-// consecutive pieces skip WASM/ONNX cold starts; reclaim automatically after 60 s idle.
+// consecutive pieces skip WASM/ONNX cold starts; reclaim automatically after 300 s idle.
 export type PartialPerformanceCallback = (
   output: Performance & { backend: Backend },
   doneWindows: number,
