@@ -720,10 +720,21 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       return null;
     }
 
-    // 1. Transcribe page: SelectOption inset focus ring, Input focus ring, Checkbox hit areas
+    // 1. Transcribe page: shared focus tokens, SelectOption inset focus ring, Input focus ring, Checkbox hit areas
     await page.goto('/transcribe');
     await expect(page.locator('main')).toBeVisible();
     await expectNoHorizontalOverflow(page);
+
+    // Shared focus outline tokens on :root
+    const focusTokens = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      return {
+        width: root.getPropertyValue('--focus-outline-width').trim(),
+        offset: root.getPropertyValue('--focus-outline-offset').trim(),
+        inset: root.getPropertyValue('--focus-outline-offset-inset').trim(),
+      };
+    });
+    expect(focusTokens).toEqual({ width: '2px', offset: '2px', inset: '-2px' });
 
     // SelectOption highlighted inset focus ring
     const arrangementTrigger = page.locator('#transcribeTrackMode');
@@ -738,6 +749,14 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await expect(highlightedOption).toHaveCSS('outline-style', 'solid');
     await expect(highlightedOption).toHaveCSS('outline-width', '2px');
     await expect(highlightedOption).toHaveCSS('outline-offset', '-2px');
+    await expect(highlightedOption).toHaveCSS('outline-color', 'rgb(33, 31, 28)');
+
+    // Forced-colors mode preserves inset 2px outline on highlighted select option
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(highlightedOption).toHaveCSS('outline-style', 'solid');
+    await expect(highlightedOption).toHaveCSS('outline-width', '2px');
+    await expect(highlightedOption).toHaveCSS('outline-offset', '-2px');
+    await page.emulateMedia({ forcedColors: 'none' });
     await page.keyboard.press('Escape');
 
     // Input focus-visible ring on #transcribeBpm
@@ -749,6 +768,7 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     expect(bpmFocus?.outlineStyle).toBe('solid');
     expect(bpmFocus?.outlineWidth).toBe('2px');
     expect(bpmFocus?.outlineOffset).toBe('2px');
+    expect(bpmFocus?.outlineColor).toBe('rgb(33, 31, 28)');
 
     // Standalone Checkbox hit targets (#transcribeAutoOpenStudio and #transcribeMetronome)
     const micTab = page.getByRole('tab', { name: /现场录音 \/ 内录/ });
@@ -809,6 +829,31 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       const timelineRect = await timelineSlider.boundingBox();
       expect(timelineRect).not.toBeNull();
       expect(Math.round(timelineRect!.height)).toBe(isMobile ? 32 : 38);
+    }
+
+    // 4. Browse page: header .record-search shows tokenized pill outline when search input is focused,
+    // without drawing a double outline when inner action buttons receive focus
+    await page.goto('/browse');
+    await expect(page.locator('main')).toBeVisible();
+    const searchForm = page.locator('header.record-header form.record-search');
+    const searchInput = searchForm.locator('input');
+    if (await searchInput.isVisible()) {
+      await searchInput.focus();
+      await page.keyboard.press('Shift+Tab');
+      const focusedSearch = await tabToElementAndReadOutline(searchInput, 5);
+      expect(focusedSearch).not.toBeNull();
+      await expect(searchForm).toHaveCSS('outline-style', 'solid');
+      await expect(searchForm).toHaveCSS('outline-width', '2px');
+      await expect(searchForm).toHaveCSS('outline-offset', '2px');
+      await expect(searchForm).toHaveCSS('outline-color', 'rgb(33, 31, 28)');
+
+      // Tabbing to the inner identify button moves focus off the input so the form itself drops its outline
+      await page.keyboard.press('Tab');
+      const identifyLink = searchForm.locator('a.search-identify');
+      if (await identifyLink.isVisible()) {
+        await expect(identifyLink).toBeFocused();
+        await expect(searchForm).toHaveCSS('outline-style', 'none');
+      }
     }
   });
 
@@ -1005,6 +1050,116 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await page.keyboard.press('Escape');
     await expect(reader).toHaveAttribute('data-expanded', 'false');
     await expect(enterTrigger).toBeFocused();
+  });
+
+  test('StandFollowSettings traps focus with Radix Dialog and Stand restores focus on close from album and direct routes', async ({
+    page,
+    pageErrors,
+    isMobile,
+  }) => {
+    void pageErrors;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    // 1. Direct /stand/score/clair_de_lune route: test StandFollowSettings dialog & Escape close -> #main-content
+    await page.goto('/stand/score/clair_de_lune');
+    const standLayer = page.locator('.stand-layer');
+    await expect(standLayer.locator('.stand-page')).toBeVisible({ timeout: 30_000 });
+
+    if (!isMobile) {
+      const gear = standLayer.locator('.stand-follow-gear');
+      await expect(gear).toBeVisible();
+      await gear.focus();
+      await page.keyboard.press('Enter');
+
+      const sheet = page.locator('.stand-follow-sheet[role="dialog"]');
+      await expect(sheet).toBeVisible();
+      await expect(sheet).toHaveAttribute('aria-modal', 'true');
+      const labelledBy = await sheet.getAttribute('aria-labelledby');
+      expect(labelledBy).toBeTruthy();
+      await expect(page.locator(`#${labelledBy}`)).toHaveText('翻谱设置');
+
+      // Pressing Tab and Shift+Tab keeps focus strictly inside the dialog
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Tab');
+        const inside = await page.evaluate(() => {
+          const dialog = document.querySelector('.stand-follow-sheet[role="dialog"]');
+          return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+        });
+        expect(inside).toBe(true);
+      }
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Shift+Tab');
+        const inside = await page.evaluate(() => {
+          const dialog = document.querySelector('.stand-follow-sheet[role="dialog"]');
+          return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+        });
+        expect(inside).toBe(true);
+      }
+
+      // Open Select listbox inside StandFollowSettings; Escape closes listbox first, then dialog
+      const sourceTrigger = sheet.locator('#stand-follow-source');
+      if (await sourceTrigger.isVisible()) {
+        await sourceTrigger.click();
+        const listbox = page.locator('[role="listbox"]');
+        await expect(listbox).toBeVisible();
+
+        // Ensure .choice-menu stacks above .stand-follow-sheet, which stacks above .stand-layer
+        const zLayers = await page.evaluate(() => {
+          const standZ = Number(getComputedStyle(document.querySelector('.stand-layer')!).zIndex);
+          const sheetZ = Number(getComputedStyle(document.querySelector('.stand-follow-sheet')!).zIndex);
+          const menuZ = Number(getComputedStyle(document.querySelector('.choice-menu')!).zIndex);
+          return { standZ, sheetZ, menuZ };
+        });
+        expect(zLayers.sheetZ).toBeGreaterThan(zLayers.standZ);
+        expect(zLayers.menuZ).toBeGreaterThan(zLayers.sheetZ);
+
+        await page.keyboard.press('Escape');
+        await expect(listbox).toHaveCount(0);
+        await expect(sheet).toBeVisible();
+      }
+
+      // Second Escape closes StandFollowSettings and restores focus to .stand-follow-gear
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
+      await expect(gear).toBeFocused();
+    }
+
+    // Closing direct /stand/score/clair_de_lune moves focus to #main-content instead of document.body
+    await page.keyboard.press('Escape');
+    await expect(standLayer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('#main-content')).toBeFocused();
+
+    // 2. Opening Stand from an album page and closing restores focus to the exact activating StandLink
+    await page.goto('/albums/debussy-suite-bergamasque');
+    const standLink = page.locator('a[href="/stand/score/clair_de_lune"]').first();
+    await expect(standLink).toBeVisible({ timeout: 20_000 });
+
+    // Tag the exact DOM node to verify it is never unmounted while Stand is open
+    await standLink.evaluate((el) => {
+      (window as unknown as { __standOpener?: Element }).__standOpener = el;
+    });
+    await standLink.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(standLayer.locator('.stand-page')).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press('Escape');
+    await expect(standLayer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/albums\/debussy-suite-bergamasque$/);
+    await expect(standLink).toBeFocused();
+
+    const sameConnectedNode = await page.evaluate(() => {
+      const opener = (window as unknown as { __standOpener?: Element }).__standOpener;
+      return Boolean(opener && opener.isConnected && document.activeElement === opener);
+    });
+    expect(sameConnectedNode).toBe(true);
+
+    // Also verify closing via the exit button restores focus to the exact same StandLink
+    await standLink.click();
+    await expect(standLayer.locator('.stand-page')).toBeVisible({ timeout: 30_000 });
+    await standLayer.locator('header button[aria-label="退出谱架"]').click();
+    await expect(standLayer).toHaveCount(0);
+    await expect(standLink).toBeFocused();
   });
 
   test('Supports keyboard focus, orbit/zoom shortcuts, and single-pointer camera controls in GrandPianoStage on /editor', async ({

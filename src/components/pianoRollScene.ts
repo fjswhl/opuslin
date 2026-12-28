@@ -1069,7 +1069,6 @@ export function drawRoll(
   for (const [p, st] of pressed) {
     pressedKey += `${p}:${st.hand[0]}${Math.round(st.strength * 20)},`;
   }
-  const needKeyboardPaint = fx.keyboardDirty || pressedKey !== fx.lastPressedKey;
 
   // =========================================================================
   // 2. Single-Blit Cached Static Lacquer Backdrop (Upper Stage Only unless Keys Changed!)
@@ -1077,6 +1076,7 @@ export function drawRoll(
   const baseLayer = getBaseLayer(
     fx, ctx, w, h, railY, kbH, cheekW, sillH, feltH, keyAreaW, keyW, left, whiteCount, keys, compact, bank,
   );
+  const needKeyboardPaint = fx.keyboardDirty || pressedKey !== fx.lastPressedKey;
   if (baseLayer) {
     if (needKeyboardPaint) {
       ctx.drawImage(baseLayer.canvas, 0, 0, w, h);
