@@ -395,47 +395,56 @@ async function ensureLoaded(variant: TranscriberVariant): Promise<MuScriptorWebG
 // Shared Note Emitter Helper
 // ---------------------------------------------------------------------------
 
-interface NoteCollector {
+export type CollectorNoteEvent =
+  | { type: 'start'; pitch: number; start: number; index: number; instrument: string }
+  | { type: 'end'; end: number; index: number };
+
+export interface NoteCollector {
   finishedNotes: TranscribedNote[];
   emitActions: (actions: NoteAction[]) => void;
+  flush: () => void;
 }
 
-function createCollector(jobId: number): NoteCollector {
+export function createCollector(
+  jobId: number,
+  postMessageFn: (msg: { type: 'notes'; jobId: number; events: CollectorNoteEvent[] }) => void = post,
+): NoteCollector {
   const openStartMap = new Map<string, { index: number; pitch: number; start: number; instrument: string }>();
   const finishedNotes: TranscribedNote[] = [];
+  let pendingEvents: CollectorNoteEvent[] = [];
   let nextIndex = 0;
 
   const emitActions = (actions: NoteAction[]) => {
-    const batchOut: Array<
-      | { type: 'start'; pitch: number; start: number; index: number; instrument: string }
-      | { type: 'end'; end: number; index: number }
-    > = [];
     for (const act of actions) {
       if (act.kind === 'drum') {
         const idx = nextIndex++;
-        batchOut.push({ type: 'start', pitch: act.pitch, start: act.time, index: idx, instrument: 'drums' });
-        batchOut.push({ type: 'end', end: act.time + 0.01, index: idx });
+        pendingEvents.push({ type: 'start', pitch: act.pitch, start: act.time, index: idx, instrument: 'drums' });
+        pendingEvents.push({ type: 'end', end: act.time + 0.01, index: idx });
         finishedNotes.push({ instrument: 'drums', pitch: act.pitch, start: act.time, end: act.time + 0.01 });
       } else if (act.kind === 'start') {
         const idx = nextIndex++;
         const inst = instrumentForProgram(act.program);
         openStartMap.set(`${act.program}:${act.pitch}`, { index: idx, pitch: act.pitch, start: act.time, instrument: inst });
-        batchOut.push({ type: 'start', pitch: act.pitch, start: act.time, index: idx, instrument: inst });
+        pendingEvents.push({ type: 'start', pitch: act.pitch, start: act.time, index: idx, instrument: inst });
       } else if (act.kind === 'end') {
         const k = `${act.program}:${act.pitch}`;
         const st = openStartMap.get(k);
         if (!st) continue;
         openStartMap.delete(k);
-        batchOut.push({ type: 'end', end: act.time, index: st.index });
+        pendingEvents.push({ type: 'end', end: act.time, index: st.index });
         finishedNotes.push({ instrument: st.instrument, pitch: st.pitch, start: st.start, end: act.time });
       }
     }
-    if (batchOut.length > 0) {
-      post({ type: 'notes', jobId, events: batchOut });
-    }
   };
 
-  return { finishedNotes, emitActions };
+  const flush = () => {
+    if (pendingEvents.length === 0) return;
+    const batchOut = pendingEvents;
+    pendingEvents = [];
+    postMessageFn({ type: 'notes', jobId, events: batchOut });
+  };
+
+  return { finishedNotes, emitActions, flush };
 }
 
 // ---------------------------------------------------------------------------
@@ -464,7 +473,7 @@ async function runFileTranscription(
 
   const defaultProgram = singleInstrumentProgram(instruments);
   const decodeTracker = new OpenNoteTracker(vocab, FRAME_RATE, defaultProgram);
-  const { finishedNotes, emitActions } = createCollector(jobId);
+  const { finishedNotes, emitActions, flush } = createCollector(jobId);
   const eosId = gpu.meta.eos_token_id;
   const initTok = gpu.meta.initial_token_id;
   const chunkBuf = new Float32Array(SEGMENT_SAMPLES);
@@ -494,6 +503,7 @@ async function runFileTranscription(
     if (rms < SILENCE_RMS_THRESHOLD) {
       emitActions(decodeTracker.feedBoundary(boundary));
       emitActions(decodeTracker.feedToken(vocab.tieId));
+      flush();
       post({ type: 'progress', jobId, completed: c + 1, total: numChunks });
       continue;
     }
@@ -518,12 +528,14 @@ async function runFileTranscription(
     for (const tok of tokens) {
       emitActions(decodeTracker.feedToken(tok));
     }
+    flush();
 
     post({ type: 'progress', jobId, completed: c + 1, total: numChunks });
   }
 
   if (jobId !== activeJobId) return;
   emitActions(decodeTracker.finish());
+  flush();
 
   const elapsedSec = (performance.now() - t0) / 1000;
   const { bytes, bpm: resolvedBpm, noteCount } = buildMidiBytes(finishedNotes, {
@@ -595,6 +607,7 @@ async function drainLiveQueue(): Promise<void> {
       if (item.rms < SILENCE_RMS_THRESHOLD) {
         s.collector.emitActions(s.decodeTracker.feedBoundary(boundary));
         s.collector.emitActions(s.decodeTracker.feedToken(vocab.tieId));
+        s.collector.flush();
         s.processedChunks++;
         post({
           type: 'live_progress',
@@ -625,6 +638,7 @@ async function drainLiveQueue(): Promise<void> {
       for (const tok of tokens) {
         s.collector.emitActions(s.decodeTracker.feedToken(tok));
       }
+      s.collector.flush();
 
       s.processedChunks++;
       post({
@@ -637,6 +651,7 @@ async function drainLiveQueue(): Promise<void> {
 
     if (liveSession === s && s.finishing && s.queue.length === 0) {
       s.collector.emitActions(s.decodeTracker.finish());
+      s.collector.flush();
       const elapsedSec = (performance.now() - s.startedAt) / 1000;
       const { bytes, bpm: resolvedBpm, noteCount } = buildMidiBytes(s.collector.finishedNotes, {
         bpm: s.bpm,
@@ -678,7 +693,8 @@ async function drainLiveQueue(): Promise<void> {
 // Message Dispatcher
 // ---------------------------------------------------------------------------
 
-self.onmessage = async (e: MessageEvent) => {
+if (typeof self !== 'undefined') {
+  self.onmessage = async (e: MessageEvent) => {
   const msg = e.data;
   if (msg.type === 'preload') {
     await ensureLoaded(normalizeVariant(msg.variant)).catch(() => {});
@@ -759,4 +775,5 @@ self.onmessage = async (e: MessageEvent) => {
     liveSession.finishing = true;
     void drainLiveQueue();
   }
-};
+  };
+}

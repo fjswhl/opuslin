@@ -4,7 +4,7 @@
 .featured-intro p .daily-opus::before { content:"/"; margin:0 6px 0 2px; opacity:0.42; }
 .piece-name h1 .title-part { color:inherit; font:inherit; }
 @media (max-width:760px) {
-  :root { --player-h:94px; }
+  :root { --player-h:104px; }
   .shell {
     --edge:clamp(14px,4.5vw,24px);
     padding-top:env(safe-area-inset-top);
@@ -144,12 +144,12 @@
   .music-desk .page-turn [data-size=icon] { min-width:44px; }
   .music-desk .page-turn span { font-size:12px; min-width:41px; }
   .record-bar:not([data-active-view='true']), .player:not([data-active-view='true']) {
-    grid-template-rows:34px 50px; min-height:calc(var(--player-h) + env(safe-area-inset-bottom));
+    grid-template-rows:44px 50px; min-height:calc(var(--player-h) + env(safe-area-inset-bottom));
     padding:0 max(12px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
   }
   .record-bar:not([data-active-view='true']) { padding-bottom:max(env(safe-area-inset-bottom),6px); }
   .record-bar .sample-progress [data-slot=slider],
-  .player .player-timeline [data-slot=slider] { height:32px; }
+  .player .player-timeline [data-slot=slider] { height:44px; }
   .sample-title a,.player-now { min-height:44px; }
   .preview-controls [data-slot=button],.sample-title [data-slot=button],.player-controls [data-slot=button],.player-now-wrap [data-slot=button] { min-width:44px; min-height:44px; }
   .player .player-timeline,.record-bar .sample-progress { font-size:12px; gap:9px; }

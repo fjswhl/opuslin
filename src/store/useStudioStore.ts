@@ -130,9 +130,11 @@ function renderTake(...args: Parameters<typeof renderPerformance>) {
 let generationController: AbortController | null = null;
 let studioPresetRequest = 0;
 
+export type StudioReturnOrigin = 'transcribe' | 'records' | null;
+
 export interface StudioState {
   pieceId?: string;
-  returnOrigin: 'transcribe' | null;
+  returnOrigin: StudioReturnOrigin;
   historyWarning: DisplayText;
   openPerformanceMidi: (
     sourceMidi: Uint8Array<ArrayBuffer> | Midi,
@@ -141,7 +143,8 @@ export interface StudioState {
     notation?: SavedNotation,
     options?: {
       autoShowSheet?: boolean;
-      isTranscribed?: boolean;
+      returnOrigin?: StudioReturnOrigin;
+      suppressMissingOriginal?: boolean;
       pieceId?: string;
       musicXmlText?: string;
       artist?: DisplayText;
@@ -583,8 +586,10 @@ export const useStudioStore = create<StudioState>((set, get) => {
               : importedSheetLoader({ midiFile: source, title, composer: '' })),
         midiNotation: piece?.midiNotation ?? notation?.midiNotation ?? true,
         autoShowSheet: Boolean(options?.autoShowSheet),
-        suppressMissingOriginal: Boolean(options?.isTranscribed),
-        returnOrigin: options?.isTranscribed ? 'transcribe' : null,
+        suppressMissingOriginal: Boolean(
+          options?.suppressMissingOriginal || options?.returnOrigin === 'transcribe',
+        ),
+        returnOrigin: options?.returnOrigin ?? null,
         isMultiInstrument,
         isPlaying: false,
         progressMsg: '',
@@ -1294,6 +1299,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         const { seed, batchCount } = get();
         const t3 = performance.now();
         const perfClient = await import('../engine/performance/client');
+        perfClient.setRubatoPlaybackActivePredicate(() => get().isPlaying || pianoPlayer.isPlaying);
         const input = perfClient.modelScore(
           compiled.scoreMidi,
           imported?.composer ?? lyCode.match(/composer\s*=\s*"([^"]+)"/)?.[1],
@@ -1591,6 +1597,15 @@ function specShort(id: string): string {
 
 useStudioStore.subscribe((state, previous) => {
   if (state.busy !== previous.busy) useScoreStore.setState({ pipelineBusy: state.busy });
+  if (state.isPlaying !== previous.isPlaying) {
+    const active = state.isPlaying;
+    void import('../engine/performance/client')
+      .then((perfClient) => {
+        perfClient.setRubatoPlaybackActivePredicate(() => useStudioStore.getState().isPlaying || pianoPlayer.isPlaying);
+        perfClient.setRubatoPlaybackActive(active);
+      })
+      .catch(() => {});
+  }
   if (
     state.scoreMidi !== previous.scoreMidi ||
     state.activeTrack !== previous.activeTrack ||

@@ -1264,4 +1264,131 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       await expectNoSeriousA11yViolations(page);
     }
   });
+
+  test('Enforces 24px minimum playlist link targets and 44px mobile touch targets across playlist, player, and tool controls', async ({
+    page,
+    pageErrors,
+    viewport,
+  }) => {
+    void pageErrors;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    const isMobileViewport = Boolean(viewport && viewport.width <= 760);
+
+    // 1. /playlists/classical-essentials: zero interactive elements under 24px tall on all viewports
+    await page.goto('/playlists/classical-essentials');
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.locator('.playlist-tracks a.playlist-track-title').first()).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    const undersizedPlaylistControls = await page.evaluate(() => {
+      const selector = 'a, button, input, select, textarea, summary, [role="button"], [role="link"], [role="tab"]';
+      const nodes = Array.from(document.querySelectorAll<HTMLElement>(selector));
+      const bad: Array<{ tag: string; cls: string; text: string; width: number; height: number }> = [];
+      for (const el of nodes) {
+        if (el.classList.contains('skip-link') || el.classList.contains('sr-only')) continue;
+        if (el.closest('[hidden], [aria-hidden="true"], [inert]')) continue;
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) continue;
+        if (rect.height < 24) {
+          bad.push({
+            tag: el.tagName.toLowerCase(),
+            cls: el.className.toString().slice(0, 60),
+            text: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 40),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+          });
+        }
+      }
+      return bad;
+    });
+    expect(undersizedPlaylistControls).toEqual([]);
+
+    const titleLinks = page.locator('.playlist-tracks a.playlist-track-title');
+    const composerLinks = page.locator('.playlist-tracks a.playlist-track-composer');
+    const expectedMinLinkHeight = isMobileViewport ? 44 : 24;
+
+    for (let i = 0; i < Math.min(3, await titleLinks.count()); i++) {
+      const box = await titleLinks.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      expect(Math.round(box!.height)).toBeGreaterThanOrEqual(expectedMinLinkHeight);
+    }
+    for (let i = 0; i < Math.min(3, await composerLinks.count()); i++) {
+      const box = await composerLinks.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      expect(Math.round(box!.height)).toBeGreaterThanOrEqual(expectedMinLinkHeight);
+    }
+
+    if (!isMobileViewport) return;
+
+    // 2. #seekSlider mobile touch hit area >= 44px (both default and active-view player bar)
+    const playlistSlider = page.locator('#seekSlider');
+    if (await playlistSlider.isVisible()) {
+      const box = await playlistSlider.boundingBox();
+      expect(box).not.toBeNull();
+      expect(Math.round(box!.height)).toBeGreaterThanOrEqual(44);
+    }
+
+    await page.goto('/listen/clair_de_lune/v1/');
+    await expect(page.locator('main')).toBeVisible();
+    const listenSlider = page.locator('#seekSlider');
+    await expect(listenSlider).toBeVisible();
+    const listenSliderBox = await listenSlider.boundingBox();
+    expect(listenSliderBox).not.toBeNull();
+    expect(Math.round(listenSliderBox!.height)).toBeGreaterThanOrEqual(44);
+    await expectNoHorizontalOverflow(page);
+
+    // 3. /identify source rail pills >= 44px on mobile (stub requestMIDIAccess so source rail always renders)
+    await page.addInitScript(() => {
+      if (typeof navigator.requestMIDIAccess !== 'function') {
+        Object.defineProperty(navigator, 'requestMIDIAccess', {
+          configurable: true,
+          value: () => Promise.reject(new Error('not available')),
+        });
+      }
+    });
+    await page.goto('/identify');
+    await expect(page.locator('main')).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    const sourceRailButtons = page.locator('.id-source-rail [data-slot="button"]');
+    await expect(sourceRailButtons.first()).toBeVisible();
+    const sourceCount = await sourceRailButtons.count();
+    expect(sourceCount).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < sourceCount; i++) {
+      const box = await sourceRailButtons.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      expect(Math.round(box!.height)).toBeGreaterThanOrEqual(44);
+    }
+
+    // 4. /transcribe Preload button >= 44px on mobile
+    await page.goto('/transcribe');
+    await expect(page.locator('main')).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    const preloadBtn = page.locator('.tx-engine-pill [data-slot="button"]').first();
+    await expect(preloadBtn).toBeVisible();
+    const preloadBox = await preloadBtn.boundingBox();
+    expect(preloadBox).not.toBeNull();
+    expect(Math.round(preloadBox!.height)).toBeGreaterThanOrEqual(44);
+
+    // 5. /editor More scores button >= 44px on mobile
+    await page.goto('/editor');
+    await expect(page.locator('main')).toBeVisible();
+    const editionDetails = page.locator('.piece-details details.edition');
+    await expect(editionDetails).toBeVisible();
+    if ((await editionDetails.getAttribute('open')) === null) {
+      await editionDetails.locator('summary').click();
+    }
+    const sourceHeadButtons = page.locator('.piece-details .source-head [data-slot="button"]');
+    await expect(sourceHeadButtons.first()).toBeVisible();
+    const sourceHeadCount = await sourceHeadButtons.count();
+    expect(sourceHeadCount).toBeGreaterThan(0);
+    for (let i = 0; i < sourceHeadCount; i++) {
+      const box = await sourceHeadButtons.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      expect(Math.round(box!.height)).toBeGreaterThanOrEqual(44);
+    }
+    await expectNoHorizontalOverflow(page);
+  });
 });

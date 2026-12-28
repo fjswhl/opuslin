@@ -33,7 +33,7 @@ function getAbbeyCal(name: string) {
 }
 
 const MIN_CLICK_FREE_ATTACK_TC = -10400; // ~2.46 ms: guarantees startsAtPeak=false (zero sample-0 click) while preserving crisp hammer transient
-const ABBEY5_SOFT_FELT_ATTACK_MOD_TC = 850; // Crisp 2.46 ms ff -> ~3.14 ms mp -> ~4.02 ms soft-felt cushion at pp (keeps Mozart/Beethoven p/mp crisp!)
+const ABBEY5_SOFT_FELT_ATTACK_MOD_TC = 1200; // Crisp 2.46 ms ff -> ~3.33 ms mf -> ~4.42 ms warm soft-felt cushion at pp
 const DECLICK_SAMPLES = 32;
 const DECLICK_ONSET_THRESHOLD = 0.0003;
 const UNDAMPED_TREBLE_MIDI = 89; // F6..C8 have no physical felt dampers on a concert grand
@@ -412,6 +412,153 @@ function applyAbbey5LevelAndPanRepair(inst: { name: string; zones: SmoothableZon
   }
 }
 
+function raw7ToUnit(v: number): number {
+  const c = clamp(Math.round(v), 0, 127);
+  return c <= 64 ? c / 128 : 0.5 + (0.5 * (c - 64)) / 63;
+}
+
+function evalSf2ModCurve(u: number, curveType: number, isBipolar: boolean, isNegative: boolean): number {
+  const val = isNegative ? 1 - u : u;
+  const evalUni = (x: number): number => {
+    if (curveType === ModulatorCurveTypes.concave) {
+      return x <= 0 ? 0 : x >= 1 ? 1 : clamp((-400 / 960) * Math.log10(1 - x), 0, 1);
+    }
+    if (curveType === ModulatorCurveTypes.convex) {
+      return x <= 0 ? 0 : x >= 1 ? 1 : 1 - clamp((-400 / 960) * Math.log10(x), 0, 1);
+    }
+    if (curveType === ModulatorCurveTypes.switch) {
+      return x >= 0.5 ? 1 : 0;
+    }
+    return x;
+  };
+  if (isBipolar) {
+    if (curveType === ModulatorCurveTypes.linear) return val * 2 - 1;
+    if (curveType === ModulatorCurveTypes.switch) return val >= 0.5 ? 1 : -1;
+    const b = val * 2 - 1;
+    return b < 0 ? -evalUni(-b) : evalUni(b);
+  }
+  return evalUni(val);
+}
+
+function evalModulatorSourceAt(src: ModulatorSource, vel: number, key: number): number {
+  let u = 1;
+  if (src.isCC) {
+    if (src.index === 74 || src.index === 71 || src.index === 10) u = 0.5;
+    else if (src.index === 7) u = raw7ToUnit(100);
+    else if (src.index === 11) u = 1;
+    else u = 0;
+  } else {
+    switch (src.index) {
+      case ModulatorControllerSources.noteOnVelocity:
+        u = raw7ToUnit(vel);
+        break;
+      case ModulatorControllerSources.noteOnKeyNum:
+        u = raw7ToUnit(key);
+        break;
+      case ModulatorControllerSources.polyPressure:
+      case ModulatorControllerSources.channelPressure:
+        u = 0;
+        break;
+      case ModulatorControllerSources.pitchWheel:
+        u = 0.5;
+        break;
+      default:
+        u = 1;
+        break;
+    }
+  }
+  const curveType = src.curve?.type ?? ModulatorCurveTypes.linear;
+  return evalSf2ModCurve(u, curveType, src.isBipolar, src.isNegative);
+}
+
+function modulatorsShareSourceAndDest(a: Modulator, b: Modulator): boolean {
+  return (
+    a.destination === b.destination &&
+    a.transformType === b.transformType &&
+    a.primarySource.index === b.primarySource.index &&
+    a.primarySource.isCC === b.primarySource.isCC &&
+    a.primarySource.isBipolar === b.primarySource.isBipolar &&
+    a.primarySource.isNegative === b.primarySource.isNegative &&
+    (a.primarySource.curve?.type ?? 0) === (b.primarySource.curve?.type ?? 0) &&
+    a.secondarySource.index === b.secondarySource.index &&
+    a.secondarySource.isCC === b.secondarySource.isCC &&
+    a.secondarySource.isBipolar === b.secondarySource.isBipolar &&
+    a.secondarySource.isNegative === b.secondarySource.isNegative &&
+    (a.secondarySource.curve?.type ?? 0) === (b.secondarySource.curve?.type ?? 0)
+  );
+}
+
+/**
+ * Computes the worst-case minimum attack `initialFilterFc` (cents) across an instrument zone's
+ * playable `[max(1, velRange.min)..velRange.max]` velocity range and `[kMin..kMax]` key range,
+ * accounting for zone/global `initialFilterFc` generators, additive preset offsets, and all
+ * active modulators targeting `initialFilterFc`.
+ */
+function computeZoneMinAttackFc(
+  iz: SmoothableZone,
+  globalFc: number | undefined,
+  globalMods: readonly Modulator[],
+  presetFcOffset: number,
+  kMin: number,
+  kMax: number,
+): number {
+  const zoneFc = iz.generators.find((g) => g.type === GeneratorTypes.initialFilterFc)?.value;
+  const baseFc = (zoneFc ?? globalFc ?? 13500) + presetFcOffset;
+
+  const activeMods: Modulator[] = [];
+  for (const m of iz.modulators) {
+    if (m.destination === GeneratorTypes.initialFilterFc) activeMods.push(m);
+  }
+  for (const gm of globalMods) {
+    if (gm.destination !== GeneratorTypes.initialFilterFc) continue;
+    if (!activeMods.some((zm) => modulatorsShareSourceAndDest(zm, gm))) {
+      activeMods.push(gm);
+    }
+  }
+  if (activeMods.length === 0) return Math.min(13500, baseFc);
+
+  const rawMinV = iz.velRange.min >= 0 ? iz.velRange.min : 0;
+  const rawMaxV = iz.velRange.max >= 0 ? iz.velRange.max : 127;
+  const vLo = clamp(Math.max(1, rawMinV), 1, 127);
+  const vHi = clamp(rawMaxV, vLo, 127);
+
+  const velSamples = new Set<number>([
+    vLo,
+    vHi,
+    Math.round(0.5 * (vLo + vHi)),
+    Math.round(vLo + 0.25 * (vHi - vLo)),
+    Math.round(vLo + 0.75 * (vHi - vLo)),
+  ]);
+  if (vLo <= 63 && 63 <= vHi) velSamples.add(63);
+  if (vLo <= 64 && 64 <= vHi) velSamples.add(64);
+  for (let v = vLo; v <= vHi; v += 8) velSamples.add(v);
+
+  const usesKeyNum = activeMods.some(
+    (m) =>
+      (!m.primarySource.isCC && m.primarySource.index === ModulatorControllerSources.noteOnKeyNum) ||
+      (!m.secondarySource.isCC && m.secondarySource.index === ModulatorControllerSources.noteOnKeyNum),
+  );
+  const keySamples = usesKeyNum ? [kMin, Math.round(0.5 * (kMin + kMax)), kMax] : [kMax];
+
+  let minAtkFc = Infinity;
+  for (const key of keySamples) {
+    for (const vel of velSamples) {
+      let fc = baseFc;
+      for (const m of activeMods) {
+        let modOut =
+          evalModulatorSourceAt(m.primarySource, vel, key) *
+          evalModulatorSourceAt(m.secondarySource, vel, key) *
+          m.transformAmount;
+        if (m.transformType === ModulatorTransformTypes.absolute) modOut = Math.abs(modOut);
+        fc += modOut;
+      }
+      if (fc < minAtkFc) minAtkFc = fc;
+    }
+  }
+
+  return Math.min(13500, Math.round(minAtkFc));
+}
+
 /**
  * Injects 3 native per-voice SF2/SFe nonlinear concert-grand physics laws (`0 MB`, `< 0.2% CPU`)
  * across all acoustic piano presets (`bankMSB === 0`, `program 0..7`):
@@ -419,18 +566,29 @@ function applyAbbey5LevelAndPanRepair(inst: { name: string; zones: SmoothableZon
  *     Quadratic `noteOnVelocity^2 -> modEnv2ToPitch` (`+5..12 cents` bass->treble at `ff/fff`,
  *     `0 cents` at `pp`), decaying cleanly back to exact pitch over `120–220 ms`.
  *  2. **Progressive Harmonic Decay (`modEnv` -> `modEnvToFilterFc` + `keyNumToModEnvDecay`)**:
- *     Smoothly darkens upper partials over `0.85–4.0 s` of sustain while keeping attack cutoff
+ *     Smoothly darkens upper partials over `0.9–4.0 s` of sustain while keeping attack cutoff
  *     100% transparent at `t = 0`.
  *  3. **Wool-Felt Frequency-Selective Release (`releaseModEnv`) + Treble `releaseVolEnv` Calibration**:
- *     Sweeps each damped voice's LP down to `~1.45× f0` over `45–130 ms` on `noteOff` so upper
- *     partials damp 3–5× faster than fundamentals, calibrates sluggish `E5..F6` `releaseVolEnv`
- *     (`~0.46–0.62 s` instead of `1.4 s`), and keeps `F6+` (`MIDI 89+`) completely undamped!
+ *     Caps each damped zone's filter sweep against its actual worst-case minimum attack cutoff so
+ *     `initialFilterFc` never dips below `~2.6× f0` (preserving fundamental & 2nd harmonic cleanly),
+ *     relaxes `releaseModEnv` to organic `150–260 ms` wool-felt damping, calibrates `E5..F6`
+ *     `releaseVolEnv` to a singing concert-grand tail (`~0.98–1.20 s`), and keeps `F6+` (`MIDI 89+`)
+ *     completely undamped!
  */
 function applyPerVoiceNonlinearPhysics(
-  inst: { name: string; globalZone: { generators: Generator[] }; zones: SmoothableZone[] },
+  inst: {
+    name: string;
+    globalZone: { generators: Generator[]; modulators?: readonly Modulator[] };
+    zones: SmoothableZone[];
+  },
   presetKeyRange: { min: number; max: number },
+  presetFcOffset = 0,
 ) {
   const isAbbey5 = inst.name.startsWith('AB5range');
+  const globalFc = inst.globalZone.generators.find(
+    (g) => g.type === GeneratorTypes.initialFilterFc,
+  )?.value;
+  const globalMods = inst.globalZone.modulators ?? [];
   const globalRel = inst.globalZone.generators.find(
     (g) => g.type === GeneratorTypes.releaseVolEnv,
   )?.value;
@@ -499,66 +657,84 @@ function applyPerVoiceNonlinearPhysics(
       iz.modulators.some((m) => m.destination === GeneratorTypes.modEnvToFilterFc);
     if (!hasFilterEnv) {
       const isUndampedTreble = kMin >= UNDAMPED_TREBLE_MIDI;
-      let dFc: number;
-      let sustainModEnv: number;
-      let decayModEnvTc: number;
-      let keyToDecay: number;
-      let releaseModEnvTc: number;
+      // Safe release floor ~2.6x above top-key fundamental f0 (+1650 cents) so fundamental
+      // and 2nd harmonic are NEVER attenuated on release, even at the lowest zone velocity!
+      const safeFcFloor = clamp(Math.round(kHi * 100 + 1650), 4200, 12200);
+      const minAtkFc = computeZoneMinAttackFc(iz, globalFc, globalMods, presetFcOffset, kMin, kMax);
+      const maxSafeDFc = Math.max(0, minAtkFc - safeFcFloor);
+
+      let dFc = 0;
+      let sustainModEnv = 0;
+      let decayModEnvTc = 0;
+      let keyToDecay = 0;
+      let releaseModEnvTc = 0;
 
       if (isUndampedTreble) {
         // F6..C8 has no physical felt dampers: gentle HF shimmer melt only, never dulls on key-off!
-        dFc = 1600;
-        sustainModEnv = 220; // -350 cents subtle HF melt
-        decayModEnvTc = secToTimecents(1.1 / 0.22);
-        keyToDecay = 20;
-        releaseModEnvTc = secToTimecents(2.6);
+        dFc = Math.min(1600, maxSafeDFc);
+        if (dFc >= 350) {
+          sustainModEnv = clamp(Math.round((350 / dFc) * 1000), 100, 350);
+          decayModEnvTc = Math.min(7200, secToTimecents(1.1 / (sustainModEnv / 1000)));
+          keyToDecay = 20;
+          releaseModEnvTc = secToTimecents(2.6);
+        }
       } else {
-        // Damped compass (A0..E6): wool felt sweeps LP to ~1.5-1.8x f0 on release while keeping fundamental intact.
-        // During sustain, darken organically without suffocating: wide-open multi-layer pianos (Flagship/Salamander)
-        // melt ~1100 cents over 0.9-3.9 s, whereas Abbey v3 (whose velocity-to-filter curves already place soft/mid
-        // cutoffs at 7600-10800 cents) uses a gentler ~320-cent sustain melt so sustained chords stay singing & open!
-        const fcFloor = clamp(Math.round(kHi * 100 + 1050), 3600, 11800);
-        dFc = clamp(13500 - fcFloor, 1700, 7400);
-        const targetSustainDrop = isAbbey5 ? 320 : 1100;
-        sustainModEnv = clamp(Math.round((targetSustainDrop / dFc) * 1000), isAbbey5 ? 45 : 150, isAbbey5 ? 110 : 220);
-        // Actual decay time = tc2Sec(decay + (60 - key)*34) * (sustainModEnv/1000) => ~3.9 s bass -> ~2.1 s C4 -> ~0.95 s E6
-        decayModEnvTc = Math.min(7200, secToTimecents(2.1 / (sustainModEnv / 1000)));
-        keyToDecay = 34;
-        const uDamp = clamp((kMid - 21) / (88 - 21), 0, 1);
-        const relModSec = 0.130 * Math.pow(0.42, uDamp); // 130 ms bass -> 81 ms C4 -> 55 ms E6
-        releaseModEnvTc = secToTimecents(relModSec);
+        // Damped compass (A0..E6): wool felt gently sweeps LP down to >= safeFcFloor (~2.6x f0)
+        // over 150-260 ms on release, keeping fundamental & 2nd harmonic intact across all dynamics.
+        const desiredDFc = clamp(13500 - safeFcFloor, 1300, 7400);
+        dFc = Math.min(desiredDFc, maxSafeDFc);
+        if (dFc >= 350) {
+          const targetSustainDrop = isAbbey5 ? 280 : 850;
+          const maxSustainFrac = isAbbey5 ? 350 : 400;
+          sustainModEnv = clamp(Math.round((targetSustainDrop / dFc) * 1000), 40, maxSustainFrac);
+          // Actual decay time = tc2Sec(decay + (60 - key)*34) * (sustainModEnv/1000) => ~3.9 s bass -> ~2.1 s C4 -> ~0.95 s E6
+          decayModEnvTc = Math.min(7200, secToTimecents(2.1 / (sustainModEnv / 1000)));
+          keyToDecay = 34;
+          const uDamp = clamp((kMid - 21) / (88 - 21), 0, 1);
+          const relModSec = 0.260 * Math.pow(0.58, uDamp); // 260 ms bass -> 189 ms C4 -> 151 ms E6
+          releaseModEnvTc = secToTimecents(relModSec);
+        }
       }
 
-      setOrReplaceGenerator(iz.generators, GeneratorTypes.attackModEnv, -12000);
-      setOrReplaceGenerator(iz.generators, GeneratorTypes.holdModEnv, -12000);
-      setOrReplaceGenerator(iz.generators, GeneratorTypes.decayModEnv, decayModEnvTc);
-      setOrReplaceGenerator(iz.generators, GeneratorTypes.keyNumToModEnvDecay, keyToDecay);
-      setOrReplaceGenerator(iz.generators, GeneratorTypes.sustainModEnv, sustainModEnv);
-      setOrReplaceGenerator(iz.generators, GeneratorTypes.releaseModEnv, releaseModEnvTc);
-      setOrReplaceGenerator(iz.generators, GeneratorTypes.modEnvToFilterFc, dFc);
+      if (dFc >= 350) {
+        setOrReplaceGenerator(iz.generators, GeneratorTypes.attackModEnv, -12000);
+        setOrReplaceGenerator(iz.generators, GeneratorTypes.holdModEnv, -12000);
+        setOrReplaceGenerator(iz.generators, GeneratorTypes.decayModEnv, decayModEnvTc);
+        setOrReplaceGenerator(iz.generators, GeneratorTypes.keyNumToModEnvDecay, keyToDecay);
+        setOrReplaceGenerator(iz.generators, GeneratorTypes.sustainModEnv, sustainModEnv);
+        setOrReplaceGenerator(iz.generators, GeneratorTypes.releaseModEnv, releaseModEnvTc);
+        setOrReplaceGenerator(iz.generators, GeneratorTypes.modEnvToFilterFc, dFc);
 
-      // Offset initialFilterFc by -dFc via constant modulator (appended AFTER any velocity->filterFc
-      // modulator so attack cutoff at t=0 is exact 1:1 with zero clamping below 1500 cents!).
-      iz.addModulators(
-        new Modulator(
-          new ModulatorSource(),
-          new ModulatorSource(),
-          GeneratorTypes.initialFilterFc,
-          -dFc,
-          ModulatorTransformTypes.linear,
-        ),
-      );
+        // Offset initialFilterFc by -dFc via constant modulator (appended AFTER any velocity->filterFc
+        // modulator so attack cutoff at t=0 is exact 1:1 and release floor stays >= safeFcFloor!).
+        iz.addModulators(
+          new Modulator(
+            new ModulatorSource(),
+            new ModulatorSource(),
+            GeneratorTypes.initialFilterFc,
+            -dFc,
+            ModulatorTransformTypes.linear,
+          ),
+        );
+      }
     }
 
-    // 3b. Calibrate overly sluggish damped treble releaseVolEnv (E5..F6: ~0.48–0.65 s instead of 1.4 s),
-    //     while keeping F6+ (`kMin >= 89`) 100% undamped!
+    // 3b. Calibrate damped treble releaseVolEnv (E5..F6) to a singing concert-grand damper tail
+    //     (~0.98-1.20 s): gently trim overly long tails (> ~1.22 s, e.g. Abbey 1.3-1.5 s) AND lift
+    //     overly clipped tails (< ~0.92 s, e.g. Flagship 0.50-0.70 s) while keeping F6+ (`kMin >= 89`)
+    //     and intentionally long pad/undamped tails (> 1.9 s) untouched!
     if (kMin >= 76 && kMin < UNDAMPED_TREBLE_MIDI && kMax <= UNDAMPED_TREBLE_MIDI) {
       const existingRel = iz.generators.find((g) => g.type === GeneratorTypes.releaseVolEnv);
       const effRel = existingRel?.value ?? globalRel;
-      if (effRel !== undefined && effRel > -650) {
+      if (effRel !== undefined) {
         const uTreb = clamp((kMid - 76) / 12, 0, 1);
-        const targetRelSec = 0.65 - 0.17 * uTreb; // ~0.61 s @ AB5range8 (E5..A#5), ~0.51 s @ AB5range9 (B5..F6)
-        setOrReplaceGenerator(iz.generators, GeneratorTypes.releaseVolEnv, secToTimecents(targetRelSec));
+        if (effRel > secToTimecents(1.22) && effRel <= secToTimecents(1.90)) {
+          const targetRelSec = 1.20 - 0.16 * uTreb; // ~1.16 s @ AB5range8 (E5..A#5), ~1.07 s @ AB5range9 (B5..F6)
+          setOrReplaceGenerator(iz.generators, GeneratorTypes.releaseVolEnv, secToTimecents(targetRelSec));
+        } else if (effRel < secToTimecents(0.92) && effRel > secToTimecents(0.15)) {
+          const targetFloorSec = 1.14 - 0.16 * uTreb; // ~1.11 s @ F5..G5 -> ~0.99 s @ D6..E6
+          setOrReplaceGenerator(iz.generators, GeneratorTypes.releaseVolEnv, secToTimecents(targetFloorSec));
+        }
       }
     }
   }
@@ -583,9 +759,12 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
   let mergedGroups = 0;
 
   for (const preset of bank.presets) {
-    // Only acoustic piano family presets (GM bank 0, program 0..7)
-    if (preset.bankMSB !== 0 || preset.program > 7) continue;
+    // Only acoustic piano family presets (GM bank 0, program 0..7, non-drum)
+    if (preset.isDrum || preset.bankMSB !== 0 || preset.program > 7) continue;
 
+    const presetGlobalFc = preset.globalZone?.generators?.find(
+      (g) => g.type === GeneratorTypes.initialFilterFc,
+    )?.value;
     const visitedInsts = new Set<object>();
     for (const pz of preset.zones) {
       const inst = pz.instrument;
@@ -740,7 +919,9 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
 
       // Apply generic per-voice SF2 nonlinear physics AFTER all velocity-to-filter modulators
       // are finalized so attack timbre is preserved 1:1 across every piano SoundFont!
-      applyPerVoiceNonlinearPhysics(inst, pz.keyRange);
+      const pzFc = pz.generators?.find((g) => g.type === GeneratorTypes.initialFilterFc)?.value;
+      const presetFcOffset = pzFc ?? presetGlobalFc ?? 0;
+      applyPerVoiceNonlinearPhysics(inst, pz.keyRange, presetFcOffset);
     }
   }
 
