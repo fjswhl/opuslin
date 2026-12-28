@@ -1,6 +1,11 @@
 import * as fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getRadix2FftPlan } from '@/engine/fft';
+import { buildMT3Vocab, FRAME_RATE, OpenNoteTracker } from '@/engine/transcription/mt3';
+import {
+  createCollector,
+  type CollectorNoteEvent,
+} from '@/engine/transcription/transcribe.worker';
 import {
   buildTranskunDspTables,
   computeTranskunMelChunk,
@@ -170,6 +175,210 @@ describe('transkunViterbi', () => {
         }),
       );
     });
+  });
+});
+
+describe('transcribe.worker createCollector chunk batching', () => {
+  it('buffers multi-note token sequences and posts one notes IPC message per flush with identical event order and finishedNotes', () => {
+    const vocab = buildMT3Vocab();
+    const tok = (type: string, value: number) => vocab.tokenIndex.get(`${type}:${value}`)!;
+
+    const posted: Array<{ type: 'notes'; jobId: number; events: CollectorNoteEvent[] }> = [];
+    const postSpy = vi.fn((msg: { type: 'notes'; jobId: number; events: CollectorNoteEvent[] }) => {
+      posted.push(msg);
+    });
+
+    const tracker = new OpenNoteTracker(vocab, FRAME_RATE, 0);
+    const collector = createCollector(42, postSpy);
+
+    // Chunk 0 (0..5s): two piano notes (60 ends at 1.0s, 64 stays open across boundary) + one drum hit
+    const chunk0Tokens = [
+      vocab.tieId,
+      tok('shift', 0),
+      tok('program', 0),
+      tok('velocity', 1),
+      tok('pitch', 60),
+      tok('shift', 50),
+      tok('pitch', 64),
+      tok('drum', 36),
+      tok('shift', 100),
+      tok('velocity', 0),
+      tok('pitch', 60),
+    ];
+
+    collector.emitActions(tracker.feedBoundary({ seekTime: 0, nextSeekTime: 5 }));
+    for (const tokenId of chunk0Tokens) {
+      collector.emitActions(tracker.feedToken(tokenId));
+    }
+
+    // No IPC messages should be posted during per-token emitActions
+    expect(postSpy).not.toHaveBeenCalled();
+
+    // Flush chunk 0 -> single IPC message with all events in exact order
+    collector.flush();
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(posted[0]).toEqual({
+      type: 'notes',
+      jobId: 42,
+      events: [
+        { type: 'start', pitch: 60, start: 0, index: 0, instrument: 'acoustic_piano' },
+        { type: 'start', pitch: 64, start: 0.5, index: 1, instrument: 'acoustic_piano' },
+        { type: 'start', pitch: 36, start: 0.5, index: 2, instrument: 'drums' },
+        { type: 'end', end: 0.51, index: 2 },
+        { type: 'end', end: 1, index: 0 },
+      ],
+    });
+
+    // Flushing again with no buffered events must not post an empty message
+    collector.flush();
+    expect(postSpy).toHaveBeenCalledTimes(1);
+
+    // Chunk 1 (5..10s, silent chunk): closes previously open pitch 64 at boundary 5.0s
+    collector.emitActions(tracker.feedBoundary({ seekTime: 5, nextSeekTime: 10 }));
+    collector.emitActions(tracker.feedToken(vocab.tieId));
+    expect(postSpy).toHaveBeenCalledTimes(1);
+
+    collector.flush();
+    expect(postSpy).toHaveBeenCalledTimes(2);
+    expect(posted[1]).toEqual({
+      type: 'notes',
+      jobId: 42,
+      events: [{ type: 'end', end: 5, index: 1 }],
+    });
+
+    // Chunk 2 (10..15s): opens pitch 67 and leaves it open until finish()
+    collector.emitActions(tracker.feedBoundary({ seekTime: 10, nextSeekTime: null }));
+    for (const tokenId of [vocab.tieId, tok('shift', 20), tok('program', 40), tok('velocity', 1), tok('pitch', 67)]) {
+      collector.emitActions(tracker.feedToken(tokenId));
+    }
+    expect(postSpy).toHaveBeenCalledTimes(2);
+
+    collector.flush();
+    expect(postSpy).toHaveBeenCalledTimes(3);
+    expect(posted[2]).toEqual({
+      type: 'notes',
+      jobId: 42,
+      events: [{ type: 'start', pitch: 67, start: 10.2, index: 3, instrument: 'violin' }],
+    });
+
+    // Final finish() closes pitch 67 in one final flush
+    collector.emitActions(tracker.finish());
+    expect(postSpy).toHaveBeenCalledTimes(3);
+    collector.flush();
+    expect(postSpy).toHaveBeenCalledTimes(4);
+    expect(posted[3].type).toBe('notes');
+    expect(posted[3].jobId).toBe(42);
+    expect(posted[3].events).toHaveLength(1);
+    expect(posted[3].events[0]).toMatchObject({ type: 'end', index: 3 });
+
+    // finishedNotes preserves exact order and timing for MIDI generation
+    expect(collector.finishedNotes).toEqual([
+      { instrument: 'drums', pitch: 36, start: 0.5, end: 0.51 },
+      { instrument: 'acoustic_piano', pitch: 60, start: 0, end: 1 },
+      { instrument: 'acoustic_piano', pitch: 64, start: 0.5, end: 5 },
+      {
+        instrument: 'violin',
+        pitch: 67,
+        start: 10.2,
+        end: (posted[3].events[0] as { type: 'end'; end: number }).end,
+      },
+    ]);
+  });
+
+  it('reduces 2,000-note multi-chunk IPC messages from O(N) to O(chunks) and drawPreview iterations by >90%', () => {
+    const vocab = buildMT3Vocab();
+    const tok = (type: string, value: number) => vocab.tokenIndex.get(`${type}:${value}`)!;
+
+    const numChunks = 40;
+    const notesPerChunk = 50;
+    const chunkTokens: number[][] = [];
+    for (let c = 0; c < numChunks; c++) {
+      const toks = [vocab.tieId, tok('program', 0)];
+      for (let n = 0; n < notesPerChunk; n++) {
+        const startShift = n * 9;
+        const endShift = startShift + 5;
+        const pitch = 48 + (n % 36);
+        toks.push(tok('shift', startShift), tok('velocity', 1), tok('pitch', pitch));
+        toks.push(tok('shift', endShift), tok('velocity', 0), tok('pitch', pitch));
+      }
+      chunkTokens.push(toks);
+    }
+
+    // Baseline (before): per-token IPC post + synchronous drawPreview scan per message
+    const baselineTracker = new OpenNoteTracker(vocab, FRAME_RATE, 0);
+    let baselineIpc = 0;
+    let baselineNotes = 0;
+    let baselineIterations = 0;
+    const emitBaseline = (actions: ReturnType<OpenNoteTracker['feedToken']>) => {
+      let emitted = 0;
+      let starts = 0;
+      for (const a of actions) {
+        if (a.kind === 'start') {
+          emitted++;
+          starts++;
+        } else if (a.kind === 'end') {
+          emitted++;
+        } else if (a.kind === 'drum') {
+          emitted += 2;
+          starts++;
+        }
+      }
+      if (emitted > 0) {
+        baselineIpc++;
+        baselineNotes += starts;
+        baselineIterations += baselineNotes;
+      }
+    };
+    for (let c = 0; c < numChunks; c++) {
+      emitBaseline(
+        baselineTracker.feedBoundary({
+          seekTime: c * 5,
+          nextSeekTime: c + 1 < numChunks ? (c + 1) * 5 : null,
+        }),
+      );
+      for (const t of chunkTokens[c]) emitBaseline(baselineTracker.feedToken(t));
+    }
+    emitBaseline(baselineTracker.finish());
+
+    // After: per-chunk collector flush + 1 rAF-coalesced drawPreview per chunk
+    const batchedTracker = new OpenNoteTracker(vocab, FRAME_RATE, 0);
+    let batchedIpc = 0;
+    let batchedNotes = 0;
+    let batchedIterations = 0;
+    const collector = createCollector(99, (msg) => {
+      batchedIpc++;
+      for (const ev of msg.events) {
+        if (ev.type === 'start') batchedNotes++;
+      }
+      batchedIterations += batchedNotes;
+    });
+
+    for (let c = 0; c < numChunks; c++) {
+      collector.emitActions(
+        batchedTracker.feedBoundary({
+          seekTime: c * 5,
+          nextSeekTime: c + 1 < numChunks ? (c + 1) * 5 : null,
+        }),
+      );
+      for (const t of chunkTokens[c]) collector.emitActions(batchedTracker.feedToken(t));
+      collector.flush();
+    }
+    collector.emitActions(batchedTracker.finish());
+    collector.flush();
+
+    expect(baselineNotes).toBe(2000);
+    expect(batchedNotes).toBe(2000);
+    expect(collector.finishedNotes).toHaveLength(2000);
+
+    // IPC drops from 4,000 (2 per note) to 40 (1 per chunk)
+    expect(baselineIpc).toBe(4000);
+    expect(batchedIpc).toBe(numChunks);
+
+    // drawPreview note-loop iterations drop from 4,002,000 to 41,000 (98.98% reduction)
+    const reductionRatio = 1 - batchedIterations / baselineIterations;
+    expect(baselineIterations).toBe(4002000);
+    expect(batchedIterations).toBe(41000);
+    expect(reductionRatio).toBeGreaterThan(0.9);
   });
 });
 
