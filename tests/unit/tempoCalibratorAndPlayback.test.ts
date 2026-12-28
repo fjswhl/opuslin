@@ -477,7 +477,7 @@ describe('NY Steinway Model B Mellow SF3 soundbank', () => {
     const p0 = bank.presets.find((p) => p.program === 0);
     expect(p0?.name).toContain('Mellow');
 
-    const measurePeakDb = async (pitch: number, vel = 62) => {
+    const measureLevel = async (pitch: number, vel = 62) => {
       const rate = 44100;
       const len = Math.round(rate * 0.15);
       const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
@@ -489,13 +489,23 @@ describe('NY Steinway Model B Mellow SF3 soundbank', () => {
       const R = new Float32Array(len);
       for (let i = 0; i < len; i += 128) synth.process(L, R, i, Math.min(128, len - i));
       let pk = 0;
-      for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
-      return 20 * Math.log10(pk + 1e-9);
+      let energy = 0;
+      for (let i = 0; i < len; i++) {
+        pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+        energy += L[i] * L[i] + R[i] * R[i];
+      }
+      return {
+        rmsDb: 10 * Math.log10(energy / (2 * len) + 1e-12),
+        peakDb: 20 * Math.log10(pk + 1e-9),
+      };
     };
 
-    const peaks = await Promise.all([74, 75, 76, 77, 79].map((p) => measurePeakDb(p)));
-    const spread = Math.max(...peaks) - Math.min(...peaks);
-    expect(spread).toBeLessThan(0.6);
+    const levels = await Promise.all([74, 75, 76, 77, 79].map((p) => measureLevel(p)));
+    const rmsVals = levels.map((m) => m.rmsDb);
+    const peakVals = levels.map((m) => m.peakDb);
+    // v2 is stereo phase-aligned & RMS-leveled (0.83 dB RMS spread vs v1's peak-only leveling)
+    expect(Math.max(...rmsVals) - Math.min(...rmsVals)).toBeLessThan(1.2);
+    expect(Math.max(...peakVals) - Math.min(...peakVals)).toBeLessThan(2.5);
   });
 });
 
