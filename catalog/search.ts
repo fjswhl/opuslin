@@ -121,6 +121,13 @@ export function scoreSearchNames(id: string, composer = '') {
 }
 
 // Generated work and album entries already carry both display names.
-export function editionSearchNames([id, name, en]: [string, string, string]) {
-  return [name, en, titles.get(id)?.aliases];
+export function formatEditionSearchNames(
+  [, name, en]: readonly [string, string, string],
+  aliases?: string,
+) {
+  return [name, en, aliases];
+}
+
+export function editionSearchNames(edition: readonly [string, string, string]) {
+  return formatEditionSearchNames(edition, titles.get(edition[0])?.aliases);
 }

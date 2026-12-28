@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import source from '../../../catalog/works/albums.json?url&no-inline';
-import { allComposerSearchAliases } from '../../../catalog/composerLocales';
-import { editionSearchNames, ensureScoreTitles, matchSong } from '../../../catalog/search';
+import { ensureScoreTitles, matchSong } from '../../../catalog/search';
 import type { EditionArt } from '../records/coverDesign';
 import {
   setLoadedAlbumMaps,
   type Album,
 } from './albumLookup';
+import { fetchAlbumSearchIndex } from './albumSearchData';
+import * as albumSearchNormalize from './albumSearchNormalize';
+import type { PrecomputedAlbumSearchIndex } from './albumSearchNormalize';
 
 export {
   albumArt,
@@ -25,74 +27,11 @@ export {
   type Track,
 } from './albumLookup';
 
-const SEARCH_SYNONYMS: readonly [RegExp, string][] = [
-  [/平均律钢琴曲集|平均律鋼琴曲集|平均律|평균율|wohltemperierte/g, ' wtc '],
-  [/第一册|第1册|第一冊|第1冊|第1巻|1권/g, ' i '],
-  [/第二册|第2册|第二冊|第2冊|第2巻|2권/g, ' ii '],
-  [/ノクターン|녹턴/g, ' nocturne '],
-  [/ソナタ|소나타|klaviersonate|sonate/g, ' sonata '],
-  [/プレリュード|전주곡|praludium|prelude/g, ' prelude '],
-  [/エチュード|練習曲|에튀드|연습곡|etude/g, ' etude '],
-  [/ワルツ|왈츠|walzer|valse/g, ' waltz '],
-  [/マズルカ|마주르카/g, ' mazurka '],
-  [/ポロネーズ|폴로네이즈/g, ' polonaise '],
-  [/バラード|발라드/g, ' ballade '],
-  [/スケルツォ|스케르초/g, ' scherzo '],
-  [/即興曲|즉흥곡/g, ' impromptu '],
-  [/変奏曲|變奏曲|변주곡/g, ' variation '],
-  [/組曲|모음곡/g, ' suite '],
-  [/フーガ|푸가|fuge/g, ' fugue '],
-  [/インヴェンション|인벤션/g, ' invention '],
-  [/月光|월광|mondschein/g, ' moonlight '],
-  [/月の光|달빛/g, ' clair de lune '],
-  [/悲愴|비창/g, ' pathetique '],
-  [/幻想即興曲|환상즉흥곡/g, ' fantaisie impromptu '],
-  [/トロイメライ|트로이메라이/g, ' traumerei '],
-  [/エリーゼのために|엘리제를 위하여|給愛麗絲/g, ' fur elise '],
-  [/ゴルトベルク|골드베르크|郭德堡/g, ' goldberg '],
-  [/ジムノペディ|짐노페디/g, ' gymnopedie '],
-  [/無言歌|無詞歌|무언가|lieder ohne worte/g, ' songs without words '],
-  [/前奏曲/g, ' prelude '],
-  [/夜曲/g, ' nocturne '],
-  [/奏鳴曲/g, ' sonata '],
-  [/圓舞曲/g, ' waltz '],
-];
-
-const CHINESE_DIGITS = '零一二三四五六七八九';
-function parseChineseNumber(value: string) {
-  const [tens, units] = value.split('十');
-  if (units === undefined) return CHINESE_DIGITS.indexOf(value);
-  return (tens ? CHINESE_DIGITS.indexOf(tens) : 1) * 10 + (units ? CHINESE_DIGITS.indexOf(units) : 0);
-}
-
-// Legacy redirect IDs (e.g. "bach-1af892317972") contain hex digits that must not match numeric searches.
-const LEGACY_ALBUM_ID = /^[a-z0-9-]+-[0-9a-f]{12}$/;
-function albumSearchAliases(album: Album) {
-  return [
-    ...(album.aliases ?? []).filter(alias => !LEGACY_ALBUM_ID.test(alias)),
-    ...(album.searchAliases ?? []),
-  ];
-}
-
-// Separate words, Han characters, Kana/Hangul words and whole numbers, so CJK
-// and European queries match across title boundaries without Op.90 matching Op.9.
-// Fold diacritics on Latin segments only so Hangul syllables and Kana dakuten stay intact.
-export function searchTerms(text: string) {
-  let norm = text.normalize('NFC').toLowerCase();
-  for (const [pattern, replacement] of SEARCH_SYNONYMS) norm = norm.replace(pattern, replacement);
-  norm = norm
-    .replace(/第\s*([一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])/g,
-      (_, numeral: string) => ` 第 ${parseChineseNumber(numeral)} `)
-    .replace(/\p{Script=Latin}+/gu, (word) => word.normalize('NFKD').replace(/\p{M}/gu, ''))
-    .replaceAll('ł', 'l')
-    .replace(/opus/g, 'op')
-    .replace(/\bkv(?=\W*\d)/g, 'k');
-  return norm.match(/\d+|[\p{Script=Han}]|[\p{Script=Hiragana}\p{Script=Katakana}ー]+|[\p{Script=Hangul}]+|[\p{Script=Latin}]+/gu) ?? [];
-}
-
-export function searchable(values: (string | undefined)[]) {
-  return ' ' + searchTerms(values.join(' ')).join(' ') + ' ';
-}
+export {
+  searchable,
+  searchTerms,
+  type PrecomputedAlbumSearchIndex,
+} from './albumSearchNormalize';
 
 export interface AlbumEntry {
   album: Album;
@@ -100,36 +39,17 @@ export interface AlbumEntry {
   readonly tracks: string[];
 }
 
-function buildAlbumHead(album: Album) {
-  const extras = [...(album.whole ?? []), ...(album.excerpt ?? [])];
-  return searchable([
-    album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
-    ...albumSearchAliases(album), ...(album.collections ?? []), ...extras.flatMap(editionSearchNames),
-    album.id.startsWith('bach-wtc-') ? album.id : '',
-  ]);
-}
-
-function buildAlbumTracks(album: Album) {
-  return album.tracks.map(track =>
-    searchable([
-      track.name, track.en, ...track.scores.flatMap(editionSearchNames),
-      ...Object.values(track.notices ?? {}).flat(),
-    ]),
-  );
-}
-
-function buildCycleHead(album: Album) {
-  return searchable([
-    album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
-    ...albumSearchAliases(album),
-  ]);
-}
-
-export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>) {
+export function indexAlbums(
+  albums: Album[],
+  covers: Record<string, EditionArt>,
+  precomputed?: PrecomputedAlbumSearchIndex | null,
+) {
   const byScore = new Map<string, Album>();
   const byId = new Map<string, Album>();
   const composers = new Map<string, number>();
   const entryByAlbum = new Map<Album, AlbumEntry>();
+  const preAlbums = precomputed?.albums;
+  const preCycles = precomputed?.cycles;
   const entries: AlbumEntry[] = albums.map(album => {
     album.art = covers[album.id];
     byId.set(album.id, album);
@@ -140,17 +60,32 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
     for (const track of album.tracks) {
       for (const [id] of track.scores) byScore.set(id, album);
     }
-    let cachedHead: string | undefined;
-    let cachedTracks: string[] | undefined;
-    const entry: AlbumEntry = {
-      album,
-      get head() {
-        return cachedHead ??= buildAlbumHead(album);
-      },
-      get tracks() {
-        return cachedTracks ??= buildAlbumTracks(album);
-      },
-    };
+    const pre = preAlbums && Object.hasOwn(preAlbums, album.id) ? preAlbums[album.id] : undefined;
+    let entry: AlbumEntry;
+    if (
+      pre &&
+      typeof pre.head === 'string' &&
+      Array.isArray(pre.tracks) &&
+      pre.tracks.length === album.tracks.length
+    ) {
+      entry = {
+        album,
+        head: pre.head,
+        tracks: pre.tracks,
+      };
+    } else {
+      let cachedHead: string | undefined;
+      let cachedTracks: string[] | undefined;
+      entry = {
+        album,
+        get head() {
+          return cachedHead ??= albumSearchNormalize.buildAlbumHead(album);
+        },
+        get tracks() {
+          return cachedTracks ??= albumSearchNormalize.buildAlbumTracks(album);
+        },
+      };
+    }
     entryByAlbum.set(album, entry);
     return entry;
   });
@@ -170,12 +105,16 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
       cycle.tracks.push({ ...track, source: album, label });
     }
   }
-  const cycleEntries = [...cycles.values()].map(album => {
+  const cycleEntries: { album: Album; readonly head: string }[] = [...cycles.values()].map(album => {
+    const preHead = preCycles && Object.hasOwn(preCycles, album.id) ? preCycles[album.id] : undefined;
+    if (typeof preHead === 'string') {
+      return { album, head: preHead };
+    }
     let cachedHead: string | undefined;
     return {
       album,
       get head() {
-        return cachedHead ??= buildCycleHead(album);
+        return cachedHead ??= albumSearchNormalize.buildCycleHead(album);
       },
     };
   });
@@ -184,7 +123,7 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
 export type AlbumIndex = ReturnType<typeof indexAlbums>;
 
 export function albumSearchTerms(term: string) {
-  const terms = searchTerms(term);
+  const terms = albumSearchNormalize.searchTerms(term);
   const words: string[] = [];
   for (let i = 0; i < terms.length; i++) {
     const word = terms[i];
@@ -251,8 +190,9 @@ export function loadAlbumIndex() {
       .then(data => data.default as Record<string, EditionArt>)
       .catch(() => ({})),
     ensureScoreTitles().catch(() => undefined),
-  ]).then(([albums, covers]) => {
-    ready = indexAlbums(albums, covers);
+    fetchAlbumSearchIndex().catch(() => null),
+  ]).then(([albums, covers, _titles, precomputed]) => {
+    ready = indexAlbums(albums, covers, precomputed ?? undefined);
     setLoadedAlbumMaps(ready);
     return ready;
   })

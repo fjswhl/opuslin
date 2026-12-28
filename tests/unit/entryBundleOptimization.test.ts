@@ -110,5 +110,9 @@ describe('entry bundle decoupling and score title externalization', () => {
     expect(build.core.some((p) => p.includes('score-titles-'))).toBe(false);
     expect(build.warm.some((p) => p.includes('score-titles-'))).toBe(false);
     expect(build.assets.some((p) => /^\/assets\/score-titles-[^.]+\.json$/.test(p))).toBe(true);
+    expect(build.core.some((p) => p.includes('album-search-index-'))).toBe(false);
+    expect(build.warm.some((p) => p.includes('album-search-index-'))).toBe(false);
+    expect(build.assets.some((p) => /^\/assets\/album-search-index-[^.]+\.json$/.test(p))).toBe(true);
+    expect(entryCode).not.toContain('bach-wtc-1');
   });
 });
