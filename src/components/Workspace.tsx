@@ -119,7 +119,7 @@ export default function Workspace({
   const progress = useStudioStore(s => s.progressMsg);
   const busy = useStudioStore((s) => s.busy);
   const studioDisplayedScoreId =
-    page === 'studio' && takes.length > 0 && (!shareId || (shared?.id === shareId && !shared.error))
+    page === 'studio' && takes.length > 0 && (!shareId || (shared?.id === shareId && !shared.errorKind))
       ? (studioPieceId || shareId || 'studio')
       : null;
   useEffect(() => {
