@@ -1,19 +1,29 @@
 import { Midi } from '@tonejs/midi';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteSkeleton, type RouteSkeletonVariant } from '@/components/RouteSkeleton';
+import { BarTurnControl } from '@/components/music/BarTurnControl';
 import { KeyName, Signature, staffDegree } from '@/components/music/KeySignature';
 import { PieceHeading } from '@/components/music/PieceHeading';
 import Stand from '@/components/music/Stand';
+import {
+  bookmarksKey,
+  clampMeasureNumber,
+  loadStandBookmarks,
+  saveStandBookmarks,
+  type Book,
+} from '@/components/music/standBook';
 import { StandLink } from '@/components/music/StandLink';
 import { Discover } from '@/components/records/Collection';
 import DiscoverShowcase from '@/components/records/DiscoverShowcase';
 import { RecordHeader } from '@/components/records/RecordHeader';
 import { clearEditorialClientCache } from '@/components/repertoire/editorialCatalog';
+import { setLocale } from '@/i18n';
 import { expectNoA11yViolations } from '../helpers/a11y';
 
 const mockOpenBook = vi.fn();
+const openBookMock = mockOpenBook;
 vi.mock('@/components/music/standBook', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/music/standBook')>();
   return {
@@ -53,7 +63,6 @@ vi.mock('@/engine/scoreFollow/client', () => ({
     }
   },
 }));
-
 const mockLoadAlbumIndex = vi.fn();
 vi.mock('@/components/repertoire/albumIndex', () => ({
   loadAlbumIndex: () => mockLoadAlbumIndex(),
@@ -476,5 +485,266 @@ describe('Stand appearance toggle & dark/sepia themes', () => {
       expect(followBar).not.toBeNull();
       expect(container.querySelector('.stand-system > svg')?.contains(followBar!)).toBe(false);
     });
+  });
+});
+
+function createSyntheticStandBook(measureNumbers: number[] = [1, 2, 3, 4, 5, 6]): Book {
+  const rows = measureNumbers.map((num, i) => {
+    const row = {
+      page: 0,
+      moment: i,
+      end: i + 1,
+      left: 0,
+      right: 100,
+      top: i * 20,
+      bottom: i * 20 + 18,
+    };
+    const measure = {
+      moment: i,
+      end: i + 1,
+      number: num,
+      left: 0,
+      right: 100,
+      row: i,
+    };
+    return {
+      row,
+      index: i,
+      measures: [measure],
+      ratio: (row.bottom - row.top + 1.4) / (row.right - row.left + 4),
+    };
+  });
+  return {
+    score: {
+      rows: rows.map((r) => r.row),
+      measures: rows.flatMap((r) => r.measures),
+      repeats: '',
+      pages: [{ box: [0, 0, 100, rows.length * 20] }],
+    },
+    rows,
+    pages: ['<svg></svg>'],
+    anchor: measureNumbers[0] ?? 1,
+    times: new Map(),
+    title: 'Test Nocturne',
+    credit: 'F. Chopin',
+    play: undefined,
+    midi: { duration: 60 } as Book['midi'],
+    pausedBar: undefined,
+    ornaments: [],
+    rawAnnotations: [],
+    composer: undefined,
+    notes: [],
+  };
+}
+
+describe('standBook helpers', () => {
+  afterEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('clamps measure numbers across bounds and gaps', () => {
+    const measures = [{ number: 1 }, { number: 2 }, { number: 5 }, { number: 10 }];
+    expect(clampMeasureNumber(measures, 1)).toBe(1);
+    expect(clampMeasureNumber(measures, -4)).toBe(1);
+    expect(clampMeasureNumber(measures, 99)).toBe(10);
+    expect(clampMeasureNumber(measures, 4)).toBe(5);
+    expect(clampMeasureNumber(measures, 3)).toBe(2);
+    expect(clampMeasureNumber([], 5)).toBeUndefined();
+  });
+
+  it('persists bookmarks per score id and degrades gracefully when storage throws or id is empty', () => {
+    expect(bookmarksKey('chopin_op9_2')).toBe('opuslin.stand.bookmarks.chopin_op9_2');
+
+    saveStandBookmarks('chopin_op9_2', [
+      { id: 'b2', bar: 17, label: 'Coda' },
+      { id: 'b1', bar: 1, label: 'Theme A' },
+    ]);
+    expect(loadStandBookmarks('chopin_op9_2')).toEqual([
+      { id: 'b1', bar: 1, label: 'Theme A' },
+      { id: 'b2', bar: 17, label: 'Coda' },
+    ]);
+
+    saveStandBookmarks('', [{ id: 'b3', bar: 3, label: '' }]);
+    expect(loadStandBookmarks('')).toEqual([]);
+
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(loadStandBookmarks('chopin_op9_2')).toEqual([]);
+    expect(() => saveStandBookmarks('chopin_op9_2', [{ id: 'b1', bar: 1, label: '' }])).not.toThrow();
+  });
+});
+
+describe('Stand navigation popover and bookmarks', () => {
+  beforeEach(() => {
+    setLocale('zh-CN');
+    localStorage.clear();
+    openBookMock.mockReset();
+    openBookMock.mockResolvedValue(createSyntheticStandBook([1, 2, 5, 6, 9, 10]));
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  async function renderStand(id = 'chopin_op9_2', close = vi.fn()) {
+    const view = render(
+      <Stand
+        request={{ mode: 'score', id }}
+        direct={true}
+        close={close}
+        listenFrom={vi.fn()}
+      />,
+    );
+    await waitFor(() => {
+      expect(view.container.querySelector('.stand-page')).not.toBeNull();
+    });
+    return { ...view, close };
+  }
+
+  it('scrubs pages, jumps to clamped measures, ignores Stand keys while open, and dismisses on Escape', async () => {
+    const user = userEvent.setup();
+    const { container, close } = await renderStand();
+
+    const trigger = container.querySelector<HTMLButtonElement>('.stand-page-trigger')!;
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(container.querySelector('.stand-progress b')?.textContent?.trim()).toBe('1 / 3');
+
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const dialog = screen.getByRole('dialog', { name: '跳转页码或小节' });
+    expect(dialog).toBeInTheDocument();
+
+    // Scrub slider to page 3
+    const slider = screen.getByRole('slider', { name: '页码滑块' });
+    fireEvent.change(slider, { target: { value: '3' } });
+    expect(container.querySelector('.stand-progress b')?.textContent?.trim()).toBe('3 / 3');
+    expect(dialog).toHaveTextContent('第 3 / 3 页 · 第 9–10 小节');
+
+    // Navigation keys do not turn pages while popover is open
+    fireEvent.keyDown(window, { key: 'Home', code: 'Home' });
+    expect(container.querySelector('.stand-progress b')?.textContent?.trim()).toBe('3 / 3');
+
+    // Escape closes popover without closing Stand
+    fireEvent.keyDown(dialog, { key: 'Escape', code: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: '跳转页码或小节' })).not.toBeInTheDocument();
+    expect(close).not.toHaveBeenCalled();
+
+    // G shortcut opens popover and focuses the measure input
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', bubbles: true, cancelable: true }));
+    });
+    const measureInput = screen.getByRole('spinbutton', { name: '跳至小节' });
+    expect(document.activeElement).toBe(measureInput);
+
+    // Entering a measure in a gap (4 -> clamps to 5, on page 2) jumps and closes popover
+    fireEvent.change(measureInput, { target: { value: '4' } });
+    await user.click(screen.getByRole('button', { name: '跳转' }));
+    expect(container.querySelector('.stand-progress b')?.textContent?.trim()).toBe('2 / 3');
+    expect(screen.queryByRole('dialog', { name: '跳转页码或小节' })).not.toBeInTheDocument();
+
+    // Entering a measure above max clamps to last measure (page 3)
+    await user.click(trigger);
+    fireEvent.change(screen.getByRole('spinbutton', { name: '跳至小节' }), { target: { value: '999' } });
+    await user.click(screen.getByRole('button', { name: '跳转' }));
+    expect(container.querySelector('.stand-progress b')?.textContent?.trim()).toBe('3 / 3');
+  });
+
+  it('adds, persists, jumps to, and deletes per-score bookmarks and dismisses on outside rack tap', async () => {
+    const user = userEvent.setup();
+    const { container } = await renderStand('bookmark_piece');
+
+    const trigger = container.querySelector<HTMLButtonElement>('.stand-page-trigger')!;
+    await user.click(trigger);
+
+    // Bookmark current bar (bar 1)
+    await user.click(screen.getByRole('button', { name: /收藏第 1 小节/ }));
+    expect(screen.getByRole('button', { name: '第 1 小节' })).toBeInTheDocument();
+    expect(loadStandBookmarks('bookmark_piece')).toHaveLength(1);
+
+    // Jump to page 3, then use bookmark to return to bar 1 (page 1)
+    fireEvent.change(screen.getByRole('slider', { name: '页码滑块' }), { target: { value: '3' } });
+    expect(container.querySelector('.stand-progress b')?.textContent?.trim()).toBe('3 / 3');
+
+    await user.click(screen.getByRole('button', { name: '第 1 小节' }));
+    expect(container.querySelector('.stand-progress b')?.textContent?.trim()).toBe('1 / 3');
+
+    // Reopen, delete bookmark, and verify localStorage is updated
+    await user.click(trigger);
+    await user.click(screen.getByRole('button', { name: '删除第 1 小节书签' }));
+    expect(screen.getByText('暂无书签')).toBeInTheDocument();
+    expect(loadStandBookmarks('bookmark_piece')).toEqual([]);
+
+    // Outside pointer tap on stand-rack dismisses popover
+    const rack = container.querySelector('.stand-rack')!;
+    fireEvent.pointerDown(rack, { pointerId: 1, isPrimary: true, clientX: 50, clientY: 50, button: 0 });
+    fireEvent.pointerUp(rack, { pointerId: 1, isPrimary: true, clientX: 50, clientY: 50, button: 0 });
+    expect(screen.queryByRole('dialog', { name: '跳转页码或小节' })).not.toBeInTheDocument();
+  });
+});
+
+describe('BarTurnControl inline bar jump', () => {
+  const bars = [
+    { start: 0 },
+    { start: 2 },
+    { start: 4 },
+    { start: 6 },
+    { start: 8 },
+  ];
+
+  it('switches to numeric input on click, seeks clamped bar on Enter and blur, and cancels on Escape', async () => {
+    setLocale('zh-CN');
+    const user = userEvent.setup();
+    let currentTime = 0;
+    const onSeek = vi.fn((time: number) => {
+      currentTime = time;
+    });
+
+    render(
+      <BarTurnControl
+        bars={bars}
+        getTime={() => currentTime}
+        onSeek={onSeek}
+        playing={false}
+      />,
+    );
+
+    // Click counter to enter edit mode and jump to bar 4 on Enter
+    const counterBtn = screen.getByRole('button', { name: /1 \/ 5/ });
+    await user.click(counterBtn);
+
+    const input = screen.getByRole('spinbutton', { name: '跳至小节' });
+    expect(document.activeElement).toBe(input);
+    expect(input).toHaveValue(1);
+
+    fireEvent.change(input, { target: { value: '4' } });
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
+    expect(onSeek).toHaveBeenCalledTimes(1);
+    expect(onSeek).toHaveBeenCalledWith(6);
+    expect(screen.queryByRole('spinbutton', { name: '跳至小节' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /4 \/ 5/ })).toBeInTheDocument();
+
+    // Clamp out-of-range high value on blur
+    await user.click(screen.getByRole('button', { name: /4 \/ 5/ }));
+    const blurInput = screen.getByRole('spinbutton', { name: '跳至小节' });
+    fireEvent.change(blurInput, { target: { value: '99' } });
+    fireEvent.blur(blurInput);
+    expect(onSeek).toHaveBeenCalledTimes(2);
+    expect(onSeek).toHaveBeenLastCalledWith(8);
+    expect(screen.getByRole('button', { name: /5 \/ 5/ })).toBeInTheDocument();
+
+    // Cancel on Escape without calling onSeek
+    await user.click(screen.getByRole('button', { name: /5 \/ 5/ }));
+    const cancelInput = screen.getByRole('spinbutton', { name: '跳至小节' });
+    fireEvent.change(cancelInput, { target: { value: '2' } });
+    fireEvent.keyDown(cancelInput, { key: 'Escape', code: 'Escape' });
+    expect(onSeek).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('spinbutton', { name: '跳至小节' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /5 \/ 5/ })).toBeInTheDocument();
   });
 });
