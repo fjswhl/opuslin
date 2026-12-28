@@ -161,22 +161,68 @@ function isCuratedGuideListResponse(value: unknown): value is CuratedGuideListRe
 }
 
 const CLIENT_CACHE_TTL_MS = 60_000;
+const MAX_LIST_CACHE_ENTRIES = 32;
+const MAX_DETAIL_CACHE_ENTRIES = 48;
 const setsListCache = new Map<string, { expires: number; data: CuratedSetListResponse }>();
-const setDetailCache = new Map<string, { expires: number; data: CuratedSetDetail | null }>();
+const setDetailCache = new Map<string, { expires: number; data: CuratedSetDetail }>();
 const guidesListCache = new Map<string, { expires: number; data: CuratedGuideListResponse }>();
 const inflightSetsList = new Map<string, Promise<CuratedSetListResponse>>();
 const inflightSetDetail = new Map<string, Promise<CuratedSetDetail | null>>();
 const inflightGuidesList = new Map<string, Promise<CuratedGuideListResponse>>();
+let cacheGeneration = 0;
+
+function getCached<T>(map: Map<string, { expires: number; data: T }>, key: string): T | undefined {
+  const entry = map.get(key);
+  if (!entry) return undefined;
+  if (entry.expires <= Date.now()) {
+    map.delete(key);
+    return undefined;
+  }
+  // Refresh LRU recency on hit.
+  map.delete(key);
+  map.set(key, entry);
+  return entry.data;
+}
+
+function setCached<T>(
+  map: Map<string, { expires: number; data: T }>,
+  key: string,
+  data: T,
+  maxSize: number,
+) {
+  map.delete(key);
+  map.set(key, { expires: Date.now() + CLIENT_CACHE_TTL_MS, data });
+  while (map.size > maxSize) {
+    const oldest = map.keys().next().value;
+    if (oldest === undefined) break;
+    map.delete(oldest);
+  }
+}
 
 export function clearEditorialClientCache() {
+  cacheGeneration += 1;
   setsListCache.clear();
   setDetailCache.clear();
   guidesListCache.clear();
+  inflightSetsList.clear();
+  inflightSetDetail.clear();
+  inflightGuidesList.clear();
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pianora:sw-updated', () => {
+    clearEditorialClientCache();
+  });
+}
+
+export interface EditorialFetchOptions {
+  bypassCache?: boolean;
 }
 
 export async function fetchCuratedSets(
   query?: CuratedSetListQuery,
   signal?: AbortSignal,
+  options?: EditorialFetchOptions,
 ): Promise<CuratedSetListResponse> {
   signal?.throwIfAborted();
   const params = new URLSearchParams();
@@ -188,15 +234,18 @@ export async function fetchCuratedSets(
   if (q) params.set('q', q);
   params.sort();
   const path = '/api/catalog/sets' + (params.size ? '?' + params.toString() : '');
+  const bypassCache = Boolean(options?.bypassCache);
 
-  const cached = setsListCache.get(path);
-  if (cached && cached.expires > Date.now()) {
-    return cached.data;
+  if (!bypassCache) {
+    const cached = getCached(setsListCache, path);
+    if (cached) return cached;
   }
 
-  let job = inflightSetsList.get(path);
+  let job = !bypassCache ? inflightSetsList.get(path) : undefined;
   if (!job) {
-    job = fetch(path)
+    const generation = cacheGeneration;
+    const request = bypassCache ? fetch(path, { cache: 'reload' }) : fetch(path);
+    job = request
       .then(async (response) => {
         if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
           throw new Error('Sets HTTP ' + response.status);
@@ -205,14 +254,19 @@ export async function fetchCuratedSets(
         if (!isCuratedSetListResponse(data)) {
           throw new Error('Invalid sets payload');
         }
-        setsListCache.set(path, { expires: Date.now() + CLIENT_CACHE_TTL_MS, data });
-        if (setsListCache.size > 32) setsListCache.delete(setsListCache.keys().next().value!);
+        if (generation === cacheGeneration) {
+          setCached(setsListCache, path, data, MAX_LIST_CACHE_ENTRIES);
+        }
         return data;
       })
       .finally(() => {
-        inflightSetsList.delete(path);
+        if (inflightSetsList.get(path) === job) {
+          inflightSetsList.delete(path);
+        }
       });
-    inflightSetsList.set(path, job);
+    if (!bypassCache) {
+      inflightSetsList.set(path, job);
+    }
   }
   const result = await job;
   signal?.throwIfAborted();
@@ -222,20 +276,25 @@ export async function fetchCuratedSets(
 export async function fetchCuratedSetDetail(
   id: string,
   signal?: AbortSignal,
+  options?: EditorialFetchOptions,
 ): Promise<CuratedSetDetail | null> {
   signal?.throwIfAborted();
-  const cached = setDetailCache.get(id);
-  if (cached && cached.expires > Date.now()) {
-    return cached.data;
+  const bypassCache = Boolean(options?.bypassCache);
+
+  if (!bypassCache) {
+    const cached = getCached(setDetailCache, id);
+    if (cached) return cached;
   }
 
-  let job = inflightSetDetail.get(id);
+  let job = !bypassCache ? inflightSetDetail.get(id) : undefined;
   if (!job) {
+    const generation = cacheGeneration;
     const path = '/api/catalog/sets/' + encodeURIComponent(id);
-    job = fetch(path)
+    const request = bypassCache ? fetch(path, { cache: 'reload' }) : fetch(path);
+    job = request
       .then(async (response) => {
         if (response.status === 404) {
-          setDetailCache.set(id, { expires: Date.now() + CLIENT_CACHE_TTL_MS, data: null });
+          setDetailCache.delete(id);
           return null;
         }
         if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
@@ -245,14 +304,19 @@ export async function fetchCuratedSetDetail(
         if (!isCuratedSetDetail(data)) {
           throw new Error('Invalid set detail payload');
         }
-        setDetailCache.set(id, { expires: Date.now() + CLIENT_CACHE_TTL_MS, data });
-        if (setDetailCache.size > 48) setDetailCache.delete(setDetailCache.keys().next().value!);
+        if (generation === cacheGeneration) {
+          setCached(setDetailCache, id, data, MAX_DETAIL_CACHE_ENTRIES);
+        }
         return data;
       })
       .finally(() => {
-        inflightSetDetail.delete(id);
+        if (inflightSetDetail.get(id) === job) {
+          inflightSetDetail.delete(id);
+        }
       });
-    inflightSetDetail.set(id, job);
+    if (!bypassCache) {
+      inflightSetDetail.set(id, job);
+    }
   }
   const result = await job;
   signal?.throwIfAborted();
@@ -262,6 +326,7 @@ export async function fetchCuratedSetDetail(
 export async function fetchCuratedGuides(
   query?: CuratedGuideListQuery,
   signal?: AbortSignal,
+  options?: EditorialFetchOptions,
 ): Promise<CuratedGuideListResponse> {
   signal?.throwIfAborted();
   const params = new URLSearchParams();
@@ -271,15 +336,18 @@ export async function fetchCuratedGuides(
   if (q) params.set('q', q);
   params.sort();
   const path = '/api/catalog/guides' + (params.size ? '?' + params.toString() : '');
+  const bypassCache = Boolean(options?.bypassCache);
 
-  const cached = guidesListCache.get(path);
-  if (cached && cached.expires > Date.now()) {
-    return cached.data;
+  if (!bypassCache) {
+    const cached = getCached(guidesListCache, path);
+    if (cached) return cached;
   }
 
-  let job = inflightGuidesList.get(path);
+  let job = !bypassCache ? inflightGuidesList.get(path) : undefined;
   if (!job) {
-    job = fetch(path)
+    const generation = cacheGeneration;
+    const request = bypassCache ? fetch(path, { cache: 'reload' }) : fetch(path);
+    job = request
       .then(async (response) => {
         if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
           throw new Error('Guides HTTP ' + response.status);
@@ -288,14 +356,19 @@ export async function fetchCuratedGuides(
         if (!isCuratedGuideListResponse(data)) {
           throw new Error('Invalid guides payload');
         }
-        guidesListCache.set(path, { expires: Date.now() + CLIENT_CACHE_TTL_MS, data });
-        if (guidesListCache.size > 32) guidesListCache.delete(guidesListCache.keys().next().value!);
+        if (generation === cacheGeneration) {
+          setCached(guidesListCache, path, data, MAX_LIST_CACHE_ENTRIES);
+        }
         return data;
       })
       .finally(() => {
-        inflightGuidesList.delete(path);
+        if (inflightGuidesList.get(path) === job) {
+          inflightGuidesList.delete(path);
+        }
       });
-    inflightGuidesList.set(path, job);
+    if (!bypassCache) {
+      inflightGuidesList.set(path, job);
+    }
   }
   const result = await job;
   signal?.throwIfAborted();

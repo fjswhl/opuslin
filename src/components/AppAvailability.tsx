@@ -25,8 +25,12 @@ function shouldWarmPwa(): boolean {
   return !connection?.saveData;
 }
 
+const SW_UPDATE_INTERVAL_MS = 15 * 60_000;
+let pwaStarted = false;
+
 export function startPwa() {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  if (pwaStarted || !import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  pwaStarted = true;
   let warmupScheduled = false;
   function scheduleWarmup() {
     if (warmupScheduled || !shouldWarmPwa()) return;
@@ -68,8 +72,9 @@ export function startPwa() {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController) markReleaseStale();
     else hadController = true;
+    window.dispatchEvent(new CustomEvent('pianora:sw-updated'));
     const cover = document.querySelector<HTMLImageElement>('.single-sleeve img');
-    if (cover) void fetch(cover.src, {priority:'low'}).catch(() => {});
+    if (cover?.src?.startsWith(location.origin)) void fetch(cover.src, {priority:'low'}).catch(() => {});
     scheduleWarmup();
   });
   // A direct score visit can fetch the edition and soundfont manifest before
@@ -84,7 +89,7 @@ export function startPwa() {
       if (entry.startTime > takeover || seen.has(entry.name)) return;
       const url = new URL(entry.name, location.href);
       if (url.origin !== location.origin) return;
-      const catalog = /^\/api\/catalog\/(composers|collections|scores)(\/|$)/.test(url.pathname);
+      const catalog = /^\/api\/catalog\/(composers|collections|scores|playlists|sets|guides)(\/|$)/.test(url.pathname);
       const score = scorePage && !url.search && (
         /^\/assets\/[^/]+\.(js|css|woff2|mid|expression-[\w-]+\.json|(compact|wide|sync|take)-[\w-]+\.bin)$/.test(url.pathname) ||
         /^\/assets\/(piano-(attacks|keys)-[\w-]+\.bin|albums-[\w-]+\.json|paper-[\w-]+\.png)$/.test(url.pathname) ||
@@ -110,12 +115,22 @@ export function startPwa() {
     // long-lived browser that throttles automatic worker update checks.
     if (navigator.serviceWorker.controller && navigator.onLine) void reg.update().catch(() => {});
     let lastCheck = Date.now();
+    const checkForUpdate = (force = false) => {
+      if (!navigator.onLine) return;
+      const now = Date.now();
+      if (!force && now - lastCheck < SW_UPDATE_INTERVAL_MS) return;
+      lastCheck = now;
+      void reg.update().catch(() => {});
+    };
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && navigator.onLine && Date.now()-lastCheck > 3600_000) {
-        lastCheck = Date.now();
-        void reg.update().catch(() => {});
-      }
+      if (document.visibilityState === 'visible') checkForUpdate();
     });
+    window.addEventListener('online', () => {
+      checkForUpdate(true);
+    });
+    window.setInterval(() => {
+      if (document.visibilityState === 'visible') checkForUpdate();
+    }, SW_UPDATE_INTERVAL_MS);
   }).catch(() => {});
 }
 
