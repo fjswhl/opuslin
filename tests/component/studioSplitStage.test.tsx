@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Midi } from '@tonejs/midi';
-import enDict from '@/i18n/en.json';
+import enDict from 'virtual:i18n-locale/en';
 import { setLocale } from '@/i18n';
 import { registerLocale } from '@/i18n/catalog';
 import { useStudioStore } from '@/store/useStudioStore';
