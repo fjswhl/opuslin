@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AlertCircle, ArrowUpRight, ChevronRight, ListMusic, LoaderCircle, Play, Shuffle } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
 import { composerHref, playlistHref } from '../../navigation';
@@ -402,6 +402,8 @@ function PlaylistDetailView({
   );
 }
 
+const PLAYLIST_BATCH = 24;
+
 function PlaylistHubView({
   search,
   clearSearch,
@@ -425,13 +427,21 @@ function PlaylistHubView({
     clearPlaylistError,
   } = useCuratedPlaylistStarter(openScore);
   const { view, setView, remember } = useBrowseReturn(
-    { category: 'all' },
+    { category: 'all', count: PLAYLIST_BATCH },
     t('播放列表'),
     Boolean(data),
     search,
   );
   const category = view.category;
-  const setCategory = (next: string) => setView({ category: next });
+  const visibleCount = view.count ?? PLAYLIST_BATCH;
+  const setCategory = (next: string) => setView({ category: next, count: PLAYLIST_BATCH });
+  const prevSearchRef = useRef(search);
+  useEffect(() => {
+    if (prevSearchRef.current !== search) {
+      prevSearchRef.current = search;
+      setView((prev) => (prev.count === PLAYLIST_BATCH ? prev : { ...prev, count: PLAYLIST_BATCH }));
+    }
+  }, [search, setView]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -490,6 +500,8 @@ function PlaylistHubView({
   const showRefreshBanner = failed && Boolean(data) && !refreshDismissed;
 
   const items = data?.items ?? [];
+  const visibleItems = items.slice(0, visibleCount);
+  const remainingCount = items.length - visibleItems.length;
   const categories = data?.categories ?? [];
   const totalCount = data?.total ?? 0;
   const uniqueTracks = data?.uniqueTracks ?? 0;
@@ -636,19 +648,37 @@ function PlaylistHubView({
             <PlaylistSkeletonGrid count={6} />
           </div>
         ) : items.length > 0 ? (
-          <div
-            className={showRefreshBanner ? 'playlist-grid playlist-grid-stale' : 'playlist-grid'}
-            aria-busy={loading}
-          >
-            {items.map((item) => (
-              <PlaylistCard
-                key={item.id}
-                playlist={item}
-                playing={startingId === item.id}
-                onPlay={() => void playById(item.id, { shuffle: false })}
-              />
-            ))}
-          </div>
+          <>
+            <div
+              className={showRefreshBanner ? 'playlist-grid playlist-grid-stale' : 'playlist-grid'}
+              aria-busy={loading}
+            >
+              {visibleItems.map((item) => (
+                <PlaylistCard
+                  key={item.id}
+                  playlist={item}
+                  playing={startingId === item.id}
+                  onPlay={() => void playById(item.id, { shuffle: false })}
+                />
+              ))}
+            </div>
+            {remainingCount > 0 && (
+              <div className="playlist-more-wrap">
+                <Button
+                  className="playlist-more"
+                  variant="outline"
+                  onClick={() =>
+                    setView((prev) => ({
+                      ...prev,
+                      count: (prev.count ?? PLAYLIST_BATCH) + PLAYLIST_BATCH,
+                    }))
+                  }
+                >
+                  {t('加载更多')} · {remainingCount}
+                </Button>
+              </div>
+            )}
+          </>
         ) : (
           <Card className="playlist-empty grid items-center text-center" role="status">
             <h2>{t('暂无匹配的播放列表')}</h2>

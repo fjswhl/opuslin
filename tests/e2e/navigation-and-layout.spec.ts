@@ -88,7 +88,8 @@ test.describe('Navigation, layout frame & performance invariants', () => {
 
     await page.goto('/playlists');
     await expect(page.getByRole('heading', { name: '精选播放列表' })).toBeVisible();
-    await expect(page.locator('.playlist-card')).toHaveCount(expectedTotal);
+    await expect(page.locator('.playlist-card')).toHaveCount(24);
+    await expect(page.getByRole('button', { name: `加载更多 · ${expectedTotal - 24}` })).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await expectDesignSystemControlsOnly(page);
 
@@ -96,21 +97,35 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     await page.getByRole('button', { name: /场景心境/ }).click();
     await expect(page.locator('.playlist-card')).toHaveCount(expectedMood);
 
-    // Return to all and test server search + empty state reset
+    // Return to all and verify batch resets to 24
     await page.getByRole('button', { name: /全部/ }).click();
-    await expect(page.locator('.playlist-card')).toHaveCount(expectedTotal);
+    await expect(page.locator('.playlist-card')).toHaveCount(24);
 
-    const search = page.locator('.record-search input').first();
-    if (await search.isVisible()) {
-      await search.fill('周杰伦');
-      await expect(page.locator('.playlist-card')).toHaveCount(1);
-      await search.fill('不存在的冷门关键词xyz');
-      await expect(page.getByText('暂无匹配的播放列表')).toBeVisible();
-      await page.getByRole('button', { name: '查看全部播放列表' }).click();
-      await expect(page.locator('.playlist-card')).toHaveCount(expectedTotal);
+    // Test server search + empty state reset (expand collapsed mobile search bar if needed)
+    const searchToggle = page.locator('header.record-header button.search-toggle');
+    if (await searchToggle.isVisible()) {
+      await searchToggle.click();
     }
+    const search = page.locator('.record-search input').first();
+    await expect(search).toBeVisible();
+    await search.fill('周杰伦');
+    await expect(page.locator('.playlist-card')).toHaveCount(1);
+    await search.fill('不存在的冷门关键词xyz');
+    await expect(page.getByText('暂无匹配的播放列表')).toBeVisible();
+    await page.getByRole('button', { name: '查看全部播放列表' }).click();
+    await expect(page.locator('.playlist-card')).toHaveCount(24);
 
-    await page.locator('#playlist-midnight-sleep').click();
+    // Expand batch to 48, open a playlist detail, and verify Back restores 48 cards
+    await page.getByRole('button', { name: `加载更多 · ${expectedTotal - 24}` }).click();
+    await expect(page.locator('.playlist-card')).toHaveCount(48);
+    await expect(page.getByRole('button', { name: `加载更多 · ${expectedTotal - 48}` })).toBeVisible();
+
+    const midnightCard = page.locator('#playlist-midnight-sleep');
+    if ((await midnightCard.count()) === 0) {
+      await page.getByRole('button', { name: `加载更多 · ${expectedTotal - 48}` }).click();
+    }
+    const countBeforeDetail = await page.locator('.playlist-card').count();
+    await midnightCard.click();
     await expect(page).toHaveURL(/\/playlists\/midnight-sleep$/);
     await expect(page.getByRole('heading', { name: '深夜助眠 · 静谧夜曲' })).toBeVisible();
     await expect(page.locator('.playlist-tracks li')).toHaveCount(16);
@@ -119,6 +134,80 @@ test.describe('Navigation, layout frame & performance invariants', () => {
       .toBe(true);
     await expectNoHorizontalOverflow(page);
     await expectDesignSystemControlsOnly(page);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/playlists$/);
+    await expect(page.locator('.playlist-card')).toHaveCount(countBeforeDetail);
+  });
+
+  test('Mobile catalog routes collapse header search to 101px and keep /playlists tabs single-row above the fold', async ({
+    page,
+    pageErrors,
+    viewport,
+  }) => {
+    void pageErrors;
+    test.skip(!viewport || viewport.width > 760, 'Mobile-only header height and fold check');
+
+    const catalogRoutes = [
+      '/browse',
+      '/browse/sets',
+      '/browse/themes',
+      '/browse/scores',
+      '/playlists',
+      '/albums',
+      '/composers',
+      '/works',
+    ];
+
+    for (const route of catalogRoutes) {
+      await page.goto(route);
+      const header = page.locator('header.record-header');
+      await expect(header, route).toBeVisible();
+      const box = await header.boundingBox();
+      expect(box, `${route} header box`).not.toBeNull();
+      expect(Math.round(box!.height), `${route} collapsed header height`).toBe(101);
+      await expect(header.locator('button.search-toggle'), route).toBeVisible();
+      await expect(header.locator('button.search-toggle'), route).toHaveAttribute('aria-expanded', 'false');
+      await expect(header.locator('form.record-search'), route).toBeHidden();
+    }
+
+    // Verify /playlists horizontal pill rail, above-the-fold first card, and touch targets >= 44px
+    await page.goto('/playlists');
+    await expect(page.locator('.playlist-card:not(.playlist-skeleton-card)').first()).toBeVisible();
+    await expect(page.locator('.playlist-tabs button').first()).toBeVisible();
+    await expect(page.locator('.playlists-hero .kicker')).toBeHidden();
+
+    const tabs = page.locator('.playlist-tabs');
+    const tabButtons = tabs.locator('button');
+    const tabCount = await tabButtons.count();
+    expect(tabCount).toBeGreaterThan(2);
+    const firstTabBox = await tabButtons.first().boundingBox();
+    const lastTabBox = await tabButtons.last().boundingBox();
+    expect(firstTabBox).not.toBeNull();
+    expect(lastTabBox).not.toBeNull();
+    expect(Math.abs(firstTabBox!.y - lastTabBox!.y), '.playlist-tabs should not wrap vertically').toBeLessThan(2);
+    expect(firstTabBox!.height, 'category pill touch target').toBeGreaterThanOrEqual(44);
+
+    const firstCardBox = await page.locator('.playlist-card:not(.playlist-skeleton-card)').first().boundingBox();
+    expect(firstCardBox).not.toBeNull();
+    expect(firstCardBox!.y, 'first .playlist-card should start above 320x568 fold (< 474px)').toBeLessThan(474);
+
+    const loadMoreBox = await page.locator('.playlist-more').boundingBox();
+    expect(loadMoreBox).not.toBeNull();
+    expect(loadMoreBox!.height, 'Load more touch target').toBeGreaterThanOrEqual(44);
+
+    // Tapping .search-toggle opens and focuses .record-search, and active query keeps it open
+    const toggle = page.locator('header.record-header button.search-toggle');
+    const toggleBox = await toggle.boundingBox();
+    expect(toggleBox!.height, '.search-toggle touch target').toBeGreaterThanOrEqual(44);
+    await toggle.click();
+    const input = page.locator('header.record-header form.record-search input');
+    await expect(input).toBeVisible();
+    await expect(input).toBeFocused();
+    await input.fill('chopin');
+    await expect(page.locator('header.record-header form.record-search')).toBeVisible();
+    await toggle.click();
+    await expect(page.locator('header.record-header form.record-search')).toBeHidden();
   });
 
   test('Curated complete sets and listening guides hydrate from server API across Discover and Browse with zero overflow', async ({

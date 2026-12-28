@@ -320,9 +320,9 @@ describe('Playlists alerts, post-load recovery, and category persistence', () =>
 
     expect(replaceSpy).toHaveBeenCalled();
     const replacedState = replaceSpy.mock.calls[0][0] as {
-      browseView?: { view: { category: string }; y: number; search: string };
+      browseView?: { view: { category: string; count: number }; y: number; search: string };
     };
-    expect(replacedState?.browseView?.view).toEqual({ category: 'mood' });
+    expect(replacedState?.browseView?.view).toEqual({ category: 'mood', count: 24 });
     expect(replacedState?.browseView?.y).toBe(420);
     unmount();
 
@@ -342,6 +342,97 @@ describe('Playlists alerts, post-load recovery, and category persistence', () =>
     expect(fetchMock).toHaveBeenCalledWith('/api/catalog/playlists?category=mood');
     await waitFor(() => {
       expect(window.scrollTo).toHaveBeenCalledWith(0, 420);
+    });
+  });
+
+  it('batches 24 cards per step with Load more, keeps Surprise me over full list, resets on filter/search, and restores expanded count on return', async () => {
+    const user = userEvent.setup();
+    const openScore = vi.fn();
+    const template = showcase.playlists[0];
+    const sixtyFour = Array.from({ length: 64 }, (_, i) => ({
+      ...template,
+      id: `playlist-${i + 1}`,
+      title: `歌单 ${i + 1}`,
+      titleEn: `Playlist ${i + 1}`,
+    }));
+
+    globalThis.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/catalog/playlists/')) {
+        const id = url.split('/').pop()!;
+        return Promise.resolve(jsonResponse(makeDetail(id)));
+      }
+      return Promise.resolve(
+        jsonResponse({
+          ...makeListResponse(sixtyFour),
+          total: 64,
+          filteredTotal: 64,
+        }),
+      );
+    }) as typeof fetch;
+
+    const { container, rerender, unmount } = render(
+      <Playlists id="" search="" clearSearch={vi.fn()} openScore={openScore} />,
+    );
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('.playlist-card').length).toBe(24);
+    });
+    const loadMoreBtn = screen.getByRole('button', { name: /加载更多 · 40/ });
+    expect(loadMoreBtn).toBeInTheDocument();
+
+    // Surprise me picks from full 64-item pool (index 63 when Math.random = 0.99), not just visible 24
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    await user.click(screen.getByRole('button', { name: /随机开启歌单/ }));
+    await waitFor(() => {
+      expect(globalThis.fetch).toHaveBeenCalledWith('/api/catalog/playlists/playlist-64');
+    });
+    randomSpy.mockRestore();
+
+    // Load next 24 -> 48 visible, 16 remaining
+    await user.click(loadMoreBtn);
+    expect(container.querySelectorAll('.playlist-card').length).toBe(48);
+    expect(screen.getByRole('button', { name: /加载更多 · 16/ })).toBeInTheDocument();
+
+    // Changing search resets count back to 24
+    rerender(<Playlists id="" search="piano" clearSearch={vi.fn()} openScore={openScore} />);
+    await waitFor(() => {
+      expect(container.querySelectorAll('.playlist-card').length).toBe(24);
+    });
+
+    // Clear search, expand to 48, click a card, and verify return restores 48
+    rerender(<Playlists id="" search="" clearSearch={vi.fn()} openScore={openScore} />);
+    await waitFor(() => {
+      expect(container.querySelectorAll('.playlist-card').length).toBe(24);
+    });
+    await user.click(screen.getByRole('button', { name: /加载更多 · 40/ }));
+    expect(container.querySelectorAll('.playlist-card').length).toBe(48);
+
+    Object.defineProperty(window, 'scrollY', { value: 980, configurable: true });
+    const replaceSpy = vi.spyOn(window.history, 'replaceState');
+    const savedStateBeforeNav = window.history.state;
+    await user.click(container.querySelector<HTMLAnchorElement>('.playlist-card-link')!);
+    const replacedState = replaceSpy.mock.calls[0][0] as {
+      browseView?: { view: { category: string; count: number }; y: number; search: string };
+    };
+    expect(replacedState?.browseView?.view).toEqual({ category: 'all', count: 48 });
+    unmount();
+
+    window.history.replaceState(
+      { ...(savedStateBeforeNav as Record<string, unknown> | null), ...replacedState },
+      '',
+      '/playlists',
+    );
+    clearPlaylistClientCache();
+    const { container: restoredContainer } = render(
+      <Playlists id="" search="" clearSearch={vi.fn()} openScore={openScore} />,
+    );
+    await waitFor(() => {
+      expect(restoredContainer.querySelectorAll('.playlist-card').length).toBe(48);
+    });
+    expect(screen.getByRole('button', { name: /加载更多 · 16/ })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(window.scrollTo).toHaveBeenCalledWith(0, 980);
     });
   });
 });
