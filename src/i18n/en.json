@@ -1717,5 +1717,7 @@
   "本地草稿": "Saved drafts",
   "清空草稿": "Clear drafts",
   "在演奏室试听 · 第 {0} 小节": "Open in Studio · Bar {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Bar {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Bar {0}",
+  "播放速度": "Playback speed",
+  "播放速度：{0}": "Playback speed: {0}"
 }
