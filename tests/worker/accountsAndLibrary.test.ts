@@ -67,7 +67,8 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     const primary = await accountApi(new Request(`${APP_ORIGIN}/api/account/options`), env);
     expect(primary.status).toBe(200);
     expect(primary.headers.get('cache-control')).toContain('public');
-    expect(primary.headers.get('cache-control')).toContain('max-age=3600');
+    expect(primary.headers.get('cache-control')).toContain('max-age=60');
+    expect(primary.headers.get('cache-control')).toContain('s-maxage=300');
     expect(await primary.json()).toEqual({ publishableKey: clerk.publishableKey });
 
     const backup = await accountApi(new Request('https://m.opuslin.uk/api/account/options'), env);

@@ -75,39 +75,95 @@ export interface RouteSeoMeta {
 }
 
 interface CachedScoreSeo {
-  expires: number;
   titleZh: string;
   titleEn: string;
   composer: string;
   collection: string;
 }
 
-const SCORE_SEO_CACHE_TTL_MS = 10 * 60 * 1000;
-const SCORE_SEO_CACHE_MAX = 256;
-const scoreSeoCache = new WeakMap<D1Database, Map<string, CachedScoreSeo | null>>();
+interface CachedScoreSeoEntry {
+  expires: number;
+  value: CachedScoreSeo | null;
+}
+
+interface ScoreSeoCacheStore {
+  positive: Map<string, CachedScoreSeoEntry>;
+  negative: Map<string, CachedScoreSeoEntry>;
+}
+
+const SCORE_SEO_POSITIVE_TTL_MS = 5 * 60 * 1000;
+const SCORE_SEO_NEGATIVE_TTL_MS = 30 * 1000;
+const SCORE_SEO_POSITIVE_MAX = 256;
+const SCORE_SEO_NEGATIVE_MAX = 64;
+const scoreSeoCache = new WeakMap<D1Database, ScoreSeoCacheStore>();
+
+function getScoreSeoStore(db: D1Database): ScoreSeoCacheStore {
+  let store = scoreSeoCache.get(db);
+  if (!store) {
+    store = { positive: new Map(), negative: new Map() };
+    scoreSeoCache.set(db, store);
+  }
+  return store;
+}
 
 function readScoreCache(db: D1Database, id: string): CachedScoreSeo | null | undefined {
   const store = scoreSeoCache.get(db);
-  if (!store || !store.has(id)) return undefined;
-  const hit = store.get(id);
-  if (hit && Date.now() >= hit.expires) {
-    store.delete(id);
-    return undefined;
+  if (!store) return undefined;
+  const now = Date.now();
+  const pos = store.positive.get(id);
+  if (pos) {
+    if (now >= pos.expires) {
+      store.positive.delete(id);
+      return undefined;
+    }
+    store.positive.delete(id);
+    store.positive.set(id, pos);
+    return pos.value;
   }
-  return hit ?? null;
+  const neg = store.negative.get(id);
+  if (neg) {
+    if (now >= neg.expires) {
+      store.negative.delete(id);
+      return undefined;
+    }
+    store.negative.delete(id);
+    store.negative.set(id, neg);
+    return null;
+  }
+  return undefined;
 }
 
 function writeScoreCache(db: D1Database, id: string, value: CachedScoreSeo | null) {
-  let store = scoreSeoCache.get(db);
-  if (!store) {
-    store = new Map();
-    scoreSeoCache.set(db, store);
+  const store = getScoreSeoStore(db);
+  const now = Date.now();
+  if (value !== null) {
+    store.negative.delete(id);
+    store.positive.delete(id);
+    if (store.positive.size >= SCORE_SEO_POSITIVE_MAX) {
+      for (const [k, v] of store.positive) {
+        if (now >= v.expires) store.positive.delete(k);
+      }
+      while (store.positive.size >= SCORE_SEO_POSITIVE_MAX) {
+        const oldest = store.positive.keys().next().value;
+        if (oldest === undefined) break;
+        store.positive.delete(oldest);
+      }
+    }
+    store.positive.set(id, { expires: now + SCORE_SEO_POSITIVE_TTL_MS, value });
+    return;
   }
-  if (store.size >= SCORE_SEO_CACHE_MAX && !store.has(id)) {
-    const oldest = store.keys().next().value;
-    if (oldest !== undefined) store.delete(oldest);
+  store.negative.delete(id);
+  if (store.negative.size >= SCORE_SEO_NEGATIVE_MAX) {
+    for (const [k, v] of store.negative) {
+      if (now >= v.expires) store.negative.delete(k);
+    }
+    while (store.negative.size >= SCORE_SEO_NEGATIVE_MAX) {
+      const oldest = store.negative.keys().next().value;
+      if (oldest === undefined) break;
+      store.negative.delete(oldest);
+    }
   }
-  store.set(id, value);
+  store.negative.set(id, { expires: now + SCORE_SEO_NEGATIVE_TTL_MS, value: null });
 }
 
 async function lookupScoreSeo(db: D1Database | undefined, id: string): Promise<CachedScoreSeo | null> {
@@ -135,7 +191,6 @@ async function lookupScoreSeo(db: D1Database | undefined, id: string): Promise<C
     }) as Record<string, unknown>;
     const str = (key: string) => (typeof localized[key] === 'string' ? (localized[key] as string) : '');
     const entry: CachedScoreSeo = {
-      expires: Date.now() + SCORE_SEO_CACHE_TTL_MS,
       titleZh: str('displayName') || str('title') || str('name') || id,
       titleEn: str('displayNameEn') || str('titleEn') || str('nameEn') || str('title') || id,
       composer: publicComposer(row.composer),

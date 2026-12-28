@@ -43,6 +43,7 @@ import { standHref } from '../../navigation';
 import { isChineseLocale, t, useLocale } from '../../i18n';
 import { tf } from './standFollowCopy';
 import { Button } from '../ui/button';
+import { PlaybackSpeedControl } from '../PlaybackSpeedControl';
 import { SystemImages } from '../FollowScorePanel';
 import {
   fitBook,
@@ -283,6 +284,8 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
   const rack = useRef<HTMLElement>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
   const ready = useStudioStore(s => request.mode !== 'track' || direct || s.pianoReady);
+  const playbackRate = usePlaybackStore((s) => s.playbackRate);
+  const setPlaybackRate = usePlaybackStore((s) => s.setPlaybackRate);
   const spread = !large && size.width > size.height * 1.42 && size.height >= 395;
 
   // Inline playback state synchronized with book.playback and book.timeline
@@ -756,7 +759,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') {
-        if (document.querySelector('[role="listbox"]')) return;
+        if (document.querySelector('[role="listbox"], [data-slot="speed-popover"]')) return;
         if (followSettingsOpen) {
           e.preventDefault();
           setFollowSettingsOpen(false);
@@ -1201,6 +1204,12 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
             <SlidersHorizontal aria-hidden/>
           </Button>
         )}
+        <PlaybackSpeedControl
+          className="stand-speed"
+          rate={playbackRate}
+          onRateChange={setPlaybackRate}
+          align="end"
+        />
         <Button variant="ghost" className="stand-listen" aria-pressed={picking || reanchoring}
           title={reanchoring ? tf('取消定位') : ready ? t('选小节试听') : t('准备音色…')}
           disabled={!reanchoring && (!ready || !book.times.size)}
