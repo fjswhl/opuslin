@@ -14,6 +14,7 @@ const ORNAMENT_KIND_ID: Record<string, number> = {
   reverseturn: 3,
   mordent: 4,
   prallmordent: 5,
+  tremolo: 6,
 };
 
 function isTicksSorted(arr: readonly { ticks: number }[]): boolean {

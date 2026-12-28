@@ -1533,6 +1533,7 @@ export function decodeOpuslinV11Performance(
       );
       const cant = features176[fOff + 132];
       const isOrnHost = (nt.ornamentKind ?? 0) > 0 || (nt.notation?.[0] ?? 0) > 0 || features176[fOff + 59] > 0.5;
+      const needOrnCtx = isOrnHost || Boolean(nt.graceOrder) || (nt.notation?.[8] ?? 0) > 0;
       const isFastOrOrn =
         nt.length <= 0.25 ||
         (nt.notation?.[8] ?? 0) > 0 ||
@@ -1570,7 +1571,7 @@ export function decodeOpuslinV11Performance(
       const vel = clamp(Math.round(rawVel), 12, 125);
       outNotes[i] = { p: nt.p, scoreTime: nt.s, s: start, d: dur, v: vel };
 
-      if (isOrnHost) {
+      if (needOrnCtx) {
         if (!ornamentContext) ornamentContext = {};
         const bi = noteBarIdx && nBars > 0 ? clamp(noteBarIdx[i], 0, nBars - 1) : 0;
         const mpBase = macroPlan && nBars > 0 ? bi * OPUSLIN_V11_BAR_TARGET_DIM : -1;
@@ -1721,32 +1722,16 @@ export function decodeOpuslinV11Performance(
 
     const liftProb = pedLiftPlan[g];
     const liftThreshold = anySlurInterior ? 0.45 : 0.42;
-    const nextScoreRestQ = g + 1 < gCount ? gScoreRestBeforeQ[g + 1] : 99;
-    const nextOnsetGapQ = g + 1 < gCount ? gQ[g + 1] - gQ[g] : 99;
-    const nextDepth = g + 1 < gCount ? pedDepthPlan[g + 1] : 0;
-    const isPedaledBassLeap = minPitch <= 52 && nextDepth >= 0.72 && nextOnsetGapQ <= 0.75;
-    let effectiveDepth = pedDepthPlan[g];
-    if (
-      curPedal > 0 &&
-      !isRestBefore &&
-      ((!gAllStacc[g] && nextScoreRestQ <= 0.15) || isPedaledBassLeap) &&
-      liftProb >= liftThreshold &&
-      nextDepth >= 0.22 &&
-      effectiveDepth < nextDepth
-    ) {
-      effectiveDepth = nextDepth;
-    }
-
+    // Continuous calibrated `ch5 -> CC64` mapping without backward `nextDepth` smearing:
+    // preserves neural half-pedaling (`0.18..1.0 -> CC 24..127`) cleanly across all eras.
+    const effectiveDepth = pedDepthPlan[g];
+    const minPedalDepth = 0.18;
     let targetCC = 0;
-    if (isBaroque || isClassical) {
-      if (effectiveDepth >= 0.62) targetCC = Math.round(88 + ((effectiveDepth - 0.62) / 0.38) * 32);
-      else if (effectiveDepth >= 0.28) targetCC = Math.round(48 + ((effectiveDepth - 0.28) / 0.34) * 32);
-    } else {
-      if (effectiveDepth >= 0.45) targetCC = Math.round(102 + ((effectiveDepth - 0.45) / 0.55) * 25);
-      else if (effectiveDepth >= 0.20) targetCC = Math.round(78 + ((effectiveDepth - 0.20) / 0.25) * 24);
+    if (effectiveDepth >= minPedalDepth) {
+      targetCC = Math.round(24 + ((effectiveDepth - minPedalDepth) / (1.0 - minPedalDepth)) * (127 - 24));
     }
 
-    const catchDelay = clamp(gPedCatch[g] * 0.140, 0.016, Math.min(0.115, nextGap * 0.58));
+    const catchDelay = clamp(gPedCatch[g] * 0.100, 0.016, Math.min(0.095, nextGap * 0.58));
     const heldTooLong = curPedal > 0 && t - lastRefreshT >= 3.8;
 
     if (isRestBefore && curPedal > 0) {
@@ -1760,10 +1745,17 @@ export function decodeOpuslinV11Performance(
     } else if (liftProb >= liftThreshold || heldTooLong) {
       const trough = gPedTrough[g];
       const harmClash = Math.max(features176[s * F + 77], features176[s * F + 123]);
-      const useFlutter = !heldTooLong && trough >= 0.09 && harmClash < 0.78 && targetCC >= 90;
+      // Disable dirty half-lift flutter on Baroque/Classical and require strong neural trough + clean harmony
+      const useFlutter =
+        !isBaroque &&
+        !isClassical &&
+        !heldTooLong &&
+        trough >= 0.18 &&
+        harmClash < 0.68 &&
+        targetCC >= 82;
       const liftT = earliestStrike + 0.005;
       if (useFlutter) {
-        const troughCC = clamp(Math.round(28 + trough * 72), 36, Math.min(76, targetCC - 24));
+        const troughCC = clamp(Math.round(24 + trough * 68), 30, Math.min(72, targetCC - 22));
         emitPedal(liftT, troughCC);
         emitPedal(Math.max(liftT + 0.018, earliestStrike + catchDelay), targetCC);
       } else {
@@ -1771,7 +1763,7 @@ export function decodeOpuslinV11Performance(
         emitPedal(Math.max(liftT + 0.014, earliestStrike + catchDelay), targetCC);
       }
       lastRefreshT = t;
-    } else if (Math.abs(targetCC - curPedal) >= 12) {
+    } else if (Math.abs(targetCC - curPedal) >= 4) {
       emitPedal(earliestStrike + 0.020, targetCC);
     }
   }

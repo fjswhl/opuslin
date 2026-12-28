@@ -285,6 +285,28 @@ describe('hasMetronome detection hygiene (LilyPond & MusicXML)', () => {
       '',
     );
     expect(metronomeMidi.has(mWholes)).toBe(false);
+
+    // Hidden LilyPond MetronomeMark overrides (e.g. Träumerei transparent rit hacks, \omit, \hide, stencil = ##f)
+    for (const hiddenSnippet of [
+      '\\score { \\relative c\' { \\override Score.MetronomeMark.transparent = ##t \\tempo 4 = 56 c4 d e f } }',
+      "\\score { \\relative c' { \\override Score.MetronomeMark #'transparent = ##t \\tempo 4 = 64 c4 d e f } }",
+      '\\score { \\relative c\' { \\omit Score.MetronomeMark \\tempo 4 = 72 c4 d e f } }',
+      '\\score { \\relative c\' { \\hide MetronomeMark \\tempo 4 = 80 c4 d e f } }',
+      '\\score { \\relative c\' { \\override Score.MetronomeMark.stencil = ##f \\tempo 4 = 90 c4 d e f } }',
+    ]) {
+      const mHidden = makeMidi();
+      lilyExpression(mHidden, hiddenSnippet, '');
+      expect(metronomeMidi.has(mHidden), hiddenSnippet).toBe(false);
+    }
+
+    // Pure cosmetic MetronomeMark styling (font-size/padding) still counts as a genuine printed metronome!
+    const mStyledMetro = makeMidi();
+    lilyExpression(
+      mStyledMetro,
+      '\\score { \\relative c\' { \\override Score.MetronomeMark.font-size = 1 \\tempo 4 = 84 c4 d e f } }',
+      '',
+    );
+    expect(metronomeMidi.has(mStyledMetro)).toBe(true);
   });
 
   it('ignores hidden <metronome print-object="no"> and mid-piece playback-hack clusters in MusicXML while honoring genuine opening marks', async () => {
@@ -385,6 +407,41 @@ describe('OpuslinTempoCalibrator', () => {
     }
     const f6 = extractOpuslinV4Features(withBriefCoda);
     expect(calibrateConcertTempo(withBriefCoda, f6.features, f6.barFeatures, f6.nBars).applied).toBe(true);
+
+    // 7. Subdivision-density anti-half-tempo floor (Op.25/1 sextuplet texture: fp[120] > 0.55 & notesPerBar >= 16)
+    //    Never slashes a dense rapid-subdivision etude below 0.80x even if the BPM-blind MLP predicts half-tempo!
+    const sextupletNotes: InputNote[] = [];
+    const etudeBpm = 104;
+    const etudeSpq = 60 / etudeBpm;
+    for (let b = 0; b < 16; b++) {
+      for (let k = 0; k < 24; k++) {
+        const q = b * 4 + k / 6;
+        sextupletNotes.push({
+          p: 52 + ((k * 5 + b) % 24),
+          s: q * etudeSpq,
+          d: (1 / 6) * etudeSpq,
+          v: 68,
+          quarter: q,
+          length: 1 / 6, // 0.1667q < 0.18q -> fp[120] = 1.0!
+          voice: k % 2 === 0 ? 1 : 2,
+          divisions: 480,
+          bar: b,
+          barStart: b * 4,
+          numerator: 4,
+          denominator: 4,
+          bpm: etudeBpm,
+          tempoStart: 0,
+          dynamic: 0,
+          dynamicStart: 0,
+          slurBeam: [],
+          notation: [],
+        });
+      }
+    }
+    const denseEtude: ModelScore = { notes: sextupletNotes, pedals: [], composer: '' };
+    const f7 = extractOpuslinV4Features(denseEtude);
+    const r7 = calibrateConcertTempo(denseEtude, f7.features, f7.barFeatures, f7.nBars);
+    expect(r7.scale).toBeGreaterThanOrEqual(0.80);
   });
 
   it('asymmetric clampStyledTempoBias preserves full ±0.24 below 130 BPM and bounds fast Prestos cleanly', () => {

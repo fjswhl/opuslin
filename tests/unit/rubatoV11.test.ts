@@ -959,6 +959,82 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
     expect(microPerf.notes[2].d / 0.072).toBeCloseTo(0.88, 4);
     expect(microPerf.notes[3].d).toBeCloseTo(0.036, 6);
   });
+
+  it('decodes smooth continuous ch5->CC64 without piecewise jump or nextDepth smearing, disables Classical/Baroque flutter, and calibrates ch8 catch delay', () => {
+    // 1. Romantic continuous half-pedaling (`0.18..1.0 -> CC 24..127`) without piecewise jump (`0.25 -> ~33`, NOT `83`!)
+    const romScore = makeSmallScoreV11('Frédéric Chopin', 4);
+    const romExt = extractOpuslinV11Features(romScore);
+    const romPred = new Float32Array(romScore.notes.length * OPUSLIN_V11_TARGET_DIM);
+    const depths = [0.25, 0.40, 0.70, 0.30, 0.90, 0.85, 0.55, 0.95];
+    for (let i = 0; i < romScore.notes.length; i++) {
+      romPred[i * 12 + 5] = depths[i];
+      romPred[i * 12 + 6] = i === 3 ? 0.80 : 0.10; // lift on i=3 (t=3.5s < 3.8s heldTooLong; depth=0.30, next=0.90 -> must NOT smear backward!)
+      romPred[i * 12 + 7] = 0.05;
+      romPred[i * 12 + 8] = 0.65; // catch delay = 0.65 * 0.100s = 65ms
+    }
+    const { performance: romPerf } = decodeOpuslinV11Performance(romScore, romPred, romExt.spans, romExt.features);
+    const romCc64 = romPerf.pedals.filter((p) => p.number === 64);
+    expect(romCc64.length).toBeGreaterThanOrEqual(6);
+    // ch5 = 0.25 -> round(24 + (0.07/0.82)*103) = 33 (well below old piecewise jump of 83!)
+    expect(romCc64[0].value).toBeGreaterThanOrEqual(30);
+    expect(romCc64[0].value).toBeLessThanOrEqual(36);
+    // ch5 = 0.40 -> ~52 (smooth continuous progression!)
+    expect(romCc64[1].value).toBeGreaterThan(romCc64[0].value + 12);
+    expect(romCc64[1].value).toBeLessThan(65);
+    // At i=3 lift (depth=0.30, next=0.90): re-catch stays at depth=0.30 (~39), proving zero backward nextDepth smearing!
+    const liftZeroIdx = romCc64.findIndex((p, idx) => idx > 0 && p.value === 0 && idx + 1 < romCc64.length && romCc64[idx + 1].value > 0);
+    expect(liftZeroIdx).toBeGreaterThan(0);
+    expect(romCc64[liftZeroIdx + 1].value).toBeLessThan(50);
+    const catchMs = (romCc64[liftZeroIdx + 1].time - romCc64[liftZeroIdx].time + 0.005) * 1000;
+    expect(catchMs).toBeGreaterThanOrEqual(55);
+    expect(catchMs).toBeLessThanOrEqual(75); // calibrated ~65ms vs old ~91ms!
+
+    // 2. Classical/Baroque disables dirty half-lift flutter even when trough is high (0.30), while Romantic allows clean flutter (>= 0.18)!
+    const mozScore = makeSmallScoreV11('Wolfgang Amadeus Mozart', 4);
+    const mozExt = extractOpuslinV11Features(mozScore);
+    const flutPred = new Float32Array(mozScore.notes.length * OPUSLIN_V11_TARGET_DIM);
+    for (let i = 0; i < mozScore.notes.length; i++) {
+      flutPred[i * 12 + 5] = 0.85;
+      flutPred[i * 12 + 6] = i === 3 ? 0.85 : 0.05;
+      flutPred[i * 12 + 7] = 0.30; // high trough!
+      flutPred[i * 12 + 8] = 0.60;
+    }
+    // Zero harmonic clash features so only era + trough gate decides flutter
+    for (let i = 0; i < mozScore.notes.length; i++) {
+      mozExt.features[i * 176 + 77] = 0;
+      mozExt.features[i * 176 + 123] = 0;
+    }
+    const { performance: mozPerf } = decodeOpuslinV11Performance(mozScore, flutPred, mozExt.spans, mozExt.features);
+    const mozCc64 = mozPerf.pedals.filter((p) => p.number === 64);
+    // Mozart lift MUST clear crisply to CC=0 (zero dirty half-lift troughs!)
+    const mozLift = mozCc64.find((p, idx) => idx > 0 && p.value < mozCc64[idx - 1].value - 20 && idx + 1 < mozCc64.length && mozCc64[idx + 1].value > p.value + 20);
+    expect(mozLift).toBeDefined();
+    expect(mozLift!.value).toBe(0);
+
+    // Same trough (0.30) + low clash on Romantic Chopin -> flutter trough allowed (> 0)
+    const chopScore = makeSmallScoreV11('Frédéric Chopin', 4);
+    const chopExt = extractOpuslinV11Features(chopScore);
+    for (let i = 0; i < chopScore.notes.length; i++) {
+      chopExt.features[i * 176 + 77] = 0;
+      chopExt.features[i * 176 + 123] = 0;
+    }
+    const { performance: chopPerf } = decodeOpuslinV11Performance(chopScore, flutPred, chopExt.spans, chopExt.features);
+    const chopCc64 = chopPerf.pedals.filter((p) => p.number === 64);
+    const chopLift = chopCc64.find((p, idx) => idx > 0 && p.value < chopCc64[idx - 1].value - 20 && idx + 1 < chopCc64.length && chopCc64[idx + 1].value > p.value + 20);
+    expect(chopLift).toBeDefined();
+    expect(chopLift!.value).toBeGreaterThan(20);
+
+    // 3. ornamentContext populated for tremolos (ornamentKind === 6) AND grace notes (graceOrder / notation[8])
+    const ornScore = makeSmallScoreV11('Franz Liszt', 4);
+    ornScore.notes[1].ornamentKind = 6;
+    ornScore.notes[2].graceOrder = -1;
+    ornScore.notes[3].notation[8] = 1;
+    const ornExt = extractOpuslinV11Features(ornScore);
+    const { performance: ornPerf } = decodeOpuslinV11Performance(ornScore, flutPred, ornExt.spans, ornExt.features);
+    expect(ornPerf.ornamentContext?.[1]).toHaveLength(16);
+    expect(ornPerf.ornamentContext?.[2]).toHaveLength(16);
+    expect(ornPerf.ornamentContext?.[3]).toHaveLength(16);
+  });
 });
 
 interface MockRunStatsV11 {
