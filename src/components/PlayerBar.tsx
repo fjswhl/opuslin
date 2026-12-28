@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { isChineseLocale, showsLocalizedComposer, t, useLocale, type Locale, type MessageKey } from '../i18n';
 import { useSpaceShortcut } from '../lib/spaceShortcut';
-import { editorHref, isPublicScoreId, linkUrl, standRoute } from '../navigation';
+import { HOME_PATH, canonicalPathname, currentUrl, editorHref, isPublicScoreId, linkUrl, standRoute } from '../navigation';
 import {
   getPlaybackDuration,
   getPlaybackTime,
@@ -368,8 +368,14 @@ export function PlayerBar({
     : [displayArtist, activePiece?.opus || activePiece?.trackLabel, activePiece?.keyBadge];
   const displaySubtitle = subtitleParts.filter(Boolean).join(' · ');
 
+  const curUrl = currentUrl();
+  const curPath = canonicalPathname(location.pathname);
+  const safeReturnHref =
+    returnHref && returnHref !== curUrl && returnHref !== curPath
+      ? returnHref
+      : HOME_PATH;
   const linkHref = activeView
-    ? returnHref
+    ? safeReturnHref
     : (activePiece?.href || editorHref(activePiece?.scoreId));
 
   const coverIndex = activePiece?.coverIndex;

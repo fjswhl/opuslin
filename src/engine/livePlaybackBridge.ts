@@ -80,6 +80,14 @@ function failLivePlayback(errorMsg?: string): void {
   mediaSession.setPlaybackState(MEDIA_OWNER, 'paused');
 }
 
+function prewarmRubatoIfDefault(): void {
+  if (defaultModel === 'rubato') {
+    void import('./performance/client')
+      .then((m) => m.prewarmRubatoWorker())
+      .catch(() => {});
+  }
+}
+
 async function ensureTimbreReady(signal?: AbortSignal, reportStage = false): Promise<boolean> {
   const studio = useStudioStore.getState();
   if (pianoPlayer.ready && studio.pianoReady) return true;
@@ -160,6 +168,7 @@ async function loadAndPlayLivePiece(
       const title = curPiece?.title || scoreId;
       studio().openPerformanceMidi(midiBytes, title, t('均衡音乐厅'), undefined, {
         autoShowSheet: true,
+        suppressMissingOriginal: true,
         pieceId: scoreId,
       });
       const dur = studio().getActiveTrackData().duration;
@@ -177,6 +186,7 @@ async function loadAndPlayLivePiece(
 
     // General catalog headless loader (inline non-cached play, background queue advance, or full promotion).
     setLiveStartupPhase('score', undefined);
+    prewarmRubatoIfDefault();
     const timbrePromise = ensureTimbreReady(controller.signal, false);
     const preset = await getPreset(scoreId, controller.signal);
     if (isStale()) return;
@@ -224,7 +234,7 @@ async function loadAndPlayLivePiece(
     const installTake = (performance?: Performance) => {
       studio().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
         autoShowSheet: true,
-        isTranscribed: true,
+        suppressMissingOriginal: true,
         piece: {
           ...piece,
           source,

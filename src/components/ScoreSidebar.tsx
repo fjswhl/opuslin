@@ -449,7 +449,7 @@ export function ScoreSidebar({
           const { piece, performance, source, importedScore, rubatoStyleId: editionStyleId } = current;
           store().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
             autoShowSheet: true,
-            isTranscribed: true,
+            suppressMissingOriginal: true,
             artist,
             album: resolvedAlbumTitle ?? '',
             skipTimbreLoad: cacheOpts?.skipTimbreLoad,
@@ -1115,6 +1115,7 @@ export function ScoreSidebar({
             const mapped = scoreToPerformanceTime(syncData.notes)(curScoreTime);
             useStudioStore.getState().openPerformanceMidi(midiBytes, title, t('均衡音乐厅'), undefined, {
               autoShowSheet: true,
+              suppressMissingOriginal: true,
               pieceId: selectedPresetId,
               artist,
               album: resolvedAlbumTitle ?? '',

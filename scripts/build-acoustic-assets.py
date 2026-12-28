@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reproducibly build Opuslin Acoustic Engine 3.0 auxiliary audio assets:
   1. public/irs/musikverein_hall.wav
-       True-Stereo 4-channel Concert Hall IR (LL, LR, RL, RR; 44.1 kHz 16-bit PCM, ~879 KB)
+       True-Stereo 4-channel Concert Hall IR (LL, LR, RL, RR; 44.1 kHz 16-bit PCM, 2.60 s, ~896 KB)
        derived from University of York OpenAIR Sir Jack Lyons Concert Hall B-format
        measurements lp4 (Stage Left) & lp3 (Stage Right), CC BY 4.0.
   2. public/audio/damper_releases.wav
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import butter, resample_poly, sosfilt, sosfiltfilt
+from scipy.signal import butter, resample_poly, sosfilt
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -92,9 +92,9 @@ def build_concert_hall_ir(cache_dir: Path, out_wav: Path) -> None:
     RL, RR = decode_hall_stereo(bf3, sr3, side_sign=+1.0)
 
     skip = int(0.0065 * sr4)
-    dur_src = int(2.60 * sr4)
+    dur_src = int(2.65 * sr4)
     chans = [c[skip : skip + dur_src].copy() for c in (LL, LR, RL, RR)]
-    fi = int(0.006 * sr4)
+    fi = int(0.005 * sr4)
     win_in = 0.5 * (1.0 - np.cos(np.pi * np.arange(fi) / fi))
     for c in chans:
         c[:fi] *= win_in
@@ -104,7 +104,7 @@ def build_concert_hall_ir(cache_dir: Path, out_wav: Path) -> None:
 
     hp = butter(2, 32.0 / (target_sr / 2), btype="high", output="sos")
     ls = _shelf_sos("low", 230.0, +1.0, 0.70, target_sr)
-    hs = _shelf_sos("high", 3500.0, -2.5, 0.70, target_sr)
+    hs = _shelf_sos("high", 4500.0, -1.2, 0.70, target_sr)
     chans_44 = [sosfilt(hs, sosfilt(ls, sosfilt(hp, c))) for c in chans_44]
 
     t0, t1 = int(0.10 * target_sr), int(1.90 * target_sr)
@@ -112,13 +112,17 @@ def build_concert_hall_ir(cache_dir: Path, out_wav: Path) -> None:
     mean_rms = float(np.mean(rms_tail))
     chans_44 = [c * (mean_rms / r) for c, r in zip(chans_44, rms_tail)]
 
-    pre_ipsi = int(0.015 * target_sr)
-    pre_contra = int(0.0195 * target_sr)
-    total_frames = int(2.55 * target_sr)
+    # Tighter 7.0 ms ipsi / 10.5 ms contra concert-stage pre-delay + smooth +2.0 dB
+    # early-reflection presence bloom (0-90 ms) keeps fast piano passages warmly enveloped
+    # in the hall while preserving crisp note articulation and diffuse lateral envelopment.
+    pre_ipsi = int(0.007 * target_sr)
+    pre_contra = int(0.0105 * target_sr)
+    total_frames = int(round(2.60 * target_sr))
     t_sec = np.arange(total_frames) / target_sr
-    early_env = np.exp(-np.maximum(0.0, t_sec - 0.015) / 0.055)
-    gain_ipsi = 10.0 ** (1.2 * early_env / 20.0)
-    gain_contra = 10.0 ** (-1.2 * early_env / 20.0)
+    lat_env = np.exp(-np.maximum(0.0, t_sec - 0.007) / 0.055)
+    pres_env = np.exp(-np.maximum(0.0, t_sec - 0.007) / 0.065)
+    gain_ipsi = 10.0 ** ((2.0 * pres_env + 1.2 * lat_env) / 20.0)
+    gain_contra = 10.0 ** ((2.0 * pres_env - 1.2 * lat_env) / 20.0)
 
     final = []
     for c, pre, env_g in [
@@ -135,13 +139,14 @@ def build_concert_hall_ir(cache_dir: Path, out_wav: Path) -> None:
         buf[-fo:] *= 0.5 * (1.0 + np.cos(np.pi * np.arange(1, fo + 1) / fo))
         final.append(buf)
 
-    eL_out = np.sqrt(np.mean((final[0] + final[2]) ** 2))
-    eR_out = np.sqrt(np.mean((final[1] + final[3]) ** 2))
-    sym_adj = np.sqrt(eL_out / eR_out)
-    final[0] /= sym_adj
-    final[2] /= sym_adj
-    final[1] *= sym_adj
-    final[3] *= sym_adj
+    # Mirror-symmetric L/R balancing: match ipsilateral pair (LL, RR) and contralateral
+    # pair (LR, RL) so both stereo input sends and L/R diffuse outputs are exact 0.00 dB.
+    for i_a, i_b in [(0, 3), (1, 2)]:
+        ra = np.sqrt(np.mean(final[i_a] ** 2) + 1e-30)
+        rb = np.sqrt(np.mean(final[i_b] ** 2) + 1e-30)
+        adj = np.sqrt(ra / rb)
+        final[i_a] /= adj
+        final[i_b] *= adj
 
     mat = np.stack(final, axis=1)
     mat *= 0.891 / (np.max(np.abs(mat)) + 1e-30)
@@ -220,9 +225,12 @@ def build_damper_releases(cache_dir: Path, out_wav: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache", type=Path, default=Path(os.environ.get("TEMP", "/tmp")) / "opuslin-sfz-cache")
+    parser.add_argument("--only", choices=("all", "ir", "releases"), default="all")
     args = parser.parse_args()
-    build_concert_hall_ir(args.cache, REPO_ROOT / "public/irs/musikverein_hall.wav")
-    build_damper_releases(args.cache, REPO_ROOT / "public/audio/damper_releases.wav")
+    if args.only in ("all", "ir"):
+        build_concert_hall_ir(args.cache, REPO_ROOT / "public/irs/musikverein_hall.wav")
+    if args.only in ("all", "releases"):
+        build_damper_releases(args.cache, REPO_ROOT / "public/audio/damper_releases.wav")
 
 
 if __name__ == "__main__":
