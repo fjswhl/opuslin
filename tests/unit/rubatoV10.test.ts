@@ -1401,6 +1401,8 @@ function installMockWebGpuV10(opts: { tightGpu: boolean; fillReadback?: (arr: Fl
 
   let submittedWorkDoneCalls = 0;
   let queueSubmits = 0;
+  let mapAsyncCalls = 0;
+  const timeline: Array<'submit' | 'mapAsync'> = [];
   const shaderCodes: string[] = [];
   const dispatches: Array<{ x: number; y: number; z: number }> = [];
 
@@ -1424,7 +1426,10 @@ function installMockWebGpuV10(opts: { tightGpu: boolean; fillReadback?: (arr: Fl
       return {
         size,
         destroy() {},
-        async mapAsync() {},
+        async mapAsync() {
+          mapAsyncCalls++;
+          timeline.push('mapAsync');
+        },
         getMappedRange(offset = 0, len = size) {
           const view = new Float32Array(buf, offset, len / 4);
           opts.fillReadback?.(view);
@@ -1458,6 +1463,7 @@ function installMockWebGpuV10(opts: { tightGpu: boolean; fillReadback?: (arr: Fl
       writeBuffer() {},
       submit() {
         queueSubmits++;
+        timeline.push('submit');
       },
       async onSubmittedWorkDone() {
         submittedWorkDoneCalls++;
@@ -1484,10 +1490,19 @@ function installMockWebGpuV10(opts: { tightGpu: boolean; fillReadback?: (arr: Fl
   });
 
   return {
-    getStats: () => ({ submittedWorkDoneCalls, queueSubmits, dispatches: dispatches.slice(), shaderCodes: shaderCodes.slice() }),
+    getStats: () => ({
+      submittedWorkDoneCalls,
+      queueSubmits,
+      mapAsyncCalls,
+      timeline: timeline.slice(),
+      dispatches: dispatches.slice(),
+      shaderCodes: shaderCodes.slice(),
+    }),
     resetStats: () => {
       submittedWorkDoneCalls = 0;
       queueSubmits = 0;
+      mapAsyncCalls = 0;
+      timeline.length = 0;
       dispatches.length = 0;
     },
     restore: () => {
@@ -1602,6 +1617,103 @@ describe('RubatoWebGpuEngineV10 ORV10 header, 3-edge bar3 WGSL, runRawParity & p
     expect(tightDispatches).toEqual(desktopDispatches);
     expect(tightOut.notes).toEqual(desktopOut.notes);
     expect(tightOut.pedals).toEqual(desktopOut.pedals);
+  });
+
+  it('packs all CPU-side tensors into one shared ArrayBuffer without retaining blob.buffer or per-tensor slicing', async () => {
+    const mock = installMockWebGpuV10({ tightGpu: false });
+    try {
+      const blob = buildSyntheticOrv10Blob({ hasCritic: true });
+      const sliceSpy = vi.spyOn(blob.buffer, 'slice');
+      const engine = await RubatoWebGpuEngineV10.create(blob);
+      expect(sliceSpy).toHaveBeenCalledTimes(0);
+      sliceSpy.mockRestore();
+
+      const internal = engine as unknown as {
+        styleProtos: Float32Array;
+        mS0: { w: Float32Array; b: Float32Array };
+        mS1: { w: Float32Array; b: Float32Array };
+        mLemb: Float32Array;
+        mPreFilms: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        mCoreFilms: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        mCodaFilms: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        mSbias: { w: Float32Array; b: Float32Array };
+        mTb0: { w: Float32Array; b: Float32Array };
+        mTb1: { w: Float32Array; b: Float32Array };
+        pS0: { w: Float32Array; b: Float32Array };
+        pPreFilms: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        eS0: { w: Float32Array; b: Float32Array };
+        ePreFilms: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        fTfreqs: Float32Array;
+        fBada: Array<{ w: Int8Array; s: Float32Array; b: Float32Array }>;
+        fFada: { w: Int8Array; s: Float32Array; b: Float32Array };
+      };
+
+      const views: ArrayBufferView[] = [
+        internal.styleProtos,
+        internal.mS0.w, internal.mS0.b,
+        internal.mS1.w, internal.mS1.b,
+        internal.mLemb,
+        ...internal.mPreFilms.flatMap((f) => [f.w, f.s, f.b]),
+        ...internal.mCoreFilms.flatMap((f) => [f.w, f.s, f.b]),
+        ...internal.mCodaFilms.flatMap((f) => [f.w, f.s, f.b]),
+        internal.mSbias.w, internal.mSbias.b,
+        internal.mTb0.w, internal.mTb0.b,
+        internal.mTb1.w, internal.mTb1.b,
+        internal.pS0.w, internal.pS0.b,
+        ...internal.pPreFilms.flatMap((f) => [f.w, f.s, f.b]),
+        internal.eS0.w, internal.eS0.b,
+        ...internal.ePreFilms.flatMap((f) => [f.w, f.s, f.b]),
+        internal.fTfreqs,
+        ...internal.fBada.flatMap((f) => [f.w, f.s, f.b]),
+        internal.fFada.w, internal.fFada.s, internal.fFada.b,
+      ];
+
+      const uniqueBuffers = new Set(views.map((v) => v.buffer));
+      expect(uniqueBuffers.size).toBe(1);
+      expect(uniqueBuffers.has(blob.buffer)).toBe(false);
+      engine.dispose();
+    } finally {
+      mock.restore();
+    }
+  });
+
+  it('defers macro GPU readback until Window 0 with zero mapAsync calls before Window 0 and bit-exact parity across tightGpu and desktop paths', async () => {
+    const score = makePolyphonicScoreV10();
+    const blob = buildSyntheticOrv10Blob({ hasCritic: true });
+    const fillDeterministic = (arr: Float32Array) => {
+      for (let i = 0; i < arr.length; i++) arr[i] = ((i % 19) - 9) * 0.015;
+    };
+
+    const runPath = async (tightGpu: boolean) => {
+      const mock = installMockWebGpuV10({ tightGpu, fillReadback: fillDeterministic });
+      try {
+        const engine = await RubatoWebGpuEngineV10.create(blob);
+        mock.resetStats();
+        const styledOut = await engine.predict(score, () => 0, () => {}, {
+          styleId: 1,
+          cfgScale: OPUSLIN_V10_DEFAULT_CFG_SCALE,
+          encLoops: 2,
+          bestOf: 2,
+        });
+        const stats = mock.getStats();
+        // Macro pass submits first, followed by Window 0 submit(s), with ZERO mapAsync calls in between.
+        expect(stats.mapAsyncCalls).toBe(1);
+        expect(stats.timeline[0]).toBe('submit');
+        expect(stats.timeline[1]).toBe('submit');
+        expect(stats.timeline.at(-1)).toBe('mapAsync');
+        expect(stats.timeline.indexOf('mapAsync')).toBe(stats.timeline.length - 1);
+        engine.dispose();
+        return styledOut;
+      } finally {
+        mock.restore();
+      }
+    };
+
+    const tightStyled = await runPath(true);
+    const desktopStyled = await runPath(false);
+    expect(tightStyled.notes).toEqual(desktopStyled.notes);
+    expect(tightStyled.pedals).toEqual(desktopStyled.pedals);
+    expect(Array.from(tightStyled._pred12 ?? [])).toEqual(Array.from(desktopStyled._pred12 ?? []));
   });
 });
 
