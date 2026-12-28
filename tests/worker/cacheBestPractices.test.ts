@@ -957,4 +957,55 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     expect(withHints).toMatch(/^\/\r?\n  Link: <\/assets\/index-abc\.js>/m);
     expect(withHints).toMatch(/^\/listen\/\*\r?\n  Link: <\/assets\/index-abc\.js>/m);
   });
+
+  it('canonicalizes ?lang= cache keys and keeps locale-projected editorial responses well under isolate cache limits', async () => {
+    const rawDb = createCatalogD1();
+    const r2 = createMemoryR2();
+    const ctx = createExecutionContext();
+    const counting = wrapCountingD1(rawDb);
+    const env = { CATALOG: counting.db, BIG_FILES: r2 };
+
+    // 1. GET /api/catalog/playlists?lang=en fits comfortably inside the 512 KiB isolate cache entry limit (<150 KB)
+    const enResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists?lang=en'), env, ctx);
+    expect(enResp.status).toBe(200);
+    const enBody = await enResp.text();
+    expect(Buffer.byteLength(enBody, 'utf8')).toBeLessThan(80_000);
+    expect(enBody.length * 2).toBeLessThan(150_000);
+
+    // 2. Equivalent parameter order, duplicate ?lang=, and alternate hostnames share the same isolate cache key
+    clearWorkerCache();
+    counting.reset();
+    const featEn = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists?lang=en&featured=1'),
+      env,
+      ctx,
+    );
+    expect(featEn.status).toBe(200);
+    expect(counting.getCount()).toBeGreaterThan(0);
+
+    clearWorkerCache();
+    counting.reset();
+    for (const aliasUrl of [
+      'https://opuslin.uk/api/catalog/playlists?featured=1&lang=en',
+      'https://m.opuslin.uk/api/catalog/playlists?lang=en&lang=ja&featured=1&utm_source=test',
+      'https://origin.opuslin.uk/api/catalog/playlists?featured=1&lang=%20en%20',
+    ]) {
+      const hit = await catalogApi(new Request(aliasUrl), env, ctx);
+      expect(hit.status, aliasUrl).toBe(200);
+    }
+    expect(counting.getCount()).toBe(0);
+
+    // 3. Different valid ?lang= values produce distinct cached payloads and ETags
+    const zhResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists?lang=zh-CN'), env, ctx);
+    expect(zhResp.status).toBe(200);
+    expect(zhResp.headers.get('etag')).not.toBe(enResp.headers.get('etag'));
+
+    // 4. Unsupported ?lang= returns 400 with no-store and is never cached
+    const badLang = await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists?lang=xx'), env, ctx);
+    expect(badLang.status).toBe(400);
+    expect(badLang.headers.get('cache-control')).toBe('no-store');
+    expect(badLang.headers.get('cdn-cache-control')).toBe('no-store');
+
+    await ctx.flush();
+  });
 });

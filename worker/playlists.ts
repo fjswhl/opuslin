@@ -9,6 +9,7 @@ import type {
   PlaylistTrack,
 } from '../catalog/playlistTypes';
 import seedPlaylistsJson from '../catalog/works/playlists.json';
+import type { Locale } from '../src/i18n/catalog';
 
 interface PlaylistRow {
   id: string;
@@ -19,7 +20,7 @@ interface PlaylistRow {
   accent: string;
   title: string;
   tagline: string;
-  description: string;
+  description?: string;
   i18n: string;
   covers: string;
   estimated_minutes: number;
@@ -74,6 +75,47 @@ function parseJson<T>(raw: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function stripPlaylistEntryDescription(entry: PlaylistI18nEntry | undefined): PlaylistI18nEntry | undefined {
+  if (!entry) return undefined;
+  const cleaned: PlaylistI18nEntry = {};
+  if (entry.title) cleaned.title = entry.title;
+  if (entry.tagline) cleaned.tagline = entry.tagline;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+}
+
+function projectPlaylistSummaryI18n(
+  i18n: Record<string, PlaylistI18nEntry> | undefined,
+  lang?: Locale,
+): Record<string, PlaylistI18nEntry> {
+  if (!i18n || lang === 'zh-CN') return {};
+  if (!lang) {
+    const out: Record<string, PlaylistI18nEntry> = {};
+    for (const [key, entry] of Object.entries(i18n)) {
+      const cleaned = stripPlaylistEntryDescription(entry);
+      if (cleaned) out[key] = cleaned;
+    }
+    return out;
+  }
+  const out: Record<string, PlaylistI18nEntry> = {};
+  const target = stripPlaylistEntryDescription(i18n[lang]);
+  if (target) out[lang] = target;
+  if (lang !== 'en') {
+    const missingField = !target?.title?.trim() || !target?.tagline?.trim();
+    if (missingField) {
+      const fallbackEn = stripPlaylistEntryDescription(i18n.en);
+      if (fallbackEn) out.en = fallbackEn;
+    }
+  }
+  return out;
+}
+
+function projectPlaylistSummary(summary: PlaylistSummary, lang?: Locale): PlaylistSummary {
+  return {
+    ...summary,
+    i18n: projectPlaylistSummaryI18n(summary.i18n, lang),
+  };
 }
 
 function rowToSummary(row: PlaylistRow): PlaylistSummary {
@@ -213,6 +255,7 @@ export interface PlaylistListQuery {
   featured?: boolean;
   category?: string;
   q?: string;
+  lang?: Locale;
 }
 
 export function isValidPlaylistCategory(value: string): value is PlaylistCategoryId | string {
@@ -228,7 +271,7 @@ export function querySeedPlaylistsList(query: PlaylistListQuery): PlaylistListRe
     return matchesPlaylistQuery(rec.summary, rec.description, rec.tracks, words);
   });
   return {
-    items: filtered.map((r) => r.summary),
+    items: filtered.map((r) => projectPlaylistSummary(r.summary, query.lang)),
     total: seedRecords.length,
     filteredTotal: filtered.length,
     categories: buildCategoryCounts(seedRecords.map((r) => r.summary)),
@@ -247,7 +290,7 @@ export function querySeedPlaylistDetail(id: string): PlaylistDetail | null {
     related: selectRelated(
       found.summary,
       seedRecords.map((r) => r.summary),
-    ),
+    ).map((rel) => projectPlaylistSummary(rel)),
   };
 }
 
@@ -336,10 +379,16 @@ export async function listPlaylistsFromD1(
     return querySeedPlaylistsList(query);
   }
 
+  const words = query.q ? tokenizeSearch(query.q) : [];
+  const selectColumns =
+    words.length > 0
+      ? 'id, category, featured, published, sort_order, accent, title, tagline, description, i18n, covers, estimated_minutes, track_count, composer_count, updated_at'
+      : 'id, category, featured, published, sort_order, accent, title, tagline, i18n, covers, estimated_minutes, track_count, composer_count, updated_at';
+
   const [{ results: publishedRows }, uniqueCount] = await Promise.all([
     db
       .prepare(
-        `SELECT id, category, featured, published, sort_order, accent, title, tagline, description, i18n, covers, estimated_minutes, track_count, composer_count, updated_at
+        `SELECT ${selectColumns}
          FROM catalog_playlists
          WHERE published = 1
          ORDER BY sort_order ASC, id ASC`,
@@ -356,7 +405,6 @@ export async function listPlaylistsFromD1(
   ]);
 
   const summaries = publishedRows.map(rowToSummary);
-  const words = query.q ? tokenizeSearch(query.q) : [];
 
   let tracksByPlaylist: Map<string, PlaylistTrack[]> | null = null;
   if (words.length > 0 && publishedRows.length > 0) {
@@ -386,9 +434,9 @@ export async function listPlaylistsFromD1(
     if (query.category && summary.category !== query.category) continue;
     if (words.length > 0) {
       const tracks = tracksByPlaylist?.get(summary.id) ?? [];
-      if (!matchesPlaylistQuery(summary, row.description, tracks, words)) continue;
+      if (!matchesPlaylistQuery(summary, row.description ?? '', tracks, words)) continue;
     }
-    filtered.push(summary);
+    filtered.push(projectPlaylistSummary(summary, query.lang));
   }
 
   return {
@@ -434,7 +482,7 @@ export async function getPlaylistDetailFromD1(
       .all<PlaylistTrackRow>(),
     db
       .prepare(
-        `SELECT id, category, featured, published, sort_order, accent, title, tagline, description, i18n, covers, estimated_minutes, track_count, composer_count, updated_at
+        `SELECT id, category, featured, published, sort_order, accent, title, tagline, i18n, covers, estimated_minutes, track_count, composer_count, updated_at
          FROM catalog_playlists
          WHERE published = 1 AND id <> ?
          ORDER BY (CASE WHEN category = ? THEN 0 WHEN featured = 1 THEN 1 ELSE 2 END) ASC, sort_order ASC, id ASC
@@ -447,9 +495,9 @@ export async function getPlaylistDetailFromD1(
   const summary = rowToSummary(row);
   const detail: PlaylistDetail = {
     ...summary,
-    description: row.description,
+    description: row.description ?? '',
     tracks: trackRows.map(rowToTrack),
-    related: siblingRows.map(rowToSummary),
+    related: siblingRows.map((sibling) => projectPlaylistSummary(rowToSummary(sibling))),
   };
   writePlaylistDetailCache(db, id, detail);
   return detail;

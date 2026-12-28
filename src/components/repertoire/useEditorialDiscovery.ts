@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import showcase from '../../../catalog/works/discover-showcase.json';
+import { useLocale } from '../../i18n';
 import type { AlbumPlayback } from '../../store/useScoreStore';
 import {
   fetchCuratedGuides,
@@ -117,12 +118,13 @@ export const SHOWCASE_TOTAL_SETS = showcaseStats.sets ?? SHOWCASE_FEATURED_SETS.
 export const SHOWCASE_TOTAL_GUIDES = showcaseStats.guides ?? SHOWCASE_FEATURED_GUIDES.length;
 
 export function useFeaturedSets() {
+  const locale = useLocale();
   const [sets, setSets] = useState<readonly CuratedSetSummary[]>(SHOWCASE_FEATURED_SETS);
   const [totalSets, setTotalSets] = useState<number>(SHOWCASE_TOTAL_SETS);
 
   useEffect(() => {
     const abort = new AbortController();
-    fetchCuratedSets({ featured: true }, abort.signal)
+    fetchCuratedSets({ featured: true, lang: locale }, abort.signal)
       .then((res) => {
         if (abort.signal.aborted) return;
         if (res.items.length > 0) {
@@ -134,18 +136,19 @@ export function useFeaturedSets() {
         /* Keep offline showcase snapshot if server is unreachable. */
       });
     return () => abort.abort();
-  }, []);
+  }, [locale]);
 
   return { sets, totalSets };
 }
 
 export function useFeaturedGuides() {
+  const locale = useLocale();
   const [guides, setGuides] = useState<readonly CuratedGuideItem[]>(SHOWCASE_FEATURED_GUIDES);
   const [totalGuides, setTotalGuides] = useState<number>(SHOWCASE_TOTAL_GUIDES);
 
   useEffect(() => {
     const abort = new AbortController();
-    fetchCuratedGuides({ featured: true }, abort.signal)
+    fetchCuratedGuides({ featured: true, lang: locale }, abort.signal)
       .then((res) => {
         if (abort.signal.aborted) return;
         if (res.items.length > 0) {
@@ -157,7 +160,7 @@ export function useFeaturedGuides() {
         /* Keep offline showcase snapshot if server is unreachable. */
       });
     return () => abort.abort();
-  }, []);
+  }, [locale]);
 
   return { guides, totalGuides };
 }
@@ -172,11 +175,13 @@ export interface CuratedListState<T> {
 }
 
 export function useCuratedSets(query?: CuratedSetListQuery): CuratedListState<CuratedSetSummary> {
+  const locale = useLocale();
   const featured = query?.featured;
   const genre = query?.genre || '';
   const composer = query?.composer || '';
   const kind = query?.kind;
   const q = query?.q?.trim() || '';
+  const lang = query?.lang ?? locale;
 
   const [items, setItems] = useState<readonly CuratedSetSummary[]>([]);
   const [total, setTotal] = useState<number>(SHOWCASE_TOTAL_SETS);
@@ -200,6 +205,7 @@ export function useCuratedSets(query?: CuratedSetListQuery): CuratedListState<Cu
         ...(composer ? { composer } : {}),
         ...(kind ? { kind } : {}),
         ...(q ? { q } : {}),
+        lang,
       },
       abort.signal,
       attempt > 0 ? { bypassCache: true } : undefined,
@@ -218,7 +224,7 @@ export function useCuratedSets(query?: CuratedSetListQuery): CuratedListState<Cu
         setError(true);
       });
     return () => abort.abort();
-  }, [featured, genre, composer, kind, q, attempt]);
+  }, [featured, genre, composer, kind, q, lang, attempt]);
 
   return { items, total, filteredTotal, loading, error, retry };
 }
@@ -226,9 +232,11 @@ export function useCuratedSets(query?: CuratedSetListQuery): CuratedListState<Cu
 export function useCuratedGuides(
   query?: CuratedGuideListQuery,
 ): CuratedListState<CuratedGuideItem> {
+  const locale = useLocale();
   const featured = query?.featured;
   const composer = query?.composer || '';
   const q = query?.q?.trim() || '';
+  const lang = query?.lang ?? locale;
 
   const [items, setItems] = useState<readonly CuratedGuideItem[]>([]);
   const [total, setTotal] = useState<number>(SHOWCASE_TOTAL_GUIDES);
@@ -250,6 +258,7 @@ export function useCuratedGuides(
         ...(featured ? { featured: true } : {}),
         ...(composer ? { composer } : {}),
         ...(q ? { q } : {}),
+        lang,
       },
       abort.signal,
       attempt > 0 ? { bypassCache: true } : undefined,
@@ -268,7 +277,7 @@ export function useCuratedGuides(
         setError(true);
       });
     return () => abort.abort();
-  }, [featured, composer, q, attempt]);
+  }, [featured, composer, q, lang, attempt]);
 
   return { items, total, filteredTotal, loading, error, retry };
 }

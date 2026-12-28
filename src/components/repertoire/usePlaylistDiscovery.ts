@@ -14,6 +14,7 @@ export { useRandomLibraryStarter } from './useRandomLibraryStarter';
 type OpenScoreCallback = (id: string, play: boolean, playback?: AlbumPlayback) => void;
 
 export function useFeaturedPlaylists() {
+  const locale = useLocale();
   const [playlists, setPlaylists] = useState<readonly CuratedPlaylistSummary[]>(
     showcase.playlists as unknown as readonly CuratedPlaylistSummary[],
   );
@@ -21,7 +22,7 @@ export function useFeaturedPlaylists() {
 
   useEffect(() => {
     const abort = new AbortController();
-    fetchCuratedPlaylists({ featured: true }, abort.signal)
+    fetchCuratedPlaylists({ featured: true, lang: locale }, abort.signal)
       .then((res) => {
         if (abort.signal.aborted) return;
         if (res.items.length > 0) {
@@ -33,7 +34,7 @@ export function useFeaturedPlaylists() {
         /* Keep offline showcase snapshot if server is unreachable. */
       });
     return () => abort.abort();
-  }, []);
+  }, [locale]);
 
   return { playlists, totalPlaylists };
 }

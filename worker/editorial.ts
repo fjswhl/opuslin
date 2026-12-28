@@ -12,6 +12,7 @@ import type {
 } from '../catalog/editorialTypes';
 import seedGuidesJson from '../catalog/works/guides.json';
 import seedSetsJson from '../catalog/works/sets.json';
+import type { Locale } from '../src/i18n/catalog';
 
 interface SetSummaryRow {
   id: string;
@@ -254,12 +255,52 @@ export interface SetListQuery {
   composer?: string;
   kind?: CuratedSetKind;
   q?: string;
+  lang?: Locale;
 }
 
 export interface GuideListQuery {
   featured?: boolean;
   composer?: string;
   q?: string;
+  lang?: Locale;
+}
+
+function projectEditorialI18n<T extends { [K in F]?: string }, F extends keyof T>(
+  i18n: Record<string, T> | undefined,
+  fields: readonly F[],
+  lang?: Locale,
+): Record<string, T> {
+  if (!i18n || lang === 'zh-CN') return {};
+  if (!lang) return i18n;
+  const out: Record<string, T> = {};
+  const target = i18n[lang];
+  if (target) out[lang] = target;
+  if (lang !== 'en') {
+    const missingField = fields.some((field) => !target?.[field]?.trim());
+    if (missingField && i18n.en) {
+      out.en = i18n.en;
+    }
+  }
+  return out;
+}
+
+const SET_I18N_FIELDS = ['title', 'caption'] as const;
+const GUIDE_I18N_FIELDS = ['title', 'note', 'piece'] as const;
+
+function projectSetSummary(summary: CuratedSetSummary, lang?: Locale): CuratedSetSummary {
+  if (!lang) return summary;
+  return {
+    ...summary,
+    i18n: projectEditorialI18n(summary.i18n, SET_I18N_FIELDS, lang),
+  };
+}
+
+function projectGuideItem(item: CuratedGuideItem, lang?: Locale): CuratedGuideItem {
+  if (!lang) return item;
+  return {
+    ...item,
+    i18n: projectEditorialI18n(item.i18n, GUIDE_I18N_FIELDS, lang),
+  };
 }
 
 function filterSets(summaries: readonly CuratedSetSummary[], query: SetListQuery): CuratedSetSummary[] {
@@ -286,7 +327,7 @@ export function querySeedSetsList(query: SetListQuery): CuratedSetListResponse {
   const summaries = seedSetRecords.map((r) => r.summary);
   const filtered = filterSets(summaries, query);
   return {
-    items: filtered,
+    items: filtered.map((summary) => projectSetSummary(summary, query.lang)),
     total: summaries.length,
     filteredTotal: filtered.length,
     source: 'seed',
@@ -305,7 +346,7 @@ export function querySeedSetDetail(id: string): CuratedSetDetail | null {
 export function querySeedGuidesList(query: GuideListQuery): CuratedGuideListResponse {
   const filtered = filterGuides(seedGuideRecords, query);
   return {
-    items: filtered,
+    items: filtered.map((item) => projectGuideItem(item, query.lang)),
     total: seedGuideRecords.length,
     filteredTotal: filtered.length,
     source: 'seed',
@@ -386,7 +427,7 @@ export async function listSetsFromD1(
   const filtered = filterSets(summaries, query);
 
   return {
-    items: filtered,
+    items: filtered.map((summary) => projectSetSummary(summary, query.lang)),
     total: summaries.length,
     filteredTotal: filtered.length,
     source: 'd1',
@@ -436,7 +477,7 @@ export async function listGuidesFromD1(
   const filtered = filterGuides(items, query);
 
   return {
-    items: filtered,
+    items: filtered.map((item) => projectGuideItem(item, query.lang)),
     total: items.length,
     filteredTotal: filtered.length,
     source: 'd1',

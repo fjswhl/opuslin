@@ -214,7 +214,7 @@ export interface PlaylistFetchOptions {
 }
 
 export async function fetchCuratedPlaylists(
-  query?: { featured?: boolean; category?: string; q?: string },
+  query?: { featured?: boolean; category?: string; q?: string; lang?: Locale },
   signal?: AbortSignal,
   options?: PlaylistFetchOptions,
 ): Promise<CuratedPlaylistListResponse> {
@@ -224,6 +224,7 @@ export async function fetchCuratedPlaylists(
   if (query?.category) params.set('category', query.category);
   const q = query?.q?.trim();
   if (q) params.set('q', q);
+  if (query?.lang) params.set('lang', query.lang);
   params.sort();
   const path = '/api/catalog/playlists' + (params.size ? '?' + params.toString() : '');
   const bypassCache = Boolean(options?.bypassCache);

@@ -30,12 +30,14 @@ export interface CuratedSetListQuery {
   composer?: string;
   kind?: CuratedSetKind;
   q?: string;
+  lang?: Locale;
 }
 
 export interface CuratedGuideListQuery {
   featured?: boolean;
   composer?: string;
   q?: string;
+  lang?: Locale;
 }
 
 const CURATED_SETS_HEADING: Record<Locale, string> = {
@@ -232,6 +234,7 @@ export async function fetchCuratedSets(
   if (query?.kind) params.set('kind', query.kind);
   const q = query?.q?.trim();
   if (q) params.set('q', q);
+  if (query?.lang) params.set('lang', query.lang);
   params.sort();
   const path = '/api/catalog/sets' + (params.size ? '?' + params.toString() : '');
   const bypassCache = Boolean(options?.bypassCache);
@@ -334,6 +337,7 @@ export async function fetchCuratedGuides(
   if (query?.composer) params.set('composer', query.composer);
   const q = query?.q?.trim();
   if (q) params.set('q', q);
+  if (query?.lang) params.set('lang', query.lang);
   params.sort();
   const path = '/api/catalog/guides' + (params.size ? '?' + params.toString() : '');
   const bypassCache = Boolean(options?.bypassCache);
