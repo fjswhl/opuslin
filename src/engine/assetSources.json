@@ -39,6 +39,11 @@
                               "revision":  "8ca7a7fccf2b16712a8636f203615f78",
                               "release":  "score-follow-stream-int8-v1"
                           },
+    "scoreFollowStreamBin":  {
+                                 "path":  "/models/score_follow_stream.bin",
+                                 "revision":  "2b64cb4fcdee97c2a8da379bf67cdd0e",
+                                 "release":  "score-follow-stream-osf2-v2"
+                             },
     "scoreIdIndex":  {
                          "path":  "/models/score_id_index.bin",
                          "revision":  "521ecbf59061ae0fbfb145068c7b1476",

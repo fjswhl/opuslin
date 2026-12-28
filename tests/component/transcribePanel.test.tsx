@@ -1239,4 +1239,62 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
 
     await expectNoA11yViolations(container);
   });
+
+  it('exposes localized alt text for single-page and multi-page transcribed score images inside the sheet region', async () => {
+    const user = userEvent.setup();
+
+    // 1. Single-page transcription
+    vi.mocked(renderMusicXmlToSvgPages).mockResolvedValueOnce([
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000"></svg>',
+    ]);
+
+    const { container, unmount } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    const singleRegion = screen.getByRole('region', { name: '实时扒谱五线谱预览' });
+    expect(singleRegion).toHaveClass('tx-sheet-viewport');
+
+    const singleFileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(singleFileInput, new File([new Uint8Array([1, 2, 3])], 'prelude.wav', { type: 'audio/wav' }));
+    await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+    const singlePageImg = await screen.findByRole('img', { name: '第 1 页钢琴谱，共 1 页' });
+    expect(singlePageImg.tagName).toBe('IMG');
+    expect(singlePageImg).toHaveAttribute('alt', '第 1 页钢琴谱，共 1 页');
+    expect(singleRegion).toContainElement(singlePageImg);
+    await expectNoA11yViolations(container);
+
+    unmount();
+    useTranscribeStore.getState().resetStore();
+
+    // 2. Multi-page transcription
+    vi.mocked(renderMusicXmlToSvgPages).mockResolvedValueOnce([
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000"><text>p1</text></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000"><text>p2</text></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000"><text>p3</text></svg>',
+    ]);
+
+    const { container: multiContainer } = render(
+      <TranscribePanel publishableKey={null} onOpenStudio={vi.fn()} onImported={vi.fn()} />,
+    );
+
+    const multiRegion = screen.getByRole('region', { name: '实时扒谱五线谱预览' });
+    expect(multiRegion).toHaveClass('tx-sheet-viewport');
+
+    const multiFileInput = multiContainer.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(multiFileInput, new File([new Uint8Array([1, 2, 3])], 'ballade.wav', { type: 'audio/wav' }));
+    await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
+
+    const page1 = await screen.findByRole('img', { name: '第 1 页钢琴谱，共 3 页' });
+    const page2 = screen.getByRole('img', { name: '第 2 页钢琴谱，共 3 页' });
+    const page3 = screen.getByRole('img', { name: '第 3 页钢琴谱，共 3 页' });
+    expect(page1).toHaveAttribute('alt', '第 1 页钢琴谱，共 3 页');
+    expect(page2).toHaveAttribute('alt', '第 2 页钢琴谱，共 3 页');
+    expect(page3).toHaveAttribute('alt', '第 3 页钢琴谱，共 3 页');
+    expect(multiRegion).toContainElement(page1);
+    expect(multiRegion).toContainElement(page2);
+    expect(multiRegion).toContainElement(page3);
+    await expectNoA11yViolations(multiContainer);
+  });
 });

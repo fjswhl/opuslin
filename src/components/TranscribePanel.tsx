@@ -92,14 +92,14 @@ type SessionItem = TranscribeSessionItem;
 
 const engravingInFlight = new Set<string>();
 
-const LiveSvgPage = memo(function LiveSvgPage({ svg }: { svg: string }) {
+const LiveSvgPage = memo(function LiveSvgPage({ svg, alt }: { svg: string; alt: string }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
     const object = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     setUrl(object);
     return () => URL.revokeObjectURL(object);
   }, [svg]);
-  return url ? <img src={url} alt="" className="block h-auto w-full" /> : null;
+  return url ? <img src={url} alt={alt} className="block h-auto w-full" /> : null;
 });
 
 function fmtSec(sec: number): string {
@@ -2164,7 +2164,10 @@ export default function TranscribePanel({
                     <div className="flex flex-col gap-4">
                       {liveSheetPages.map((svg, idx) => (
                         <div key={idx} className="overflow-hidden rounded bg-white">
-                          <LiveSvgPage svg={svg} />
+                          <LiveSvgPage
+                            svg={svg}
+                            alt={t('第 {0} 页钢琴谱，共 {1} 页', idx + 1, liveSheetPages.length)}
+                          />
                         </div>
                       ))}
                     </div>

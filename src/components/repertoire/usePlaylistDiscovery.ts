@@ -24,8 +24,10 @@ export function useFeaturedPlaylists() {
     fetchCuratedPlaylists({ featured: true }, abort.signal)
       .then((res) => {
         if (abort.signal.aborted) return;
-        setPlaylists(res.items);
-        setTotalPlaylists(res.total);
+        if (res.items.length > 0) {
+          setPlaylists(res.items);
+          if (res.total > 0) setTotalPlaylists(res.total);
+        }
       })
       .catch(() => {
         /* Keep offline showcase snapshot if server is unreachable. */
@@ -62,13 +64,20 @@ export function useCuratedPlaylistStarter(
     setPlaylistError(null);
   }, []);
 
-  async function startPlaylist(playlistId: string, playOptions?: { shuffle?: boolean }) {
+  async function startPlaylist(
+    playlistId: string,
+    playOptions?: { shuffle?: boolean; bypassCache?: boolean },
+  ) {
     if (startingPlaylist) return;
     setStartingPlaylist(playlistId);
     setPlaylistError(null);
     options?.onStart?.();
     try {
-      const found = await fetchCuratedPlaylist(playlistId);
+      const found = await fetchCuratedPlaylist(
+        playlistId,
+        undefined,
+        playOptions?.bypassCache ? { bypassCache: true } : undefined,
+      );
       if (!found) {
         const notFoundError: CuratedPlaylistError = {
           kind: 'not_found',
@@ -101,10 +110,10 @@ export function useCuratedPlaylistStarter(
 
   function retryPlaylist() {
     if (!playlistError) return Promise.resolve();
-    return startPlaylist(
-      playlistError.playlistId,
-      playlistError.shuffle ? { shuffle: true } : undefined,
-    );
+    return startPlaylist(playlistError.playlistId, {
+      ...(playlistError.shuffle ? { shuffle: true } : {}),
+      bypassCache: true,
+    });
   }
 
   return {
