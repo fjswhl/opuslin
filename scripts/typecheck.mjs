@@ -1,6 +1,19 @@
-// Run static UI guards and all four TypeScript projects concurrently.
+// Run i18n checks/typegen, static UI guards and all four TypeScript projects concurrently.
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
+import { syncI18nTypes, validateMessages } from './i18n-loader.mjs';
+
+const i18nValidation = validateMessages();
+if (!i18nValidation.ok) {
+  process.stderr.write(
+    `[typecheck] i18n validation failed (${i18nValidation.errors.length} issue${i18nValidation.errors.length === 1 ? '' : 's'}):\n`,
+  );
+  for (const error of i18nValidation.errors) {
+    process.stderr.write(`  - ${error}\n`);
+  }
+  process.exit(1);
+}
+syncI18nTypes();
 
 const tsc = resolve('node_modules/typescript/bin/tsc');
 
