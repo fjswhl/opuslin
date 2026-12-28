@@ -277,7 +277,7 @@ main#stand-main:focus { outline:none; }
   }
 }
 .stand-follow-sheet {
-  position:fixed; right:max(12px, var(--margin)); bottom:clamp(74px, 9dvh, 102px); z-index:20;
+  position:fixed; right:max(12px, var(--margin, clamp(16px,3vw,52px))); bottom:clamp(74px, 9dvh, 102px); z-index:550;
   width:min(300px, calc(100% - 24px)); padding:14px 16px; border-radius:14px;
   background:var(--card-bg, #fffcf6); border:1px solid var(--line);
   box-shadow:0 16px 38px rgba(32, 22, 12, .18);
@@ -289,7 +289,7 @@ main#stand-main:focus { outline:none; }
 .stand-follow-sheet-head {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
 }
-.stand-follow-sheet-head strong { font-size:14px; font-weight:650; color:var(--ink); }
+.stand-follow-sheet-head :is(h2, strong, [data-slot=dialog-title]) { margin:0; font-size:14px; font-weight:650; color:var(--ink); }
 .stand-follow-field { display:flex; flex-direction:column; gap:4px; min-width:0; }
 .stand-follow-sheet-foot {
   display:flex; align-items:center; gap:10px; padding-top:8px; border-top:1px solid var(--line);
@@ -363,6 +363,7 @@ main#stand-main:focus { outline:none; }
 }
 @media(max-width:560px){
   .stand-page { --margin:12px; grid-template-rows:68px minmax(0,1fr) 60px; }
+  .stand-follow-sheet { --margin:12px; }
   .stand-page header { gap:2px; }
   .stand-page header > button { margin-left:-8px; }
   .stand-title h1 { font-size:17px; }
@@ -433,6 +434,7 @@ main#stand-main:focus { outline:none; }
   --border:var(--line);
   --input:var(--control-border);
   --ring:var(--ink);
+  --focus-outline-color:var(--ring);
 }
 .stand[data-theme='dark'] .stand-page {
   background:linear-gradient(180deg, rgba(189, 123, 52, 0.08), transparent 44%), var(--bg);
@@ -534,6 +536,7 @@ main#stand-main:focus { outline:none; }
   --border:var(--line);
   --input:var(--control-border);
   --ring:var(--ink);
+  --focus-outline-color:var(--ring);
 }
 .stand[data-theme='sepia'] .stand-page {
   background:linear-gradient(180deg, rgba(164, 108, 44, 0.14), transparent 48%), var(--bg);
