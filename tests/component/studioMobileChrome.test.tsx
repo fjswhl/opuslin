@@ -155,9 +155,11 @@ describe('StudioPanel mobile overflow and display tools popovers', () => {
     useStudioStore.setState({ busy: false, exportingWav: true });
     rerender(<StudioPanel publishableKey="pk_test_123" />);
 
-    expect(screen.getByRole('button', { name: /Save record/i })).toBeEnabled();
-    expect(screen.getByRole('button', { name: /Rendering/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Download MIDI/i })).toBeEnabled();
+    const menuPopover = document.querySelector('.studio-menu-popover') as HTMLElement;
+    expect(menuPopover).not.toBeNull();
+    expect(within(menuPopover).getByRole('button', { name: /Save record/i })).toBeEnabled();
+    expect(within(menuPopover).getByRole('button', { name: /Rendering/i })).toBeDisabled();
+    expect(within(menuPopover).getByRole('button', { name: /Download MIDI/i })).toBeEnabled();
   });
 
   it('exposes Track switch, Harmony analysis, Show scale degrees, and Music stand in the Tools popover and updates the score immediately', () => {

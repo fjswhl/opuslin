@@ -502,6 +502,20 @@
   color: var(--ink-3);
 }
 
+.id-footnote-keyboard {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .id-footnote-keyboard {
+    display: inline;
+  }
+
+  .id-footnote-touch {
+    display: none;
+  }
+}
+
 /* Column 3: Roman-Numeral Archival Index */
 .id-col-alts {
   padding: 24px 0 22px 32px;
@@ -719,6 +733,32 @@
 }
 
 @media (max-width: 720px) {
+  .id-source-rail {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+  }
+
+  .id-source-rail [data-slot='button'] {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 52px;
+    padding: 6px 4px;
+    flex-direction: column;
+    gap: 4px;
+    border-radius: 8px;
+    font-size: 11px;
+    line-height: 1.15;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .id-staff-gallery {
     height: 234px;
     padding: 12px 0 14px;
@@ -779,13 +819,6 @@
 
   .id-history-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 480px) {
-  .id-source-rail {
-    border-radius: 14px;
-    gap: 4px;
   }
 }
 
