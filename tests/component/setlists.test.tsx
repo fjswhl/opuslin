@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setLocale } from '@/i18n';
-import enDict from '@/i18n/en.json';
+import enDict from 'virtual:i18n-locale/en';
 import { registerLocale, type MessageKey } from '@/i18n/catalog';
 import { useRecords } from '@/store/recordPlayer';
 import { SETLISTS_STORAGE_KEY, useSetlists } from '@/store/setlists';
