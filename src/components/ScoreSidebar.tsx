@@ -18,6 +18,7 @@ import { unlockPlayback } from '../engine/playbackContext';
 import {
   buildPieceMeta,
   getPlaybackOriginMs,
+  getPlaybackRate,
   getPlaybackTime,
   queueFromAlbumPlayback,
   registerQueueNavigationHandler,
@@ -1124,6 +1125,7 @@ export function ScoreSidebar({
       loadPages: cachedSync.loadPages,
       time: () => getPlaybackTime(),
       originMs: () => getPlaybackOriginMs(),
+      playbackRate: () => getPlaybackRate(),
       seek: (sec: number) => usePlaybackStore.getState().seek(sec),
       subscribe: subscribePlaybackClock,
     };

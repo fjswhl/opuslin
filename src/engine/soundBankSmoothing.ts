@@ -80,6 +80,10 @@ type SampleWithPlayableAudio = BasicSample & {
  * from undecoded (`isDecoded === false`) to decoded (`isDecoded === true`), so
  * cached reads are never double-faded and evicted samples (`releaseDecoded()`)
  * are automatically de-clicked again on subsequent decode.
+ *
+ * Wraps `getPlayableAudio()` when present (spessasynth_core >= 4.4.16 routes both
+ * `SpessaSynthProcessor` synthesis and `getAudioData()` through it), falling back
+ * to `getAudioData()` for mocks or older versions.
  */
 export function attachLazySampleDeclick(bank: BasicSoundBank): void {
   if (!Array.isArray(bank.samples)) return;

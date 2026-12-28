@@ -1622,6 +1622,15 @@
   "琴手": "Pianiste",
   "琴弦共振": "Résonance",
   "重置视角": "Réinitialiser la vue",
+  "旋转视角": "Faire pivoter la caméra",
+  "向左旋转视角": "Pivoter à gauche",
+  "向右旋转视角": "Pivoter à droite",
+  "向上旋转视角": "Pivoter vers le haut",
+  "向下旋转视角": "Pivoter vers le bas",
+  "缩放视角": "Zoomer la caméra",
+  "缩小视角": "Zoom arrière",
+  "放大视角": "Zoom avant",
+  "使用方向键旋转视角，加号和减号缩放，0 或 Home 重置视角，1 至 3 切换视角预设，Enter 或空格试听中央 C；如需完整 88 键键盘演奏，请使用曲谱视图中的平面键盘。": "Utilisez les flèches pour faire pivoter la caméra, plus et moins pour zoomer, 0 ou Origine pour réinitialiser la vue, 1 à 3 pour changer d’angle et Entrée ou Espace pour écouter le do central. Pour jouer sur les 88 touches au clavier, utilisez le clavier 2D dans la vue partition.",
   "琴槌击弦": "Frappe du marteau",
   "泛音共振": "Résonance sympathique",
   "点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放": "Cliquez ou glissez sur les cordes et touches pour jouer ; faites glisser le fond pour pivoter, molette pour zoomer",
@@ -1724,5 +1733,7 @@
   "本地草稿": "Brouillons enregistrés",
   "清空草稿": "Effacer les brouillons",
   "在演奏室试听 · 第 {0} 小节": "Ouvrir au studio · Mesure {0}",
-  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}"
+  "演奏室 · 第 {0} 小节": "Studio · Mesure {0}",
+  "播放速度": "Vitesse de lecture",
+  "播放速度：{0}": "Vitesse de lecture : {0}"
 }

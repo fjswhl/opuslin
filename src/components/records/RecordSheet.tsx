@@ -1,6 +1,7 @@
 import { loadCachedSyncData } from '../../engine/audioCacheSync';
 import {
   getPlaybackOriginMs,
+  getPlaybackRate,
   getPlaybackTime,
   subscribePlaybackClock,
   usePlaybackStore,
@@ -23,6 +24,7 @@ export async function loadRecording(id: number, signal: AbortSignal): Promise<Re
     loadPages: data.loadPages,
     time: () => getPlaybackTime(),
     originMs: () => getPlaybackOriginMs(),
+    playbackRate: () => getPlaybackRate(),
     seek: (time: number) => usePlaybackStore.getState().seek(time),
     subscribe: subscribePlaybackClock,
   };

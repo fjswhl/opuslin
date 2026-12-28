@@ -1,5 +1,6 @@
 import durations from '../assets/records/full/durations.json';
 import { albums } from '../store/featured';
+import { clampPlaybackRate, DEFAULT_PLAYBACK_RATE } from '../store/playbackRate';
 import {
   DEFAULT_HALL_ID,
   DEFAULT_RESONANCE_AMOUNT,
@@ -98,7 +99,11 @@ export interface CachedAudioElementLike {
   readonly readyState: number;
   readonly networkState: number;
   readonly NETWORK_IDLE: number;
-  readonly playbackRate: number;
+  playbackRate: number;
+  defaultPlaybackRate?: number;
+  preservesPitch?: boolean;
+  webkitPreservesPitch?: boolean;
+  mozPreservesPitch?: boolean;
   readonly error: MediaError | null;
   readonly played: { readonly length: number };
   readonly dataset: DOMStringMap;
@@ -140,12 +145,14 @@ export interface CachedAudioTransport {
   pause(options?: { silent?: boolean }): void;
   stop(resetZero?: boolean, options?: { silent?: boolean }): void;
   seek(timeSec: number): void;
+  setPlaybackRate(rate: number): void;
+  getPlaybackRate(): number;
   getCurrentTime(): number;
   getPlaybackOriginMs(): number | null;
   getDuration(): number;
 }
 
-const EVENTS = ['loadedmetadata', 'timeupdate', 'seeked', 'play', 'playing', 'pause', 'waiting', 'ended', 'error'] as const;
+const EVENTS = ['loadedmetadata', 'timeupdate', 'seeked', 'play', 'playing', 'pause', 'waiting', 'ended', 'error', 'ratechange'] as const;
 
 export function createCachedAudioTransport(deps: CachedAudioTransportDeps = {}): CachedAudioTransport {
   const now = deps.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
@@ -158,35 +165,53 @@ export function createCachedAudioTransport(deps: CachedAudioTransportDeps = {}):
   let playSeq = 0;
   let waiting = false;
   let suppressed: string | null = null;
+  let rate = DEFAULT_PLAYBACK_RATE;
   let cb: CachedAudioCallbacks = {};
   const listeners = new Set<() => void>();
 
   let originMs: number | null = null;
   let lastRaw = -1;
   let lastPerf = 0;
+  let lastRate = DEFAULT_PLAYBACK_RATE;
 
-  const reset = () => { originMs = null; lastRaw = -1; lastPerf = 0; };
+  const reset = () => { originMs = null; lastRaw = -1; lastPerf = 0; lastRate = rate; };
   const notify = () => { for (const fn of listeners) try { fn(); } catch {} };
   const run = (fn: () => void) => { try { fn(); } catch {} };
+
+  const applyRate = (node: CachedAudioElementLike | null, nextRate: number) => {
+    if (!node) return;
+    const c = clampPlaybackRate(nextRate);
+    run(() => {
+      node.preservesPitch = node.webkitPreservesPitch = node.mozPreservesPitch = true;
+      node.defaultPlaybackRate = node.playbackRate = c;
+    });
+  };
 
   const sample = () => {
     if (pending !== undefined) return { now: pending, origin: null as number | null };
     if (!el || !scoreId || el.dataset.score !== scoreId) { reset(); return { now: 0, origin: null }; }
     const raw = el.currentTime || 0;
+    const effectiveRate = el.playbackRate > 0 ? el.playbackRate : rate;
     const perf = now();
-    if (el.paused || el.ended || waiting || el.readyState < 2 || (el.playbackRate || 1) !== 1) {
-      originMs = null; lastRaw = raw; lastPerf = perf;
+    if (el.paused || el.ended || waiting || el.readyState < 2 || !(effectiveRate > 0)) {
+      originMs = null; lastRaw = raw; lastPerf = perf; lastRate = effectiveRate;
       return { now: raw, origin: null };
     }
-    if (lastRaw < 0) { lastRaw = raw; lastPerf = perf; return { now: raw, origin: null }; }
+    if (lastRaw < 0 || effectiveRate !== lastRate) {
+      originMs = null; lastRaw = raw; lastPerf = perf; lastRate = effectiveRate;
+      return { now: raw, origin: null };
+    }
     if (raw !== lastRaw) {
-      const est = perf - raw * 1000;
+      const est = perf - (raw / effectiveRate) * 1000;
       if (originMs === null || Math.abs(est - originMs) > 45) originMs = est;
       lastRaw = raw; lastPerf = perf;
     } else if (originMs !== null && perf - lastPerf > 300) originMs = null;
     if (originMs !== null) {
-      const smooth = Math.max(0, (perf - originMs) / 1000);
-      return { now: Math.max(raw - 0.08, Math.min(raw + 0.08, smooth)), origin: originMs };
+      const smooth = Math.max(0, ((perf - originMs) / 1000) * effectiveRate);
+      return {
+        now: Math.max(raw - 0.08 * effectiveRate, Math.min(raw + 0.08 * effectiveRate, smooth)),
+        origin: originMs,
+      };
     }
     return { now: raw, origin: null };
   };
@@ -219,6 +244,7 @@ export function createCachedAudioTransport(deps: CachedAudioTransportDeps = {}):
       el.dataset.score = id;
       el.preload = 'none';
       el.src = url;
+      applyRate(el, rate);
     } else if (initial !== undefined) seek(initial);
     return el;
   };
@@ -268,6 +294,7 @@ export function createCachedAudioTransport(deps: CachedAudioTransportDeps = {}):
     suppressed = null;
     const seq = ++playSeq;
     waiting = node.paused;
+    applyRate(node, rate);
     if (fromSec !== undefined) seek(fromSec);
     else if (node.ended) { node.currentTime = 0; reset(); }
     const fail = () => {
@@ -285,10 +312,11 @@ export function createCachedAudioTransport(deps: CachedAudioTransportDeps = {}):
     const id = el.dataset.score;
     if (!id || id !== scoreId) return;
     const t = e.type;
-    if (t === 'loadedmetadata') { applyPendingSeek(); return notify(); }
+    if (t === 'loadedmetadata') { applyPendingSeek(); applyRate(el, rate); return notify(); }
     if (t === 'timeupdate') { cb.onTimeUpdate?.(id, getCurrentTime()); return notify(); }
     if (t === 'seeked') { reset(); cb.onSeeked?.(id, getCurrentTime()); return notify(); }
-    if (t === 'play') { if (!el.paused) { suppressed = null; cb.onPlay?.(id); notify(); } return; }
+    if (t === 'ratechange') { reset(); return notify(); }
+    if (t === 'play') { if (!el.paused) { applyRate(el, rate); suppressed = null; cb.onPlay?.(id); notify(); } return; }
     if (t === 'playing') { waiting = false; suppressed = null; cb.onPlaying?.(id); return notify(); }
     if (t === 'waiting') { if (!el.paused) { waiting = true; cb.onWaiting?.(id); } return; }
     if (t === 'pause') {
@@ -312,7 +340,21 @@ export function createCachedAudioTransport(deps: CachedAudioTransportDeps = {}):
       reset();
     }
     el = node;
-    if (node) for (const t of EVENTS) node.addEventListener(t, onEvent);
+    if (node) {
+      for (const t of EVENTS) node.addEventListener(t, onEvent);
+      applyRate(node, rate);
+    }
+  };
+
+  const setPlaybackRate = (nextRate: number) => {
+    const clamped = clampPlaybackRate(nextRate);
+    const changed = Math.abs(clamped - rate) >= 1e-4;
+    rate = clamped;
+    applyRate(el, clamped);
+    if (changed) {
+      reset();
+      notify();
+    }
   };
 
   return {
@@ -327,6 +369,8 @@ export function createCachedAudioTransport(deps: CachedAudioTransportDeps = {}):
     pause,
     stop,
     seek,
+    setPlaybackRate,
+    getPlaybackRate: () => rate,
     getCurrentTime,
     getPlaybackOriginMs: () => sample().origin,
     getDuration,
