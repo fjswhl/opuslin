@@ -49,6 +49,9 @@ public/performance-packs/
 # Generated default performances. Keep verified public sheet layouts in git.
 src/assets/listening/*.take.bin
 
+# Generated i18n MessageKey union (recreated automatically by i18n:types / typecheck / Vite)
+src/i18n/.generated/
+
 # Test outputs, verification artifacts & reports
 playwright-report/
 test-results/
