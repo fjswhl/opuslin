@@ -401,6 +401,7 @@ function applyPerStrikeMicroVariationToVoices(
   targetVoices: readonly SynthVoiceInternal[],
   isRapidRepeat: boolean,
   repeatRun: number,
+  skipCursorJitter = false,
 ) {
   if (targetVoices.length === 0) return;
   const { detuneCents, cursorJitterSamples, fcJitterCents } = computeStrikeMicroVariation(
@@ -410,7 +411,7 @@ function applyPerStrikeMicroVariationToVoices(
     nextPrng(),
     nextPrng(),
   );
-  if (detuneCents === 0 && cursorJitterSamples === 0 && fcJitterCents === 0) return;
+  if (detuneCents === 0 && (skipCursorJitter || cursorJitterSamples === 0) && fcJitterCents === 0) return;
 
   for (let i = 0; i < targetVoices.length; i++) {
     const v = targetVoices[i];
@@ -420,7 +421,9 @@ function applyPerStrikeMicroVariationToVoices(
       }
       if (fcJitterCents !== 0) {
         const curFc = v.modulatedGenerators[GeneratorTypes.initialFilterFc];
-        if (curFc < 13400) {
+        const modEnvFc = Math.max(0, v.modulatedGenerators[GeneratorTypes.modEnvToFilterFc] ?? 0);
+        const effFc = curFc + modEnvFc;
+        if (effFc < 13400) {
           v.modulatedGenerators[GeneratorTypes.initialFilterFc] = Math.max(
             1500,
             Math.min(13500, curFc + fcJitterCents),
@@ -428,7 +431,7 @@ function applyPerStrikeMicroVariationToVoices(
         }
       }
     }
-    if (cursorJitterSamples > 0 && v.wavetable && typeof v.wavetable.cursor === 'number') {
+    if (!skipCursorJitter && cursorJitterSamples > 0 && v.wavetable && typeof v.wavetable.cursor === 'number') {
       const maxCursor = typeof v.wavetable.end === 'number' ? Math.max(0, v.wavetable.end - 64) : 0;
       if (v.wavetable.cursor < 8 && v.wavetable.cursor + cursorJitterSamples < maxCursor) {
         v.wavetable.cursor += cursorJitterSamples;
@@ -527,17 +530,17 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   if (!activeMultiChannel && !soften && !isDrum) {
     const dt = (blockTime - lastKeyStrikeSec[pitch]) / playbackRate;
     dtSinceSameKey = dt;
-    if (dt > 0.005 && dt < 0.34) {
+    if (dt > 0.005 && dt < 0.25) {
       repeatRun = Math.min(255, keyRepeatRun[pitch] + 1);
       keyRepeatRun[pitch] = repeatRun;
       isRapidRepeat = true;
-      if (dt < 0.28 && !n.softRepeat) {
+      if (!n.softRepeat) {
         vel = Math.max(12, Math.min(127, vel + ((repeatRun & 1) ? -1 : 1)));
         if (dt < 0.14 && repeatRun >= 2) {
           ch = pitch >= 90 ? SOFT_REPEAT_HIGH_CHANNEL : SOFT_REPEAT_MID_CHANNEL;
         }
       }
-    } else if (dt >= 0.34 || dt < 0) {
+    } else if (dt >= 0.25 || dt < 0) {
       keyRepeatRun[pitch] = 0;
     }
     lastKeyStrikeSec[pitch] = blockTime;
@@ -591,7 +594,7 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
           midiCh.playingNotes[cand.synthPitch] = prevPlaying;
         }
         neighborRR.applyToVoices(spawned, cand, pitch, sr);
-        applyPerStrikeMicroVariationToVoices(spawned, isRapidRepeat, repeatRun);
+        applyPerStrikeMicroVariationToVoices(spawned, isRapidRepeat, repeatRun, true);
         rrVoices = spawned;
       }
     } else {
@@ -599,7 +602,7 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
       const spawned = collectFreshVoices(ch, pitch, null);
       for (let i = 0; i < spawned.length; i++) voiceLogicalPitch.set(spawned[i], pitch);
       neighborRR.applyToVoices(spawned, cand, pitch, sr);
-      applyPerStrikeMicroVariationToVoices(spawned, isRapidRepeat, repeatRun);
+      applyPerStrikeMicroVariationToVoices(spawned, isRapidRepeat, repeatRun, true);
     }
   } else {
     synth.noteOn(ch, pitch, vel);

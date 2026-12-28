@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, afterEach } from 'vitest';
 import { DOMParser } from 'linkedom';
 import { Midi } from '@tonejs/midi';
 import { parseMusicXmlFile } from '../../src/engine/scoreImport';
-import { playOrnaments, type ScoreOrnament } from '../../src/engine/ornaments';
+import { mergeGraceOrnaments, playOrnaments, type ScoreOrnament } from '../../src/engine/ornaments';
+import { lilyExpression } from '../../src/engine/performance/lilyExpression';
 import { defaultArpeggioMs, restorePerformance } from '../../src/engine/performance/render';
 import {
   NeuralOrnamentEngineV6,
@@ -670,5 +673,25 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
     } finally {
       (globalThis as unknown as { DOMParser: typeof prevDom }).DOMParser = prevDom;
     }
+  });
+
+  it('extracts LilyPond grace ornaments via mergeGraceOrnaments on bundled Schumann Träumerei without chopping tied held bass graces', () => {
+    const ly = readFileSync(resolve('catalog/seed/files/schumann/schumann_traumerei_op15_no7.ly'), 'utf8');
+    const midi = new Midi(readFileSync(resolve('src/assets/score-playback/schumann_traumerei.mid')));
+    const exprText = JSON.parse(
+      readFileSync(resolve('src/assets/score-playback/schumann_traumerei.expression.json'), 'utf8'),
+    ) as string;
+    const marks = lilyExpression(midi, ly, exprText);
+    const orns = mergeGraceOrnaments(midi, marks, [], 'Robert Alexander Schumann');
+
+    // Must emit Bar 3 Bb2->F3~, Bar 7 C#3->A3~, and Bar 17 C4->F4 grace ornaments
+    expect(orns.length).toBeGreaterThanOrEqual(4);
+    const bar3Grace = orns.find((o) => o.index === 12);
+    expect(bar3Grace).toBeDefined();
+    expect(bar3Grace!.kind).toBe('appoggiatura');
+    expect(bar3Grace!.pitch).toBe(46); // Bb2
+    expect(bar3Grace!.next).toBe(13); // tied F3~
+    // Tied held bass F3~ (#13) must NOT be tagged as an untied grace ornament (keeps its full dotted-half hold!)
+    expect(orns.find((o) => o.index === 13)).toBeUndefined();
   });
 });

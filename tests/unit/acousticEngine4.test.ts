@@ -126,13 +126,13 @@ function parseOrelWav(filePath: string): {
   return { sampleRate, pcm, orel };
 }
 
-describe('Acoustic Engine 4.0 — Zone-Aware 3-Way Neighbor-Sample Round-Robin', () => {
-  it('builds 3-way [native, lo-1, hi+1] candidates on 30-zone piano banks, applies exact -shift coarseTune and quadrature phase offset', () => {
+describe('Acoustic Engine 4.0 — Native-Zone Quadrature & Micro-Acoustic 3-Way Round-Robin', () => {
+  it('stays strictly on native zones (zero cross-zone cliffs), gates strictly to < 0.25s rapid repeats, and applies stereo-phase-locked quadrature + effFc-guarded felt trim', () => {
     const bank = new BasicSoundBank();
     const inst = new BasicInstrument();
     inst.name = 'Grand30Zones';
     // Build realistic minor-third 3-key zones across A0..C8 (21..108)
-    for (let lo = 21; lo <= 106; lo += 3) {
+    for (let lo = 21; lo <= 108; lo += 3) {
       const hi = Math.min(108, lo + 2);
       const root = Math.min(hi, lo + 1);
       const s = new BasicSample(`Z_${root}`, 44100, root, 0, SampleTypes.monoSample, 0, 0);
@@ -154,62 +154,74 @@ describe('Acoustic Engine 4.0 — Zone-Aware 3-Way Neighbor-Sample Round-Robin',
 
     const rr = new NeighborRoundRobinTable();
     const multiKeys = rr.buildFromSoundBank(bank);
-    expect(multiKeys).toBeGreaterThanOrEqual(80);
+    expect(multiKeys).toBe(88);
     expect(rr.ready).toBe(true);
 
-    // D5 (74) sits in [72..74] or [74..76] -> guaranteed 3-way distinct physical recordings
-    const d5Cands = rr.getCandidates(74);
-    expect(d5Cands).toHaveLength(3);
-    expect(d5Cands[0].shift).toBe(0);
-    expect(Math.abs(d5Cands[1].shift)).toBeLessThanOrEqual(Math.abs(d5Cands[2].shift));
-    expect(new Set(d5Cands.map((c) => c.synthPitch)).size).toBe(3);
+    // Every key gets 3 native-zone variants (shift === 0 -> never crosses mismatched physical zones!)
+    const f5Cands = rr.getCandidates(77);
+    expect(f5Cands).toHaveLength(3);
+    expect(f5Cands.every((c) => c.shift === 0 && c.synthPitch === 77)).toBe(true);
+    expect(f5Cands[1].fcCompCents).toBeLessThan(0);
+    expect(f5Cands[1].fineTuneCents).not.toBe(0);
+    expect(f5Cands[2].fineTuneCents).toBe(-f5Cands[1].fineTuneCents);
 
-    // Isolated strike resets to native [0]; rapid repeats cycle 3 distinct recordings
-    const hit0 = rr.selectCandidate(74, false, 2.0);
-    const hit1 = rr.selectCandidate(74, true, 0.11);
-    const hit2 = rr.selectCandidate(74, true, 0.11);
-    const hit3 = rr.selectCandidate(74, true, 0.11);
-    expect(hit0.shift).toBe(0);
-    expect(hit1.shift).not.toBe(0);
-    expect(hit2.shift).not.toBe(0);
-    expect(hit2.synthPitch).not.toBe(hit1.synthPitch);
-    expect(hit3.shift).toBe(0);
+    // Normal melodic/scale spacing (Träumerei 0.62s, Mozart K.545 0.41s, 0.26s) MUST stay native [0]!
+    expect(rr.selectCandidate(77, false, 2.0)).toEqual(f5Cands[0]);
+    expect(rr.selectCandidate(77, false, 0.62)).toEqual(f5Cands[0]);
+    expect(rr.selectCandidate(77, false, 0.41)).toEqual(f5Cands[0]);
+    expect(rr.selectCandidate(77, false, 0.26)).toEqual(f5Cands[0]);
 
-    // Exact -shift coarseTune compensation + stereo-phase-locked cursor shift
+    // Rapid same-key repeats (< 0.25s) cycle through all 3 native micro-variants cleanly
+    const hit1 = rr.selectCandidate(77, true, 0.11);
+    const hit2 = rr.selectCandidate(77, true, 0.11);
+    const hit3 = rr.selectCandidate(77, true, 0.11);
+    expect(hit1).toEqual(f5Cands[1]);
+    expect(hit2).toEqual(f5Cands[2]);
+    expect(hit3).toEqual(f5Cands[0]);
+
+    // Stereo-phase-locked +90° quadrature cursor shift + effFc (curFc + modEnvToFilterFc) guard
     const makeSineData = (freq: number, phase: number) => {
       const arr = new Float32Array(2048);
       for (let i = 0; i < arr.length; i++) arr[i] = Math.sin((2 * Math.PI * freq * i) / 48000 + phase);
       return arr;
     };
     const s0 = makeSineData(587.33, 0.0);
-    const s1 = makeSineData(554.37, 0.0);
-    const makeVoicePair = (data: Float32Array, rootKey: number): NeighborVoiceLike[] => [
-      {
-        rootKey,
-        modulatedGenerators: new Int16Array(64),
-        wavetable: { cursor: 0, end: 2048, sampleData: data, playbackStep: 1 },
-      },
-      {
-        rootKey,
-        modulatedGenerators: new Int16Array(64),
-        wavetable: { cursor: 0, end: 2048, sampleData: data, playbackStep: 1 },
-      },
-    ];
+    const makeVoicePair = (data: Float32Array, rootKey: number, curFc: number, modEnvFc: number): NeighborVoiceLike[] =>
+      [0, 1].map(() => {
+        const gens = new Int16Array(96);
+        gens[GeneratorTypes.initialFilterFc] = curFc;
+        gens[GeneratorTypes.modEnvToFilterFc] = modEnvFc;
+        return {
+          rootKey,
+          modulatedGenerators: gens,
+          wavetable: { cursor: 0, end: 2048, sampleData: data, playbackStep: 1 },
+        };
+      });
 
     rr.reset();
     const c0 = rr.selectCandidate(74, false, 2.0);
-    const v0 = makeVoicePair(s0, 74);
+    const v0 = makeVoicePair(s0, 74, 9200, 3800);
     rr.applyToVoices(v0, c0, 74, SR);
     expect(v0[0].wavetable!.cursor).toBe(0);
+    expect(v0[0].modulatedGenerators![GeneratorTypes.initialFilterFc]).toBe(9200);
 
+    // Even when curFc (9200) < minSafeFc (9600), effFc = 9200 + 3800 = 13000 > minSafeFc -> fcCompCents applies!
     const c1 = rr.selectCandidate(74, true, 0.11);
-    const v1 = makeVoicePair(s1, c1.synthPitch);
+    const v1 = makeVoicePair(s0, 74, 9200, 3800);
     rr.applyToVoices(v1, c1, 74, SR);
-    expect(v1[0].modulatedGenerators![GeneratorTypes.coarseTune]).toBe(-c1.shift);
-    expect(v1[1].modulatedGenerators![GeneratorTypes.coarseTune]).toBe(-c1.shift);
+    expect(v1[0].modulatedGenerators![GeneratorTypes.coarseTune]).toBe(0);
+    expect(v1[0].modulatedGenerators![GeneratorTypes.fineTune]).toBe(c1.fineTuneCents);
+    expect(v1[0].modulatedGenerators![GeneratorTypes.gain]).toBe(c1.gainCompCb);
+    expect(v1[0].modulatedGenerators![GeneratorTypes.initialFilterFc]).toBe(9200 + c1.fcCompCents);
     // Both stereo L/R voices receive identical quadrature cursor shift (100% stereo phase lock!)
     expect(v1[0].wavetable!.cursor).toBeGreaterThan(0);
     expect(v1[0].wavetable!.cursor).toBe(v1[1].wavetable!.cursor);
+
+    const c2 = rr.selectCandidate(74, true, 0.11);
+    const v2 = makeVoicePair(s0, 74, 9200, 3800);
+    rr.applyToVoices(v2, c2, 74, SR);
+    expect(v2[0].wavetable!.cursor).toBeGreaterThan(v1[0].wavetable!.cursor!);
+    expect(v2[0].wavetable!.cursor).toBe(v2[1].wavetable!.cursor);
   });
 });
 

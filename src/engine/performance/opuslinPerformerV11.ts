@@ -1606,6 +1606,108 @@ export function decodeOpuslinV11Performance(
     }
   }
 
+  // Identify grace-only and staccato-only onset groups before applying clearance & pedal planning
+  const gIsGrace = new Uint8Array(gCount);
+  const gAllStacc = new Uint8Array(gCount);
+  const gSuppressBassGraceLift = new Uint8Array(gCount);
+  for (let g = 0; g < gCount; g++) {
+    const [s, e] = spans[g];
+    let allG = 1, allS = 1;
+    for (let i = s; i < e; i++) {
+      if (!notes[i].notation?.[8] && !notes[i].graceOrder) allG = 0;
+      if (!notes[i].notation?.[3]) allS = 0;
+    }
+    gIsGrace[g] = allG;
+    gAllStacc[g] = allS;
+  }
+
+  // Post-onset grace-to-principal clearance guard:
+  // Ensures principal melody-lead (negative vRubSec + vAsySec) NEVER collapses the gap between
+  // the last grace note and the earliest principal chord strike below ~55-74 ms (e.g. Schumann
+  // Träumerei Bar 3 `Bb2 -> F3~ -> F5` where -62 ms melody-lead previously crushed F3->F5 to 18 ms!).
+  for (let gStart = 0; gStart < gCount; ) {
+    if (!gIsGrace[gStart]) {
+      gStart++;
+      continue;
+    }
+    let gEnd = gStart;
+    while (gEnd + 1 < gCount && gIsGrace[gEnd + 1] && gQ[gEnd + 1] - gQ[gEnd] <= 0.26) {
+      gEnd++;
+    }
+    const gPrinc = gEnd + 1;
+    if (gPrinc < gCount && !gIsGrace[gPrinc] && gQ[gPrinc] - gQ[gEnd] <= 0.26) {
+      const [sp, ep] = spans[gPrinc];
+      let princEarliest = Infinity;
+      let minPrincPitch = 127;
+      for (let i = sp; i < ep; i++) {
+        if (outNotes[i].s < princEarliest) princEarliest = outNotes[i].s;
+        if (notes[i].p < minPrincPitch) minPrincPitch = notes[i].p;
+      }
+
+      let firstGraceEarliest = Infinity;
+      let lastGraceLatest = -Infinity;
+      let maxGracePitch = 0;
+      let anyLongTiedGrace = false;
+      for (let g = gStart; g <= gEnd; g++) {
+        const [sg, eg] = spans[g];
+        for (let i = sg; i < eg; i++) {
+          if (g === gStart && outNotes[i].s < firstGraceEarliest) firstGraceEarliest = outNotes[i].s;
+          if (g === gEnd && outNotes[i].s > lastGraceLatest) lastGraceLatest = outNotes[i].s;
+          if (notes[i].p > maxGracePitch) maxGracePitch = notes[i].p;
+          if (notes[i].length >= 0.45) anyLongTiedGrace = true;
+        }
+      }
+
+      const groupNatScale = lockGroup >= 0 ? (gPrinc <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
+      const localSpq = gRefSpq[gPrinc] * gStretch[gPrinc] * groupNatScale;
+      const isBassRolledGrace = maxGracePitch < 60 && (maxGracePitch < minPrincPitch || anyLongTiedGrace);
+      const minGapSec = isBassRolledGrace || anyLongTiedGrace
+        ? clamp(0.062 * clamp(localSpq / 0.85, 1.0, 1.22), 0.062, 0.076)
+        : clamp(0.055 * clamp(localSpq / 0.65, 0.90, 1.18), 0.050, 0.065);
+
+      const curGap = princEarliest - lastGraceLatest;
+      if (curGap < minGapSec) {
+        const deficit = minGapSec - curGap;
+        let minAllowedStart = 0;
+        if (gStart > 0) {
+          const [sPrev, ePrev] = spans[gStart - 1];
+          let prevLatest = 0;
+          for (let i = sPrev; i < ePrev; i++) prevLatest = Math.max(prevLatest, outNotes[i].s);
+          minAllowedStart = prevLatest + Math.min(0.045, Math.max(0.020, (princEarliest - prevLatest) * 0.22));
+        }
+        const maxShiftEarlier = Math.max(0, firstGraceEarliest - minAllowedStart);
+        const shiftEarlier = Math.min(deficit, maxShiftEarlier);
+        if (shiftEarlier > 0) {
+          for (let g = gStart; g <= gEnd; g++) {
+            const [sg, eg] = spans[g];
+            for (let i = sg; i < eg; i++) {
+              outNotes[i].s = Math.max(0, outNotes[i].s - shiftEarlier);
+            }
+          }
+          lastGraceLatest -= shiftEarlier;
+        }
+        // If preceding headroom was tight and a principal melody note jumped early ahead of gTimeNat,
+        // gently rein in only the excessive early melody-lead so it never swallows the final grace note.
+        const remDeficit = minGapSec - (princEarliest - lastGraceLatest);
+        if (remDeficit > 0.002) {
+          const targetPrincFloor = Math.min(gTimeNat[gPrinc], lastGraceLatest + minGapSec);
+          for (let i = sp; i < ep; i++) {
+            if (outNotes[i].s < targetPrincFloor) {
+              outNotes[i].s = targetPrincFloor;
+            }
+          }
+        }
+      }
+
+      // Harmonic bass grace roll (e.g. `Bb2 -> F3~ -> [D4, F4, F5]`): clear pedal cleanly at
+      // the start of the bass grace run and hold through the chord instead of double-flapping!
+      if (isBassRolledGrace) {
+        for (let g = gStart + 1; g <= gPrinc; g++) gSuppressBassGraceLift[g] = 1;
+      }
+    }
+    gStart = gEnd + 1;
+  }
+
   // Physical piano key re-strike clearance
   const nextByPitch = new Map<number, number>();
   for (let i = n - 1; i >= 0; i--) {
@@ -1617,19 +1719,8 @@ export function decodeOpuslinV11Performance(
     nextByPitch.set(p, outNotes[i].s);
   }
 
-  // Clean grace-note key release before principal chord's syncopated catch
-  const gIsGrace = new Uint8Array(gCount);
-  const gAllStacc = new Uint8Array(gCount);
-  for (let g = 0; g < gCount; g++) {
-    const [s, e] = spans[g];
-    let allG = 1, allS = 1;
-    for (let i = s; i < e; i++) {
-      if (!notes[i].notation?.[8] && !notes[i].graceOrder) allG = 0;
-      if (!notes[i].notation?.[3]) allS = 0;
-    }
-    gIsGrace[g] = allG;
-    gAllStacc[g] = allS;
-  }
+  // Clean short untied grace-note key release before principal chord's syncopated catch
+  // (never chop tied held bass graces like Träumerei `F3~` whose written length >= 0.45 beats!)
   for (let g = 0; g + 1 < gCount; g++) {
     if (!gIsGrace[g] || gIsGrace[g + 1] || gQ[g + 1] - gQ[g] > 0.26) continue;
     const [s0, e0] = spans[g];
@@ -1637,7 +1728,7 @@ export function decodeOpuslinV11Performance(
     let nextStrike = Infinity;
     for (let i = s1; i < e1; i++) nextStrike = Math.min(nextStrike, outNotes[i].s);
     for (let i = s0; i < e0; i++) {
-      if (outNotes[i].s < nextStrike) {
+      if (outNotes[i].s < nextStrike && notes[i].length <= 0.35) {
         outNotes[i].d = Math.min(outNotes[i].d, Math.max(0.032, nextStrike - outNotes[i].s + 0.010));
       }
     }
@@ -1665,9 +1756,21 @@ export function decodeOpuslinV11Performance(
     if (gIsGrace[g] && !gIsGrace[g + 1] && !gAllStacc[g + 1] && gQ[g + 1] - gQ[g] <= 0.26) {
       if (pedDepthPlan[g] >= 0.2 && pedDepthPlan[g + 1] < Math.max(0.24, pedDepthPlan[g])) {
         pedDepthPlan[g + 1] = Math.max(pedDepthPlan[g + 1], Math.max(pedDepthPlan[g], 0.30));
-        pedLiftPlan[g + 1] = Math.max(pedLiftPlan[g + 1], 0.65);
+        if (!gSuppressBassGraceLift[g + 1]) {
+          pedLiftPlan[g + 1] = Math.max(pedLiftPlan[g + 1], 0.65);
+        }
         if (g === 0 || pedDepthPlan[g - 1] < 0.2) pedDepthPlan[g] = Math.min(pedDepthPlan[g], 0.12);
       }
+    }
+  }
+  // When a harmonic bass grace roll already refreshes the pedal at its first bass note,
+  // suppress redundant double-lifts on the immediately following rolled bass tone & chord arrival!
+  for (let g = 1; g < gCount; g++) {
+    if (!gSuppressBassGraceLift[g]) continue;
+    const [sg] = spans[g];
+    const harmClash = Math.max(features176[sg * F + 77], features176[sg * F + 123]);
+    if (harmClash < 0.65) {
+      pedLiftPlan[g] = 0;
     }
   }
   if (

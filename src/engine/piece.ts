@@ -205,9 +205,12 @@ async function prepare(
           void touchPlaybackCacheEntry(cache, key, promoteCopy);
         }
         const performanceMarks = lilyExpression(scoreMidi, source, expressionText);
+        const composer = source.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1] ?? '';
+        const { mergeGraceOrnaments } = await import('./ornaments');
+        const mergedOrnaments = mergeGraceOrnaments(scoreMidi, performanceMarks, ornaments, composer);
         const loadPages = lilypondEngine.sheetLoader(source);
         const edition = prepared?.listeningEdition(id, hash, loadPages);
-        const result = { scoreMidi, performanceMarks, ornaments, rawAnnotations, writtenChords,
+        const result = { scoreMidi, performanceMarks, ornaments: mergedOrnaments, rawAnnotations, writtenChords,
           loadPages: edition?.loadPages ?? loadPages };
         if (edition) bundledPieces.add(result);
         return result;
