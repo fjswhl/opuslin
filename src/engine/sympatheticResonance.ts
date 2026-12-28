@@ -176,9 +176,6 @@ export class SympatheticResonanceEngine {
   private duplexHp1 = 0;
   private duplexHp2 = 0;
   private duplexLp = 0;
-  private duplexOutHp1 = 0;
-  private duplexOutHp2 = 0;
-  private duplexEnv = 0;
 
   // 2-stage 145 Hz soundboard HP + in-loop low-mud bleed (prevents bass congestion in dense climaxes)
   private bodyHp1L = 0;
@@ -333,19 +330,19 @@ export class SympatheticResonanceEngine {
     }
 
     // Initialize 16 Steinway 2.5–7.3 kHz front/rear duplex aliquot shimmer modes
-    // Silky singing sustain (1.15 s @ 2.5 kHz -> 0.80 s @ 7.3 kHz) with gentle attack pickup (zero spike!)
+    // Physical short-wire decay (520 ms @ 2.5 kHz -> 240 ms @ 7.3 kHz) for subtle linear sheen, zero chime ring
     for (let d = 0; d < DUPLEX_MODES; d++) {
       const idx = STRING_MODES + d;
       const freq = Math.min(maxFreq, DUPLEX_FREQS_HZ[d]);
       const w = (twoPi * freq) / this.sr;
       const u = d / (DUPLEX_MODES - 1);
-      const tauOpen = 1.15 - 0.35 * u;
-      const tauDamp = 0.085;
+      const tauOpen = 0.52 - 0.28 * u;
+      const tauDamp = 0.065;
       this.mCosW[idx] = Math.cos(w);
       this.mSinW[idx] = Math.sin(w);
       this.mTauOpen[idx] = tauOpen;
       this.mTauDamp[idx] = tauDamp;
-      this.mROpen[idx] = Math.min(0.99988, Math.exp(-1.0 / (tauOpen * this.sr)));
+      this.mROpen[idx] = Math.min(0.99985, Math.exp(-1.0 / (tauOpen * this.sr)));
       this.mRDamp[idx] = Math.exp(-1.0 / (tauDamp * this.sr));
 
       // Natural wide stereo shimmer biased gently toward treble duplex bridge
@@ -391,9 +388,6 @@ export class SympatheticResonanceEngine {
     this.duplexHp1 = 0;
     this.duplexHp2 = 0;
     this.duplexLp = 0;
-    this.duplexOutHp1 = 0;
-    this.duplexOutHp2 = 0;
-    this.duplexEnv = 0;
     this.bodyHp1L = 0;
     this.bodyHp2L = 0;
     this.bodyHp1R = 0;
@@ -527,13 +521,13 @@ export class SympatheticResonanceEngine {
           this.mG[idx] = 0;
           continue;
         }
-        const baseHarp = 0.28 * pedOpen;
-        const harmonicBoost = coupled * (0.76 + 0.36 * pedOpen);
-        const caughtBoost = isActivelyPedaled ? 0.50 * Math.min(1, this.stringEnergy[midi]) : 0;
+        const baseHarp = 0.32 * pedOpen;
+        const harmonicBoost = coupled * (0.82 + 0.38 * pedOpen);
+        const caughtBoost = isActivelyPedaled ? 0.52 * Math.min(1, this.stringEnergy[midi]) : 0;
         amp = (baseHarp + harmonicBoost + caughtBoost) * bloomBoost;
       } else if (isHeld) {
         // Dry finger-held cross-string sympathy (keeps pedDown - pedUp cleanly in +4.5..+6.5 dB!)
-        amp = coupled > 0.02 ? 0.38 + 0.92 * coupled : 0.08;
+        amp = coupled > 0.02 ? 0.30 + 0.72 * coupled : 0.06;
       } else if (midi >= UNDAMPED_TREBLE_MIDI) {
         // Naturally undamped F6..C8 top treble always shimmers subtly even without sustain pedal
         amp = (0.14 + 0.45 * coupled) * (0.45 + 0.55 * ped);
@@ -552,32 +546,39 @@ export class SympatheticResonanceEngine {
       this.mG[idx] = 2.0 * pickupRate * sinW * amp * regWeight * ucScale * open;
     }
 
-    // 2. 16 Steinway 2–7 kHz front/rear duplex aliquot shimmer modes
-    //    Calibrated to deliver a luminous, silky `-28..-34 dB` 3–8 kHz halo on pedaled chords!
-    const duplexOpen = Math.max(0, Math.min(1, 0.06 + 0.94 * ped));
+    // 2. 16 Steinway 2.5–7.3 kHz front/rear duplex aliquot shimmer modes (100% linear!)
+    //    Strictly zero when pedal is up (zero leak into dry Bach/Mozart); gentle physical downward
+    //    spectral rolloff (2.5–5.5 kHz dominant, decaying toward 7.3 kHz) adds organic +0.5..+2 dB
+    //    upper-partial sheen on pedaled chords without ever manufacturing chimes or metallic ring!
+    const pedDuplex = ped <= 0.04 ? 0.0 : (ped - 0.04) / 0.96;
     const duplexUc = 1.0 - 0.55 * this.ucEnv;
-    const duplexGainScale = (0.015 + 0.985 * ped * ped) * duplexUc * bloomBoost;
+    const duplexGainScale = pedDuplex * pedDuplex * duplexUc * bloomBoost;
     for (let d = 0; d < DUPLEX_MODES; d++) {
       const idx = STRING_MODES + d;
       const cosW = this.mCosW[idx];
       const sinW = this.mSinW[idx];
+      if (duplexGainScale <= 1e-4) {
+        const r = this.mRDamp[idx];
+        this.mA1[idx] = 2.0 * r * cosW;
+        this.mA2[idx] = -(r * r);
+        this.mG[idx] = 0;
+        continue;
+      }
       let r: number;
-      if (duplexOpen >= 0.99) {
+      if (pedDuplex >= 0.98) {
         r = this.mROpen[idx];
-      } else if (duplexOpen <= 0.07) {
-        r = this.mRDamp[idx];
       } else {
         const tauD = this.mTauDamp[idx];
         const tauO = this.mTauOpen[idx];
-        const tauEff = tauD * Math.pow(tauO / tauD, duplexOpen);
-        r = Math.min(0.99988, Math.exp(-1.0 / (tauEff * this.sr)));
+        const tauEff = tauD * Math.pow(tauO / tauD, pedDuplex);
+        r = Math.min(0.99985, Math.exp(-1.0 / (tauEff * this.sr)));
       }
       this.mA1[idx] = 2.0 * r * cosW;
       this.mA2[idx] = -(r * r);
       const u = d / (DUPLEX_MODES - 1);
-      // Silky 1.0 s singing Steinway duplex shimmer calibrated to -28..-34 dB rel dry (zero attack spike!)
-      const tilt = 0.14 + 1.75 * u * u;
-      this.mG[idx] = 2.0 * (1.0 - r) * sinW * (1550.0 * tilt * duplexGainScale);
+      // Physical downward rolloff: 2.5–5.5 kHz warm sheen, softly tapering toward 7.34 kHz
+      const tilt = Math.pow(0.18, u);
+      this.mG[idx] = 2.0 * (1.0 - r) * sinW * (58.0 * tilt * duplexGainScale);
     }
 
     this.modesDirty = false;
@@ -1079,11 +1080,11 @@ export class SympatheticResonanceEngine {
       }
     }
 
-    // Target spruce soundboard bloom: warm dry body pedal-up (<= 0.34), lush open harp pedal-down!
+    // Target spruce soundboard bloom: focused dry body pedal-up (<= 0.30), lush 88-string open harp pedal-down!
     const targetBloom =
-      0.76 * this.pedalDepth +
-      Math.min(0.15, this.undampedCount * 0.016) * this.pedalDepth +
-      (1.0 - this.pedalDepth) * Math.min(0.34, this.heldCount * 0.085);
+      0.84 * this.pedalDepth +
+      Math.min(0.16, this.undampedCount * 0.018) * this.pedalDepth +
+      (1.0 - this.pedalDepth) * Math.min(0.30, this.heldCount * 0.075);
     const bloomCoeff = targetBloom > this.bloomEnv ? this.bloomUpCoeff : this.bloomDownCoeff;
 
     const inLpA = this.inputLpAlpha;
@@ -1150,12 +1151,6 @@ export class SympatheticResonanceEngine {
     let dHp1 = this.duplexHp1;
     let dHp2 = this.duplexHp2;
     let dLp = this.duplexLp;
-    let dOutHp1 = this.duplexOutHp1;
-    let dOutHp2 = this.duplexOutHp2;
-    let dEnv = this.duplexEnv;
-    const dEnvAtk = this.wetAtkCoeff;
-    const dEnvRel = this.wetRelCoeff;
-    let dupScale = dEnv > 0.0008 ? 0.0008 / dEnv : 1.0;
 
     const excBuf = this.excBuf;
     const duplexExcBuf = this.duplexExcBuf;
@@ -1301,29 +1296,15 @@ export class SympatheticResonanceEngine {
       const exc = 0.5 * (inLpL + inLpR);
       excBuf[i] = exc;
 
-      // 2-pole ~1.15 kHz HP + 8.2 kHz LP + scale-invariant upper-bridge agraffe shimmer coupler
-      // for 16 Steinway duplex aliquot modes (2.1..6.8 kHz; zero bleed below 1.15 kHz -> zero THD on C4!)
+      // Purely linear upper-bridge excitation (2-pole 2.4 kHz HP .. 8.5 kHz LP): zero rectification,
+      // zero synthetic high-frequency chime generation on warm timbres like Abbey Steinway D!
       const monoDry = 0.5 * (xL + xR);
       dHp1 += dHpA * (monoDry - dHp1);
       const d1 = monoDry - dHp1;
       dHp2 += dHpA * (d1 - dHp2);
       const d2 = d1 - dHp2;
       dLp += dLpA * (d2 - dLp);
-      const adLp = dLp < 0 ? -dLp : dLp;
-      // Gentle scale-invariant even-harmonic bridge-pin coupling, strictly 2-pole AC-coupled
-      // above 2.4 kHz with linear transient leveling so hammer knock never splashes while
-      // sustained chords sing with a silky -28..-34 dB 3-8 kHz Steinway duplex halo!
-      const rawDup = adLp > 1e-6 ? dLp + 2.2 * ((dLp * dLp) / (0.0008 + adLp)) : dLp;
-      dOutHp1 += dHpA * (rawDup - dOutHp1);
-      const do1 = rawDup - dOutHp1;
-      dOutHp2 += dHpA * (do1 - dOutHp2);
-      const acDup = do1 - dOutHp2;
-      const absAc = acDup < 0 ? -acDup : acDup;
-      dEnv += (absAc > dEnv ? dEnvAtk : dEnvRel) * (absAc - dEnv);
-      if ((i & 15) === 0) {
-        dupScale = dEnv > 0.0008 ? 0.0008 / dEnv : 1.0;
-      }
-      duplexExcBuf[i] = acDup * dupScale;
+      duplexExcBuf[i] = dLp;
 
       if (mechL !== 0 || mechR !== 0) {
         // Add tiny mechanical micro-acoustics directly onto bufL/bufR (negligible < -60 dB into FDN)
@@ -1368,9 +1349,6 @@ export class SympatheticResonanceEngine {
     this.duplexHp1 = dHp1;
     this.duplexHp2 = dHp2;
     this.duplexLp = dLp;
-    this.duplexOutHp1 = dOutHp1;
-    this.duplexOutHp2 = dOutHp2;
-    this.duplexEnv = dEnv;
 
     if (!resEnabled) return;
 

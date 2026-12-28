@@ -304,9 +304,9 @@ describe('Acoustic Engine 4.0 — Sympathetic 3.0 (88-String + 16-Duplex + Pedal
         const t = i / SR;
         const env = Math.min(1, t / 0.006) * Math.exp(-t / 1.4);
         let s = 0;
-        for (let h = 1; h <= 8; h++) {
-          if (f0 * h > 10000) break;
-          s += (Math.sin(2 * Math.PI * f0 * h * t) / Math.pow(h, 1.15)) * Math.exp(-t * 0.25 * h);
+        for (let h = 1; h <= 14; h++) {
+          if (f0 * h > 7000) break;
+          s += (Math.sin(2 * Math.PI * f0 * h * t) / Math.pow(h, 1.35)) * Math.exp(-t * 0.22 * h);
         }
         const val = amp * env * s;
         L[i] += val;
@@ -316,8 +316,8 @@ describe('Acoustic Engine 4.0 — Sympathetic 3.0 (88-String + 16-Duplex + Pedal
     return { L, R };
   }
 
-  it('produces unmistakable pedDown - pedUp >= +4.0 dB open-harp delta, 3-8 kHz duplex halo, and pedal-lift bloom', () => {
-    const chord = [41, 53, 60, 65]; // F2-F3-C4-F4
+  it('produces unmistakable pedDown - pedUp >= +4.0 dB open-harp delta, clean linear duplex sheen, and pedal-lift bloom', () => {
+    const chord = [41, 53, 60, 65, 72]; // F2-F3-C4-F4-C5 (includes realistic 3-5 kHz upper partials!)
     const dry = synthesizeRichChord(chord, 2.2, 0.045);
 
     const runCase = (pedEvents: Array<{ t: number; d: number }>) => {
@@ -360,9 +360,9 @@ describe('Acoustic Engine 4.0 — Sympathetic 3.0 (88-String + 16-Duplex + Pedal
     const lift = runCase([{ t: 0, d: 0 }, { t: 0.4, d: 1 }]);
 
     expect(down.wetRelDry - up.wetRelDry).toBeGreaterThanOrEqual(4.0);
-    expect(down.duplex38Db - up.duplex38Db).toBeGreaterThan(15.0);
-    expect(down.duplex38Db).toBeGreaterThan(-42);
-    expect(down.duplex38Db).toBeLessThan(-24);
+    // Clean, strictly linear duplex sheen: rises cleanly on pedal-down with zero synthetic overdrive!
+    expect(down.duplex38Db).toBeGreaterThan(up.duplex38Db + 4.0);
+    expect(down.duplex38Db).toBeLessThan(-32);
     expect(lift.lateWetDb - up.lateWetDb).toBeGreaterThan(3.0);
   });
 
