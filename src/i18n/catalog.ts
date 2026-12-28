@@ -1,8 +1,8 @@
-import type english from './en.json';
+import type { MessageKey } from './.generated/keys';
 
 export const SUPPORTED_LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'de', 'fr'] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
-export type MessageKey = keyof typeof english;
+export type { MessageKey };
 export type Dictionary = Record<MessageKey, string>;
 
 export const LOCALE_LABELS: Record<Locale, string> = {

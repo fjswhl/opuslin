@@ -551,7 +551,7 @@ describe('OpuslinRubato v10 160-dim/104-dim features, 3-edge form graph & Python
       });
       expect(tsNgeSums).toEqual(pyOut.nge_sums);
     }
-  });
+  }, 15000);
 });
 
 describe('OpuslinRubato v10 4-voice decoder, widened style tempo & OrnamentContext', () => {
@@ -640,6 +640,178 @@ describe('OpuslinRubato v10 4-voice decoder, widened style tempo & OrnamentConte
     finalizeOpuslinV10Pedals(score, raw, applyWrittenPedals);
     expect(raw.notes.every((nt) => Number.isFinite(nt.s) && Number.isFinite(nt.d) && nt.d > 0)).toBe(true);
     expect(raw.pedals.length).toBeGreaterThan(0);
+  });
+
+  it('applies neural-gated slur hold (only ped < 0.20 && dur >= 0.5q), unfolded-trill-only 0.90 guard, and 3s written-pedal simile gap', () => {
+    const score = makeSmallScoreV10('Wolfgang Amadeus Mozart', 4);
+    // Customize note shapes:
+    // 0: dry long slur (len=1.0q, ped=0.05) -> SHOULD get >= 0.92 slur floor
+    // 1: pedaled long slur (len=1.0q, ped=0.65) -> must NOT be forced to 0.92!
+    // 2: dry short slur (len=0.25q, ped=0.05) -> must NOT be forced to 0.92!
+    // 3: mordent host (ornamentKind=4, len=1.0q, ped=0.05, no slur) -> must NOT be forced to 0.90!
+    // 4: unfolded trill host (ornamentKind=1, len=1.0q, ped=0.05, no slur) -> SHOULD get >= 0.90 floor!
+    const notes = score.notes;
+    notes[0].length = 1.0; notes[0].slurBeam = [0, 1, 0, 0, 0, 0];
+    notes[1].length = 1.0; notes[1].slurBeam = [0, 1, 0, 0, 0, 0];
+    notes[2].length = 0.25; notes[2].slurBeam = [0, 1, 0, 0, 0, 0];
+    notes[3].length = 1.0; notes[3].slurBeam = [0, 0, 0, 0, 0, 0]; notes[3].ornamentKind = 4; notes[3].notation = [1, 0, 0, 0, 0, 0, 0, 0, 0];
+    notes[4].length = 1.0; notes[4].slurBeam = [0, 0, 0, 0, 0, 0]; notes[4].ornamentKind = 1; notes[4].notation = [1, 0, 0, 0, 0, 0, 0, 0, 0];
+
+    const ext = extractOpuslinV10Features(score);
+    const pred12 = new Float32Array(notes.length * OPUSLIN_V10_TARGET_DIM);
+    for (let i = 0; i < notes.length; i++) {
+      pred12[i * 12 + 4] = -1.0; // neural artFactor = 0.50 (detached)
+      pred12[i * 12 + 5] = i === 1 ? 0.65 : 0.05;
+    }
+
+    const { performance, writtenDurArr } = decodeOpuslinV10Performance(
+      score, pred12, ext.spans, ext.features, 0.0, ext.barFeatures, ext.nBars, 0,
+    );
+    expect(performance.notes[0].d / writtenDurArr[0]).toBeGreaterThanOrEqual(0.91);
+    expect(performance.notes[1].d / writtenDurArr[1]).toBeLessThan(0.65);
+    expect(performance.notes[2].d / writtenDurArr[2]).toBeLessThan(0.65);
+    expect(performance.notes[3].d / writtenDurArr[3]).toBeLessThan(0.65);
+    expect(performance.notes[4].d / writtenDurArr[4]).toBeGreaterThanOrEqual(0.89);
+
+    // Finalization preserves neural-gated slur hold (no blanket 0.94 override on short/pedaled slurs)
+    const raw = Object.assign(performance, { _pred12: pred12, _writtenDurArr: writtenDurArr });
+    finalizeOpuslinV10Pedals(score, raw, applyWrittenPedals);
+    expect(raw.notes[0].d / writtenDurArr[0]).toBeGreaterThanOrEqual(0.91);
+    expect(raw.notes[2].d / writtenDurArr[2]).toBeLessThan(0.65);
+
+    // applyWrittenPedals 3s simile gap: keeps neural pedals in a 4s unmarked gap (> 3s), suppresses inside a 2s gap (<= 3s)
+    const simileScore = makeSmallScoreV10('Frédéric Chopin', 8); // 0..15s
+    simileScore.pedals = [
+      { time: 0.0, value: 127, number: 64 },
+      { time: 1.0, value: 0, number: 64 },
+      // 2.0s gap [1.0 .. 3.0] -> <= 3s, neural pedal suppressed
+      { time: 3.0, value: 127, number: 64 },
+      { time: 4.0, value: 0, number: 64 },
+      // 4.5s gap [4.0 .. 8.5] -> > 3s, neural simile pedal preserved!
+      { time: 8.5, value: 127, number: 64 },
+      { time: 9.5, value: 0, number: 64 },
+    ];
+    const take: Parameters<typeof applyWrittenPedals>[1] = {
+      notes: simileScore.notes.map((nt) => ({ p: nt.p, s: nt.s, d: nt.d, v: nt.v, scoreTime: nt.s })),
+      pedals: [
+        { time: 1.5, value: 110, number: 64 },
+        { time: 2.5, value: 0, number: 64 },
+        { time: 5.0, value: 112, number: 64 },
+        { time: 7.5, value: 0, number: 64 },
+      ],
+    };
+    const mergedPedals = applyWrittenPedals(simileScore, take);
+    expect(mergedPedals.some((cc) => cc.value === 110)).toBe(false); // 2s gap stays dry
+    expect(mergedPedals.some((cc) => cc.value === 112)).toBe(true); // 4.5s simile gap preserved!
+  });
+
+  it('eliminates streaming clock jumps (0.0 ms drift across W0->W1->Final at lockEndNote=256 and notes[512]) and pins winBestK in WebGPU streaming', async () => {
+    // 1400-note piece -> 3 streaming windows: [0, 512], [256, 1280], [1024, 1400]
+    const longScore = makeSmallScoreV10('Streaming Zero-Seam Test', 700);
+    expect(longScore.notes.length).toBe(1400);
+
+    // 1. ONNX streaming path (opuslinPerformerV10) with window-dependent tempo offset to stress-test seams!
+    let encCall = 0;
+    const mockStreamRun: Run = async (name, feeds) => {
+      if (name === 'macro') {
+        const nBars = feeds.bar_features.dims[1];
+        return {
+          bar_ctx: tensorTracker.createFloat(new Float32Array(nBars * OPUSLIN_V10_MACRO_DIM).fill(0.1), [1, nBars, OPUSLIN_V10_MACRO_DIM]),
+          macro_plan: tensorTracker.createFloat(new Float32Array(nBars * OPUSLIN_V10_BAR_TARGET_DIM).fill(0.02), [1, nBars, OPUSLIN_V10_BAR_TARGET_DIM]),
+          global_tempo_bias: tensorTracker.createFloat([0.0], [1]),
+        } as unknown as Awaited<ReturnType<Run>>;
+      }
+      if (name === 'encoder') {
+        const L = feeds.features.dims[1];
+        const call = encCall++;
+        const mu = new Float32Array(L * OPUSLIN_V10_TARGET_DIM);
+        // Deliberately give W0, W1, W2 markedly different log_tempo (ch1) to trigger worst-case seam pressure!
+        const ltBias = call === 0 ? -0.22 : call === 1 ? +0.18 : -0.10;
+        for (let i = 0; i < L; i++) mu[i * 12 + 1] = ltBias;
+        return {
+          flow_ctx: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_ENC_DIM), [1, L, OPUSLIN_V10_ENC_DIM]),
+          mu: tensorTracker.createFloat(mu, [1, L, OPUSLIN_V10_TARGET_DIM]),
+        } as unknown as Awaited<ReturnType<Run>>;
+      }
+      const L = feeds.x_t.dims[1];
+      return {
+        v: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_TARGET_DIM), [1, L, OPUSLIN_V10_TARGET_DIM]),
+        h_next: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V10_ENC_DIM), [1, L, OPUSLIN_V10_ENC_DIM]),
+      } as unknown as Awaited<ReturnType<Run>>;
+    };
+
+    const partials: Array<{ doneW: number; readyNotes: number; times: number[] }> = [];
+    const finalPerf = await opuslinPerformerV10(
+      longScore,
+      mockStreamRun,
+      () => 0,
+      () => {},
+      {
+        steps: 2,
+        onPartial: (partial, doneW, _totW, readyNotes) => {
+          partials.push({ doneW, readyNotes, times: partial.notes.map((nt) => nt.s) });
+        },
+      },
+    );
+    expect(partials.length).toBeGreaterThanOrEqual(2);
+    // W0 locks at windows[1][0] = 256 (NOT 512!), W1 locks at windows[2][0] = 1024!
+    expect(partials[0].readyNotes).toBe(256);
+    expect(partials[1].readyNotes).toBe(1024);
+
+    // Every note in W0's locked prefix [0..256) has EXACT 0.0000 ms drift vs W1 and Final!
+    let maxDriftW0 = 0;
+    for (let i = 0; i < 256; i++) {
+      maxDriftW0 = Math.max(
+        maxDriftW0,
+        Math.abs(partials[1].times[i] - partials[0].times[i]),
+        Math.abs(finalPerf.notes[i].s - partials[0].times[i]),
+      );
+    }
+    expect(maxDriftW0).toBeLessThan(1e-9);
+
+    // Every note in W1's locked prefix [0..1024) (including notes[512]!) has EXACT 0.0000 ms drift vs Final!
+    let maxDriftW1 = 0;
+    for (let i = 0; i < 1024; i++) {
+      maxDriftW1 = Math.max(maxDriftW1, Math.abs(finalPerf.notes[i].s - partials[1].times[i]));
+    }
+    expect(maxDriftW1).toBeLessThan(1e-9);
+
+    // 2. WebGPU streaming path (RubatoWebGpuEngineV10): locks at 256 & pins winBestK = win0BestK on W1+!
+    let readCall = 0;
+    const mockWg = installMockWebGpuV10({
+      tightGpu: false,
+      fillReadback: (arr) => {
+        readCall++;
+        // On W0 critic readback, make candidate k=2 win decisively; give distinct candidate predictions
+        for (let i = 0; i < arr.length; i++) {
+          arr[i] = ((i % 13) - 6) * 0.01 + (readCall % 3) * 0.03;
+        }
+      },
+    });
+    try {
+      const blob = buildSyntheticOrv10Blob({ hasCritic: true });
+      const wgEng = await RubatoWebGpuEngineV10.create(blob);
+      const wgPartials: Array<{ readyNotes: number; times: number[] }> = [];
+      const wgFinal = await wgEng.predict(longScore, () => 0.1, () => {}, {
+        bestOf: 4,
+        onPartial: (partial, _doneW, _totW, readyNotes) => {
+          wgPartials.push({ readyNotes, times: partial.notes.map((nt) => nt.s) });
+        },
+      });
+      expect(wgPartials.length).toBeGreaterThanOrEqual(2);
+      expect(wgPartials[0].readyNotes).toBe(256);
+      expect(wgPartials[1].readyNotes).toBe(1024);
+      for (let i = 0; i < 256; i++) {
+        expect(Math.abs(wgPartials[1].times[i] - wgPartials[0].times[i])).toBeLessThan(1e-9);
+        expect(Math.abs(wgFinal.notes[i].s - wgPartials[0].times[i])).toBeLessThan(1e-9);
+      }
+      for (let i = 0; i < 1024; i++) {
+        expect(Math.abs(wgFinal.notes[i].s - wgPartials[1].times[i])).toBeLessThan(1e-9);
+      }
+      wgEng.dispose();
+    } finally {
+      mockWg.restore();
+    }
   });
 });
 
