@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { StudioGrandPianoPlayer } from '@/engine/pianoAudio';
 import {
   CONV_BLOCK,
   computeWebAudioIrScale,
@@ -6,6 +9,89 @@ import {
   WorkerHallConvolver,
   WorkerMasterLimiter,
 } from '@/engine/workerConvolver';
+
+function parsePcmWav(buf: Buffer): { sampleRate: number; numChannels: number; channels: Float32Array[] } {
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let pos = 12;
+  let audioFormat = 0;
+  let numChannels = 0;
+  let sampleRate = 0;
+  let bitsPerSample = 0;
+  let dataOffset = -1;
+  let dataSize = 0;
+  while (pos + 8 <= buf.byteLength) {
+    const id = buf.toString('ascii', pos, pos + 4);
+    const size = view.getUint32(pos + 4, true);
+    const body = pos + 8;
+    if (id === 'fmt ') {
+      audioFormat = view.getUint16(body, true);
+      numChannels = view.getUint16(body + 2, true);
+      sampleRate = view.getUint32(body + 4, true);
+      bitsPerSample = view.getUint16(body + 14, true);
+      if (audioFormat === 0xfffe && size >= 26) audioFormat = view.getUint16(body + 24, true);
+    } else if (id === 'data') {
+      dataOffset = body;
+      dataSize = size;
+    }
+    pos = body + size + (size & 1);
+  }
+  const bytesPerSample = bitsPerSample >> 3;
+  const frames = Math.floor(dataSize / (bytesPerSample * numChannels));
+  const channels = Array.from({ length: numChannels }, () => new Float32Array(frames));
+  let off = dataOffset;
+  if (audioFormat === 1 && bitsPerSample === 16) {
+    for (let i = 0; i < frames; i++) {
+      for (let ch = 0; ch < numChannels; ch++) {
+        channels[ch][i] = view.getInt16(off, true) / 32768;
+        off += 2;
+      }
+    }
+  } else if (audioFormat === 1 && bitsPerSample === 24) {
+    for (let i = 0; i < frames; i++) {
+      for (let ch = 0; ch < numChannels; ch++) {
+        const b0 = view.getUint8(off);
+        const b1 = view.getUint8(off + 1);
+        const b2 = view.getInt8(off + 2);
+        channels[ch][i] = ((b2 << 16) | (b1 << 8) | b0) / 8388608;
+        off += 3;
+      }
+    }
+  } else {
+    throw new Error(`Unsupported WAV format ${audioFormat}/${bitsPerSample}`);
+  }
+  return { sampleRate, numChannels, channels };
+}
+
+function buildTestPcm16Wav(numChannels: number, frames: number, sampleRate = 44100): ArrayBuffer {
+  const dataSize = frames * numChannels * 2;
+  const ab = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(ab);
+  const writeTag = (off: number, s: string) => {
+    for (let i = 0; i < 4; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeTag(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeTag(8, 'WAVE');
+  writeTag(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * 2, true);
+  view.setUint16(32, numChannels * 2, true);
+  view.setUint16(34, 16, true);
+  writeTag(36, 'data');
+  view.setUint32(40, dataSize, true);
+  let off = 44;
+  for (let i = 0; i < frames; i++) {
+    for (let ch = 0; ch < numChannels; ch++) {
+      const sample = i === 10 ? 0.25 * (ch % 2 === 0 ? 1 : -1) : 0;
+      view.setInt16(off, Math.round(sample * 32767), true);
+      off += 2;
+    }
+  }
+  return ab;
+}
 
 function apply90HzHighpass(input: Float32Array, sr: number): Float32Array {
   const w0 = (2 * Math.PI * 90) / sr;
@@ -258,7 +344,20 @@ describe('WorkerHallConvolver (NUPOLA)', () => {
     // outR = dryR + wetGain * (hpL * LR + hpR * RR) * scale4
     const scale4 = computeWebAudioIrScale(irLL, irRR, sr, irLR, irRL);
     const scale2 = computeWebAudioIrScale(irLL, irRR, sr);
-    expect(scale4).toBeLessThan(scale2 * 0.75); // includes W3C 0.5 true-stereo matrix compensation
+    // Equal-power diffuse loudness parity: uncorrelated stereo wet power per output channel
+    // matches 2-channel stereo exactly (Math.SQRT1_2 compensation vs coherent 0.5).
+    let sum2 = 0;
+    let sum4 = 0;
+    for (let i = 0; i < irLen; i++) {
+      const eMain = irLL[i] * irLL[i] + irRR[i] * irRR[i];
+      sum2 += eMain;
+      sum4 += eMain + irLR[i] * irLR[i] + irRL[i] * irRL[i];
+    }
+    const diffusePower2 = 0.5 * sum2 * scale2 * scale2;
+    const diffusePower4 = 0.5 * sum4 * scale4 * scale4;
+    expect(diffusePower4).toBeCloseTo(diffusePower2, 6);
+    const symScale4 = computeWebAudioIrScale(irLL, irRR, sr, irLL, irRR);
+    expect(symScale4 / scale2).toBeCloseTo(Math.SQRT1_2, 6);
 
     const hpL = apply90HzHighpass(dryL, sr);
     const hpR = apply90HzHighpass(dryR, sr);
@@ -303,6 +402,286 @@ describe('WorkerHallConvolver (NUPOLA)', () => {
     }
     for (let i = 0; i < fbR.length; i++) {
       expect(Math.abs(fbR[i])).toBeLessThan(1e-6);
+    }
+  });
+
+  it('keeps public/irs/musikverein_hall.wav True-Stereo 4-ch, balanced, and richer than french_salon.wav', () => {
+    const musikBuf = readFileSync(resolve(process.cwd(), 'public/irs/musikverein_hall.wav'));
+    const salonBuf = readFileSync(resolve(process.cwd(), 'public/irs/french_salon.wav'));
+    expect(musikBuf.byteLength).toBeLessThanOrEqual(950 * 1024);
+
+    const musik = parsePcmWav(musikBuf);
+    const salon = parsePcmWav(salonBuf);
+    expect(musik.numChannels).toBe(4);
+    expect(musik.sampleRate).toBe(44100);
+    expect(salon.numChannels).toBe(2);
+
+    const [ll, lr, rl, rr] = musik.channels;
+    const len = ll.length;
+    const scaleM = computeWebAudioIrScale(ll, rr, musik.sampleRate, lr, rl);
+    const scaleS = computeWebAudioIrScale(salon.channels[0], salon.channels[1], salon.sampleRate);
+
+    const early80Len = Math.min(len, Math.round(0.08 * musik.sampleRate));
+    let totalSqM = 0;
+    let earlySqM = 0;
+    let outLSq = 0;
+    let outRSq = 0;
+    let inLSq = 0;
+    let inRSq = 0;
+    let peakM = 0;
+    for (let i = 0; i < len; i++) {
+      const a = ll[i];
+      const b = lr[i];
+      const c = rl[i];
+      const d = rr[i];
+      const e = a * a + b * b + c * c + d * d;
+      totalSqM += e;
+      if (i < early80Len) earlySqM += e;
+      outLSq += a * a + c * c;
+      outRSq += b * b + d * d;
+      inLSq += a * a + b * b;
+      inRSq += c * c + d * d;
+      peakM = Math.max(peakM, Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d));
+    }
+
+    let totalSqS = 0;
+    for (let i = 0; i < salon.channels[0].length; i++) {
+      totalSqS += salon.channels[0][i] ** 2 + salon.channels[1][i] ** 2;
+    }
+
+    const totalWetDbM = 10 * Math.log10((totalSqM / 2) * scaleM * scaleM);
+    const early80DbM = 10 * Math.log10((earlySqM / 2) * scaleM * scaleM);
+    const totalWetDbS = 10 * Math.log10((totalSqS / 2) * scaleS * scaleS);
+
+    expect(totalWetDbM).toBeGreaterThanOrEqual(-8.2);
+    expect(totalWetDbM).toBeGreaterThan(totalWetDbS);
+    expect(early80DbM).toBeGreaterThanOrEqual(-11.0);
+    expect(peakM).toBeLessThan(0.98);
+
+    // Exact mirror-symmetric L/R output and input balance (< 0.05 dB)
+    expect(Math.abs(10 * Math.log10(outLSq / outRSq))).toBeLessThan(0.05);
+    expect(Math.abs(10 * Math.log10(inLSq / inRSq))).toBeLessThan(0.05);
+
+    // Tight concert-stage pre-delay (~7 ms ipsi / ~10.5 ms contra) & clean cosine tail fade-out
+    const firstIpsi = ll.findIndex((v) => Math.abs(v) > 1e-4) / musik.sampleRate;
+    const firstContra = lr.findIndex((v) => Math.abs(v) > 1e-4) / musik.sampleRate;
+    expect(firstIpsi).toBeGreaterThan(0.005);
+    expect(firstIpsi).toBeLessThan(0.011);
+    expect(firstContra).toBeGreaterThan(firstIpsi);
+    expect(firstContra).toBeLessThan(0.014);
+    for (let i = len - 16; i < len; i++) {
+      expect(Math.abs(ll[i])).toBeLessThan(1e-3);
+      expect(Math.abs(rr[i])).toBeLessThan(1e-3);
+    }
+  });
+
+  it('compensates Web Audio ConvolverNode wet gain by Math.SQRT2 only for direct 4-ch True-Stereo buffers', async () => {
+    const wav4 = buildTestPcm16Wav(4, 128, 44100);
+    const wav2 = buildTestPcm16Wav(2, 128, 44100);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      const body = url.includes('musikverein') ? wav4.slice(0) : wav2.slice(0);
+      return new Response(body, { status: 200 });
+    });
+
+    const createMockCtx = () => ({
+      sampleRate: 44100,
+      currentTime: 1.5,
+      createBuffer: (channels: number, length: number, sampleRate: number) => {
+        const data = Array.from({ length: channels }, () => new Float32Array(length));
+        return {
+          numberOfChannels: channels,
+          length,
+          sampleRate,
+          duration: length / sampleRate,
+          getChannelData: (ch: number) => data[ch],
+        } as unknown as AudioBuffer;
+      },
+      decodeAudioData: async () => {
+        const data = [new Float32Array(128), new Float32Array(128)];
+        return {
+          numberOfChannels: 2,
+          length: 128,
+          sampleRate: 44100,
+          duration: 128 / 44100,
+          getChannelData: (ch: number) => data[ch],
+        } as unknown as AudioBuffer;
+      },
+    });
+
+    try {
+      // 1. Browser accepts 4-ch ConvolverNode buffer directly -> +3.01 dB (Math.SQRT2) compensation
+      const playerDirect = new StudioGrandPianoPlayer();
+      const wetGainDirect = {
+        gain: {
+          value: 0.28,
+          setTargetAtTime: vi.fn(),
+          cancelScheduledValues: vi.fn(),
+        },
+      };
+      const convDirect = { buffer: null as AudioBuffer | null };
+      Object.assign(playerDirect as unknown as Record<string, unknown>, {
+        ctx: createMockCtx(),
+        hallConvolver: convDirect,
+        hallWetGain: wetGainDirect,
+      });
+
+      await playerDirect.loadHallIr('musikverein');
+      expect(convDirect.buffer?.numberOfChannels).toBe(4);
+      expect(wetGainDirect.gain.value).toBeCloseTo(0.28 * Math.SQRT2, 5);
+
+      playerDirect.setReverbWet(0.4);
+      expect(wetGainDirect.gain.setTargetAtTime).toHaveBeenLastCalledWith(
+        expect.closeTo(0.4 * Math.SQRT2, 5),
+        1.5,
+        0.02,
+      );
+
+      // Switching to a 2-ch IR removes Math.SQRT2 compensation cleanly
+      await playerDirect.loadHallIr('french_salon');
+      expect(convDirect.buffer?.numberOfChannels).toBe(2);
+      expect(wetGainDirect.gain.value).toBeCloseTo(0.4, 5);
+
+      playerDirect.setReverbWet(0.35);
+      expect(wetGainDirect.gain.setTargetAtTime).toHaveBeenLastCalledWith(
+        expect.closeTo(0.35, 5),
+        1.5,
+        0.02,
+      );
+
+      // 2. Browser rejects 4-ch ConvolverNode buffer -> folded to 2-ch fallback WITHOUT Math.SQRT2!
+      const playerFolded = new StudioGrandPianoPlayer();
+      const wetGainFolded = {
+        gain: {
+          value: 0.28,
+          setTargetAtTime: vi.fn(),
+          cancelScheduledValues: vi.fn(),
+        },
+      };
+      let storedBuf: AudioBuffer | null = null;
+      const convFolded = {
+        get buffer() {
+          return storedBuf;
+        },
+        set buffer(b: AudioBuffer | null) {
+          if (b && b.numberOfChannels === 4) {
+            throw new DOMException('4-channel IR unsupported', 'NotSupportedError');
+          }
+          storedBuf = b;
+        },
+      };
+      Object.assign(playerFolded as unknown as Record<string, unknown>, {
+        ctx: createMockCtx(),
+        hallConvolver: convFolded,
+        hallWetGain: wetGainFolded,
+      });
+
+      await playerFolded.loadHallIr('musikverein');
+      expect(convFolded.buffer?.numberOfChannels).toBe(2);
+      expect(wetGainFolded.gain.value).toBeCloseTo(0.28, 5);
+
+      playerFolded.setReverbWet(0.4);
+      expect(wetGainFolded.gain.setTargetAtTime).toHaveBeenLastCalledWith(
+        expect.closeTo(0.4, 5),
+        1.5,
+        0.02,
+      );
+
+      // 3. Offline WAV export (`renderOfflineAudio`) matches 1:1 for direct 4-ch, folded 4-ch, and 2-ch
+      let reject4ChOffline = false;
+      const recordedOfflineWets: number[] = [];
+      class MockOfflineAudioContext {
+        sampleRate: number;
+        destination = {};
+        constructor(_channels: number, _length: number, sampleRate: number) {
+          this.sampleRate = sampleRate;
+        }
+        createBuffer(channels: number, length: number, sampleRate: number): AudioBuffer {
+          const data = Array.from({ length: channels }, () => new Float32Array(length));
+          return {
+            numberOfChannels: channels,
+            length,
+            sampleRate,
+            duration: length / sampleRate,
+            getChannelData: (ch: number) => data[ch],
+          } as unknown as AudioBuffer;
+        }
+        decodeAudioData = async () => this.createBuffer(2, 128, this.sampleRate);
+        createBufferSource() {
+          return { buffer: null as AudioBuffer | null, connect: vi.fn(), start: vi.fn() };
+        }
+        createDynamicsCompressor() {
+          return {
+            threshold: { value: 0 },
+            knee: { value: 0 },
+            ratio: { value: 0 },
+            attack: { value: 0 },
+            release: { value: 0 },
+            connect: vi.fn(),
+          };
+        }
+        createBiquadFilter() {
+          return { type: 'highpass', frequency: { value: 0 }, connect: vi.fn() };
+        }
+        createConvolver() {
+          let buf: AudioBuffer | null = null;
+          return {
+            normalize: true,
+            get buffer() {
+              return buf;
+            },
+            set buffer(v: AudioBuffer | null) {
+              if (reject4ChOffline && v && v.numberOfChannels === 4) {
+                throw new DOMException('4-channel IR unsupported', 'NotSupportedError');
+              }
+              buf = v;
+            },
+            connect: vi.fn(),
+          };
+        }
+        createGain() {
+          const node = {
+            gain: {
+              _v: 1,
+              get value() {
+                return this._v;
+              },
+              set value(v: number) {
+                this._v = v;
+                recordedOfflineWets.push(v);
+              },
+            },
+            connect: vi.fn(),
+          };
+          return node;
+        }
+        startRendering = async () => this.createBuffer(2, 64, this.sampleRate);
+      }
+
+      vi.stubGlobal('OfflineAudioContext', MockOfflineAudioContext);
+      try {
+        const offlinePlayer = new StudioGrandPianoPlayer();
+        offlinePlayer.activeEngine = 'preview';
+
+        reject4ChOffline = false;
+        recordedOfflineWets.length = 0;
+        await offlinePlayer.renderOfflineAudio([], 0.2, 0.28, 0, 'musikverein');
+        expect(recordedOfflineWets.at(-1)).toBeCloseTo(0.28 * Math.SQRT2, 5);
+
+        reject4ChOffline = true;
+        recordedOfflineWets.length = 0;
+        await offlinePlayer.renderOfflineAudio([], 0.2, 0.28, 0, 'musikverein');
+        expect(recordedOfflineWets.at(-1)).toBeCloseTo(0.28, 5);
+
+        reject4ChOffline = false;
+        recordedOfflineWets.length = 0;
+        await offlinePlayer.renderOfflineAudio([], 0.2, 0.28, 0, 'french_salon');
+        expect(recordedOfflineWets.at(-1)).toBeCloseTo(0.28, 5);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    } finally {
+      fetchSpy.mockRestore();
     }
   });
 });
