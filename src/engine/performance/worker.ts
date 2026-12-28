@@ -1,22 +1,22 @@
 import { unpackAsset } from '../assetPacks';
 import graphs from './graphs.json';
 import {
-  finalizeOpuslinV10Pedals,
-  runOpuslinV10SingleWindow,
-  type OpuslinV10RawResult,
-  type OpuslinV10WindowJob,
-} from './opuslinPerformerV10';
+  finalizeOpuslinV11Pedals,
+  runOpuslinV11SingleWindow,
+  type OpuslinV11RawResult,
+  type OpuslinV11WindowJob,
+} from './opuslinPerformerV11';
 import { applyWrittenPedals } from './pedaling';
 import { generator, loadGraphs, ModelPackError, type Run } from './runtime';
 import { predict } from './predict';
-import { RubatoWebGpuEngineV10 } from './rubatoWebGpuV10';
+import { RubatoWebGpuEngineV11 } from './rubatoWebGpuV11';
 import type { LocalModel, Progress, Update, WorkerMessage } from './types';
 
 // Keep loaded sessions warm inside the worker so consecutive pieces and style
 // switches skip WASM initialization, cache decompression and ONNX compilation.
 let loadedKey = '';
 let loadedRun: Promise<Run> | null = null;
-let loadedRubatoGpu: Promise<RubatoWebGpuEngineV10> | null = null;
+let loadedRubatoGpu: Promise<RubatoWebGpuEngineV11> | null = null;
 
 function getGraphs(model: LocalModel, backend: 'WASM', progress: Progress): Promise<Run> {
   const key = model + ':' + backend;
@@ -33,7 +33,7 @@ function getGraphs(model: LocalModel, backend: 'WASM', progress: Progress): Prom
   return pending;
 }
 
-function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngineV10> {
+function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngineV11> {
   if (loadedRubatoGpu) return loadedRubatoGpu;
   const pack = graphs.rubato_wg;
   const pending = (async () => {
@@ -46,7 +46,7 @@ function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngineV10> {
       if (loadedRubatoGpu === pending) loadedRubatoGpu = null;
       send({ status: 'backend-error', message: 'WebGPU device lost' });
     };
-    return RubatoWebGpuEngineV10.create(bytes, onLost);
+    return RubatoWebGpuEngineV11.create(bytes, onLost);
   })().catch((error) => {
     if (loadedRubatoGpu === pending) loadedRubatoGpu = null;
     throw error;
@@ -58,7 +58,7 @@ function getRubatoWebGpu(progress: Progress): Promise<RubatoWebGpuEngineV10> {
 const send = (data: Update) => self.postMessage(data);
 
 function attachRubatoWindowHelper(port: MessagePort) {
-  let pieceSetup: Omit<OpuslinV10WindowJob, 'start' | 'end' | 'x0Slice'> | null = null;
+  let pieceSetup: Omit<OpuslinV11WindowJob, 'start' | 'end' | 'x0Slice'> | null = null;
   let helperRun: Promise<Run> | null = null;
   const getHelperRun = () =>
     (helperRun ??= loadGraphs('rubato', 'WASM', () => {}, undefined, [
@@ -89,7 +89,7 @@ function attachRubatoWindowHelper(port: MessagePort) {
         if (msg.initialWin) {
           const run = await getHelperRun();
           const iw = msg.initialWin;
-          const pred12 = await runOpuslinV10SingleWindow(
+          const pred12 = await runOpuslinV11SingleWindow(
             { ...pieceSetup, start: iw.start, end: iw.end, x0Slice: iw.x0Slice },
             run,
             () => port.postMessage({ type: 'step' }),
@@ -100,7 +100,7 @@ function attachRubatoWindowHelper(port: MessagePort) {
         }
       } else if (msg.type === 'win' && pieceSetup) {
         const run = await getHelperRun();
-        const pred12 = await runOpuslinV10SingleWindow(
+        const pred12 = await runOpuslinV11SingleWindow(
           { ...pieceSetup, start: msg.start, end: msg.end, x0Slice: msg.x0Slice },
           run,
           () => port.postMessage({ type: 'step' }),
@@ -156,14 +156,14 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
     };
     const onPartial = data.stream
       ? (
-          partial: OpuslinV10RawResult,
+          partial: OpuslinV11RawResult,
           doneWindows: number,
           totalWindows: number,
           readyNotes: number,
         ) => {
           if (isCancelled()) return;
           if (partial.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite))) return;
-          finalizeOpuslinV10Pedals(data.score, partial, applyWrittenPedals);
+          finalizeOpuslinV11Pedals(data.score, partial, applyWrittenPedals);
           send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
         }
       : undefined;
@@ -188,7 +188,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       if (output.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite))) {
         throw new Error('Non-finite WebGPU model prediction');
       }
-      finalizeOpuslinV10Pedals(data.score, output, applyWrittenPedals);
+      finalizeOpuslinV11Pedals(data.score, output, applyWrittenPedals);
       send({ id, status: 'result', output });
       return;
     }

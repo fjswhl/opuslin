@@ -578,7 +578,7 @@ function pairTremolos(
       note.ornament ||
       note.grace ||
       element.querySelector('tie, tied') ||
-      !['whole', 'half', 'quarter'].includes(
+      !['whole', 'half', 'quarter', 'eighth'].includes(
         element.querySelector('type')?.textContent?.trim() ?? '',
       )
     )
@@ -605,7 +605,23 @@ function pairTremolos(
       sibling = sibling.nextElementSibling;
     }
     if (sibling?.querySelector('chord')) continue;
-    const type = signs[0].getAttribute('type');
+    const type = signs[0].getAttribute('type') ?? 'single';
+    if (type === 'single') {
+      const group = tones.length > 1 ? nextPair() : undefined;
+      for (const n of tones) {
+        n.ornament = {
+          kind: 'tremolo',
+          upper: n.midi,
+          lower: n.midi,
+          beats,
+          start: 'main',
+          ...(group !== undefined ? { group } : {}),
+        };
+        decorated.add(key(n));
+      }
+      linked.add(element);
+      continue;
+    }
     if (type === 'start') {
       open.set(voice, { element, notes: tones, beats });
       continue;
@@ -1689,6 +1705,68 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
     }
     const sounding = mergeSilentUnisons(joined, silentHeads);
     completePhrases(sounding, rests);
+    // Emit neural-realizable grace ornaments (`acciaccatura` / `appoggiatura`) grouped by voice run,
+    // and flag trills immediately followed by written closing grace notes as `nachschlag` (`ctx[43]=1`).
+    {
+      const byVoice = new Map<number, PendingNote[]>();
+      for (const n of sounding) {
+        let list = byVoice.get(n.mark.voice);
+        if (!list) {
+          list = [];
+          byVoice.set(n.mark.voice, list);
+        }
+        list.push(n);
+      }
+      for (const vNotes of byVoice.values()) {
+        for (let i = 0; i < vNotes.length; i++) {
+          const cur = vNotes[i];
+          if (cur.ornament?.kind === 'trill' && !cur.ornament.nachschlag) {
+            let j = i + 1;
+            while (j < vNotes.length && vNotes[j].ticks === cur.ticks) j++;
+            if (j < vNotes.length && vNotes[j].grace && !vNotes[j].mark.tied) {
+              cur.ornament.nachschlag = true;
+            }
+          }
+        }
+        for (let i = 0; i < vNotes.length; ) {
+          const cur = vNotes[i];
+          if (
+            !cur.grace ||
+            cur.ornament ||
+            cur.mark.tied ||
+            !(cur.mark.graceOrder != null && cur.mark.graceOrder < 0)
+          ) {
+            i++;
+            continue;
+          }
+          const runStart = i;
+          while (
+            i < vNotes.length &&
+            vNotes[i].grace &&
+            !vNotes[i].ornament &&
+            !vNotes[i].mark.tied &&
+            vNotes[i].mark.graceOrder != null &&
+            vNotes[i].mark.graceOrder! < 0
+          ) {
+            i++;
+          }
+          const princ = i < vNotes.length && !vNotes[i].grace ? vNotes[i] : undefined;
+          if (!princ) continue;
+          const runLen = i - runStart;
+          const groupId = runLen > 1 ? ++tremoloPair : undefined;
+          for (let k = runStart; k < i; k++) {
+            const gn = vNotes[k];
+            const kind = gn.mark.notation[8] ? 'acciaccatura' : 'appoggiatura';
+            gn.ornament = {
+              kind,
+              upper: Math.max(gn.midi, princ.midi),
+              lower: Math.min(gn.midi, princ.midi),
+              ...(groupId !== undefined ? { group: groupId } : {}),
+            };
+          }
+        }
+      }
+    }
     for (const n of sounding) {
       const { ornament, mark } = n;
       staves.set(n.ticks + '/' + n.midi, Number(n.staff));

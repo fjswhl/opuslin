@@ -353,9 +353,9 @@ export function calibrateConcertTempo(
   const z = Math.abs(diff) / Math.max(0.14, sigmaOct);
 
   // Guard 3: Never contradict slow tempo words upward; for fast tempo words downward,
-  // allow calming an over-fast Allegro/Presto when the neural concert tempo is STILL fast (`>= 115 BPM`)!
+  // allow calming an over-fast Allegro/Presto when the neural concert tempo is still brisk (`>= 90 BPM`)!
   if (meanTempoAbs <= -0.3 && diff > 0) return noOp(predBpm, sigmaOct, z);
-  if (meanTempoAbs >= 0.45 && diff < 0 && !(predBpm >= 115 && scoreMedBpm > predBpm)) {
+  if (meanTempoAbs >= 0.45 && diff < 0 && !(predBpm >= 90 && scoreMedBpm > predBpm)) {
     return noOp(predBpm, sigmaOct, z);
   }
 
@@ -372,12 +372,12 @@ export function calibrateConcertTempo(
   //     and `predBpm >= 105` so slow/lyrical nocturnes are NEVER accidentally rushed!), plus an extreme
   //     >=2x half-speed export rescue (`diff >= 0.98`, `z >= 2.10`, `sigma <= 0.50`, `predBpm >= 100`).
   //   - Slowdown (`diff < 0`): gentle asymmetric gate starting at `diff <= -0.16` & `z >= 0.75`
-  //     (when confident `sigmaOct <= 0.28`), smoothly scaling blend from `0.60` (at moderate -12..25% over-fast)
-  //     up to `0.75` (on gross >=30% over-fast scores) — plus gross-outlier fallback (`sigma <= 0.38`)
+  //     (when confident `sigmaOct <= 0.34`), plus fast overdriven score rescue (`scoreMedBpm >= 120`,
+  //     `sigmaOct <= 0.42`, `absDiff >= 0.38`, `z >= 0.98`), gross-outlier fallback (`sigma <= 0.38`),
   //     and untagged-score default-120 BPM rescue (`|meanTempoAbs| < 0.05`, `absDiff >= 0.42`, `z >= 1.15`).
   let blend = 0.72;
   if (diff >= 0) {
-    const isStandardSpeedup = sigmaOct <= 0.38 && diff >= 0.55 && z >= 1.6 && predBpm >= 105;
+    const isStandardSpeedup = sigmaOct <= 0.38 && diff >= 0.65 && z >= 1.75 && predBpm >= 118;
     const isGrossHalfSpeed = sigmaOct <= 0.5 && diff >= 0.98 && z >= 2.1 && predBpm >= 100;
     if (!isStandardSpeedup && !isGrossHalfSpeed) {
       return noOp(predBpm, sigmaOct, z);
@@ -385,18 +385,30 @@ export function calibrateConcertTempo(
   } else {
     const absDiff = -diff;
     const isGrossSlowdown = sigmaOct <= 0.38 && absDiff >= 0.45 && z >= 1.48;
-    const isGentleSlowdown = sigmaOct <= 0.28 && absDiff >= 0.16 && z >= 0.75;
+    const isGentleSlowdown = sigmaOct <= 0.34 && absDiff >= 0.16 && z >= 0.75;
+    const isFastOverdrivenSlowdown =
+      scoreMedBpm >= 120 && sigmaOct <= 0.42 && absDiff >= 0.38 && z >= 0.98;
     const isUnmarkedFastSlowdown =
       Math.abs(meanTempoAbs) < 0.05 && sigmaOct <= 0.42 && absDiff >= 0.42 && z >= 1.15;
-    if (!isGrossSlowdown && !isGentleSlowdown && !isUnmarkedFastSlowdown) {
+    if (
+      !isGrossSlowdown &&
+      !isGentleSlowdown &&
+      !isFastOverdrivenSlowdown &&
+      !isUnmarkedFastSlowdown
+    ) {
       return noOp(predBpm, sigmaOct, z);
     }
     const t = Math.max(0, Math.min(1, (absDiff - 0.16) / 0.29));
-    blend = 0.6 + 0.15 * t;
+    blend = 0.62 + 0.22 * t;
   }
 
+  // Guard 6: Subdivision-density anti-half-tempo floor.
+  // Dense rapid-subdivision etudes (e.g. Chopin Op.25/1 sextuplets: fp[120] > 0.55 & notesPerBar >= 16)
+  // can fool a piece-averaged BPM-blind MLP into half-tempo hallucinations; never slash them below 0.80x!
+  const isDenseSubdivEtude = fp[120] > 0.55 && notesPerBar >= 16;
+  const minScale = isDenseSubdivEtude ? 0.8 : 0.64;
   const rawScale = Math.pow(2, blend * diff);
-  const scale = Math.max(0.64, Math.min(1.56, rawScale));
+  const scale = Math.max(minScale, Math.min(1.56, rawScale));
   const minDelta = diff < 0 ? 0.05 : 0.08;
   return {
     applied: Math.abs(scale - 1) >= minDelta,

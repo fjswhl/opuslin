@@ -429,6 +429,28 @@ describe('hasMetronome detection hygiene (LilyPond & MusicXML)', () => {
       '',
     );
     expect(metronomeMidi.has(mWholes)).toBe(false);
+
+    // Hidden LilyPond MetronomeMark overrides (e.g. Träumerei transparent rit hacks, \omit, \hide, stencil = ##f)
+    for (const hiddenSnippet of [
+      "\\score { \\relative c' { \\override Score.MetronomeMark.transparent = ##t \\tempo 4 = 56 c4 d e f } }",
+      "\\score { \\relative c' { \\override Score.MetronomeMark #'transparent = ##t \\tempo 4 = 64 c4 d e f } }",
+      "\\score { \\relative c' { \\omit Score.MetronomeMark \\tempo 4 = 72 c4 d e f } }",
+      "\\score { \\relative c' { \\hide MetronomeMark \\tempo 4 = 80 c4 d e f } }",
+      "\\score { \\relative c' { \\override Score.MetronomeMark.stencil = ##f \\tempo 4 = 90 c4 d e f } }",
+    ]) {
+      const mHidden = makeMidi();
+      lilyExpression(mHidden, hiddenSnippet, '');
+      expect(metronomeMidi.has(mHidden), hiddenSnippet).toBe(false);
+    }
+
+    // Pure cosmetic MetronomeMark styling (font-size/padding) still counts as a genuine printed metronome!
+    const mStyledMetro = makeMidi();
+    lilyExpression(
+      mStyledMetro,
+      "\\score { \\relative c' { \\override Score.MetronomeMark.font-size = 1 \\tempo 4 = 84 c4 d e f } }",
+      '',
+    );
+    expect(metronomeMidi.has(mStyledMetro)).toBe(true);
   });
 
   it('ignores hidden <metronome print-object="no"> and mid-piece playback-hack clusters in MusicXML while honoring genuine opening marks', async () => {
@@ -547,6 +569,41 @@ describe('OpuslinTempoCalibrator', () => {
     expect(
       calibrateConcertTempo(withBriefCoda, f6.features, f6.barFeatures, f6.nBars).applied,
     ).toBe(true);
+
+    // 7. Subdivision-density anti-half-tempo floor (Op.25/1 sextuplet texture: fp[120] > 0.55 & notesPerBar >= 16)
+    //    Never slashes a dense rapid-subdivision etude below 0.80x even if the BPM-blind MLP predicts half-tempo!
+    const sextupletNotes: InputNote[] = [];
+    const etudeBpm = 104;
+    const etudeSpq = 60 / etudeBpm;
+    for (let b = 0; b < 16; b++) {
+      for (let k = 0; k < 24; k++) {
+        const q = b * 4 + k / 6;
+        sextupletNotes.push({
+          p: 52 + ((k * 5 + b) % 24),
+          s: q * etudeSpq,
+          d: (1 / 6) * etudeSpq,
+          v: 68,
+          quarter: q,
+          length: 1 / 6, // 0.1667q < 0.18q -> fp[120] = 1.0!
+          voice: k % 2 === 0 ? 1 : 2,
+          divisions: 480,
+          bar: b,
+          barStart: b * 4,
+          numerator: 4,
+          denominator: 4,
+          bpm: etudeBpm,
+          tempoStart: 0,
+          dynamic: 0,
+          dynamicStart: 0,
+          slurBeam: [],
+          notation: [],
+        });
+      }
+    }
+    const denseEtude: ModelScore = { notes: sextupletNotes, pedals: [], composer: '' };
+    const f7 = extractOpuslinV4Features(denseEtude);
+    const r7 = calibrateConcertTempo(denseEtude, f7.features, f7.barFeatures, f7.nBars);
+    expect(r7.scale).toBeGreaterThanOrEqual(0.8);
   });
 
   it('asymmetric clampStyledTempoBias preserves full ±0.24 below 130 BPM and bounds fast Prestos cleanly', () => {
@@ -566,13 +623,13 @@ describe('OpuslinTempoCalibrator', () => {
 });
 
 describe('NY Steinway Model B Mellow SF3 soundbank', () => {
-  const sfPath = resolve(process.cwd(), 'public/soundfonts/ny_steinway_b_mellow.sf3');
+  const sfPath = resolve(process.cwd(), 'public/soundfonts/ny_steinway_b_v2.sf3');
 
   it('exposes Abbey Steinway D as default and replaces single-layer Nice Steinway with 7-layer NY Steinway Model B Mellow', () => {
     expect(DEFAULT_TIMBRE_ID).toBe('abbey_steinway_d');
     const ny = PIANO_PRESETS.find((p) => p.id === 'ny_steinway_b_mellow');
     expect(ny).toBeDefined();
-    expect(ny?.sf2Url).toContain('/soundfonts/ny_steinway_b_mellow.sf3');
+    expect(ny?.sf2Url).toContain('/soundfonts/ny_steinway_b_v2.sf3');
     expect(PIANO_PRESETS.find((p) => p.id === 'nice_steinway_v38')).toBeUndefined();
   });
 
@@ -584,7 +641,7 @@ describe('NY Steinway Model B Mellow SF3 soundbank', () => {
       const p0 = bank.presets.find((p) => p.program === 0);
       expect(p0?.name).toContain('Mellow');
 
-      const measurePeakDb = async (pitch: number, vel = 62) => {
+      const measureLevel = async (pitch: number, vel = 62) => {
         const rate = 44100;
         const len = Math.round(rate * 0.15);
         const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
@@ -596,13 +653,23 @@ describe('NY Steinway Model B Mellow SF3 soundbank', () => {
         const R = new Float32Array(len);
         for (let i = 0; i < len; i += 128) synth.process(L, R, i, Math.min(128, len - i));
         let pk = 0;
-        for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
-        return 20 * Math.log10(pk + 1e-9);
+        let energy = 0;
+        for (let i = 0; i < len; i++) {
+          pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+          energy += L[i] * L[i] + R[i] * R[i];
+        }
+        return {
+          rmsDb: 10 * Math.log10(energy / (2 * len) + 1e-12),
+          peakDb: 20 * Math.log10(pk + 1e-9),
+        };
       };
 
-      const peaks = await Promise.all([74, 75, 76, 77, 79].map((p) => measurePeakDb(p)));
-      const spread = Math.max(...peaks) - Math.min(...peaks);
-      expect(spread).toBeLessThan(0.6);
+      const levels = await Promise.all([74, 75, 76, 77, 79].map((p) => measureLevel(p)));
+      const rmsVals = levels.map((m) => m.rmsDb);
+      const peakVals = levels.map((m) => m.peakDb);
+      // v2 is stereo phase-aligned & RMS-leveled (0.83 dB RMS spread vs v1's peak-only leveling)
+      expect(Math.max(...rmsVals) - Math.min(...rmsVals)).toBeLessThan(1.2);
+      expect(Math.max(...peakVals) - Math.min(...peakVals)).toBeLessThan(2.5);
     },
   );
 });

@@ -104,6 +104,12 @@ export interface ReleaseBankZone {
   gain?: number;
 }
 
+export interface ReleaseBankPedalClip {
+  offset: number;
+  length: number;
+  gain?: number;
+}
+
 interface DecodedHallIr {
   sampleRate: number;
   left: Float32Array;
@@ -116,6 +122,8 @@ interface DecodedReleaseBank {
   sampleRate: number;
   pcm: Float32Array;
   zones: ReleaseBankZone[];
+  pedalDown?: ReleaseBankPedalClip[];
+  pedalUp?: ReleaseBankPedalClip[];
   gain: number;
 }
 
@@ -124,9 +132,12 @@ interface ParsedPcmWav {
   numChannels: number;
   channels: Float32Array[];
   orelMeta?: {
+    version?: number;
     sampleRate?: number;
     gain?: number;
     zones?: ReleaseBankZone[];
+    pedalDown?: ReleaseBankPedalClip[];
+    pedalUp?: ReleaseBankPedalClip[];
   };
 }
 
@@ -1268,6 +1279,12 @@ export class StudioGrandPianoPlayer {
         sampleRate: parsed.sampleRate,
         pcm: parsed.channels[0].slice(),
         zones: parsed.orelMeta.zones.map((z) => ({ ...z })),
+        pedalDown: Array.isArray(parsed.orelMeta.pedalDown)
+          ? parsed.orelMeta.pedalDown.map((c) => ({ ...c }))
+          : undefined,
+        pedalUp: Array.isArray(parsed.orelMeta.pedalUp)
+          ? parsed.orelMeta.pedalUp.map((c) => ({ ...c }))
+          : undefined,
         gain,
       };
       this.releaseBankDecoded = entry;
@@ -1315,6 +1332,8 @@ export class StudioGrandPianoPlayer {
         sampleRate: bank.sampleRate,
         pcm: pcmCopy,
         zones: bank.zones,
+        pedalDown: bank.pedalDown,
+        pedalUp: bank.pedalUp,
         gain: bank.gain,
       },
       [pcmCopy.buffer],

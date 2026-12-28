@@ -33,9 +33,50 @@ export type NeuralOrnamentRealizer = (
   jointCtx?: OrnamentJointContext,
 ) => SimpleNote[] | null;
 
+export type NeuralGraceGroupRealizer = (
+  notes: SimpleNote[],
+  marks: ScoreOrnament[],
+  prev: SimpleNote | undefined,
+  principal: SimpleNote | undefined,
+  styleId: number,
+  flourish: number,
+  jointCtx?: OrnamentJointContext,
+) => SimpleNote[] | null;
+
+export type NeuralChordTremoloRealizer = (
+  leadA: SimpleNote,
+  leadB: SimpleNote,
+  markA: ScoreOrnament,
+  count: number,
+  spans: readonly [number, number],
+  start: number,
+  middle: number,
+  prev: SimpleNote | undefined,
+  next: SimpleNote | undefined,
+  styleId: number,
+  flourish: number,
+  jointCtx?: OrnamentJointContext,
+) => { onsets: number[]; durs: number[]; velShifts: number[]; softRepeat: boolean } | null;
+
 let activeNeuralRealizer: NeuralOrnamentRealizer | null = null;
+let activeNeuralGraceGroupRealizer: NeuralGraceGroupRealizer | null = null;
+let activeNeuralChordTremoloRealizer: NeuralChordTremoloRealizer | null = null;
+
 export function registerNeuralOrnamentRealizer(fn: NeuralOrnamentRealizer | null) {
   activeNeuralRealizer = fn;
+  if (!fn) {
+    activeNeuralGraceGroupRealizer = null;
+    activeNeuralChordTremoloRealizer = null;
+  }
+}
+export function registerNeuralGroupRealizers(
+  realizers: {
+    graceGroup?: NeuralGraceGroupRealizer | null;
+    chordTremolo?: NeuralChordTremoloRealizer | null;
+  } | null,
+) {
+  activeNeuralGraceGroupRealizer = realizers?.graceGroup ?? null;
+  activeNeuralChordTremoloRealizer = realizers?.chordTremolo ?? null;
 }
 export function hasNeuralOrnamentRealizer() {
   return activeNeuralRealizer !== null;
@@ -51,7 +92,7 @@ const kinds = [
   'upprall',
   'downprall',
 ] as const;
-type Kind = (typeof kinds)[number] | 'tremolo';
+type Kind = (typeof kinds)[number] | 'tremolo' | 'acciaccatura' | 'appoggiatura';
 export interface Ornament {
   kind: Kind;
   printed?: boolean;
@@ -70,6 +111,10 @@ export interface Ornament {
   beats?: number;
   /** One written tone of two alternating chords, in a single occurrence. */
   chordTremolo?: { pair: number; side: 0 | 1 };
+  /** Shared group ID for simultaneous single-chord tremolos or consecutive grace runs. */
+  group?: number;
+  /** True when a trill is followed by an explicit written Nachschlag (closing turn / grace run). */
+  nachschlag?: boolean;
   ending?: boolean;
 }
 
@@ -211,9 +256,12 @@ function performMark(
   styleId = 0,
   jointCtx?: OrnamentJointContext,
 ): SimpleNote[] {
-  if (activeNeuralRealizer && mark.kind !== 'tremolo' && !mark.chordTremolo) {
+  if (activeNeuralRealizer && !mark.chordTremolo) {
     const realized = activeNeuralRealizer(n, mark, previous, next, styleId, flourish, jointCtx);
     if (realized) return realized;
+  }
+  if (mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura') {
+    return [n];
   }
   const gap = next ? next.s - n.s : n.d;
   // A pedal tail or legato overlap is not extra time in which to insert attacks.
@@ -399,10 +447,12 @@ export function ornamentAttacks(
 ) {
   const byIndex = new Map(notes.map((n, i) => [n.scoreIndex ?? i, n]));
   const expanded = new Map<SimpleNote, SimpleNote[]>();
-  // Use one clock per pair. Independent model offsets must not split a
+  // Use one clock per pair/group. Independent model offsets must not split a
   // vertical chord, even when the opposite chord has a different size.
   type Head = { mark: ScoreOrnament; note: SimpleNote };
   const pairs = new Map<number, [Head[], Head[]]>();
+  const singleTremGroups = new Map<number, Head[]>();
+  const graceGroups = new Map<number, Head[]>();
   // One repeatable phrasing choice per take, shared across the passage.
   const character = ((Math.imul(seed, 2654435761) >>> 0) / 0xffffffff) * 2 - 1;
   for (const mark of plan) {
@@ -413,45 +463,172 @@ export function ornamentAttacks(
       pairs.get(pair)![side].push({ mark, note: n });
       continue;
     }
+    if (mark.kind === 'tremolo' && mark.group !== undefined && n) {
+      let grp = singleTremGroups.get(mark.group);
+      if (!grp) {
+        grp = [];
+        singleTremGroups.set(mark.group, grp);
+      }
+      grp.push({ mark, note: n });
+      continue;
+    }
+    if (
+      (mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura') &&
+      mark.group !== undefined &&
+      n
+    ) {
+      let grp = graceGroups.get(mark.group);
+      if (!grp) {
+        grp = [];
+        graceGroups.set(mark.group, grp);
+      }
+      grp.push({ mark, note: n });
+      continue;
+    }
+    const prev = byIndex.get(mark.previous ?? -1);
+    const next = byIndex.get(mark.next ?? -1);
     const attacks = n
       ? performMark(
           n,
           mark,
-          byIndex.get(mark.previous ?? -1),
-          byIndex.get(mark.next ?? -1),
+          prev,
+          next,
           character,
           flourish,
           styleId,
           ornamentContext?.[mark.index],
         )
       : [];
-    inspect?.(mark, attacks);
+    if (mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura') {
+      inspect?.(mark, next && attacks.length ? [...attacks, next] : attacks);
+    } else {
+      inspect?.(mark, attacks);
+    }
     if (n) expanded.set(n, attacks);
   }
+
+  // Synchronize simultaneous single-chord tremolos onto one shared neural/rule clock.
+  for (const grp of singleTremGroups.values()) {
+    if (!grp.length) continue;
+    grp.sort((a, b) => b.note.p - a.note.p);
+    const lead = grp[0];
+    const leadAttacks = performMark(
+      lead.note,
+      lead.mark,
+      byIndex.get(lead.mark.previous ?? -1),
+      byIndex.get(lead.mark.next ?? -1),
+      character,
+      flourish,
+      styleId,
+      ornamentContext?.[lead.mark.index],
+    );
+    inspect?.(lead.mark, leadAttacks);
+    expanded.set(lead.note, leadAttacks);
+    for (let i = 1; i < grp.length; i++) {
+      const { mark, note } = grp[i];
+      const vDelta = note.v - lead.note.v;
+      const attacks = leadAttacks.map((a) => ({
+        ...a,
+        p: note.p,
+        v: clamp(Math.round(a.v + vDelta), 1, 127),
+        scoreTime: note.scoreTime ?? note.s,
+      }));
+      inspect?.(mark, attacks);
+      expanded.set(note, attacks);
+    }
+  }
+
+  // Realize multi-note / chord grace runs cohesively through OrnamentNetV11 (`ctx[41..42]`).
+  for (const grp of graceGroups.values()) {
+    if (!grp.length) continue;
+    grp.sort((a, b) => a.note.s - b.note.s || a.mark.index - b.mark.index);
+    const first = grp[0];
+    const last = grp[grp.length - 1];
+    const prev = byIndex.get(first.mark.previous ?? -1);
+    const princ = byIndex.get(last.mark.next ?? -1);
+    let shaped: SimpleNote[] | null = null;
+    if (activeNeuralGraceGroupRealizer) {
+      shaped = activeNeuralGraceGroupRealizer(
+        grp.map((g) => g.note),
+        grp.map((g) => g.mark),
+        prev,
+        princ,
+        styleId,
+        flourish,
+        ornamentContext?.[first.mark.index],
+      );
+    }
+    for (let i = 0; i < grp.length; i++) {
+      const { mark, note } = grp[i];
+      const out = shaped?.[i]
+        ? [shaped[i]]
+        : performMark(
+            note,
+            mark,
+            i === 0 ? prev : grp[i - 1].note,
+            i + 1 < grp.length ? grp[i + 1].note : princ,
+            character,
+            flourish,
+            styleId,
+            ornamentContext?.[mark.index],
+          );
+      const nextRef = i + 1 < grp.length ? grp[i + 1].note : princ;
+      inspect?.(mark, nextRef && out.length ? [...out, nextRef] : out);
+      expanded.set(note, out);
+    }
+  }
+
   for (const chords of pairs.values()) {
     const [a, b] = chords;
     if (!a.length || !b.length) continue;
     const count = a[0].mark.beats!;
     const [start, middle] = chords.map((head) => Math.min(...head.map((h) => h.note.s)));
+    const first = a[0];
     const last = b[0].mark;
+    const prev = byIndex.get(first.mark.previous ?? -1);
     const next = byIndex.get(last.next ?? -1);
     const gap = next ? next.s - middle : last.writtenDuration;
     const stretch = next && last.writtenGap > 0 ? clamp(gap / last.writtenGap, 0.4, 2.5) : 1;
-    const spans = [middle - start, Math.min(gap, last.writtenDuration * stretch)];
+    const spans: [number, number] = [middle - start, Math.min(gap, last.writtenDuration * stretch)];
     if (spans.some((s) => s / count < 0.002)) continue;
+    const neuralPair = activeNeuralChordTremoloRealizer
+      ? activeNeuralChordTremoloRealizer(
+          first.note,
+          b[0].note,
+          first.mark,
+          count,
+          spans,
+          start,
+          middle,
+          prev,
+          next,
+          styleId,
+          flourish,
+          ornamentContext?.[first.mark.index],
+        )
+      : null;
     for (const [side, chord] of chords.entries()) {
       for (const { mark, note } of chord) {
         const attacks: SimpleNote[] = [];
         for (let i = side; i < 2 * count; i += 2) {
           const half = i < count ? 0 : 1;
           const anchor = chords[half][0].note;
-          const d = spans[half] / count;
+          const dFallback = spans[half] / count;
+          const s = neuralPair
+            ? neuralPair.onsets[i]
+            : (half ? middle : start) + (i % count) * dFallback;
+          const d = neuralPair ? neuralPair.durs[i] : dFallback;
+          const v = neuralPair
+            ? clamp(Math.round(note.v + neuralPair.velShifts[i]), 16, 118)
+            : note.v;
+          const softRepeat = Boolean(neuralPair?.softRepeat && i >= 2);
           attacks.push({
             p: note.p,
-            v: note.v,
-            s: (half ? middle : start) + (i % count) * d,
+            v,
+            s,
             d,
             scoreTime: anchor.scoreTime ?? anchor.s,
+            ...(softRepeat ? { softRepeat: true } : {}),
           });
         }
         inspect?.(mark, attacks);
