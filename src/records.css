@@ -515,7 +515,7 @@
 }
 
 @media (max-width: 760px) {
-  :root { --player-h: 98px; }
+  :root { --player-h: 104px; }
   .shell { --edge: 18px; }
   .record-header { min-height: 66px; gap: 0; }
   .record-header nav { margin-left: 15px; gap: 1px; }
@@ -538,7 +538,7 @@
   .album .trackname { margin-top: 10px; }
   .album .trackname small { font-size: 11px; }
   .record-bar, .player {
-    grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; grid-template-rows: 36px 50px;
+    grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; grid-template-rows: 44px 50px;
     padding: 0 12px calc(6px + env(safe-area-inset-bottom));
   }
   .record-bar .sample-progress, .player .player-timeline { grid-area: 1/1/2/-1; font-size: 11px; gap: 10px; }
@@ -568,7 +568,7 @@
     order: -1;
     flex: 0 0 100%;
     width: 100%;
-    height: 32px;
+    height: 44px;
   }
   .record-bar[data-active-view='true'] .sample-title,
   .record-bar[data-active-view='true'] .preview-controls,
