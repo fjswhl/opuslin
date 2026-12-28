@@ -1,21 +1,23 @@
 /**
- * Dedicated background Web Worker full-chain piano synthesizer & segmented renderer.
+ * Dedicated background Web Worker full-chain piano synthesizer & segmented renderer
+ * (Acoustic Physics Engine 3.0).
  *
  * Runs the ENTIRE acoustic pipeline completely off the main thread AND off the
  * real-time OS audio thread (zero AudioWorklet, zero real-time ConvolverNode,
  * zero real-time JS/GC on iPadOS CoreAudio or Android AudioFlinger):
  *
- *   Sample-accurate 128-sample sequencer
- *     -> SpessaSynthProcessor (voiceCap 128 mobile / 200 desktop)
- *     -> Click-free SympatheticResonanceEngine (smooth steal-tail decay)
- *     -> WorkerHallConvolver (exact UPOLA stereo FFT concert hall IR + 90 Hz HP)
- *     -> WorkerMasterLimiter (+2.5 dB monitor + 3:1 soft-knee + C1 true-peak ceiling)
+ *   Sample-accurate 128-sample sequencer + per-strike duplex micro-detuning / repeat variation
+ *     -> SpessaSynthProcessor (voiceCap 224 mobile / 384 desktop, per-voice SF2 ModEnv physics)
+ *     -> Gated 0–45 ms ff/fff HammerWireExciter (concert wire bite, 100% bypass on pp..mf)
+ *     -> Click-free SympatheticResonanceEngine + real KeyOffReleaseBankPlayer (damper samples)
+ *     -> WorkerHallConvolver (True-Stereo 4-ch NUPOLA FFT concert hall IR + 90 Hz HP)
+ *     -> WorkerMasterLimiter (+9.0 dB monitor + 2.2:1 soft-knee + 3 ms lookahead brickwall)
  *
- * Emits exact 1024-aligned stereo Float32 segments (`0.256 s` startup -> `0.512 s`
- * -> `1.536 s` steady) directly to `pianoAudio.ts`, which schedules them via native
+ * Emits exact 1024-aligned stereo Float32 segments (`0.128/0.171 s` startup -> `0.34 s`
+ * -> `0.68 s` -> `1.536 s` steady) directly to `pianoAudio.ts`, which schedules them via native
  * C++ `AudioBufferSourceNode.start(exactSampleTime)` with 3.5+ seconds of headroom.
  */
-import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
+import { GeneratorTypes, SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
 import type { SimpleNote } from './arpeggio';
 import {
   pianoChannel,
@@ -26,7 +28,12 @@ import {
   UNDAMPED_TREBLE_MIDI,
 } from './performance/playback';
 import { smoothPianoSoundBank } from './soundBankSmoothing';
-import { SympatheticResonanceEngine } from './sympatheticResonance';
+import {
+  HammerWireExciter,
+  KeyOffReleaseBankPlayer,
+  SympatheticResonanceEngine,
+  type ReleaseSampleZone,
+} from './sympatheticResonance';
 import { CONV_BLOCK, WorkerHallConvolver, WorkerMasterLimiter } from './workerConvolver';
 import { clampPlaybackRate, DEFAULT_PLAYBACK_RATE } from '../store/playbackRate';
 
@@ -37,8 +44,8 @@ const WARMUP_CHANNEL = 15;
 
 // Segment lengths (all exact multiples of CONV_BLOCK = 1024 frames):
 // - Seg 0: 6 * 1024 on mobile (~0.128 s -> ~25 ms render, instant start!) / 8 * 1024 on desktop
-// - Seg 1: 12 * 1024 = 12,288 frames (~0.256 s @ 48 kHz)
-// - Seg 2: 24 * 1024 = 24,576 frames (~0.512 s @ 48 kHz)
+// - Seg 1: 16 * 1024 = 16,384 frames (~0.341 s @ 48 kHz)
+// - Seg 2: 32 * 1024 = 32,768 frames (~0.683 s @ 48 kHz)
 // - Seg 3+: 72 * 1024 = 73,728 frames (~1.536 s @ 48 kHz -> ~2-3 segments = 3.5-4.5 s ahead!)
 const STARTUP_SEG_CONV_BLOCKS_COMPACT = 6;
 const STARTUP_SEG_CONV_BLOCKS_DESKTOP = 8;
@@ -68,6 +75,11 @@ interface SynthVoiceInternal {
   midiNote?: number;
   channel?: { channel?: number };
   overrideReleaseVolEnv?: number;
+  modulatedGenerators?: Int16Array | Float32Array | number[];
+  wavetable?: {
+    cursor?: number;
+    end?: number;
+  };
   volEnv?: {
     attenuationCb: number;
     releaseStartCb: number;
@@ -99,6 +111,18 @@ type SetHallIrMsg = {
   sampleRate: number;
   left: Float32Array;
   right: Float32Array;
+  lr?: Float32Array;
+  rl?: Float32Array;
+};
+
+type SetReleaseBankMsg = {
+  type: 'setReleaseBank';
+  sampleRate: number;
+  pcm?: Float32Array;
+  left?: Float32Array;
+  right?: Float32Array;
+  zones: ReleaseSampleZone[];
+  gain?: number;
 };
 
 type SetReverbWetMsg = {
@@ -143,6 +167,7 @@ type MainInMsg =
   | InitMsg
   | LoadBankMsg
   | SetHallIrMsg
+  | SetReleaseBankMsg
   | SetReverbWetMsg
   | SetTrackMsg
   | HotReplaceMsg
@@ -157,6 +182,8 @@ type MainInMsg =
 // =========================================================================
 let synth: SpessaSynthProcessor | null = null;
 let symp: SympatheticResonanceEngine | null = null;
+let releasePlayer: KeyOffReleaseBankPlayer | null = null;
+let exciter: HammerWireExciter | null = null;
 let hallConv: WorkerHallConvolver | null = null;
 let limiter: WorkerMasterLimiter | null = null;
 
@@ -187,10 +214,16 @@ let pendingOffs: PendingNoteOff[] = [];
 const activePianoOff: Array<PendingNoteOff | null> = new Array(128).fill(null);
 const lastKeyStrikeSec = new Float64Array(128).fill(-10);
 const keyRepeatRun = new Uint8Array(128);
+let strikePrng = 0x243f6a88;
 let pumpScheduled = false;
 
 const blkL = new Float32Array(BLOCK_SIZE);
 const blkR = new Float32Array(BLOCK_SIZE);
+
+function nextPrng(): number {
+  strikePrng = (Math.imul(strikePrng, 1664525) + 1013904223) | 0;
+  return (strikePrng >>> 0) / 4294967296;
+}
 
 function postMain(msg: unknown, transfer?: Transferable[]) {
   if (transfer) {
@@ -267,8 +300,68 @@ function dampSupersededVoices(pitch: number) {
 }
 
 /**
+ * Subtle per-strike duplex micro-detuning (~±0.7 cents RMS) + rapid-repeat sample-start/timbre
+ * de-machinegunning applied phase-locked identically across both L & R voices of a solo piano strike.
+ * Eliminates static identical-sample repetition on trills (e.g. Mozart K.545) with zero clicks.
+ */
+function applyPerStrikeMicroVariation(
+  pitch: number,
+  ch: number,
+  isRapidRepeat: boolean,
+  repeatRun: number,
+) {
+  const voices = getSynthVoices();
+  if (!voices) return;
+
+  const r1 = nextPrng();
+  const r2 = nextPrng();
+  // SpessaSynth quantizes tuningCents via integer truncation: {-1, 0, +1} cents gives ~0.71c RMS!
+  let detuneCents = 0;
+  let cursorJitter = 0;
+  let fcJitterCents = 0;
+  if (isRapidRepeat) {
+    detuneCents = repeatRun & 1 ? 1 : -1;
+    cursorJitter = Math.round(r1 * Math.min(18, Math.round(0.00035 * sr))); // 0..0.35 ms micro-start
+    fcJitterCents = Math.round((r2 * 2 - 1) * 160); // subtle ±160 cents organic felt variation
+  } else {
+    // Subtle organic concert-unison micro-spread (~±0.7 cents RMS: 25% -1c, 50% 0c, 25% +1c)
+    detuneCents = r1 < 0.25 ? -1 : r1 > 0.75 ? 1 : 0;
+  }
+
+  if (detuneCents === 0 && cursorJitter === 0 && fcJitterCents === 0) return;
+
+  for (let i = 0; i < voices.length; i++) {
+    const v = voices[i];
+    if (!v.isActive || v.isInRelease || v.midiNote !== pitch) continue;
+    if (v.channel?.channel !== undefined && v.channel.channel !== ch) continue;
+    if (v.volEnv && v.volEnv.sampleTime > 0) continue;
+
+    if (v.modulatedGenerators) {
+      if (detuneCents !== 0) {
+        v.modulatedGenerators[GeneratorTypes.fineTune] += detuneCents;
+      }
+      if (fcJitterCents !== 0) {
+        const curFc = v.modulatedGenerators[GeneratorTypes.initialFilterFc];
+        if (curFc < 13400) {
+          v.modulatedGenerators[GeneratorTypes.initialFilterFc] = Math.max(
+            1500,
+            Math.min(13500, curFc + fcJitterCents),
+          );
+        }
+      }
+    }
+    if (cursorJitter > 0 && v.wavetable && typeof v.wavetable.cursor === 'number') {
+      const maxCursor = typeof v.wavetable.end === 'number' ? Math.max(0, v.wavetable.end - 64) : 0;
+      if (v.wavetable.cursor < 8 && v.wavetable.cursor + cursorJitter < maxCursor) {
+        v.wavetable.cursor += cursorJitter;
+      }
+    }
+  }
+}
+
+/**
  * Continuous per-voice half-pedal release shaping on damped registers (`pitch < 89`):
- * smoothly scales Abbey's release envelope across `pedalRelease ∈ (0, 1]` without 5-step quantization.
+ * smoothly scales release envelope across `pedalRelease ∈ (0, 1]` without 5-step quantization.
  */
 function applyHalfPedalReleaseOverride(pitch: number, ch: number, pedalRelease: number) {
   if (pedalRelease <= 0.02 || pitch >= UNDAMPED_TREBLE_MIDI) return;
@@ -302,21 +395,24 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   );
   let ch = activeMultiChannel ? (n.ch ?? 0) : pianoChannel(n, soften);
   let dtSinceSameKey = 10;
+  let isRapidRepeat = false;
+  let repeatRun = 0;
   // Subtle physical piano-action repetition variation on rapid same-key re-strikes:
   // breaks identical static-sample repetition without affecting phrasing or chord balance.
   if (!activeMultiChannel && !soften && !isDrum) {
     const dt = (blockTime - lastKeyStrikeSec[pitch]) / playbackRate;
     dtSinceSameKey = dt;
-    if (dt > 0.005 && dt < 0.28) {
-      const run = Math.min(255, keyRepeatRun[pitch] + 1);
-      keyRepeatRun[pitch] = run;
-      if (!n.softRepeat) {
-        vel = Math.max(12, Math.min(127, vel + (run & 1 ? -1 : 1)));
-        if (dt < 0.14 && run >= 2) {
+    if (dt > 0.005 && dt < 0.34) {
+      repeatRun = Math.min(255, keyRepeatRun[pitch] + 1);
+      keyRepeatRun[pitch] = repeatRun;
+      isRapidRepeat = true;
+      if (dt < 0.28 && !n.softRepeat) {
+        vel = Math.max(12, Math.min(127, vel + (repeatRun & 1 ? -1 : 1)));
+        if (dt < 0.14 && repeatRun >= 2) {
           ch = pitch >= 90 ? SOFT_REPEAT_HIGH_CHANNEL : SOFT_REPEAT_MID_CHANNEL;
         }
       }
-    } else if (dt >= 0.28 || dt < 0) {
+    } else if (dt >= 0.34 || dt < 0) {
       keyRepeatRun[pitch] = 0;
     }
     lastKeyStrikeSec[pitch] = blockTime;
@@ -350,6 +446,11 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   }
 
   synth.noteOn(ch, pitch, vel);
+
+  if (!activeMultiChannel && !soften && !isDrum) {
+    applyPerStrikeMicroVariation(pitch, ch, isRapidRepeat, repeatRun);
+    exciter?.noteOn(pitch, vel, unaCordaDepth);
+  }
 
   const useSymp = !isDrum && (!activeMultiChannel || prog < 8);
   if (useSymp) symp?.noteOn(pitch, vel, unaCordaDepth);
@@ -400,6 +501,16 @@ function renderOneSegment(): void {
           if (!activeMultiChannel && ev.pedalRelease > 0.02) {
             applyHalfPedalReleaseOverride(ev.pitch, ev.ch, ev.pedalRelease);
           }
+          if (!activeMultiChannel && ev.symp && releasePlayer?.ready && symp) {
+            const info = symp.getKeyReleaseInfo(ev.pitch);
+            releasePlayer.triggerKeyOff(
+              ev.pitch,
+              info.energy,
+              info.freshness,
+              info.openness,
+              false,
+            );
+          }
           synth.noteOff(ev.ch, ev.pitch);
           if (ev.symp) symp?.noteOff(ev.pitch, ev.unaCorda);
           if (!activeMultiChannel && activePianoOff[ev.pitch] === ev) {
@@ -409,10 +520,18 @@ function renderOneSegment(): void {
       }
       if (offCount > 0) pendingOffs.splice(0, offCount);
 
-      // 2. Continuous sustain-pedal depth events (supports true half-pedaling & re-pedaling)
+      // 2. Continuous sustain-pedal depth events (supports true half-pedaling, re-pedaling & real damper-drop clips)
       while (nextPedalIdx < pedalEvents.length && pedalEvents[nextPedalIdx].time <= blockEnd) {
         const pev = pedalEvents[nextPedalIdx++];
-        symp?.setPedalDepth(pev.depth ?? (pev.down ? 1 : 0));
+        const nextDepth = pev.depth ?? (pev.down ? 1 : 0);
+        if (!activeMultiChannel && releasePlayer?.ready && symp) {
+          const dampedKeys = symp.collectPedalReleaseKeys(nextDepth, 3);
+          for (let k = 0; k < dampedKeys.length; k++) {
+            const dk = dampedKeys[k];
+            releasePlayer.triggerKeyOff(dk.midi, dk.energy, dk.freshness, dk.openness, true);
+          }
+        }
+        symp?.setPedalDepth(nextDepth);
       }
 
       // 3. Sample-accurate note-ons
@@ -422,12 +541,18 @@ function renderOneSegment(): void {
         triggerNote(n, false, Math.max(songSec, n.s));
       }
 
-      // 4. Synthesize dry stereo block + click-free sympathetic resonance
+      // 4. Synthesize dry stereo block -> gated ff hammer-wire exciter -> sympathetic resonance -> damper release clips
       blkL.fill(0);
       blkR.fill(0);
       synth.process(blkL, blkR, 0, BLOCK_SIZE);
+      if (exciter && exciter.hasActiveProcessing) {
+        exciter.processInPlace(blkL, blkR, BLOCK_SIZE);
+      }
       if (symp && (resonanceAmount > 0.001 || symp.hasActiveProcessing)) {
         symp.mixInto(blkL, blkR, BLOCK_SIZE, resonanceAmount);
+      }
+      if (releasePlayer && releasePlayer.hasActiveVoices) {
+        releasePlayer.mixInto(blkL, blkR, BLOCK_SIZE);
       }
 
       const dst = convOff + b * BLOCK_SIZE;
@@ -436,12 +561,12 @@ function renderOneSegment(): void {
       songSec = blockEnd;
     }
 
-    // 5. Partitioned FFT stereo concert hall convolution (continuous FDL & overlap across segments!)
+    // 5. Partitioned FFT stereo / True-Stereo 4-ch concert hall convolution (continuous FDL & overlap across segments!)
     if (hallConv && hallConv.ready && reverbWet > 0.001) {
       hallConv.processBlock1024InPlace(left, right, convOff, reverbWet);
     }
 
-    // 6. Mastering limiter + C1 true-peak soft-clipper (-0.89 dBFS ceiling, 0 hard clips)
+    // 6. Mastering limiter + C1 true-peak soft-clipper (-1.1 dBFS lookahead ceiling, 0 hard clips)
     limiter?.processInPlace(left, right, convOff, CONV_BLOCK);
   }
 
@@ -521,6 +646,8 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     // pops on dense, pedaled virtuoso passages (idle voice slots cost zero CPU).
     synth.setSystemParameter('voiceCap', compactDevice ? 224 : 384);
     symp = new SympatheticResonanceEngine(sr, compactDevice ? 24 : 36);
+    releasePlayer = new KeyOffReleaseBankPlayer(sr);
+    exciter = new HammerWireExciter(sr);
     hallConv = new WorkerHallConvolver(sr);
     limiter = new WorkerMasterLimiter(sr);
     postMain({ type: 'ready' });
@@ -529,7 +656,21 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
 
   if (msg.type === 'setHallIr') {
     if (!hallConv) hallConv = new WorkerHallConvolver(sr);
-    hallConv.setImpulseResponse(msg.left, msg.right, msg.sampleRate || sr);
+    hallConv.setImpulseResponse(msg.left, msg.right, msg.sampleRate || sr, msg.lr, msg.rl);
+    return;
+  }
+
+  if (msg.type === 'setReleaseBank') {
+    if (!releasePlayer) releasePlayer = new KeyOffReleaseBankPlayer(sr);
+    releasePlayer.setBank({
+      sampleRate: msg.sampleRate || sr,
+      pcm: msg.pcm,
+      left: msg.left,
+      right: msg.right,
+      zones: msg.zones ?? [],
+      gain: msg.gain,
+    });
+    symp?.setExternalReleaseBankActive(releasePlayer.ready);
     return;
   }
 
@@ -656,6 +797,8 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       activePianoOff.fill(null);
       synth?.stopAll(true);
       symp?.reset();
+      releasePlayer?.reset();
+      exciter?.reset();
       hallConv?.reset();
       limiter?.reset();
     }
@@ -684,8 +827,11 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     activePianoOff.fill(null);
     lastKeyStrikeSec.fill(-10);
     keyRepeatRun.fill(0);
+    strikePrng = 0x243f6a88;
     synth.stopAll(true);
     symp?.reset();
+    releasePlayer?.reset();
+    exciter?.reset();
     hallConv?.reset();
     limiter?.reset();
 
@@ -735,7 +881,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       }
     }
 
-    // Render startup 0.256 s segment synchronously for instant playback start (~15-25 ms),
+    // Render startup segment synchronously for instant playback start (~15-25 ms),
     // then yield macrotasks between subsequent segments so seeks preempt immediately!
     renderOneSegment();
     if (playing && songSec < targetSongSec) {

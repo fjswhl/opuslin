@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Midi } from '@tonejs/midi';
 import {
+  HammerWireExciter,
+  KeyOffReleaseBankPlayer,
   SympatheticResonanceEngine,
   applyOfflineSympatheticResonance,
   buildOfflineResonanceEvents,
@@ -703,5 +705,159 @@ describe('Expression micro-sliders (lhSoftness, rubato, pedal)', () => {
     expect(steady(1.1)).toBeCloseTo(1.0, 3);
     expect(free(1.1)).toBeCloseTo(1.25, 3);
     expect(free(0.8)).toBeLessThan(free(1.4));
+  });
+});
+
+describe('Acoustic Engine 3.0 KeyOffReleaseBankPlayer & HammerWireExciter', () => {
+  it('plays resampled click-free real key-off damper clips scaled by energy/freshness with pianist stereo pan and clean fallback', () => {
+    const sr = 48000;
+    const bankSr = 32000;
+    const clipLen = Math.round(0.18 * bankSr); // 180 ms clip @ 32 kHz
+    const pcm = new Float32Array(clipLen * 2);
+    for (let i = 0; i < clipLen; i++) {
+      const env = Math.exp(-i / (0.045 * bankSr));
+      // Bass damper clip (offset 0) & treble damper clip (offset clipLen)
+      pcm[i] = 0.6 * env * Math.sin((2 * Math.PI * 180 * i) / bankSr);
+      pcm[clipLen + i] = 0.5 * env * Math.sin((2 * Math.PI * 420 * i) / bankSr);
+    }
+
+    const player = new KeyOffReleaseBankPlayer(sr);
+    expect(player.ready).toBe(false);
+    player.setBank({
+      sampleRate: bankSr,
+      pcm,
+      zones: [
+        { midi: 36, minKey: 21, maxKey: 59, offset: 0, length: clipLen },
+        { midi: 76, minKey: 60, maxKey: 88, offset: clipLen, length: clipLen },
+      ],
+    });
+    expect(player.ready).toBe(true);
+
+    // Undamped F6+ (MIDI 89+) never triggers damper release
+    expect(player.triggerKeyOff(92, 0.9, 0.9, 0)).toBe(false);
+    // Fully pedaled open key never triggers dry damper contact
+    expect(player.triggerKeyOff(48, 0.9, 0.9, 0.9)).toBe(false);
+
+    // Bass key-off (C2 = 36): click-free sample-0 onset & pianist-perspective Left bias
+    expect(player.triggerKeyOff(36, 0.9, 0.95, 0)).toBe(true);
+    expect(player.hasActiveVoices).toBe(true);
+    const bL = new Float32Array(2048);
+    const bR = new Float32Array(2048);
+    player.mixInto(bL, bR, 2048);
+    expect(bL[0]).toBe(0); // exact 3 ms cosine onset -> zero sample-0 click
+    expect(bR[0]).toBe(0);
+    let bassEL = 0;
+    let bassER = 0;
+    for (let i = 0; i < 2048; i++) {
+      bassEL += bL[i] * bL[i];
+      bassER += bR[i] * bR[i];
+    }
+    expect(bassEL + bassER).toBeGreaterThan(1e-5);
+    expect(bassEL).toBeGreaterThan(bassER * 1.4);
+
+    // Treble key-off (E5 = 76) with low freshness/energy is quieter than fresh energetic release & Right-biased
+    player.reset();
+    expect(player.triggerKeyOff(76, 0.85, 0.95, 0)).toBe(true);
+    const tFreshL = new Float32Array(2048);
+    const tFreshR = new Float32Array(2048);
+    player.mixInto(tFreshL, tFreshR, 2048);
+    let freshEL = 0;
+    let freshER = 0;
+    for (let i = 0; i < 2048; i++) {
+      freshEL += tFreshL[i] * tFreshL[i];
+      freshER += tFreshR[i] * tFreshR[i];
+    }
+    expect(freshER).toBeGreaterThan(freshEL * 1.25);
+
+    player.reset();
+    expect(player.triggerKeyOff(76, 0.35, 0.1, 0)).toBe(true);
+    const tDecL = new Float32Array(2048);
+    const tDecR = new Float32Array(2048);
+    player.mixInto(tDecL, tDecR, 2048);
+    let decE = 0;
+    for (let i = 0; i < 2048; i++) decE += tDecL[i] * tDecL[i] + tDecR[i] * tDecR[i];
+    expect(freshEL + freshER).toBeGreaterThan(decE * 6);
+
+    // Clearing with empty zones cleanly disables release bank (fallback path)
+    player.setBank({ sampleRate: bankSr, pcm: new Float32Array(0), zones: [] });
+    expect(player.ready).toBe(false);
+    expect(player.triggerKeyOff(36, 0.9, 0.9, 0)).toBe(false);
+
+    // SympatheticResonanceEngine suppresses redundant synthetic dry key-off puff when external release bank is active
+    const symp = new SympatheticResonanceEngine(sr, 16);
+    symp.setExternalReleaseBankActive(true);
+    symp.noteOn(48, 96, 0);
+    symp.noteOff(48, 0);
+    const sL = new Float32Array(256);
+    const sR = new Float32Array(256);
+    symp.mixInto(sL, sR, 256, 0);
+    let synthFeltE = 0;
+    for (let i = 0; i < 256; i++) synthFeltE += sL[i] * sL[i] + sR[i] * sR[i];
+    expect(synthFeltE).toBe(0);
+  });
+
+  it('bypasses HammerWireExciter bit-transparently on pp..mf (vel <= 86) and adds clean 0-45 ms concert brilliance on ff/fff', () => {
+    const sr = 48000;
+    const f0 = 523.25; // C5 (harmonics 2f0=1046, 3f0=1570, 5f0=2616 Hz)
+    const makeTone = (N: number) => {
+      const L = new Float32Array(N);
+      const R = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const s = 0.35 * Math.sin((2 * Math.PI * f0 * i) / sr);
+        L[i] = s;
+        R[i] = s;
+      }
+      return { L, R };
+    };
+
+    // 1. vel <= 86 -> 100% bit-transparent bypass (zero pp/mp/mf noise!)
+    const exLow = new HammerWireExciter(sr);
+    exLow.noteOn(72, 25, 0);
+    exLow.noteOn(72, 86, 0);
+    expect(exLow.hasActiveProcessing).toBe(false);
+    const dryLow = makeTone(2048);
+    const outLowL = dryLow.L.slice();
+    const outLowR = dryLow.R.slice();
+    exLow.processInPlace(outLowL, outLowR, 2048);
+    expect(outLowL).toEqual(dryLow.L);
+    expect(outLowR).toEqual(dryLow.R);
+
+    // 2. ff (v115) vs fff (v127): clean monotonic harmonic bite in 0..45 ms, decays to 0 in sustain (>150 ms)!
+    const measureHarmDiff = (vel: number) => {
+      const ex = new HammerWireExciter(sr);
+      ex.noteOn(72, vel, 0);
+      expect(ex.hasActiveProcessing).toBe(true);
+      const N = 12000; // 250 ms
+      const dry = makeTone(N);
+      const L = dry.L.slice();
+      const R = dry.R.slice();
+      for (let pos = 0; pos < N; pos += 128) {
+        const len = Math.min(128, N - pos);
+        ex.processInPlace(L.subarray(pos, pos + len), R.subarray(pos, pos + len), len);
+      }
+      let atkDiffSq = 0;
+      let susDiffSq = 0;
+      const atkEnd = Math.round(0.045 * sr);
+      const susStart = Math.round(0.18 * sr);
+      for (let i = 0; i < atkEnd; i++) {
+        const d = L[i] - dry.L[i];
+        atkDiffSq += d * d;
+      }
+      for (let i = susStart; i < N; i++) {
+        const d = L[i] - dry.L[i];
+        susDiffSq += d * d;
+      }
+      return {
+        atkRms: Math.sqrt(atkDiffSq / atkEnd),
+        susRms: Math.sqrt(susDiffSq / (N - susStart)),
+      };
+    };
+
+    const m115 = measureHarmDiff(115);
+    const m127 = measureHarmDiff(127);
+    expect(m115.atkRms).toBeGreaterThan(0.002);
+    expect(m127.atkRms).toBeGreaterThan(m115.atkRms * 1.4); // clear v115 -> v127 separation!
+    expect(m127.atkRms).toBeLessThan(0.08); // tasteful, never harsh or clipped
+    expect(m127.susRms).toBeLessThan(1e-4); // completely silent in sustain (>180 ms)!
   });
 });

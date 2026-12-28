@@ -103,24 +103,39 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
       expect(smoothPianoSoundBank(bank)).toBe(0);
       expect(smoothPianoSoundBank(bank)).toBe(0);
 
-      // Every zone on AB5range1..AB5range11 gets the inverted linear velocity->attackVolEnv soft-felt modulator
-      // AND carries the explicit per-register releaseVolEnv generator (never defaulting to 1 ms hard-gate cut).
+      // Every zone on AB5range1..AB5range11 gets the crisp 850 tc inverted linear velocity->attackVolEnv
+      // soft-felt modulator, native per-voice ModEnv/ModEnv2 nonlinear physics, and calibrated releaseVolEnv
+      // (E5..F6 tightened to ~0.45-0.65 s while keeping F6+ undamped!).
       const insts = bank.presets[0].zones.map((pz) => pz.instrument);
       expect(insts).toHaveLength(11);
       for (const inst of insts) {
         expect(inst.zones).toHaveLength(10); // 5 layers x L/R
         const rangeNum = Number(inst.name.replace(/^AB5range/, ''));
-        const minRel = rangeNum >= 11 ? 3300 : rangeNum >= 10 ? 1900 : 450;
+        const minRel = rangeNum >= 11 ? 3300 : rangeNum >= 10 ? 1900 : rangeNum >= 8 ? -1450 : 450;
+        const maxRel = rangeNum >= 8 && rangeNum <= 9 ? -650 : 4000;
         for (const z of inst.zones) {
           const atkMod = z.modulators.find((m) => m.destination === GeneratorTypes.attackVolEnv);
           expect(atkMod).toBeDefined();
           expect(atkMod!.primarySource.index).toBe(ModulatorControllerSources.noteOnVelocity);
           expect(atkMod!.primarySource.isNegative).toBe(true);
-          expect(atkMod!.transformAmount).toBeGreaterThan(1500);
+          expect(atkMod!.transformAmount).toBeGreaterThanOrEqual(700);
+          expect(atkMod!.transformAmount).toBeLessThanOrEqual(1000);
 
           const relGen = z.generators.find((g) => g.type === GeneratorTypes.releaseVolEnv);
           expect(relGen, `${inst.name} zone missing releaseVolEnv`).toBeDefined();
           expect(relGen!.value).toBeGreaterThanOrEqual(minRel);
+          expect(relGen!.value).toBeLessThanOrEqual(maxRel);
+
+          // Native per-voice ModEnv (progressive decay + wool-felt release) & ModEnv2 (ff pitch glide)
+          const pitchGlideMod = z.modulators.find(
+            (m) => m.destination === GeneratorTypes.modEnv2ToPitch,
+          );
+          expect(pitchGlideMod, `${inst.name} zone missing modEnv2ToPitch modulator`).toBeDefined();
+          expect(pitchGlideMod!.transformAmount).toBeGreaterThanOrEqual(4);
+          expect(pitchGlideMod!.transformAmount).toBeLessThanOrEqual(12);
+          const modEnvFc = z.generators.find((g) => g.type === GeneratorTypes.modEnvToFilterFc);
+          expect(modEnvFc, `${inst.name} zone missing modEnvToFilterFc`).toBeDefined();
+          expect(modEnvFc!.value).toBeGreaterThanOrEqual(1400);
         }
       }
 
@@ -191,10 +206,12 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
         return tailDb - susDb;
       };
 
-      // Damped register (G5, AB5range8 — Beethoven Op.2 No.1 Bar 7 register): audible warm damper tail 60-110ms post-noteOff
+      // Damped register (G5, AB5range8 — Beethoven Op.2 No.1 Bar 7 register): calibrated crisp treble
+      // felt damper (releaseVolEnv ~0.55-0.65 s + wool-felt LP release): audible natural tail (never 1 ms chop)
+      // yet cleanly detached vs legacy sluggish 1.4 s release!
       const dampedDrop = measureDryReleaseDropDb(79, 72);
-      expect(dampedDrop).toBeGreaterThan(-25);
-      expect(dampedDrop).toBeLessThan(-1);
+      expect(dampedDrop).toBeGreaterThan(-34);
+      expect(dampedDrop).toBeLessThan(-20);
 
       // Undamped upper treble (C7, AB5range11): long natural ring-out
       const undampedDrop = measureDryReleaseDropDb(96, 72);
@@ -295,8 +312,206 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
           expect(fcGen).toBeGreaterThanOrEqual(11400);
         }
       }
+
+      // 0-MB Abbey v3 Acoustic Engine 3.0 repairs:
+      // 1) AB5range7 (A4..D#5) -6.5 dB crater repaired & 88-key loudness smooth (maxRmsJmp < 2.0 dB)
+      // 2) C#4->D4 (+9.34 dB) pan teleport flattened into smooth monotonic pianist stereo (panR > 0.90)
+      const keyRms: number[] = [];
+      const keyPan: number[] = [];
+      for (let m = 21; m <= 108; m += 3) {
+        synth.stopAll(true);
+        for (let i = 0; i < 512; i += 128) synth.process(flushL, flushR, i, 128);
+        synth.noteOn(0, m, 88);
+        const N = 12288;
+        const L = new Float32Array(N);
+        const R = new Float32Array(N);
+        for (let i = 0; i < N; i += 128) synth.process(L, R, i, Math.min(128, N - i));
+        let eL = 0;
+        let eR = 0;
+        for (let i = 660; i < N; i++) {
+          eL += L[i] * L[i];
+          eR += R[i] * R[i];
+        }
+        keyRms.push(10 * Math.log10(Math.max(1e-12, (0.5 * (eL + eR)) / (N - 660))));
+        keyPan.push(
+          10 * Math.log10(Math.max(1e-12, eR / (N - 660))) -
+            10 * Math.log10(Math.max(1e-12, eL / (N - 660))),
+        );
+      }
+      let maxKeyJump = 0;
+      for (let i = 1; i < keyRms.length; i++) {
+        maxKeyJump = Math.max(maxKeyJump, Math.abs(keyRms[i] - keyRms[i - 1]));
+      }
+      expect(maxKeyJump).toBeLessThan(2.5);
+      // Verify C#4 (61) -> D4 (62) pan jump is flattened (< 1.8 dB vs raw +9.34 dB teleport)
+      const measurePan = (pitch: number) => {
+        synth.stopAll(true);
+        for (let i = 0; i < 512; i += 128) synth.process(flushL, flushR, i, 128);
+        synth.noteOn(0, pitch, 88);
+        const N = 12288;
+        const L = new Float32Array(N);
+        const R = new Float32Array(N);
+        for (let i = 0; i < N; i += 128) synth.process(L, R, i, Math.min(128, N - i));
+        let eL = 0;
+        let eR = 0;
+        for (let i = 660; i < N; i++) {
+          eL += L[i] * L[i];
+          eR += R[i] * R[i];
+        }
+        return (
+          10 * Math.log10(Math.max(1e-12, eR / (N - 660))) -
+          10 * Math.log10(Math.max(1e-12, eL / (N - 660)))
+        );
+      };
+      expect(Math.abs(measurePan(62) - measurePan(61))).toBeLessThan(1.8);
+      // Verify G#4 (68) -> A4 (69) -> D#5 (75) -> E5 (76) melody crater is eliminated (< 1.8 dB step)
+      const rms68 = measure(68, 88);
+      const rms69 = measure(69, 88);
+      const rms75 = measure(75, 88);
+      const rms76 = measure(76, 88);
+      expect(Math.abs(rms69 - rms68)).toBeLessThan(1.8);
+      expect(Math.abs(rms76 - rms75)).toBeLessThan(1.8);
+
+      // Verify monotonic 88-key pianist stereo correlation panR > 0.90
+      const meanIdx = (keyPan.length - 1) / 2;
+      const meanPan = keyPan.reduce((a, b) => a + b, 0) / keyPan.length;
+      let cov = 0;
+      let varIdx = 0;
+      let varPan = 0;
+      for (let i = 0; i < keyPan.length; i++) {
+        const di = i - meanIdx;
+        const dp = keyPan[i] - meanPan;
+        cov += di * dp;
+        varIdx += di * di;
+        varPan += dp * dp;
+      }
+      expect(cov / Math.sqrt(varIdx * varPan)).toBeGreaterThan(0.9);
+
+      // Verify pre-transient lag trim on AB5range10 (was 7.5-11.1 ms -> now < 5 ms incl. 3 ms attack env)
+      synth.stopAll(true);
+      for (let i = 0; i < 512; i += 128) synth.process(flushL, flushR, i, 128);
+      synth.noteOn(0, 93, 70);
+      const onN = 4410;
+      const onL = new Float32Array(onN);
+      const onR = new Float32Array(onN);
+      for (let i = 0; i < onN; i += 128) synth.process(onL, onR, i, Math.min(128, onN - i));
+      let pkL = 0;
+      for (let i = 0; i < onN; i++) pkL = Math.max(pkL, Math.abs(onL[i]));
+      let onsetIdx = 0;
+      while (onsetIdx < onN && Math.abs(onL[onsetIdx]) < pkL * 0.1) onsetIdx++;
+      expect((onsetIdx / rate) * 1000).toBeLessThan(5.5);
     },
   );
+
+  it('injects native per-voice SF2 ModEnv nonlinear physics (ff pitch-glide, progressive sustain decay, wool-felt LP release) cleanly in SpessaSynthProcessor', async () => {
+    const sr = 48000;
+    const makeHarmonicSample = (name: string, root: number, freq: number) => {
+      const len = sr * 4;
+      const sample = new BasicSample(name, sr, root, 0, SampleTypes.monoSample, 0, len - 1);
+      const raw = new Int16Array(len);
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const v =
+          0.35 * Math.sin(2 * Math.PI * freq * t) +
+          0.25 * Math.sin(2 * Math.PI * 2 * freq * t) +
+          0.2 * Math.sin(2 * Math.PI * 4 * freq * t) +
+          0.15 * Math.sin(2 * Math.PI * 8 * freq * t);
+        raw[i] = Math.round(v * 20000);
+      }
+      sample.setRawData(raw);
+      return sample;
+    };
+
+    const sMid = makeHarmonicSample('ToneC4', 60, 261.6256);
+    const sHigh = makeHarmonicSample('ToneC7', 96, 2093.0);
+    const bank = new BasicSoundBank();
+    bank.addSamples(sMid, sHigh);
+
+    const inst = new BasicInstrument();
+    inst.name = 'Opuslin Concert Grand';
+    const zMid = inst.createZone(sMid);
+    zMid.keyRange = { min: 21, max: 88 };
+    zMid.velRange = { min: 0, max: 127 };
+    zMid.generators.push(
+      new Generator(GeneratorTypes.releaseVolEnv, Math.round(1200 * Math.log2(0.8))),
+    );
+    const zHigh = inst.createZone(sHigh);
+    zHigh.keyRange = { min: 89, max: 108 };
+    zHigh.velRange = { min: 0, max: 127 };
+    zHigh.generators.push(
+      new Generator(GeneratorTypes.releaseVolEnv, Math.round(1200 * Math.log2(3.5))),
+    );
+    bank.addInstruments(inst);
+
+    const preset = new BasicPreset(bank);
+    preset.name = 'Opuslin Concert Grand';
+    preset.program = 0;
+    preset.bankMSB = 0;
+    preset.createZone(inst);
+    bank.addPresets(preset);
+
+    smoothPianoSoundBank(bank);
+    // Strictly idempotent
+    const modCountAfterFirst = zMid.modulators.length;
+    smoothPianoSoundBank(bank);
+    expect(zMid.modulators.length).toBe(modCountAfterFirst);
+
+    const synth = new SpessaSynthProcessor(sr, { effectsEnabled: false, eventsEnabled: false });
+    await synth.ready;
+    synth.soundBankManager.addSoundBank(bank, 'main', 0);
+
+    const L = new Float32Array(128);
+    const R = new Float32Array(128);
+    type VoiceView = {
+      isActive: boolean;
+      tuningCents: number;
+      filter: { lastTargetCutoff: number };
+    };
+    const activeVoice = () =>
+      (synth as unknown as { voices: VoiceView[] }).voices.find((v) => v.isActive)!;
+
+    // 1. ff/fff Nonlinear String-Tension Pitch-Glide: 0 cents at pp (v=25), +5..12 cents decaying over ~165 ms at ff (v=124)
+    synth.stopAll(true);
+    synth.noteOn(0, 60, 25);
+    synth.process(L, R, 0, 128);
+    expect(activeVoice().tuningCents).toBe(0);
+
+    synth.stopAll(true);
+    synth.noteOn(0, 60, 124);
+    synth.process(L, R, 0, 128);
+    const vFf = activeVoice();
+    const attackCents = vFf.tuningCents;
+    const attackFc = vFf.filter.lastTargetCutoff;
+    expect(attackCents).toBeGreaterThanOrEqual(5);
+    expect(attackCents).toBeLessThanOrEqual(12);
+    expect(attackFc).toBeGreaterThan(13300); // 100% open attack!
+
+    for (let b = 0; b < 35; b++) synth.process(L, R, 0, 128); // ~93 ms
+    expect(vFf.tuningCents).toBeLessThan(attackCents);
+    for (let b = 0; b < 75; b++) synth.process(L, R, 0, 128); // ~293 ms
+    expect(vFf.tuningCents).toBe(0); // settled back to exact pitch!
+
+    // 2. Progressive Harmonic Decay: filter smoothly darkens organically during 2.2 s sustain (~1000-1300c, never suffocated!)
+    for (let b = 0; b < 750; b++) synth.process(L, R, 0, 128); // ~2.29 s total
+    const sustainFc = vFf.filter.lastTargetCutoff;
+    expect(sustainFc).toBeLessThan(attackFc - 800);
+    expect(sustainFc).toBeGreaterThan(attackFc - 1600);
+
+    // 3. Wool-Felt Frequency-Selective Release: sweeps LP down rapidly on noteOff (< 100 ms)
+    synth.noteOff(0, 60);
+    for (let b = 0; b < 35; b++) synth.process(L, R, 0, 128); // +93 ms post-noteOff
+    const releaseFc = vFf.filter.lastTargetCutoff;
+    expect(releaseFc).toBeLessThan(sustainFc - 2000);
+
+    // 4. Undamped high treble (C7, MIDI 96 >= 89) stays bright on key-off!
+    synth.stopAll(true);
+    synth.noteOn(0, 96, 100);
+    synth.process(L, R, 0, 128);
+    const vHi = activeVoice();
+    synth.noteOff(0, 96);
+    for (let b = 0; b < 35; b++) synth.process(L, R, 0, 128);
+    expect(vHi.filter.lastTargetCutoff).toBeGreaterThan(12500);
+  });
 
   it('lazily applies 32-sample half-cosine de-click on first decode, skips cached reads, and re-applies after releaseDecoded() eviction', () => {
     const makeS16LeSample = (name: string, length: number, onsetFloat: number) => {

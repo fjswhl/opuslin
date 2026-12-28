@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import enDict from '@/i18n/en.json';
+import enDict from 'virtual:i18n-locale/en';
 import { registerLocale } from '@/i18n/catalog';
 import { setLocale, t } from '@/i18n';
 import { formatTakeModelLabel } from '@/engine/performance/rubatoStyles';

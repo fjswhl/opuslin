@@ -15,14 +15,14 @@ import {
 import { getCachedAssetUrls } from '@/engine/assetPacks';
 import { pianoPlayer } from '@/engine/instances';
 import { useStudioStore } from '@/store/useStudioStore';
-import { registerLocale, type MessageKey } from '@/i18n/catalog';
+import { registerLocale } from '@/i18n/catalog';
 import { setLocale } from '@/i18n';
-import enDict from '@/i18n/en.json';
-import jaDict from '@/i18n/locales/ja.json';
-import koDict from '@/i18n/locales/ko.json';
-import deDict from '@/i18n/locales/de.json';
-import frDict from '@/i18n/locales/fr.json';
-import zhTwDict from '@/i18n/locales/zh-TW.json';
+import enDict from 'virtual:i18n-locale/en';
+import jaDict from 'virtual:i18n-locale/ja';
+import koDict from 'virtual:i18n-locale/ko';
+import deDict from 'virtual:i18n-locale/de';
+import frDict from 'virtual:i18n-locale/fr';
+import zhTwDict from 'virtual:i18n-locale/zh-TW';
 
 function installMemoryStorage() {
   const map = new Map<string, string>();
@@ -305,12 +305,12 @@ describe('PIANO_PRESETS localized shortName getters', () => {
   });
 
   it('localizes all built-in preset shortNames across supported locales without hardcoded English leftovers', () => {
-    registerLocale('en', enDict as Partial<Record<MessageKey, string>>);
-    registerLocale('zh-TW', zhTwDict as Partial<Record<MessageKey, string>>);
-    registerLocale('ja', jaDict as Partial<Record<MessageKey, string>>);
-    registerLocale('ko', koDict as Partial<Record<MessageKey, string>>);
-    registerLocale('de', deDict as Partial<Record<MessageKey, string>>);
-    registerLocale('fr', frDict as Partial<Record<MessageKey, string>>);
+    registerLocale('en', enDict);
+    registerLocale('zh-TW', zhTwDict);
+    registerLocale('ja', jaDict);
+    registerLocale('ko', koDict);
+    registerLocale('de', deDict);
+    registerLocale('fr', frDict);
 
     setLocale('en');
     expect(PIANO_PRESETS[0].shortName).toBe('Abbey Steinway D');

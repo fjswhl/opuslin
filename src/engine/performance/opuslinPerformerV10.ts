@@ -31,7 +31,6 @@ import {
   buildStreamingPartialPred12V7,
   buildWindowPhraseInputsV7,
   commitStreamingWindowPred12V7,
-  finalizeOpuslinV7Pedals,
   gatherWindowNoteMacroV7,
   OPUSLIN_V7_BAR_TARGET_DIM,
   OPUSLIN_V7_ENC_DIM,
@@ -98,9 +97,73 @@ export {
   buildWindowPhraseInputsV7 as buildWindowPhraseInputsV10,
   commitStreamingWindowPred12V7 as commitStreamingWindowPred12V10,
   computeBarThemeRootsV9 as computeBarThemeRootsV10,
-  finalizeOpuslinV7Pedals as finalizeOpuslinV10Pedals,
   type StreamingTempoAnchor,
 };
+
+/**
+ * OpuslinRubato v10 Physical Unpedaled Finger-Hold Continuity Guard:
+ * - Preserves neural pedal-dependent chord holds when explicit written `<pedal>` marks lift.
+ * - Replaces the legacy blanket `0.94` slur floor with a neural-gated hold (`only when ped < 0.20 && dur >= 0.5q`)
+ *   so fast/pedaled slur-interior notes preserve v10's natural dry articulation.
+ */
+export function guardUnpedaledLegatoV10(
+  score: ModelScore,
+  perf: Performance,
+  pred12: Float32Array,
+  writtenDurArr: Float64Array,
+): void {
+  const cc64 = perf.pedals.filter((c) => c.number === 64).sort((a, b) => a.time - b.time);
+  const pedalAt = (t: number) => {
+    let lo = 0;
+    let hi = cc64.length;
+    while (lo < hi) {
+      const m = (lo + hi) >>> 1;
+      if (cc64[m].time <= t) lo = m + 1;
+      else hi = m;
+    }
+    return lo > 0 ? cc64[lo - 1].value : 0;
+  };
+  const n = perf.notes.length;
+  const nextSame = new Map<number, number>();
+  const nextStrike = new Float64Array(n).fill(Infinity);
+  for (let i = n - 1; i >= 0; i--) {
+    const p = perf.notes[i].p;
+    const nxt = nextSame.get(p);
+    if (nxt !== undefined) nextStrike[i] = nxt;
+    nextSame.set(p, perf.notes[i].s);
+  }
+  for (let i = 0; i < n; i++) {
+    const sc = score.notes[i];
+    const nt = perf.notes[i];
+    if (!sc || !nt || sc.notation?.[3] || sc.notation?.[8]) continue;
+    const wd = writtenDurArr[i] || sc.d;
+    if (wd < 0.08) continue;
+    const predPed = clamp(pred12[i * OPUSLIN_V10_TARGET_DIM + 5] ?? 0, 0, 1);
+    const isSlurLegato = Boolean((sc.slurBeam?.[0] || sc.slurBeam?.[1]) && !sc.slurBeam?.[2]);
+    const needSlurGuard = isSlurLegato && predPed < 0.2 && sc.length >= 0.5 && nt.d < wd * 0.92;
+    const needPedalGuard = predPed >= 0.35 && nt.d < wd * 0.78;
+    if ((needSlurGuard || needPedalGuard) && pedalAt(nt.s + nt.d + 0.015) < 52) {
+      const targetRatio = needSlurGuard ? 0.92 : 0.88;
+      const maxHold = Math.max(nt.d, nextStrike[i] - nt.s - 0.01);
+      nt.d = Math.min(maxHold, Math.max(nt.d, wd * targetRatio));
+    }
+  }
+}
+
+export function finalizeOpuslinV10Pedals(
+  score: ModelScore,
+  output: OpuslinV10RawResult,
+  applyWritten: (s: ModelScore, p: Performance) => Pedal[],
+): Performance {
+  output.pedals.sort((a, b) => a.time - b.time);
+  output.pedals = applyWritten(score, output);
+  if (output._pred12 && output._writtenDurArr) {
+    guardUnpedaledLegatoV10(score, output, output._pred12, output._writtenDurArr);
+    delete output._pred12;
+    delete output._writtenDurArr;
+  }
+  return output;
+}
 
 const RESIDUAL_SCALE_V10 = [2.2, 3.6, 2.0, 1.8, 1.8, 2.8, 2.5, 2.5, 2.6, 2.0, 2.8, 2.4] as const;
 
@@ -1334,52 +1397,17 @@ export function decodeOpuslinV10Performance(
       if (spans[g][1] <= lockNoteLim) lockGroup = g;
       else break;
     }
+    // Keep the anchored W0 piece-wide tempo scale uniform across all streaming windows so
+    // committed prefixes (`[0..256)` on W0, `[0..1024)` on W1, `[0..1792)` on W2, ...) have
+    // 0.0 ms clock drift and 0.0% speed kink across every streaming hot-replace!
     prefixNatScale = streamTempoAnchor.natScale;
+    tailNatScale = prefixNatScale;
     const prefixEvenScale = streamTempoAnchor.evenScale;
     const prefixExprScale = streamTempoAnchor.exprScale;
-    const rawLockNat = lockGroup >= 0 ? gTimeNat[lockGroup] : 0;
-    const rawLockEven = lockGroup >= 0 ? gTimeEven[lockGroup] : 0;
-    const rawLockExpr = lockGroup >= 0 ? gTimeExpr[lockGroup] : 0;
-    const scaledLockNat = rawLockNat * prefixNatScale;
-    const scaledLockEven = rawLockEven * prefixEvenScale;
-    const scaledLockExpr = rawLockExpr * prefixExprScale;
-    const tailRawNat = nat - rawLockNat;
-    const tailRawEven = even - rawLockEven;
-    const tailRawExpr = expr - rawLockExpr;
-    tailNatScale =
-      tailRawNat > 1e-4
-        ? clamp(
-            (targetTotal - scaledLockNat) / tailRawNat,
-            prefixNatScale * 0.88,
-            prefixNatScale * 1.12,
-          )
-        : prefixNatScale;
-    const tailEvenScale =
-      tailRawEven > 1e-4
-        ? clamp(
-            (targetTotal - scaledLockEven) / tailRawEven,
-            prefixEvenScale * 0.88,
-            prefixEvenScale * 1.12,
-          )
-        : prefixEvenScale;
-    const tailExprScale =
-      tailRawExpr > 1e-4
-        ? clamp(
-            (targetTotal - scaledLockExpr) / tailRawExpr,
-            prefixExprScale * 0.88,
-            prefixExprScale * 1.12,
-          )
-        : prefixExprScale;
     for (let g = 0; g < gCount; g++) {
-      if (g <= lockGroup) {
-        gTimeNat[g] = leadIn + gTimeNat[g] * prefixNatScale;
-        gTimeEven[g] = leadIn + gTimeEven[g] * prefixEvenScale;
-        gTimeExpr[g] = leadIn + gTimeExpr[g] * prefixExprScale;
-      } else {
-        gTimeNat[g] = leadIn + scaledLockNat + (gTimeNat[g] - rawLockNat) * tailNatScale;
-        gTimeEven[g] = leadIn + scaledLockEven + (gTimeEven[g] - rawLockEven) * tailEvenScale;
-        gTimeExpr[g] = leadIn + scaledLockExpr + (gTimeExpr[g] - rawLockExpr) * tailExprScale;
-      }
+      gTimeNat[g] = leadIn + gTimeNat[g] * prefixNatScale;
+      gTimeEven[g] = leadIn + gTimeEven[g] * prefixEvenScale;
+      gTimeExpr[g] = leadIn + gTimeExpr[g] * prefixExprScale;
       tempo.push([gTimeNat[g], gTimeEven[g], gTimeExpr[g]]);
     }
   } else {
@@ -1506,12 +1534,18 @@ export function decodeOpuslinV10Performance(
       const writtenDurSec = Math.max(0.025, nt.length * localSpq);
       writtenDurArr[i] = writtenDurSec;
       let artFactor = Math.pow(2, clamp(pred12[off + 4], -2.2, 1.4));
-      if (isOrnHost) artFactor = Math.max(artFactor, 0.9);
+      // Guard 0.90 host-duration floor ONLY for unfolded trills (kind === 1, >= 0.5q); turns, mordents,
+      // and short ornaments keep v10's accurate neural articulation prediction!
+      const isUnfoldedTrillHost =
+        (nt.ornamentKind === 1 || (nt.ornamentKind === undefined && (nt.notation?.[0] ?? 0) > 0)) &&
+        nt.length >= 0.5;
+      if (isUnfoldedTrillHost) artFactor = Math.max(artFactor, 0.9);
       const isSlurLegato =
         Boolean((nt.slurBeam?.[0] || nt.slurBeam?.[1]) && !nt.slurBeam?.[2]) &&
         !nt.notation?.[3] &&
         !nt.notation?.[8];
-      if (isSlurLegato) artFactor = Math.max(artFactor, 0.92);
+      const predPed = clamp(pred12[off + 5], 0, 1);
+      if (isSlurLegato && predPed < 0.2 && nt.length >= 0.5) artFactor = Math.max(artFactor, 0.92);
       const dur = clamp(writtenDurSec * artFactor, 0.02, Math.max(0.06, writtenDurSec * 2.4));
 
       const rawVel = pred12[off + 0] * 32 + 64 + gVelShift[g];
@@ -1624,7 +1658,9 @@ export function decodeOpuslinV10Performance(
     const [s, e] = spans[g];
     gScoreRestBeforeQ[g] = g > 0 ? Math.max(0, gQ[g] - scoreSoundUntilQ) : 0;
     gPrevWrittenEndT[g] = writtenSoundUntilT;
-    const localSpq = gRefSpq[g] * gStretch[g] * natScale;
+    const groupNatScale =
+      lockGroup >= 0 ? (g <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
+    const localSpq = gRefSpq[g] * gStretch[g] * groupNatScale;
     for (let i = s; i < e; i++) {
       scoreSoundUntilQ = Math.max(scoreSoundUntilQ, notes[i].quarter + notes[i].length);
       writtenSoundUntilT = Math.max(
@@ -2322,7 +2358,6 @@ export async function opuslinPerformerV10(
 
     const drainCommitted = () => {
       let lastWIdx = -1;
-      let lastStart = 0;
       let lastEnd = 0;
       while (completedWins.has(committedCount)) {
         const wIdx = committedCount;
@@ -2334,7 +2369,6 @@ export async function opuslinPerformerV10(
           const ovLen = wIdx > 0 ? Math.min(L, windows[wIdx - 1][1] - start) : 0;
           commitStreamingWindowPred12V7(accum, weightSum, winPred12, start, L, ovLen);
           lastWIdx = wIdx;
-          lastStart = start;
           lastEnd = end;
         } else {
           blendWindowPred12V10(accum, weightSum, winPred12, windows, wIdx);
@@ -2371,15 +2405,17 @@ export async function opuslinPerformerV10(
             noteBarIdx,
             activeMacroPlan,
           );
+          const immutablePrefixEnd =
+            lastWIdx + 1 < windows.length ? Math.min(lastEnd, windows[lastWIdx + 1][0]) : lastEnd;
           if (!streamTempoAnchor && lastWIdx === 0) {
-            streamTempoAnchor = { ...tempoAnchor, lockEndNote: lastEnd };
+            // Lock at windows[1][0] (256) so W1's overlap blend [256..512) NEVER mutates the locked prefix!
+            streamTempoAnchor = { ...tempoAnchor, lockEndNote: immutablePrefixEnd };
           }
-          const safePrefixNotes = lastWIdx === 0 ? lastEnd : lastStart;
           options.onPartial(
             Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }),
             lastWIdx + 1,
             windows.length,
-            safePrefixNotes,
+            immutablePrefixEnd,
           );
         }
       }

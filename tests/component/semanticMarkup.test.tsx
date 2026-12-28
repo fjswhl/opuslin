@@ -7,7 +7,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import ListeningPage from '@/components/records/ListeningPage';
 import { RecordHeader } from '@/components/records/RecordHeader';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import enDict from '@/i18n/en.json';
+import enDict from 'virtual:i18n-locale/en';
 import { registerLocale } from '@/i18n/catalog';
 import { setLocale } from '@/i18n';
 import { albums, useRecords } from '@/store/recordPlayer';

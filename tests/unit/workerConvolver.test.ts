@@ -213,6 +213,100 @@ describe('WorkerHallConvolver (NUPOLA)', () => {
     // Empty IR resets ready state
     conv.setImpulseResponse(new Float32Array(0), new Float32Array(0), sr);
     expect(conv.ready).toBe(false);
+    expect(conv.isTrueStereo).toBe(false);
+  });
+
+  it('matches exact 4-channel True-Stereo (LL, LR, RL, RR) matrix convolution across head and tail stages and falls back cleanly to 2-channel', () => {
+    const sr = 48000;
+    const irLen = 20000; // spans Stage 1 (8192) + Stage 2 (tail 8192 partitions)
+    const irLL = new Float32Array(irLen);
+    const irLR = new Float32Array(irLen);
+    const irRL = new Float32Array(irLen);
+    const irRR = new Float32Array(irLen);
+    let s = 1337;
+    const rand = () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return (s / 0x100000000) * 2 - 1;
+    };
+    for (let i = 0; i < irLen; i++) {
+      const env = Math.exp(-i / 6200) * 0.05;
+      irLL[i] = rand() * env;
+      irLR[i] = rand() * env * 0.72;
+      irRL[i] = rand() * env * 0.68;
+      irRR[i] = rand() * env;
+    }
+
+    const totalSamples = CONV_BLOCK * 24;
+    const dryL = new Float32Array(totalSamples);
+    const dryR = new Float32Array(totalSamples);
+    for (let i = 0; i < totalSamples; i++) {
+      dryL[i] = i < 16384 ? rand() * 0.45 : 0;
+      dryR[i] = i < 16384 ? rand() * 0.35 : 0;
+    }
+
+    const bufL = new Float32Array(dryL);
+    const bufR = new Float32Array(dryR);
+    const wetGain = 0.55;
+    const conv = new WorkerHallConvolver(sr);
+    conv.setImpulseResponse(irLL, irRR, sr, irLR, irRL);
+    expect(conv.ready).toBe(true);
+    expect(conv.isTrueStereo).toBe(true);
+
+    for (let off = 0; off < totalSamples; off += CONV_BLOCK) {
+      conv.processBlock1024InPlace(bufL, bufR, off, wetGain);
+    }
+
+    // Exact reference:
+    // outL = dryL + wetGain * (hpL * LL + hpR * RL) * scale4
+    // outR = dryR + wetGain * (hpL * LR + hpR * RR) * scale4
+    const scale4 = computeWebAudioIrScale(irLL, irRR, sr, irLR, irRL);
+    const scale2 = computeWebAudioIrScale(irLL, irRR, sr);
+    expect(scale4).toBeLessThan(scale2 * 0.75); // includes W3C 0.5 true-stereo matrix compensation
+
+    const hpL = apply90HzHighpass(dryL, sr);
+    const hpR = apply90HzHighpass(dryR, sr);
+    const checkpoints = [0, 511, 1024, 4096, 8191, 8192, 9500, 16384, 18432, 23500];
+    let maxErr = 0;
+    for (const n of checkpoints) {
+      let wetL = 0;
+      let wetR = 0;
+      const limit = Math.min(n, irLen - 1);
+      for (let k = 0; k <= limit; k++) {
+        wetL += (hpL[n - k] * irLL[k] + hpR[n - k] * irRL[k]) * scale4;
+        wetR += (hpL[n - k] * irLR[k] + hpR[n - k] * irRR[k]) * scale4;
+      }
+      maxErr = Math.max(
+        maxErr,
+        Math.abs(bufL[n] - (dryL[n] + wetL * wetGain)),
+        Math.abs(bufR[n] - (dryR[n] + wetR * wetGain)),
+      );
+    }
+    expect(maxErr).toBeLessThan(1e-5);
+
+    // Cross-wall reflection test: pure Left-only input excites Right output via LR cross-channel!
+    conv.reset();
+    const monoLeftL = new Float32Array(CONV_BLOCK * 4);
+    const monoLeftR = new Float32Array(CONV_BLOCK * 4);
+    monoLeftL[0] = 1.0;
+    for (let off = 0; off < monoLeftL.length; off += CONV_BLOCK) {
+      conv.processBlock1024InPlace(monoLeftL, monoLeftR, off, 1.0);
+    }
+    let crossRightE = 0;
+    for (let i = 0; i < monoLeftR.length; i++) crossRightE += monoLeftR[i] * monoLeftR[i];
+    expect(crossRightE).toBeGreaterThan(1e-5);
+
+    // Switching back to 2-channel IR disables cross-feed completely with zero stale cross-tail bleed
+    conv.setImpulseResponse(irLL, irRR, sr);
+    expect(conv.isTrueStereo).toBe(false);
+    const fbL = new Float32Array(CONV_BLOCK * 12);
+    const fbR = new Float32Array(CONV_BLOCK * 12);
+    fbL[0] = 1.0;
+    for (let off = 0; off < fbL.length; off += CONV_BLOCK) {
+      conv.processBlock1024InPlace(fbL, fbR, off, 1.0);
+    }
+    for (let i = 0; i < fbR.length; i++) {
+      expect(Math.abs(fbR[i])).toBeLessThan(1e-6);
+    }
   });
 });
 

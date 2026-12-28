@@ -1,0 +1,24 @@
+True-Stereo 4-Channel Concert Hall Impulse Response (public/irs/musikverein_hall.wav)
+====================================================================================
+
+Derived from real B-format acoustic measurements of the Sir Jack Lyons Concert Hall
+at the University of York, distributed by the OpenAIR (Open Acoustic Impulse Response)
+Library (AudioLab, University of York):
+
+  Source files:
+    - rir_jack_lyons_lp4_96k.wav (Stage Left, Seat D32, 10 m, Soundfield ST450, 96 kHz)
+    - rir_jack_lyons_lp3_96k.wav (Stage Right, Seat D5, 10 m, Soundfield ST450, 96 kHz)
+  URL: https://webfiles.york.ac.uk/OPENAIR/IRs/jack-lyons-concert-hall-university-york/
+  License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+           https://creativecommons.org/licenses/by/4.0/
+
+Modifications:
+  Decoded B-format (W, X, Y) via coincident concert-hall wide-cardioid virtual stereo
+  pair into 4-channel W3C True-Stereo layout (ch0=LL, ch1=LR, ch2=RL, ch3=RR), direct
+  speaker impulse trimmed with 15 ms concert-hall pre-delay, polyphase resampled to
+  44.1 kHz 16-bit PCM (2.55 s, 879 KB), and gently calibrated for golden-hall tonal
+  balance (BR ≈ 1.20, IACC_L ≈ 0.14).
+
+Note: public/irs/french_salon.wav, public/irs/la_scala_opera.wav, and
+public/irs/st_nicolaes_church.wav remain unaltered Voxengo impulse responses subject
+to public/irs/license.txt.

@@ -42,6 +42,7 @@ function addWorklet(ctx: BaseAudioContext, path: string) {
 const SOFT_CLIP_DRIVE = 4.0;
 const MOBILE_IR_MAX_SEC = 1.4;
 const DESKTOP_IR_MAX_SEC = 2.6;
+const DAMPER_RELEASE_BANK_URL = '/audio/damper_releases.wav';
 const NORMAL_LOOKAHEAD_SEC = 6.0;
 const HIDDEN_LOOKAHEAD_SEC = 18.0;
 const HIDDEN_LOOKAHEAD_COMPACT_SEC = 15.0;
@@ -92,6 +93,185 @@ function getSoftClipCurve(): Float32Array<ArrayBuffer> {
   curve[mid] = 0;
   softClipCurveCache = curve;
   return curve;
+}
+
+export interface ReleaseBankZone {
+  midi: number;
+  minKey: number;
+  maxKey: number;
+  offset: number;
+  length: number;
+  gain?: number;
+}
+
+interface DecodedHallIr {
+  sampleRate: number;
+  left: Float32Array;
+  right: Float32Array;
+  lr?: Float32Array;
+  rl?: Float32Array;
+}
+
+interface DecodedReleaseBank {
+  sampleRate: number;
+  pcm: Float32Array;
+  zones: ReleaseBankZone[];
+  gain: number;
+}
+
+interface ParsedPcmWav {
+  sampleRate: number;
+  numChannels: number;
+  channels: Float32Array[];
+  orelMeta?: {
+    sampleRate?: number;
+    gain?: number;
+    zones?: ReleaseBankZone[];
+  };
+}
+
+/**
+ * Safari/WebKit-safe RIFF PCM WAV parser supporting 1/2/4-channel 16-bit, 24-bit,
+ * and 32-bit float WAVs plus optional `OREL` JSON metadata chunks (damper release atlas).
+ * Returns null for non-PCM / compressed / truncated payloads so callers fall back cleanly.
+ */
+function parsePcmWav(ab: ArrayBuffer): ParsedPcmWav | null {
+  if (ab.byteLength < 44) return null;
+  const view = new DataView(ab);
+  const tag = (off: number) =>
+    String.fromCharCode(
+      view.getUint8(off),
+      view.getUint8(off + 1),
+      view.getUint8(off + 2),
+      view.getUint8(off + 3),
+    );
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+
+  let audioFormat = 0;
+  let numChannels = 0;
+  let sampleRate = 0;
+  let bitsPerSample = 0;
+  let dataOffset = -1;
+  let dataSize = 0;
+  let orelMeta: ParsedPcmWav['orelMeta'];
+
+  let pos = 12;
+  while (pos + 8 <= ab.byteLength) {
+    const id = tag(pos);
+    const size = view.getUint32(pos + 4, true);
+    const body = pos + 8;
+    if (body + size > ab.byteLength) break;
+
+    if (id === 'fmt ' && size >= 16) {
+      audioFormat = view.getUint16(body, true);
+      numChannels = view.getUint16(body + 2, true);
+      sampleRate = view.getUint32(body + 4, true);
+      bitsPerSample = view.getUint16(body + 14, true);
+      // WAVE_FORMAT_EXTENSIBLE (0xFFFE) embeds the subformat code in bytes 24..25
+      if (audioFormat === 0xfffe && size >= 26) {
+        audioFormat = view.getUint16(body + 24, true);
+      }
+    } else if (id === 'data') {
+      dataOffset = body;
+      dataSize = size;
+    } else if (id === 'OREL' && size > 2) {
+      try {
+        const text = new TextDecoder('utf-8').decode(new Uint8Array(ab, body, size)).trim();
+        orelMeta = JSON.parse(text) as ParsedPcmWav['orelMeta'];
+      } catch {
+        // Ignore malformed metadata chunk
+      }
+    }
+    pos = body + size + (size & 1);
+  }
+
+  if (
+    dataOffset < 0 ||
+    numChannels < 1 ||
+    numChannels > 8 ||
+    sampleRate < 8000 ||
+    (audioFormat !== 1 && audioFormat !== 3)
+  ) {
+    return null;
+  }
+  const bytesPerSample = bitsPerSample >> 3;
+  if (
+    (audioFormat === 1 && bitsPerSample !== 16 && bitsPerSample !== 24) ||
+    (audioFormat === 3 && bitsPerSample !== 32)
+  ) {
+    return null;
+  }
+  const frameBytes = bytesPerSample * numChannels;
+  const frames = Math.floor(dataSize / frameBytes);
+  if (frames <= 0) return null;
+
+  const channels = Array.from({ length: numChannels }, () => new Float32Array(frames));
+  let off = dataOffset;
+  if (audioFormat === 1 && bitsPerSample === 16) {
+    for (let i = 0; i < frames; i++) {
+      for (let ch = 0; ch < numChannels; ch++) {
+        channels[ch][i] = view.getInt16(off, true) / 32768;
+        off += 2;
+      }
+    }
+  } else if (audioFormat === 1 && bitsPerSample === 24) {
+    for (let i = 0; i < frames; i++) {
+      for (let ch = 0; ch < numChannels; ch++) {
+        const b0 = view.getUint8(off);
+        const b1 = view.getUint8(off + 1);
+        const b2 = view.getInt8(off + 2);
+        channels[ch][i] = ((b2 << 16) | (b1 << 8) | b0) / 8388608;
+        off += 3;
+      }
+    }
+  } else {
+    for (let i = 0; i < frames; i++) {
+      for (let ch = 0; ch < numChannels; ch++) {
+        channels[ch][i] = view.getFloat32(off, true);
+        off += 4;
+      }
+    }
+  }
+
+  return { sampleRate, numChannels, channels, orelMeta };
+}
+
+/**
+ * Clean 4-tap Catmull-Rom cubic channel resampler for IRs and release clips.
+ */
+function resampleChannel(src: Float32Array, srcRate: number, dstRate: number): Float32Array {
+  if (srcRate === dstRate || src.length === 0) return src.slice();
+  const ratio = srcRate / dstRate;
+  const outLen = Math.max(1, Math.round(src.length / ratio));
+  const out = new Float32Array(outLen);
+  const last = src.length - 1;
+  for (let i = 0; i < outLen; i++) {
+    const pos = i * ratio;
+    const i1 = Math.floor(pos);
+    const t = pos - i1;
+    const x0 = src[i1 > 0 ? i1 - 1 : 0];
+    const x1 = src[i1 <= last ? i1 : last];
+    const x2 = src[i1 + 1 <= last ? i1 + 1 : last];
+    const x3 = src[i1 + 2 <= last ? i1 + 2 : last];
+    const a0 = -0.5 * x0 + 1.5 * x1 - 1.5 * x2 + 0.5 * x3;
+    const a1 = x0 - 2.5 * x1 + 2.0 * x2 - 0.5 * x3;
+    const a2 = -0.5 * x0 + 0.5 * x2;
+    out[i] = ((a0 * t + a1) * t + a2) * t + x1;
+  }
+  return out;
+}
+
+function trimChannelArray(src: Float32Array, sampleRate: number, maxSec: number): Float32Array {
+  const maxLen = Math.max(1, Math.round(maxSec * sampleRate));
+  if (src.length <= maxLen) return src;
+  const out = src.subarray(0, maxLen).slice();
+  const fadeLen = Math.min(Math.round(0.25 * sampleRate), maxLen >> 1);
+  const fadeStart = maxLen - fadeLen;
+  for (let i = 0; i < fadeLen; i++) {
+    const w = 0.5 * (1 + Math.cos((Math.PI * (i + 1)) / fadeLen));
+    out[fadeStart + i] *= w;
+  }
+  return out;
 }
 
 /**
@@ -314,7 +494,7 @@ export const PIANO_PRESETS: PianoPresetSpec[] = [
     },
     engine: 'sf2',
     sf2Url: releaseUrl(soundfonts.salamander),
-    sizeLabel: '23 MB',
+    sizeLabel: '18 MB',
   },
   {
     id: PREVIEW_TIMBRE_ID,
@@ -405,10 +585,10 @@ export class StudioGrandPianoPlayer {
 
   // Real Concert Hall IR cache (raw ArrayBuffer for both live & offline contexts)
   private irRawCache = new Map<string, ArrayBuffer>();
-  private irDecodedCache = new Map<
-    string,
-    { sampleRate: number; left: Float32Array; right: Float32Array }
-  >();
+  private irDecodedCache = new Map<string, DecodedHallIr>();
+  private releaseBankDecoded: DecodedReleaseBank | null = null;
+  private releaseBankRaw: ArrayBuffer | null = null;
+  private releaseBankFetchFailed = false;
   public activeHallId = DEFAULT_HALL_ID;
 
   // Engine A: Instant Lightweight Preview Key Bank (bundled stereo samples)
@@ -969,24 +1149,155 @@ export class StudioGrandPianoPlayer {
     return ab;
   }
 
-  private async decodeHallIrForWorker(
-    ctx: AudioContext,
-    hallId: string,
-  ): Promise<{ sampleRate: number; left: Float32Array; right: Float32Array }> {
+  private async decodeHallIrForWorker(ctx: AudioContext, hallId: string): Promise<DecodedHallIr> {
     const cacheKey = `${hallId}@${ctx.sampleRate}`;
     const cached = this.irDecodedCache.get(cacheKey);
     if (cached) return cached;
     const ab = await this.fetchIrRaw(hallId);
-    const decoded = await ctx.decodeAudioData(ab.slice(0));
     const maxSec = isCompactAudioDevice() ? MOBILE_IR_MAX_SEC : DESKTOP_IR_MAX_SEC;
+
+    // Parse 4-channel True-Stereo PCM WAV directly so Safari/iOS never rejects or folds 4ch -> 2ch!
+    // W3C True-Stereo WAV channel order: ch0=LL, ch1=LR, ch2=RL, ch3=RR.
+    const parsed = parsePcmWav(ab);
+    if (parsed && parsed.numChannels >= 4) {
+      const targetSr = ctx.sampleRate || parsed.sampleRate;
+      const ll = trimChannelArray(
+        resampleChannel(parsed.channels[0], parsed.sampleRate, targetSr),
+        targetSr,
+        maxSec,
+      );
+      const lr = trimChannelArray(
+        resampleChannel(parsed.channels[1], parsed.sampleRate, targetSr),
+        targetSr,
+        maxSec,
+      );
+      const rl = trimChannelArray(
+        resampleChannel(parsed.channels[2], parsed.sampleRate, targetSr),
+        targetSr,
+        maxSec,
+      );
+      const rr = trimChannelArray(
+        resampleChannel(parsed.channels[3], parsed.sampleRate, targetSr),
+        targetSr,
+        maxSec,
+      );
+      const entry: DecodedHallIr = { sampleRate: targetSr, left: ll, right: rr, lr, rl };
+      this.irDecodedCache.set(cacheKey, entry);
+      return entry;
+    }
+
+    const decoded = await ctx.decodeAudioData(ab.slice(0));
     const trimmed = trimIrForMobile(ctx, decoded, maxSec);
+    if (trimmed.numberOfChannels >= 4) {
+      const entry: DecodedHallIr = {
+        sampleRate: trimmed.sampleRate,
+        left: trimmed.getChannelData(0).slice(),
+        lr: trimmed.getChannelData(1).slice(),
+        rl: trimmed.getChannelData(2).slice(),
+        right: trimmed.getChannelData(3).slice(),
+      };
+      this.irDecodedCache.set(cacheKey, entry);
+      return entry;
+    }
     const left = trimmed.getChannelData(0).slice();
     const right = (
       trimmed.numberOfChannels > 1 ? trimmed.getChannelData(1) : trimmed.getChannelData(0)
     ).slice();
-    const entry = { sampleRate: trimmed.sampleRate, left, right };
+    const entry: DecodedHallIr = { sampleRate: trimmed.sampleRate, left, right };
     this.irDecodedCache.set(cacheKey, entry);
     return entry;
+  }
+
+  private async decodeIrBufferForConvolver(
+    ctx: BaseAudioContext,
+    ab: ArrayBuffer,
+  ): Promise<AudioBuffer> {
+    const parsed = parsePcmWav(ab);
+    if (parsed && parsed.numChannels >= 4) {
+      const targetSr = ctx.sampleRate || parsed.sampleRate;
+      const chs = [0, 1, 2, 3].map((idx) =>
+        resampleChannel(parsed.channels[idx], parsed.sampleRate, targetSr),
+      );
+      const len = chs[0].length;
+      const buf = ctx.createBuffer(4, len, targetSr);
+      for (let ch = 0; ch < 4; ch++) {
+        buf.getChannelData(ch).set(chs[ch]);
+      }
+      return buf;
+    }
+    return ctx.decodeAudioData(ab.slice(0));
+  }
+
+  private async decodeReleaseBankForWorker(): Promise<DecodedReleaseBank | null> {
+    if (this.releaseBankDecoded) return this.releaseBankDecoded;
+    if (this.releaseBankFetchFailed) return null;
+    try {
+      if (!this.releaseBankRaw) {
+        const resp = await fetch(DAMPER_RELEASE_BANK_URL);
+        if (!resp.ok) {
+          this.releaseBankFetchFailed = true;
+          return null;
+        }
+        this.releaseBankRaw = await resp.arrayBuffer();
+      }
+      const parsed = parsePcmWav(this.releaseBankRaw);
+      if (!parsed || !parsed.channels.length || !parsed.orelMeta?.zones?.length) return null;
+      const gain = typeof parsed.orelMeta.gain === 'number' ? parsed.orelMeta.gain : 1.0;
+      const entry: DecodedReleaseBank = {
+        sampleRate: parsed.sampleRate,
+        pcm: parsed.channels[0].slice(),
+        zones: parsed.orelMeta.zones.map((z) => ({ ...z })),
+        gain,
+      };
+      this.releaseBankDecoded = entry;
+      return entry;
+    } catch {
+      return null;
+    }
+  }
+
+  private postHallIrToWorker(worker: Worker, entry: DecodedHallIr): void {
+    const leftCopy = entry.left.slice();
+    const rightCopy = entry.right.slice();
+    if (entry.lr && entry.rl) {
+      const lrCopy = entry.lr.slice();
+      const rlCopy = entry.rl.slice();
+      worker.postMessage(
+        {
+          type: 'setHallIr',
+          sampleRate: entry.sampleRate,
+          left: leftCopy,
+          right: rightCopy,
+          lr: lrCopy,
+          rl: rlCopy,
+        },
+        [leftCopy.buffer, rightCopy.buffer, lrCopy.buffer, rlCopy.buffer],
+      );
+    } else {
+      worker.postMessage(
+        {
+          type: 'setHallIr',
+          sampleRate: entry.sampleRate,
+          left: leftCopy,
+          right: rightCopy,
+        },
+        [leftCopy.buffer, rightCopy.buffer],
+      );
+    }
+  }
+
+  private postReleaseBankToWorker(worker: Worker, bank: DecodedReleaseBank): void {
+    const pcmCopy = bank.pcm.slice();
+    worker.postMessage(
+      {
+        type: 'setReleaseBank',
+        sampleRate: bank.sampleRate,
+        pcm: pcmCopy,
+        zones: bank.zones,
+        gain: bank.gain,
+      },
+      [pcmCopy.buffer],
+    );
   }
 
   private async syncHallIrToWorker(
@@ -995,17 +1306,7 @@ export class StudioGrandPianoPlayer {
     hallId: string,
   ): Promise<void> {
     const entry = await this.decodeHallIrForWorker(ctx, hallId);
-    const leftCopy = entry.left.slice();
-    const rightCopy = entry.right.slice();
-    worker.postMessage(
-      {
-        type: 'setHallIr',
-        sampleRate: entry.sampleRate,
-        left: leftCopy,
-        right: rightCopy,
-      },
-      [leftCopy.buffer, rightCopy.buffer],
-    );
+    this.postHallIrToWorker(worker, entry);
     this.syncedHallId = hallId;
   }
 
@@ -1022,14 +1323,43 @@ export class StudioGrandPianoPlayer {
     );
   }
 
+  private assignConvolverBuffer(
+    ctx: BaseAudioContext,
+    convolver: ConvolverNode,
+    buf: AudioBuffer,
+  ): void {
+    try {
+      convolver.buffer = buf;
+    } catch {
+      if (buf.numberOfChannels >= 4) {
+        // Fallback for browsers rejecting 4-ch ConvolverNode buffers: fold True-Stereo cleanly to 2-ch
+        const len = buf.length;
+        const stereo = ctx.createBuffer(2, len, buf.sampleRate);
+        const ll = buf.getChannelData(0);
+        const lr = buf.getChannelData(1);
+        const rl = buf.getChannelData(2);
+        const rr = buf.getChannelData(3);
+        const outL = stereo.getChannelData(0);
+        const outR = stereo.getChannelData(1);
+        const norm = Math.SQRT1_2;
+        for (let i = 0; i < len; i++) {
+          outL[i] = (ll[i] + rl[i]) * norm;
+          outR[i] = (lr[i] + rr[i]) * norm;
+        }
+        convolver.buffer = stereo;
+      } else {
+        throw new Error('Failed to assign impulse response buffer');
+      }
+    }
+  }
+
   async loadHallIr(hallId: string): Promise<HallIrSpec> {
     const spec = HALL_IR_PRESETS.find((h) => h.id === hallId) ?? HALL_IR_PRESETS[0];
     const ab = await this.fetchIrRaw(spec.id);
     if (this.ctx && this.hallConvolver) {
-      const decoded = await this.ctx.decodeAudioData(ab.slice(0));
-      this.hallConvolver.buffer = isCompactAudioDevice()
-        ? trimIrForMobile(this.ctx, decoded)
-        : decoded;
+      const decoded = await this.decodeIrBufferForConvolver(this.ctx, ab);
+      const buf = isCompactAudioDevice() ? trimIrForMobile(this.ctx, decoded) : decoded;
+      this.assignConvolverBuffer(this.ctx, this.hallConvolver, buf);
     }
     if (this.ctx && this.synthWorker) {
       await this.syncHallIrToWorker(this.ctx, this.synthWorker, spec.id);
@@ -1402,25 +1732,23 @@ export class StudioGrandPianoPlayer {
         playbackRate: this._playbackRate,
       });
 
-      // Initialize Worker synth and decode concert hall IR in parallel!
+      // Initialize Worker synth and decode concert hall IR in parallel;
+      // lazily fetch optional key-off damper release bank without blocking startup!
       const [, irResult] = await Promise.all([
         readyPromise,
         this.decodeHallIrForWorker(ctx, this.activeHallId).catch(() => null),
       ]);
       if (irResult) {
-        const leftCopy = irResult.left.slice();
-        const rightCopy = irResult.right.slice();
-        worker.postMessage(
-          {
-            type: 'setHallIr',
-            sampleRate: irResult.sampleRate,
-            left: leftCopy,
-            right: rightCopy,
-          },
-          [leftCopy.buffer, rightCopy.buffer],
-        );
+        this.postHallIrToWorker(worker, irResult);
         this.syncedHallId = this.activeHallId;
       }
+      void this.decodeReleaseBankForWorker()
+        .then((relBank) => {
+          if (relBank && this.synthWorker === worker) {
+            this.postReleaseBankToWorker(worker, relBank);
+          }
+        })
+        .catch(() => {});
 
       this.synthWorker = worker;
       if (this.notes.length > 0) {
@@ -2221,13 +2549,13 @@ export class StudioGrandPianoPlayer {
 
     if (reverbWet > 0.001) {
       const irRaw = await this.fetchIrRaw(hall);
-      const irBuf = await mixCtx.decodeAudioData(irRaw.slice(0));
+      const irBuf = await this.decodeIrBufferForConvolver(mixCtx, irRaw);
       const hp = mixCtx.createBiquadFilter();
       hp.type = 'highpass';
       hp.frequency.value = 90;
       const conv = mixCtx.createConvolver();
       conv.normalize = true;
-      conv.buffer = irBuf;
+      this.assignConvolverBuffer(mixCtx, conv, irBuf);
       const wet = mixCtx.createGain();
       wet.gain.value = reverbWet;
       src.connect(hp);

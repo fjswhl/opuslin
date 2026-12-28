@@ -15,6 +15,7 @@
 - Do not surface internal curation labels (such as `时期待考订` / unknown period) as top-level primary category buttons alongside historical periods; place them as quiet secondary links instead.
 - In `zh-CN`, always display the Chinese work/composer title as the primary heading and keep original titles secondary. Mark short numeric counters (e.g. `0 个音符`) with `whitespace-nowrap`.
 - Keep mobile top navigation consistent across views (always keep Discover, Library and My music reachable), and avoid repeating links already visible in the wide desktop header inside the overflow `≡` menu.
+- Keep UI copy in domain-split files under `src/i18n/messages/<domain>.ts` (each entry containing all 6 translated locales `en`, `zh-TW`, `ja`, `ko`, `de`, `fr` with keys sorted in strict codepoint order; never recreate monolithic `src/i18n/en.json` or `src/i18n/locales/*.json`). Run `npm run i18n:sort` and `npm run i18n:check` when editing copy.
 
 ## Score Hygiene & MusicXML Engraving
 - Every new or revised MusicXML/MXL edition must pass `npm run scores:check -- --strict-ornaments --strict-layout <files...>` with empty `ornamentCheck.issues` and `layoutCheck.issues`.

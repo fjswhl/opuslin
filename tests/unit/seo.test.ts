@@ -10,6 +10,12 @@ import {
   type Locale,
 } from '../../src/i18n/catalog';
 import { buildBaseRouteSeo } from '../../src/lib/seoRuntime';
+import enDict from 'virtual:i18n-locale/en';
+import zhTwDict from 'virtual:i18n-locale/zh-TW';
+import jaDict from 'virtual:i18n-locale/ja';
+import koDict from 'virtual:i18n-locale/ko';
+import deDict from 'virtual:i18n-locale/de';
+import frDict from 'virtual:i18n-locale/fr';
 
 describe('SEO sitemaps, robots, and localized legal pages', () => {
   const seoIndex = JSON.parse(readFileSync('catalog/works/seo-index.json', 'utf8'));
@@ -138,18 +144,17 @@ describe('SEO sitemaps, robots, and localized legal pages', () => {
 });
 
 describe('buildBaseRouteSeo 7-locale client title localization', () => {
-  const localePaths: Record<Exclude<Locale, 'zh-CN'>, string> = {
-    en: 'src/i18n/en.json',
-    'zh-TW': 'src/i18n/locales/zh-TW.json',
-    ja: 'src/i18n/locales/ja.json',
-    ko: 'src/i18n/locales/ko.json',
-    de: 'src/i18n/locales/de.json',
-    fr: 'src/i18n/locales/fr.json',
+  const localeDicts: Record<Exclude<Locale, 'zh-CN'>, Partial<Dictionary>> = {
+    en: enDict,
+    'zh-TW': zhTwDict,
+    ja: jaDict,
+    ko: koDict,
+    de: deDict,
+    fr: frDict,
   };
 
   beforeAll(() => {
-    for (const [locale, filePath] of Object.entries(localePaths)) {
-      const dict = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<Dictionary>;
+    for (const [locale, dict] of Object.entries(localeDicts)) {
       registerLocale(locale as Locale, dict);
     }
   });
