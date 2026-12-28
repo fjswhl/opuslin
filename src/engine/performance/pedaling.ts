@@ -31,7 +31,9 @@ function writtenStrokes(score: ModelScore, take: Performance, end: number) {
 }
 
 // Honor composer-written damper pedal marks on the performed clock while keeping
-// OpuslinRubato's own learned concert pedals in extended unmarked sections (> 10 s).
+// OpuslinRubato's own learned concert pedals in unmarked `simile` sections (> 3 s).
+const WRITTEN_PEDAL_SIMILE_GAP_SEC = 3;
+
 export function applyWrittenPedals(score: ModelScore, take: Performance): Pedal[] {
   const end = take.notes.reduce((t, n) => Math.max(t, n.s + n.d), 0);
   const written = writtenStrokes(score, take, end);
@@ -41,10 +43,10 @@ export function applyWrittenPedals(score: ModelScore, take: Performance): Pedal[
   const gaps: [number, number][] = [];
   let from = 0;
   for (const stroke of written) {
-    if (stroke.start - from > 10) gaps.push([from, stroke.start]);
+    if (stroke.start - from > WRITTEN_PEDAL_SIMILE_GAP_SEC) gaps.push([from, stroke.start]);
     from = stroke.end;
   }
-  if (end - from > 10) gaps.push([from, end]);
+  if (end - from > WRITTEN_PEDAL_SIMILE_GAP_SEC) gaps.push([from, end]);
   if (gaps.length) {
     const strokes: Stroke[] = [];
     let active: Pedal[] = [];

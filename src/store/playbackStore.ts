@@ -158,6 +158,10 @@ export interface PlaybackState {
 }
 
 const OWNER = 'playback';
+let standActive = false;
+export function setStandActive(active: boolean): void {
+  standActive = active;
+}
 
 export function dailyFeaturedIndex(): number {
   const d = new Date();
@@ -605,6 +609,11 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     if (isPublicScoreId(p.scoreId)) {
       trackPlaybackMilestone({ milestone: 'completed', mode: st.backend === 'cache' ? 'recording' : 'rubato', isPublic: true, scoreId: p.scoreId });
       if (dur > 0) set({ recent: recordRecentPosition({ scoreId: p.scoreId, title: p.title, time: dur, duration: dur }, st.recent) });
+    }
+    if (standActive) {
+      set({ playing: false, waiting: false });
+      setMsState('paused');
+      return;
     }
     if (useScoreStore.getState().playbackMode === 'repeat-one') { st.seek(0); st.play(); return; }
     if (st.queue && st.queue.ids.length >= 2 && st.skip(1)) return;
