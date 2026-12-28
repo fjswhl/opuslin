@@ -9,18 +9,21 @@ import {
   Eye,
   EyeOff,
   Headphones,
+  LoaderCircle,
   Maximize,
   Mic,
   MicOff,
   Minimize,
   Music,
+  Pause,
   Pencil,
+  Play,
   SlidersHorizontal,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { followTimeline } from '../../engine/followScore';
+import { atTime, followTimeline } from '../../engine/followScore';
 import { LoadingStatus } from '../ui/loading-status';
 import { compactScore, watchScoreWidth } from '../../engine/sheetLayout';
 import type {
@@ -39,7 +42,7 @@ import { useStudioStore } from '../../store/useStudioStore';
 import { getCachedIndex } from '../../engine/audioCache';
 import { usePlaybackStore } from '../../store/playbackStore';
 import { albums } from '../../store/recordPlayer';
-import { editorHref, navigate, standHref } from '../../navigation';
+import { standHref } from '../../navigation';
 import { isChineseLocale, t, useLocale } from '../../i18n';
 import { tf } from './standFollowCopy';
 import { Button } from '../ui/button';
@@ -47,7 +50,16 @@ import { PlaybackSpeedControl } from '../PlaybackSpeedControl';
 import { SystemImages } from '../FollowScorePanel';
 import { ScoreAnnotationsLayer } from './ScoreAnnotationsLayer';
 import { StandAnnotationToolbar } from './StandAnnotationToolbar';
-import { fitBook, measureProgressX, openBook, positionKey, type Book, type StandRequest } from './standBook';
+import {
+  fitBook,
+  measureProgressX,
+  openBook,
+  positionKey,
+  resolvePlaybackPageAction,
+  type Book,
+  type StandPlaybackSnapshot,
+  type StandRequest,
+} from './standBook';
 import {
   createAnnotationHistory,
   createAnnotationId,
@@ -73,7 +85,7 @@ type Props = {
   direct: boolean;
   publishableKey?: string | null;
   close: () => void;
-  listenFrom: (id: string, time: number) => void;
+  listenFrom?: (id: string, time: number) => void;
 };
 
 type FollowPhase = 'off' | 'starting' | 'active' | 'interrupted' | 'error';
@@ -86,6 +98,12 @@ type FollowSessionInitOptions = ScoreFollowSessionOptions & {
 };
 
 const BAR_PROGRESS_STEP = 0.045;
+const EMPTY_PLAYBACK: StandPlaybackSnapshot = {
+  playing: false,
+  loading: false,
+  time: 0,
+  duration: 0,
+};
 
 function useWakeLock() {
   useEffect(() => {
@@ -276,7 +294,7 @@ type ReaderProps = Props & {
   zoom: (large: boolean) => void;
 };
 
-function Reader({ request, book, direct, publishableKey, close, listenFrom, fail, large, zoom }: ReaderProps) {
+function Reader({ request, book, direct, publishableKey, close, fail, large, zoom }: ReaderProps) {
   const { title, credit, rows, score, pausedBar } = book;
   const scoreKey = book.scoreKey ?? (request.id ? 'catalog:' + request.id : '');
   const [half, split] = useState(() => initialFlag('opuslin.stand.half', true));
@@ -302,6 +320,18 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
   const playbackRate = usePlaybackStore((s) => s.playbackRate);
   const setPlaybackRate = usePlaybackStore((s) => s.setPlaybackRate);
   const spread = !large && size.width > size.height * 1.42 && size.height >= 395;
+
+  // Inline playback state synchronized with book.playback and book.timeline
+  const [playbackState, setPlaybackState] = useState<StandPlaybackSnapshot>(() =>
+    book.playback?.getSnapshot() ?? EMPTY_PLAYBACK,
+  );
+  const [playbackSync, setPlaybackSync] = useState<{
+    bar: Measure;
+    rowIndex: number;
+    timelineIndex: number;
+    barProgress: number;
+  } | null>(null);
+  const manualTurnUntilRef = useRef(0);
 
   // Real-time audio / MIDI automatic page-turning state
   const [followPhase, setFollowPhase] = useState<FollowPhase>('off');
@@ -422,6 +452,106 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
     };
   }, [book]);
 
+  // Subscribe to inline playback controller and dispose cleanly on unmount / book switch
+  useEffect(() => {
+    const controller = book.playback;
+    if (!controller) {
+      setPlaybackState(EMPTY_PLAYBACK);
+      setPlaybackSync(null);
+      return;
+    }
+    const syncState = () => {
+      const next = controller.getSnapshot();
+      setPlaybackState(prev =>
+        prev.playing === next.playing &&
+        prev.loading === next.loading &&
+        prev.error === next.error &&
+        prev.duration === next.duration &&
+        Math.abs(prev.time - next.time) < 0.05
+          ? prev
+          : next,
+      );
+    };
+    syncState();
+    const unsub = controller.subscribe(syncState);
+    return () => {
+      unsub();
+      controller.dispose();
+    };
+  }, [book]);
+
+  // Pause acoustic/MIDI score following whenever inline audio is playing
+  useEffect(() => {
+    if (playbackState.playing && followOn) {
+      void stopFollow();
+    }
+  }, [playbackState.playing, followOn, stopFollow]);
+
+  // Synchronize inline playback clock with the score measure timeline and turn pages automatically
+  useEffect(() => {
+    const controller = book.playback;
+    const timeline = book.timeline;
+    if (!controller || !timeline?.length) return;
+
+    let rafId = 0;
+    let active = true;
+
+    const syncNow = (allowPageTurn: boolean) => {
+      if (!active) return;
+      const nowSec = controller.getCurrentTime();
+      const idx = atTime(timeline, nowSec);
+      const clampedIdx = Math.max(0, Math.min(timeline.length - 1, idx));
+      const entry = timeline[clampedIdx];
+      if (!entry) return;
+      const span = entry.end - entry.start;
+      const barProgress = span > 1e-4 ? Math.max(0, Math.min(1, (nowSec - entry.start) / span)) : 0;
+
+      setPlaybackSync(prev => {
+        if (
+          prev &&
+          prev.timelineIndex === clampedIdx &&
+          prev.bar === entry.bar &&
+          Math.abs(prev.barProgress - barProgress) < BAR_PROGRESS_STEP
+        ) {
+          return prev;
+        }
+        return {
+          bar: entry.bar,
+          rowIndex: entry.bar.row,
+          timelineIndex: clampedIdx,
+          barProgress,
+        };
+      });
+
+      if (allowPageTurn && performance.now() >= manualTurnUntilRef.current) {
+        const decision = resolvePlaybackPageAction(layoutRef.current, timeline, clampedIdx, nowSec);
+        if (decision.action === 'turn_next') {
+          turnRef.current(1, true);
+        } else if (decision.action === 'jump') {
+          leave(undefined);
+          mark({ bar: decision.bar, preview: decision.preview });
+        }
+      }
+    };
+
+    if (!playbackState.playing) {
+      if (playbackState.time > 0) syncNow(false);
+      return;
+    }
+
+    const tick = () => {
+      syncNow(true);
+      if (active) rafId = requestAnimationFrame(tick);
+    };
+    syncNow(true);
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      active = false;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [book, playbackState.playing, playbackState.time]);
+
   const turnRef = useRef<(direction: number, automated?: boolean) => void>(() => {});
   function turn(direction: number, automated = false) {
     const step = base + Number(preview) + direction * (half ? 1 : 2);
@@ -431,8 +561,11 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
     leave(!flip && rack.current?.getAnimations && matchMedia('(prefers-reduced-motion: no-preference)').matches
       ? { first, second, preview, direction, groups, half, picking } : undefined);
     mark({ bar, preview: step % 2 === 1 });
-    if (!automated && sessionRef.current) {
-      sessionRef.current.reanchor(bar, { manual: true });
+    if (!automated) {
+      manualTurnUntilRef.current = performance.now() + 1500;
+      if (sessionRef.current) {
+        sessionRef.current.reanchor(bar, { manual: true });
+      }
     }
   }
   turnRef.current = turn;
@@ -441,6 +574,7 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
     leave(undefined);
     const bar = groups[last ? (total - 1) * 2 : 0]?.first;
     if (bar !== undefined) {
+      manualTurnUntilRef.current = performance.now() + 1500;
       mark({ bar, preview: false });
       sessionRef.current?.reanchor(bar, { manual: true });
     }
@@ -529,6 +663,7 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
 
   async function startFollow(sourceOverride?: FollowInputSource) {
     const chosenSource = sourceOverride ?? followSource;
+    book.playback?.pause();
     await stopFollow();
     pick(false);
     setFollowPhase('starting');
@@ -600,6 +735,7 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
 
   async function toggleFollow() {
     if (followPhase === 'interrupted') {
+      book.playback?.pause();
       const ok = await sessionRef.current?.resumeAudio();
       if (ok) {
         setFollowPhase('active');
@@ -613,6 +749,19 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
     }
   }
 
+  async function togglePlayback() {
+    if (!book.playback) return;
+    if (playbackState.playing || playbackState.loading) {
+      book.playback.pause();
+      return;
+    }
+    pick(false);
+    setFollowSettingsOpen(false);
+    if (followOn) await stopFollow();
+    manualTurnUntilRef.current = 0;
+    await book.playback.play();
+  }
+
   function play(measure: Measure) {
     if (reanchoring) {
       sessionRef.current?.reanchor(measure.number, { manual: true });
@@ -620,15 +769,14 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
       return;
     }
     const time = book.times.get(measure);
-    if (!time) return;
+    if (!time || !book.playback) return;
+    pick(false);
+    setFollowSettingsOpen(false);
+    if (followOn) void stopFollow();
+    manualTurnUntilRef.current = 0;
+    leave(undefined);
     mark({ bar: measure.number, preview: false });
-    if (!book.play) {
-      listenFrom(request.id, time.scoreStart);
-      return;
-    }
-    book.play(time.start);
-    if (direct) navigate(editorHref(request.id), { replace: true });
-    else close();
+    void book.playback.play(time.start);
   }
 
   useEffect(() => {
@@ -939,10 +1087,21 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
   const nextLabel = atEnd ? t('最后一页') : !half ? t('下一页') :
     spread ? preview ? t('再翻右页') : t('先翻左页') : preview ? t('再翻下半页') : t('先翻上半页');
 
+  const playbackBar = playbackSync?.bar.number ?? null;
+  const currentPausedBar = (playbackState.time > 0 ? playbackSync?.bar : undefined) ?? pausedBar;
+  const canInlinePlay = Boolean(book.playback && book.times.size > 0);
+  const progressHasError = followPhase === 'error' || Boolean(playbackState.error);
+
   const followHint = (() => {
     if (annotating) return t('标注模式：点击谱面添加或编辑');
     if (reanchoring) return tf('点选当前小节以纠偏');
     if (picking) return t('点选想听的小节');
+    if (playbackState.error) return playbackState.error;
+    if (playbackState.loading) return t('准备音色…');
+    if (playbackState.playing) {
+      if (playbackBar !== null) return t('第 {0} 小节', playbackBar);
+      return t('播放');
+    }
     if (followPhase === 'error' && followError) return followError;
     if (followPhase === 'starting') return tf('正在启动听音…');
     if (followPhase === 'interrupted') return tf('听音已暂停，轻点恢复');
@@ -955,6 +1114,9 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
       }
       return tf('开弹即自动跟随');
     }
+    if (playbackBar !== null && playbackState.time > 0) {
+      return t('暂停在第 {0} 小节', playbackBar);
+    }
     return preview ? (spread ? t('右页弹完，接左页') : t('下半页弹完，接上半页')) : t('点两侧翻谱，点中间全屏');
   })();
 
@@ -962,7 +1124,9 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
   const followActiveGroup =
     followPhase === 'active' && followEst && followEst.confidence >= 0.22
       ? Math.floor(followEst.rowIndex / Math.max(1, count))
-      : -1;
+      : playbackState.playing && playbackSync
+        ? Math.floor(playbackSync.rowIndex / Math.max(1, count))
+        : -1;
   // Once the pianist crosses from Right/Bottom onto the pre-turned Left/Top page, clear the
   // "下一段" badge on Left/Top and softly dim the already-finished Right/Bottom page until it refreshes.
   const crossedToLeading = preview && followActiveGroup === first;
@@ -983,24 +1147,41 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
           const { row, measures } = line;
           const width = row.right - row.left + 4;
           const height = row.bottom - row.top + 1.4;
-          const isFollowedRow = followPhase === 'active' && followEst !== null &&
+          const isAcousticRow = followPhase === 'active' && followEst !== null &&
             followEst.rowIndex === line.index && followEst.confidence >= 0.22;
-          const tlBar = isFollowedRow ? followTimelineRef.current?.[followEst!.timelineIndex]?.bar : undefined;
-          const activeMeasure = isFollowedRow
+          const isPlaybackRow = !isAcousticRow && playbackState.playing && playbackSync !== null &&
+            playbackSync.rowIndex === line.index;
+          const isFollowedRow = isAcousticRow || isPlaybackRow;
+          const tlBar = isAcousticRow ? followTimelineRef.current?.[followEst!.timelineIndex]?.bar : undefined;
+          const activeMeasure = isAcousticRow
             ? (tlBar && tlBar.row === line.index && measures.includes(tlBar)
                 ? tlBar
                 : measures.find(m => m.number === followEst!.measureNumber))
-            : undefined;
-          const highlightOpacity = followEst ? Math.max(0.24, Math.min(1, 0.20 + followEst.confidence * 0.85)) : 0;
-          const beatX = activeMeasure && followEst
-            ? measureProgressX(activeMeasure, followEst.barProgress, followEst.cueIndex)
+            : isPlaybackRow
+              ? (playbackSync!.bar.row === line.index && measures.includes(playbackSync!.bar)
+                  ? playbackSync!.bar
+                  : measures.find(m => m.number === playbackSync!.bar.number))
+              : undefined;
+          const highlightOpacity = isAcousticRow && followEst
+            ? Math.max(0.24, Math.min(1, 0.20 + followEst.confidence * 0.85))
+            : isPlaybackRow
+              ? 0.9
+              : 0;
+          const beatX = activeMeasure
+            ? isAcousticRow && followEst
+              ? measureProgressX(activeMeasure, followEst.barProgress, followEst.cueIndex)
+              : isPlaybackRow && playbackSync
+                ? measureProgressX(activeMeasure, playbackSync.barProgress, undefined)
+                : null
             : null;
           const beatPct = beatX !== null
             ? Math.max(0, Math.min(100, ((beatX - row.left + 3) / width) * 100))
             : null;
-          const beatOpacity = followEst
+          const beatOpacity = isAcousticRow && followEst
             ? Math.max(0.18, Math.min(0.85, (followEst.confidence - 0.16) * 1.05))
-            : 0;
+            : isPlaybackRow
+              ? 0.72
+              : 0;
 
           return <div className="stand-system" key={line.index} data-row={line.index}
             data-following={isFollowedRow ? 'true' : undefined}
@@ -1045,10 +1226,10 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
                 />
               )}
             </svg>
-            {!barPickingActive && !followOn && pausedBar?.row === line.index && <span className="stand-cue" role="img"
-              data-bar={pausedBar.number} aria-label={t('暂停在第 {0} 小节', pausedBar.number)}
-              title={t('暂停在第 {0} 小节', pausedBar.number)}
-              style={{left: (pausedBar.left - row.left + 3) / width * 100 + '%'}}/>}
+            {!barPickingActive && !followOn && !playbackState.playing && currentPausedBar?.row === line.index && <span className="stand-cue" role="img"
+              data-bar={currentPausedBar.number} aria-label={t('暂停在第 {0} 小节', currentPausedBar.number)}
+              title={t('暂停在第 {0} 小节', currentPausedBar.number)}
+              style={{left: (currentPausedBar.left - row.left + 3) / width * 100 + '%'}}/>}
             {barPickingActive && measures.map((measure,i) => <Button variant="ghost" className="stand-pick" key={i}
               style={{left: (measure.left-row.left+3)/width*100+'%', width:(measure.right-measure.left)/width*100+'%'}}
               aria-label={reanchoring ? tf('定位到第 {0} 小节', measure.number) : t('从第 {0} 小节试听', measure.number)}
@@ -1260,39 +1441,93 @@ function Reader({ request, book, direct, publishableKey, close, listenFrom, fail
       </Suspense>
     )}
 
-    {expanded && followOn && (
-      <Button
-        variant="ghost"
-        className="stand-follow-quiet"
-        data-active={followEst?.listeningActive ? 'true' : 'false'}
-        data-interrupted={followPhase === 'interrupted' ? 'true' : 'false'}
-        onClick={(e) => {
-          e.stopPropagation();
-          void toggleFollow();
-        }}
-      >
-        <span className="stand-follow-dot" aria-hidden="true" />
-        <span>
-          {followPhase === 'interrupted'
-            ? tf('轻点恢复听音')
-            : tf('跟谱中')}
-        </span>
-        <span className="sr-only">
-          {' '}
-          {followPhase === 'interrupted' ? tf('恢复听音翻谱') : tf('停止自动翻谱')}
-        </span>
-      </Button>
+    {expanded && (followOn || canInlinePlay) && (
+      <div className="stand-quiet-pills">
+        {canInlinePlay && (
+          <Button
+            variant="ghost"
+            className="stand-play-quiet"
+            data-playing={playbackState.playing ? 'true' : 'false'}
+            disabled={playbackState.loading}
+            aria-label={playbackState.loading ? t('准备音色…') : playbackState.playing ? t('暂停') : t('播放')}
+            onClick={(e) => {
+              e.stopPropagation();
+              void togglePlayback();
+            }}
+          >
+            {playbackState.loading ? (
+              <LoaderCircle className="animate-spin" aria-hidden="true" />
+            ) : playbackState.playing ? (
+              <Pause aria-hidden="true" />
+            ) : (
+              <Play aria-hidden="true" />
+            )}
+            <span>
+              {playbackState.loading
+                ? t('准备音色…')
+                : playbackState.playing && playbackBar !== null
+                  ? t('第 {0} 小节', playbackBar)
+                  : playbackState.playing
+                    ? t('暂停')
+                    : t('播放')}
+            </span>
+          </Button>
+        )}
+        {followOn && (
+          <Button
+            variant="ghost"
+            className="stand-follow-quiet"
+            data-active={followEst?.listeningActive ? 'true' : 'false'}
+            data-interrupted={followPhase === 'interrupted' ? 'true' : 'false'}
+            onClick={(e) => {
+              e.stopPropagation();
+              void toggleFollow();
+            }}
+          >
+            <span className="stand-follow-dot" aria-hidden="true" />
+            <span>
+              {followPhase === 'interrupted'
+                ? tf('轻点恢复听音')
+                : tf('跟谱中')}
+            </span>
+            <span className="sr-only">
+              {' '}
+              {followPhase === 'interrupted' ? tf('恢复听音翻谱') : tf('停止自动翻谱')}
+            </span>
+          </Button>
+        )}
+      </div>
     )}
 
     <footer>
       <Button variant="ghost" className="stand-back" disabled={atStart} onClick={() => turn(-1)}>
         <ChevronLeft aria-hidden/><span>{t('往前')}</span><span className="sr-only"> {t('往前翻')}</span>
       </Button>
-      <div className="stand-progress" role="status" aria-live="polite" data-error={followPhase === 'error' ? 'true' : undefined}>
+      <div className="stand-progress" role="status" aria-live="polite" data-error={progressHasError ? 'true' : undefined}>
         <b>{page} / {total}</b>
         <span>{followHint}</span>
       </div>
       <div className="stand-actions">
+        {canInlinePlay && (
+          <Button
+            variant="ghost"
+            className="stand-play"
+            aria-pressed={playbackState.playing}
+            disabled={playbackState.loading}
+            aria-label={playbackState.loading ? t('准备音色…') : playbackState.playing ? t('暂停') : t('播放')}
+            title={playbackState.loading ? t('准备音色…') : playbackState.playing ? t('暂停') : t('播放')}
+            onClick={() => void togglePlayback()}
+          >
+            {playbackState.loading ? (
+              <LoaderCircle className="animate-spin" aria-hidden/>
+            ) : playbackState.playing ? (
+              <Pause aria-hidden/>
+            ) : (
+              <Play aria-hidden/>
+            )}
+            <span>{playbackState.loading ? t('准备音色…') : playbackState.playing ? t('暂停') : t('播放')}</span>
+          </Button>
+        )}
         <Button
           variant="ghost"
           className="stand-follow"
