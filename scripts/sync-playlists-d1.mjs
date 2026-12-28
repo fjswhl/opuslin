@@ -5,6 +5,7 @@
 //   node scripts/sync-playlists-d1.mjs --upsert --sql-out /tmp/sync-playlists.sql
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { computePlaylistSearchText } from '../catalog/editorialSearchIndex.mjs';
 
 const { values: opts } = parseArgs({
   options: {
@@ -12,6 +13,7 @@ const { values: opts } = parseArgs({
     plan: { type: 'boolean' },
     'generate-migration': { type: 'boolean' },
     upsert: { type: 'boolean' },
+    'include-search': { type: 'boolean' },
     'sql-out': { type: 'string' },
   },
 });
@@ -97,6 +99,19 @@ for (const [idx, pl] of playlists.entries()) {
       sqlInt(tr.seconds),
     ].join(', ');
     statements.push(`INSERT OR IGNORE INTO catalog_playlist_tracks (${tCols}) VALUES (${tVals});`);
+  }
+
+  if (opts.upsert || opts['include-search']) {
+    const searchText = computePlaylistSearchText(pl);
+    if (opts.upsert) {
+      statements.push(
+        `INSERT INTO catalog_playlist_search (playlist_id, search_text) VALUES (${sqlStr(pl.id)}, ${sqlStr(searchText)}) ON CONFLICT(playlist_id) DO UPDATE SET search_text=excluded.search_text;`,
+      );
+    } else {
+      statements.push(
+        `INSERT OR IGNORE INTO catalog_playlist_search (playlist_id, search_text) VALUES (${sqlStr(pl.id)}, ${sqlStr(searchText)});`,
+      );
+    }
   }
 }
 
