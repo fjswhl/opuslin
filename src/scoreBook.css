@@ -393,8 +393,9 @@ html:has(.desk-reader[data-expanded=true]) { overflow: hidden; }
 .piece-pending .piece-art { --reserved-height:402px; }
 .preparing-actions {
   display:flex;
+  flex-wrap:wrap;
   align-items:center;
-  gap:12px;
+  gap:8px 12px;
   min-height:48px;
   color:var(--ink-2);
 }
@@ -422,7 +423,8 @@ html:has(.desk-reader[data-expanded=true]) { overflow: hidden; }
   .piece-pending .desk-reader { padding-bottom:68px; }
 }
 @media (max-width:760px) {
-  .preparing-actions { grid-column:1/-1; justify-content:center; }
+  .preparing-actions { grid-column:1/-1; justify-content:center; gap:8px 10px; }
+  .preparing-actions small { flex-basis:100%; text-align:center; }
   .piece-pending .piece-name [role=status] { display:block; min-height:26px; }
 }
 @media (prefers-reduced-motion:no-preference) {

@@ -36,6 +36,7 @@ import { useScoreStore, type AlbumPlayback, type PlaybackMode, type QueueTrack }
 
 export type PlaybackBackend = 'cache' | 'live' | 'none';
 export type PromoteReason = 'style' | 'transpose' | 'track' | 'sound' | 'studio' | 'error';
+export type StartupPhase = 'idle' | 'score' | 'soundfont' | 'rubato' | 'buffering' | 'failed';
 
 export interface ActivePieceMeta {
   scoreId: string;
@@ -124,6 +125,8 @@ export interface SyncActiveSessionInput {
   waiting?: boolean;
   failed?: boolean;
   errorMsg?: string;
+  startupPhase?: StartupPhase;
+  loadingPct?: number;
   activateMediaSession?: boolean;
 }
 
@@ -134,6 +137,8 @@ export interface PlaybackState {
   waiting: boolean;
   failed: boolean;
   errorMsg: string;
+  startupPhase: StartupPhase;
+  loadingPct?: number;
   duration: number;
   playbackRate: number;
   queue: PlaybackQueue | null;
@@ -291,8 +296,28 @@ const setMsPos = (duration: number, position: number, force = false) => {
     );
   }
 };
-const startMetric = (src: 'record' | 'score', mode: 'recording' | 'rubato', scoreId: string) => {
-  if (typeof window !== 'undefined') measureStart(src, { mode, isPublic: isPublicScoreId(scoreId), scoreId });
+const startMetric = (src: 'record' | 'score', mode: 'recording' | 'rubato', scoreId: string, seq: number) => {
+  if (typeof window === 'undefined') return;
+  measureStart(src, { mode, isPublic: isPublicScoreId(scoreId), scoreId }, () => {
+    if (seq !== playSeq) return;
+    const cur = usePlaybackStore.getState();
+    if (!cur.playing && !cur.waiting) return;
+    if (cur.backend === 'live') {
+      live?.cancelPendingLoad?.();
+      live?.pause();
+    } else if (cur.backend === 'cache') {
+      cachedAudio.pause({ silent: true });
+    }
+    usePlaybackStore.setState({
+      playing: false,
+      waiting: false,
+      failed: true,
+      startupPhase: 'failed',
+      loadingPct: undefined,
+      errorMsg: t('加载超时，请检查网络后重试。'),
+    });
+    setMsState('paused');
+  });
 };
 
 export function registerLivePlaybackAdapter(adapter: LivePlaybackAdapter | null): void {
@@ -443,6 +468,8 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
   waiting: false,
   failed: false,
   errorMsg: '',
+  startupPhase: 'idle',
+  loadingPct: undefined,
   playbackRate: getSharedPlaybackRate(),
 
   setPlaybackRate(rate) {
@@ -474,8 +501,19 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       if (prev.backend === 'live') live?.cancelPendingLoad?.();
       const duration = getCachedDuration(scoreId) ?? 0;
       const startSec = opts?.startAtPlaybackTime ?? (same && prev.backend === 'cache' ? undefined : (getSavedPosition(scoreId, prev.recent) ?? 0));
-      startMetric('record', 'recording', scoreId);
-      set({ activePiece: piece, backend: 'cache', playing: true, waiting: true, failed: false, errorMsg: '', duration, queue });
+      startMetric('record', 'recording', scoreId, seq);
+      set({
+        activePiece: piece,
+        backend: 'cache',
+        playing: true,
+        waiting: true,
+        failed: false,
+        errorMsg: '',
+        startupPhase: 'buffering',
+        loadingPct: undefined,
+        duration,
+        queue,
+      });
       // Start cached <audio> BEFORE stopping Web Audio / keepalive so Safari never sees a 0-active-audio gap.
       void cachedAudio.play(scoreId, startSec);
       if (prev.backend === 'live') live?.stop(false);
@@ -500,8 +538,19 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       if (msOwned) mediaSession.setTransport(OWNER, 'webaudio');
       cachedAudio.pause({ silent: true });
     }
-    startMetric('score', 'rubato', scoreId);
-    set({ activePiece: piece, backend: 'live', playing: true, waiting: true, failed: false, errorMsg: '', duration: same ? prev.duration : 0, queue });
+    startMetric('score', 'rubato', scoreId, seq);
+    set({
+      activePiece: piece,
+      backend: 'live',
+      playing: true,
+      waiting: true,
+      failed: false,
+      errorMsg: '',
+      startupPhase: 'score',
+      loadingPct: undefined,
+      duration: same ? prev.duration : 0,
+      queue,
+    });
     syncMs(true);
     void ensureLive().then((a) => {
       if (seq === playSeq && a && !opts?.managedByView) {
@@ -532,20 +581,43 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       return;
     }
     if (st.backend === 'cache') {
-      startMetric('record', 'recording', p.scoreId);
-      set({ playing: true, waiting: true, failed: false, errorMsg: '' });
+      const seq = ++playSeq;
+      startMetric('record', 'recording', p.scoreId, seq);
+      set({ playing: true, waiting: true, failed: false, errorMsg: '', startupPhase: 'buffering', loadingPct: undefined });
       syncMs(true);
       void cachedAudio.play(p.scoreId);
       return;
     }
     if (live?.isReady()) {
-      set({ playing: true, waiting: false, failed: false, errorMsg: '' });
+      set({ playing: true, waiting: false, failed: false, errorMsg: '', startupPhase: 'idle', loadingPct: undefined });
       syncMs(true);
       void live.play();
     } else if (live) {
-      set({ playing: true, waiting: true, failed: false, errorMsg: '' });
+      const seq = ++playSeq;
+      startMetric('score', 'rubato', p.scoreId, seq);
+      set({ playing: true, waiting: true, failed: false, errorMsg: '', startupPhase: 'soundfont', loadingPct: undefined });
       syncMs(true);
-      void live.retryTimbre().then(() => { if (get().backend === 'live' && get().playing && live?.isReady()) void live.play(); });
+      const failTimbreStart = () => {
+        if (seq !== playSeq) return;
+        const cur = get();
+        if (cur.backend !== 'live' || !cur.playing) return;
+        if (typeof window !== 'undefined') finishStart('score', 'error');
+        set({ playing: false, waiting: false, failed: true, startupPhase: 'failed', loadingPct: undefined });
+        setMsState('paused');
+      };
+      void live.retryTimbre().then(
+        () => {
+          if (seq !== playSeq) return;
+          const cur = get();
+          if (cur.backend !== 'live' || !cur.playing) return;
+          if (live?.isReady()) {
+            void live.play();
+          } else {
+            failTimbreStart();
+          }
+        },
+        () => failTimbreStart(),
+      );
     } else {
       st.playPiece(p.scoreId, { meta: p, queue: st.queue, forceLive: true });
     }
@@ -554,11 +626,11 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
   pause() {
     const st = get();
     playSeq++;
-    if (st.playing) cancelStart();
+    if (st.playing || st.waiting) cancelStart();
     saveActivePosition(true);
     if (st.backend === 'cache') cachedAudio.pause();
     else if (st.backend === 'live') { live?.cancelPendingLoad?.(); live?.pause(); }
-    set({ playing: false, waiting: false });
+    set({ playing: false, waiting: false, startupPhase: st.failed ? 'failed' : 'idle', loadingPct: undefined });
     setMsState('paused');
   },
 
@@ -571,7 +643,7 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     saveActivePosition(true);
     if (st.backend === 'cache') cachedAudio.stop(true);
     else if (st.backend === 'live') { live?.cancelPendingLoad?.(); live?.stop(true); }
-    set({ playing: false, waiting: false });
+    set({ playing: false, waiting: false, startupPhase: st.failed ? 'failed' : 'idle', loadingPct: undefined });
     setMsState('paused');
     setMsPos(getPlaybackDuration(), 0, true);
     notifyClock();
@@ -611,13 +683,13 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       if (dur > 0) set({ recent: recordRecentPosition({ scoreId: p.scoreId, title: p.title, time: dur, duration: dur }, st.recent) });
     }
     if (standActive) {
-      set({ playing: false, waiting: false });
+      set({ playing: false, waiting: false, startupPhase: 'idle', loadingPct: undefined });
       setMsState('paused');
       return;
     }
     if (useScoreStore.getState().playbackMode === 'repeat-one') { st.seek(0); st.play(); return; }
     if (st.queue && st.queue.ids.length >= 2 && st.skip(1)) return;
-    set({ playing: false, waiting: false });
+    set({ playing: false, waiting: false, startupPhase: 'idle', loadingPct: undefined });
     setMsState('paused');
   },
 
@@ -631,9 +703,18 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     const scoreId = st.activePiece.scoreId;
     if (msOwned) mediaSession.setTransport(OWNER, 'webaudio');
     cachedAudio.pause({ silent: true });
-    set({ backend: 'live', playing: wasPlaying, waiting: true, failed: false, errorMsg: '' });
-    setMsState(wasPlaying ? 'playing' : 'paused');
     const usePerf = opts?.useCachedPerformanceMidi ?? (reason === 'sound');
+    if (wasPlaying) startMetric('score', 'rubato', scoreId, seq);
+    set({
+      backend: 'live',
+      playing: wasPlaying,
+      waiting: true,
+      failed: false,
+      errorMsg: '',
+      startupPhase: usePerf ? 'soundfont' : 'score',
+      loadingPct: undefined,
+    });
+    setMsState(wasPlaying ? 'playing' : 'paused');
     if (!opts?.managedByView) {
       void ensureLive().then((a) => {
         if (seq === playSeq && a) {
@@ -656,6 +737,18 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     const waiting = i.waiting ?? false;
     const failed = i.failed ?? false;
     const errorMsg = i.errorMsg ?? '';
+    const startupPhase: StartupPhase =
+      i.startupPhase ??
+      (failed
+        ? 'failed'
+        : waiting
+          ? prev.startupPhase !== 'idle' && prev.startupPhase !== 'failed'
+            ? prev.startupPhase
+            : i.backend === 'cache'
+              ? 'buffering'
+              : 'soundfont'
+          : 'idle');
+    const loadingPct = waiting ? (i.loadingPct !== undefined ? i.loadingPct : prev.loadingPct) : undefined;
     const duration = i.duration ?? prev.duration;
     const activePiece = samePiece(prev.activePiece, i.piece) ? prev.activePiece! : i.piece;
     const queue = i.queue !== undefined ? (sameQueue(prev.queue, i.queue) ? prev.queue : i.queue) : prev.queue;
@@ -667,9 +760,11 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       playing !== prev.playing ||
       waiting !== prev.waiting ||
       failed !== prev.failed ||
-      errorMsg !== prev.errorMsg;
+      errorMsg !== prev.errorMsg ||
+      startupPhase !== prev.startupPhase ||
+      loadingPct !== prev.loadingPct;
     if (changed) {
-      set({ activePiece, backend: i.backend, duration, queue, playing, waiting, failed, errorMsg });
+      set({ activePiece, backend: i.backend, duration, queue, playing, waiting, failed, errorMsg, startupPhase, loadingPct });
     }
     if ((i.activateMediaSession || msOwned || playing) && i.backend !== 'none') syncMs(true);
     if (changed) notifyClock();
@@ -704,7 +799,7 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
   pauseAndReleaseForCapture() {
     const st = get();
     let notice: PausedAudioNotice | null = null;
-    if (st.playing && st.activePiece) {
+    if (st.playing && !st.waiting && !st.failed && st.activePiece) {
       const p = st.activePiece;
       const isStudio = p.source === 'studio' || p.source === 'shared';
       const idx = getCachedIndex(p.scoreId);
@@ -728,8 +823,33 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     const st = get();
     if (!st.activePiece) return;
     if (st.backend === 'live' && live) {
-      set({ failed: false, errorMsg: '', waiting: true });
-      void live.retryTimbre().then(() => { if (get().backend === 'live' && live?.isReady()) st.play(); });
+      const seq = ++playSeq;
+      startMetric('score', 'rubato', st.activePiece.scoreId, seq);
+      set({ playing: true, failed: false, errorMsg: '', waiting: true, startupPhase: 'soundfont', loadingPct: undefined });
+      syncMs(true);
+      const failRetry = () => {
+        if (seq !== playSeq) return;
+        const cur = get();
+        if (cur.backend !== 'live') return;
+        if (typeof window !== 'undefined') finishStart('score', 'error');
+        set({ playing: false, waiting: false, failed: true, startupPhase: 'failed', loadingPct: undefined });
+        setMsState('paused');
+      };
+      void live.retryTimbre().then(
+        () => {
+          if (seq !== playSeq) return;
+          const cur = get();
+          if (cur.backend !== 'live') return;
+          if (live?.isReady()) {
+            set({ playing: true, waiting: false, failed: false, errorMsg: '', startupPhase: 'idle', loadingPct: undefined });
+            syncMs(true);
+            void live.play();
+          } else {
+            failRetry();
+          }
+        },
+        () => failRetry(),
+      );
       return;
     }
     st.playPiece(st.activePiece.scoreId, { meta: st.activePiece, queue: st.queue, forceLive: st.backend === 'live' });
@@ -752,15 +872,16 @@ cachedAudio.setCallbacks({
     if (!st) return;
     if (typeof window !== 'undefined') finishStart('record', undefined, { mode: 'recording', isPublic: true, scoreId: id });
     const dur = cachedAudio.getDuration();
-    usePlaybackStore.setState({ playing: true, waiting: false, duration: dur || st.duration });
+    usePlaybackStore.setState({ playing: true, waiting: false, startupPhase: 'idle', loadingPct: undefined, duration: dur || st.duration });
     setMsState('playing');
     setMsPos(dur, cachedAudio.getCurrentTime(), true);
   },
-  onWaiting(id) { if (activeCache(id)) usePlaybackStore.setState({ waiting: true }); },
+  onWaiting(id) { if (activeCache(id)) usePlaybackStore.setState({ waiting: true, startupPhase: 'buffering', loadingPct: undefined }); },
   onPause(id) {
     if (!activeCache(id)) return;
     saveActivePosition(true);
-    usePlaybackStore.setState({ playing: false, waiting: false });
+    const cur = usePlaybackStore.getState();
+    usePlaybackStore.setState({ playing: false, waiting: false, startupPhase: cur.failed ? 'failed' : 'idle', loadingPct: undefined });
     setMsState('paused');
   },
   onTimeUpdate(id, sec) {
@@ -783,7 +904,7 @@ cachedAudio.setCallbacks({
     if (!st) return;
     if (typeof window !== 'undefined') finishStart('record', 'error');
     if (err && (err.code === 3 || err.code === 4)) { st.promoteToLive('error', { useCachedPerformanceMidi: false }); return; }
-    usePlaybackStore.setState({ playing: false, waiting: false, failed: true });
+    usePlaybackStore.setState({ playing: false, waiting: false, failed: true, startupPhase: 'failed', loadingPct: undefined });
     setMsState('paused');
   },
 });

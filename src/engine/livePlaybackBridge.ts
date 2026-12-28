@@ -26,7 +26,9 @@ import {
   saveActivePosition,
   usePlaybackStore,
   type LivePlaybackAdapter,
+  type PlaybackState,
   type PromoteReason,
+  type StartupPhase,
 } from '../store/playbackStore';
 import { CLEAR_START, loadPresetSource, useScoreStore } from '../store/useScoreStore';
 import { useStudioStore } from '../store/useStudioStore';
@@ -44,9 +46,44 @@ function activeAnalyticsMode(): AnalyticsMode {
   return model === 'midi' ? 'original' : model;
 }
 
-async function ensureTimbreReady(signal?: AbortSignal): Promise<boolean> {
+function clampPct(done: number, total: number): number | undefined {
+  if (!Number.isFinite(done) || !Number.isFinite(total) || total <= 0) return undefined;
+  return Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+}
+
+function timbreProgressPct(): number | undefined {
+  const prog = useStudioStore.getState().pianoProgress;
+  return prog ? clampPct(prog.loaded, prog.total) : undefined;
+}
+
+function setLiveStartupPhase(phase: StartupPhase, loadingPct?: number): void {
+  const pb = usePlaybackStore.getState();
+  if (pb.backend !== 'live') return;
+  const pct = loadingPct !== undefined && Number.isFinite(loadingPct)
+    ? Math.max(0, Math.min(100, Math.round(loadingPct)))
+    : undefined;
+  if (pb.startupPhase !== phase || pb.loadingPct !== pct) {
+    usePlaybackStore.setState({ startupPhase: phase, loadingPct: pct });
+  }
+}
+
+function failLivePlayback(errorMsg?: string): void {
+  finishStart('score', 'error');
+  usePlaybackStore.setState({
+    playing: false,
+    waiting: false,
+    failed: true,
+    startupPhase: 'failed',
+    loadingPct: undefined,
+    ...(errorMsg ? { errorMsg } : {}),
+  });
+  mediaSession.setPlaybackState(MEDIA_OWNER, 'paused');
+}
+
+async function ensureTimbreReady(signal?: AbortSignal, reportStage = false): Promise<boolean> {
   const studio = useStudioStore.getState();
   if (pianoPlayer.ready && studio.pianoReady) return true;
+  if (reportStage) setLiveStartupPhase('soundfont', timbreProgressPct());
   if (!studio.pianoLoading) {
     await studio.switchTimbre(studio.activeTimbreId, false);
   } else {
@@ -113,9 +150,10 @@ async function loadAndPlayLivePiece(
     // Fast path: sound-only promotion from cached MP3 (timbre/hall/reverb/resonance changed).
     // Uses the 5–24 KB pre-rendered performance MIDI (1:1 timestamps with the MP3, zero Rubato ONNX).
     if (opts?.useCachedPerformanceMidi) {
+      setLiveStartupPhase('soundfont', timbreProgressPct());
       const [midiBytes, timbreOk] = await Promise.all([
         loadCachedPerformanceMidi(scoreId, controller.signal),
-        ensureTimbreReady(controller.signal),
+        ensureTimbreReady(controller.signal, true),
       ]);
       if (isStale()) return;
       const curPiece = usePlaybackStore.getState().activePiece;
@@ -129,15 +167,17 @@ async function loadAndPlayLivePiece(
       if (startAt > 0) studio().seekTo(startAt);
       usePlaybackStore.setState({ duration: dur, waiting: !timbreOk });
       if (autoPlay && timbreOk) {
+        usePlaybackStore.setState({ waiting: false, startupPhase: 'idle', loadingPct: undefined });
         studio().playFrom(startAt);
       } else if (!timbreOk) {
-        usePlaybackStore.setState({ playing: false, waiting: false, failed: true });
+        failLivePlayback(display(studio().pianoError) || undefined);
       }
       return;
     }
 
     // General catalog headless loader (inline non-cached play, background queue advance, or full promotion).
-    const timbrePromise = ensureTimbreReady(controller.signal);
+    setLiveStartupPhase('score', undefined);
+    const timbrePromise = ensureTimbreReady(controller.signal, false);
     const preset = await getPreset(scoreId, controller.signal);
     if (isStale()) return;
 
@@ -223,12 +263,16 @@ async function loadAndPlayLivePiece(
 
     let performance: Performance | undefined;
     if (isKeyboardScore(piece.scoreMidi)) {
+      setLiveStartupPhase('rubato', undefined);
       try {
         performance = await performForListening(
           piece.scoreMidi,
           input.importedScore ? source : input.lyCode.trim(),
           input.importedScore,
-          () => {},
+          (done, total) => {
+            if (isStale()) return;
+            setLiveStartupPhase('rubato', clampPct(done, total));
+          },
           controller.signal,
           piece.performanceMarks,
           piece,
@@ -241,13 +285,16 @@ async function loadAndPlayLivePiece(
               if (!streamOpened) {
                 streamOpened = true;
                 const startSec = installTake(partialPerf);
+                if (!pianoPlayer.ready || !studio().pianoReady) {
+                  setLiveStartupPhase('soundfont', timbreProgressPct());
+                }
                 void timbrePromise.then((ok) => {
                   if (isStale()) return;
                   if (ok && autoPlay) {
-                    usePlaybackStore.setState({ waiting: false });
+                    usePlaybackStore.setState({ waiting: false, startupPhase: 'idle', loadingPct: undefined });
                     studio().playFrom(startSec);
                   } else if (!ok) {
-                    usePlaybackStore.setState({ playing: false, waiting: false, failed: true });
+                    failLivePlayback(display(studio().pianoError) || undefined);
                   }
                 });
               } else if (studio().takes[0]?.id === takeId) {
@@ -272,18 +319,20 @@ async function loadAndPlayLivePiece(
     }
 
     const startSec = installTake(performance);
+    if (!pianoPlayer.ready || !studio().pianoReady) {
+      setLiveStartupPhase('soundfont', timbreProgressPct());
+    }
     const timbreOk = await timbrePromise;
     if (isStale()) return;
     if (timbreOk && autoPlay) {
-      usePlaybackStore.setState({ waiting: false });
+      usePlaybackStore.setState({ waiting: false, startupPhase: 'idle', loadingPct: undefined });
       studio().playFrom(startSec);
     } else if (!timbreOk) {
-      usePlaybackStore.setState({ playing: false, waiting: false, failed: true });
+      failLivePlayback(display(studio().pianoError) || undefined);
     }
   } catch {
     if (!isStale()) {
-      finishStart('score', 'error');
-      usePlaybackStore.setState({ playing: false, waiting: false, failed: true });
+      failLivePlayback();
     }
   } finally {
     if (pendingController === controller) {
@@ -382,6 +431,9 @@ export function ensureLivePlaybackBridge(): void {
           playing: true,
           waiting: false,
           failed: false,
+          errorMsg: '',
+          startupPhase: 'idle',
+          loadingPct: undefined,
           duration: snap.duration || pb.duration,
         });
         mediaSession.setPlaybackState(MEDIA_OWNER, 'playing');
@@ -398,7 +450,12 @@ export function ensureLivePlaybackBridge(): void {
       case 'interrupted':
       case 'stop': {
         saveActivePosition(true);
-        usePlaybackStore.setState({ playing: false, waiting: false });
+        usePlaybackStore.setState({
+          playing: false,
+          waiting: false,
+          startupPhase: pb.failed ? 'failed' : 'idle',
+          loadingPct: undefined,
+        });
         mediaSession.setPlaybackState(MEDIA_OWNER, 'paused');
         if (snap.duration > 0) {
           mediaSession.setPositionState(
@@ -489,8 +546,32 @@ export function ensureLivePlaybackBridge(): void {
 
     if (pb.backend === 'live') {
       const waiting = next.pianoLoading || (next.busy && !next.streamingReady);
-      if (waiting !== pb.waiting) {
-        usePlaybackStore.setState({ waiting });
+      const timbreSettledFailed =
+        prev.pianoLoading && !next.pianoLoading && !next.pianoReady && !pianoPlayer.ready;
+      if (timbreSettledFailed && (pb.playing || pb.waiting)) {
+        pendingController?.abort();
+        pendingController = null;
+        loadSeq++;
+        failLivePlayback(display(next.pianoError) || pb.errorMsg || undefined);
+      } else {
+        const patch: Partial<PlaybackState> = {};
+        if (waiting !== pb.waiting) {
+          patch.waiting = waiting;
+          if (!waiting && !pb.failed) {
+            patch.startupPhase = 'idle';
+            patch.loadingPct = undefined;
+          }
+        }
+        if (next.pianoLoading && (pb.startupPhase === 'soundfont' || pb.startupPhase === 'idle')) {
+          if (pb.startupPhase !== 'soundfont') patch.startupPhase = 'soundfont';
+          if (next.pianoProgress && next.pianoProgress.total > 0) {
+            const pct = clampPct(next.pianoProgress.loaded, next.pianoProgress.total);
+            if (pb.loadingPct !== pct) patch.loadingPct = pct;
+          }
+        }
+        if (Object.keys(patch).length > 0) {
+          usePlaybackStore.setState(patch);
+        }
       }
       const nextTitle = display(next.performanceTitle);
       if (next.performanceTitle !== prev.performanceTitle && nextTitle && pb.activePiece?.source === 'studio') {

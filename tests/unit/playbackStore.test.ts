@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUDIO_PREFS_KEY } from '@/engine/audioDefaults';
 import { type CachedAudioElementLike } from '@/engine/audioCache';
 import { mediaSession } from '@/engine/mediaSession';
-import { setLocale } from '@/i18n';
+import { loadLocale, setLocale } from '@/i18n';
 import {
   clearUnifiedRecent,
   readUnifiedRecent,
@@ -129,6 +129,7 @@ function createMockLiveAdapter() {
     loadAndPlayPiece: typeof loadAndPlayPiece;
     cancelPendingLoad: typeof cancelPendingLoad;
     setTime: (t: number) => void;
+    setReady: (r: boolean) => void;
   } = {
     play,
     pause,
@@ -147,6 +148,7 @@ function createMockLiveAdapter() {
     loadAndPlayPiece,
     cancelPendingLoad,
     setTime: (t: number) => { time = t; },
+    setReady: (r: boolean) => { ready = r; },
   };
   return adapter;
 }
@@ -174,6 +176,8 @@ describe('usePlaybackStore unified cache & live playback', () => {
       waiting: false,
       failed: false,
       errorMsg: '',
+      startupPhase: 'idle',
+      loadingPct: undefined,
       duration: 0,
       queue: null,
       recent: [],
@@ -460,6 +464,104 @@ describe('usePlaybackStore unified cache & live playback', () => {
       callOrder.indexOf('cachedAudio.play'),
     );
     transportSpy.mockRestore();
+  });
+
+  it('aborts stalled live starts after 30 seconds, sets failed state with timeout message, and logs timeout metric', async () => {
+    await loadLocale('en');
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('fetch', fetchMock);
+    setLocale('en');
+
+    try {
+      usePlaybackStore.getState().playPiece('chopin_op9_1', {
+        meta: { title: 'Nocturne in B-flat minor', artist: 'Chopin' },
+      });
+
+      expect(usePlaybackStore.getState().playing).toBe(true);
+      expect(usePlaybackStore.getState().waiting).toBe(true);
+      expect(usePlaybackStore.getState().startupPhase).toBe('score');
+
+      vi.advanceTimersByTime(30000);
+
+      const st = usePlaybackStore.getState();
+      expect(live.cancelPendingLoad).toHaveBeenCalledTimes(1);
+      expect(st.playing).toBe(false);
+      expect(st.waiting).toBe(false);
+      expect(st.failed).toBe(true);
+      expect(st.startupPhase).toBe('failed');
+      expect(st.errorMsg).toBe('Loading timed out. Check your connection and try again.');
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/playback',
+        expect.objectContaining({
+          headers: { 'X-Opuslin-Playback': 'score/timeout' },
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('transitions play() and retry() to failed state when live.retryTimbre() finishes unready or rejects', async () => {
+    live.setReady(false);
+    live.retryTimbre.mockImplementation(async () => {
+      // Simulates soundfont download failure where pianoPlayer remains unready.
+    });
+    usePlaybackStore.getState().syncActiveSession({
+      piece: {
+        scoreId: 'chopin_op9_1',
+        title: 'Nocturne in B-flat minor',
+        artist: 'Chopin',
+        href: '/editor/chopin_op9_1',
+        source: 'catalog',
+      },
+      backend: 'live',
+      playing: false,
+      waiting: false,
+    });
+
+    usePlaybackStore.getState().play();
+    expect(usePlaybackStore.getState().waiting).toBe(true);
+    expect(usePlaybackStore.getState().startupPhase).toBe('soundfont');
+
+    await Promise.resolve();
+    await Promise.resolve();
+
+    let st = usePlaybackStore.getState();
+    expect(st.playing).toBe(false);
+    expect(st.waiting).toBe(false);
+    expect(st.failed).toBe(true);
+    expect(st.startupPhase).toBe('failed');
+    expect(live.play).not.toHaveBeenCalled();
+
+    // Also handle rejected retryTimbre() in retry()
+    live.retryTimbre.mockRejectedValueOnce(new Error('network error'));
+    usePlaybackStore.getState().retry();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    st = usePlaybackStore.getState();
+    expect(st.playing).toBe(false);
+    expect(st.waiting).toBe(false);
+    expect(st.failed).toBe(true);
+    expect(st.startupPhase).toBe('failed');
+  });
+
+  it('does not emit a paused-audio notice from pauseAndReleaseForCapture() when waiting or failed', () => {
+    usePlaybackStore.getState().playPiece('chopin_op9_1', {
+      meta: { title: 'Nocturne in B-flat minor', artist: 'Chopin' },
+    });
+    expect(usePlaybackStore.getState().waiting).toBe(true);
+    expect(usePlaybackStore.getState().pauseAndReleaseForCapture()).toBeNull();
+
+    usePlaybackStore.setState({
+      playing: true,
+      waiting: false,
+      failed: true,
+      startupPhase: 'failed',
+    });
+    expect(usePlaybackStore.getState().pauseAndReleaseForCapture()).toBeNull();
   });
 });
 
