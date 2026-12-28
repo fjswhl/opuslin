@@ -125,9 +125,11 @@ function renderTake(...args: Parameters<typeof renderPerformance>) {
 let generationController: AbortController | null = null;
 let studioPresetRequest = 0;
 
+export type StudioReturnOrigin = 'transcribe' | 'records' | null;
+
 export interface StudioState {
   pieceId?: string;
-  returnOrigin: 'transcribe' | null;
+  returnOrigin: StudioReturnOrigin;
   historyWarning: DisplayText;
   openPerformanceMidi: (
     sourceMidi: Uint8Array<ArrayBuffer> | Midi,
@@ -136,7 +138,8 @@ export interface StudioState {
     notation?: SavedNotation,
     options?: {
       autoShowSheet?: boolean;
-      isTranscribed?: boolean;
+      returnOrigin?: StudioReturnOrigin;
+      suppressMissingOriginal?: boolean;
       pieceId?: string;
       musicXmlText?: string;
       artist?: DisplayText;
@@ -510,8 +513,10 @@ export const useStudioStore = create<StudioState>((set, get) => {
               : importedSheetLoader({ midiFile: source, title, composer: '' })),
         midiNotation: piece?.midiNotation ?? notation?.midiNotation ?? true,
         autoShowSheet: Boolean(options?.autoShowSheet),
-        suppressMissingOriginal: Boolean(options?.isTranscribed),
-        returnOrigin: options?.isTranscribed ? 'transcribe' : null,
+        suppressMissingOriginal: Boolean(
+          options?.suppressMissingOriginal || options?.returnOrigin === 'transcribe',
+        ),
+        returnOrigin: options?.returnOrigin ?? null,
         isMultiInstrument,
         isPlaying: false,
         progressMsg: '',

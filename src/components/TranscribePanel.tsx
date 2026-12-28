@@ -1040,7 +1040,8 @@ export default function TranscribePanel({
       const takeLabel = t('{0} 扒谱', TRANSCRIBER_MODELS[res.variant].shortLabel);
       openPerformanceMidi(res.midiBytes, cleanTitle, takeLabel, undefined, {
         autoShowSheet: true,
-        isTranscribed: true,
+        returnOrigin: 'transcribe',
+        suppressMissingOriginal: true,
         musicXmlText: musicXml ?? res.musicXml,
       });
       if (openStand) {

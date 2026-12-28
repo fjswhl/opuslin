@@ -171,16 +171,36 @@ describe('useStudioStore returnOrigin tracking', () => {
     });
   });
 
-  it('sets returnOrigin to transcribe when openPerformanceMidi receives isTranscribed: true and resets on non-transcribed loads', () => {
+  it('decouples suppressMissingOriginal from returnOrigin across transcribe, records, and editor loads', () => {
     const bytes = makeMidiBytes();
+
+    // 1. Transcribe handoff sets transcribe origin and suppresses missing original warning
     useStudioStore.getState().openPerformanceMidi(bytes, 'Transcribed Take', 'Piano', undefined, {
-      isTranscribed: true,
+      returnOrigin: 'transcribe',
+      suppressMissingOriginal: true,
       autoShowSheet: true,
     });
     expect(useStudioStore.getState().returnOrigin).toBe('transcribe');
     expect(useStudioStore.getState().suppressMissingOriginal).toBe(true);
 
-    // Loading a non-transcribed piece resets returnOrigin to null
+    // 2. My Music (records) handoff sets records origin and suppresses missing original warning
+    useStudioStore.getState().openPerformanceMidi(bytes, 'Saved Recording', 'Local', undefined, {
+      returnOrigin: 'records',
+      suppressMissingOriginal: true,
+      autoShowSheet: true,
+    });
+    expect(useStudioStore.getState().returnOrigin).toBe('records');
+    expect(useStudioStore.getState().suppressMissingOriginal).toBe(true);
+
+    // 3. Editor / live bridge suppresses missing original without setting a transcribe origin
+    useStudioStore.getState().openPerformanceMidi(bytes, 'Editor Score', 'Score', undefined, {
+      pieceId: 'chopin_op9_1',
+      suppressMissingOriginal: true,
+    });
+    expect(useStudioStore.getState().returnOrigin).toBeNull();
+    expect(useStudioStore.getState().suppressMissingOriginal).toBe(true);
+
+    // 4. Plain load resets both returnOrigin and suppressMissingOriginal
     useStudioStore.getState().openPerformanceMidi(bytes, 'Catalog Piece', 'Score', undefined, {
       pieceId: 'chopin-nocturne',
     });
