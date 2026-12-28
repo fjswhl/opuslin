@@ -1369,6 +1369,14 @@ export default defineMessages({
     de: 'Zur Audio-Transkription',
     fr: 'Retour à la transcription',
   },
+  '返回我的音乐': {
+    en: 'Return to My music',
+    'zh-TW': '返回我的音樂',
+    ja: 'マイ音楽へ戻る',
+    ko: '내 음악으로 돌아가기',
+    de: 'Zurück zu Meine Musik',
+    fr: 'Retour à Ma musique',
+  },
   '返回播放页': {
     en: 'Back to player',
     'zh-TW': '返回播放頁',

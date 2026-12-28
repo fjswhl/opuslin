@@ -122,6 +122,7 @@ async function loadAndPlayLivePiece(
       const title = curPiece?.title || scoreId;
       studio().openPerformanceMidi(midiBytes, title, t('均衡音乐厅'), undefined, {
         autoShowSheet: true,
+        suppressMissingOriginal: true,
         pieceId: scoreId,
       });
       const dur = studio().getActiveTrackData().duration;
@@ -184,7 +185,7 @@ async function loadAndPlayLivePiece(
     const installTake = (performance?: Performance) => {
       studio().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
         autoShowSheet: true,
-        isTranscribed: true,
+        suppressMissingOriginal: true,
         piece: {
           ...piece,
           source,

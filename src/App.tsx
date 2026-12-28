@@ -2,6 +2,7 @@ import { display, isChineseLocale, t, useLocale, type MessageKey } from './i18n'
 import {
   HOME_PATH,
   editorHref,
+  editorPageId,
   navigate,
   replaceUrl,
   searchHref,
@@ -191,8 +192,9 @@ export function App() {
   const detail = !!(albumId || playlistId || workId || composerId);
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   const [returnHref, setReturnHref] = useState(HOME_PATH);
+  const [studioDisplayedScoreId, setStudioDisplayedScoreId] = useState<string | null>(null);
   useEffect(() => {
-    if (canSearch || page === 'editor' || page === 'about' || page === 'picks') {
+    if (canSearch || page === 'about' || page === 'picks') {
       setReturnTo(page);
       setReturnHref(url);
     }
@@ -335,6 +337,14 @@ export function App() {
   const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
   const listenMatch = page === 'listen' ? recordRoute(pathname, location.search) : null;
   const listenScoreId = listenMatch && listenMatch.index >= 0 ? albums[listenMatch.index].score : null;
+  const displayedEditorId = page === 'editor' ? (editorPageId(pathname) || selectedPresetId) : '';
+  const playerActiveView = Boolean(
+    activePiece && (
+      (page === 'listen' && Boolean(listenScoreId) && listenScoreId === activePiece.scoreId) ||
+      (page === 'studio' && Boolean(studioDisplayedScoreId) && studioDisplayedScoreId === activePiece.scoreId) ||
+      (page === 'editor' && Boolean(displayedEditorId) && displayedEditorId === activePiece.scoreId)
+    ),
+  );
 
   function openScore(
     id: string,
@@ -609,6 +619,7 @@ export function App() {
               listenScoreId={listenScoreId ?? undefined}
               shareId={shareId}
               publishableKey={online ? publishableKey : null}
+              onStudioDisplayedScoreChange={setStudioDisplayedScoreId}
             />
           </Suspense>
         )}
@@ -621,7 +632,7 @@ export function App() {
       )}
       {showPlayerBar && (
         <PlayerBar
-          activeView={page === 'editor' || page === 'listen' || page === 'studio'}
+          activeView={playerActiveView}
           returnHref={returnHref}
           onReturn={page === 'listen' ? returnToResults : undefined}
         />

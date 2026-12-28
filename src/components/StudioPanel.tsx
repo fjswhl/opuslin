@@ -20,7 +20,7 @@ import { ensureLivePlaybackBridge } from '../engine/livePlaybackBridge';
 import { composerName, label } from '../engine/presets';
 import { measureGrid, type MeasureTime } from '../engine/scoreStructure';
 import { display, showsLocalizedComposer, t, useLocale, type MessageKey } from '../i18n';
-import { currentPage, editorHref, isPublicScoreId, standRoute } from '../navigation';
+import { currentPage, editorHref, isPublicScoreId, sharedTake, standRoute } from '../navigation';
 import { GrandPianoStage, lazyWithRecovery, PianoRoll } from '../routes';
 import { recordSheet } from '../store/localRecords';
 import { usePlaybackStore } from '../store/playbackStore';
@@ -152,7 +152,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
     if (standRoute() || currentPage() !== 'studio') return;
     const pb = usePlaybackStore.getState();
     const studioState = useStudioStore.getState();
-    const resolvedScoreId = pieceId || 'studio';
+    const resolvedScoreId = pieceId || sharedTake(location.pathname) || 'studio';
     // Avoid clobbering an in-flight cache->live promotion for a different piece before it installs.
     if (
       pb.backend === 'live' &&
@@ -182,6 +182,13 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             ? t('多乐器合奏')
             : t('钢琴独奏'));
     const resolvedAlbum = display(studioAlbum) || t('演奏室');
+    const preservesQueue = Boolean(
+      pb.queue &&
+      (pb.queue.ids.includes(resolvedScoreId) || pb.activePiece?.scoreId === resolvedScoreId),
+    );
+    const resolvedHref = isPublicScoreId(pieceId)
+      ? editorHref(pieceId)
+      : location.pathname + location.search;
     pb.syncActiveSession({
       piece: {
         scoreId: resolvedScoreId,
@@ -193,12 +200,12 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
         albumId: artwork?.albumId,
         artworkUrl: pieceId ? getCachedSocialArtwork(pieceId) : undefined,
         coverIndex: cover >= 0 ? cover : undefined,
-        href: location.pathname + location.search,
+        href: resolvedHref,
         source: pieceId ? 'studio' : 'imported',
       },
       backend: 'live',
       duration,
-      queue: null,
+      queue: preservesQueue ? undefined : null,
       playing: effectivePlaying,
       waiting: effectiveWaiting,
       activateMediaSession: effectivePlaying,
@@ -240,19 +247,23 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   };
 
   const backHref =
-    returnOrigin === 'transcribe'
-      ? '/transcribe'
-      : isPublicScoreId(pieceId)
-        ? editorHref(pieceId)
-        : hasSource
-          ? '/editor'
-          : '/browse';
+    returnOrigin === 'records'
+      ? '/records'
+      : returnOrigin === 'transcribe'
+        ? '/transcribe'
+        : isPublicScoreId(pieceId)
+          ? editorHref(pieceId)
+          : hasSource
+            ? '/editor'
+            : '/browse';
   const backLabel =
-    returnOrigin === 'transcribe'
-      ? t('返回听音扒谱')
-      : hasSource || isPublicScoreId(pieceId)
-        ? t('返回播放页')
-        : t('浏览曲库');
+    returnOrigin === 'records'
+      ? t('返回我的音乐')
+      : returnOrigin === 'transcribe'
+        ? t('返回听音扒谱')
+        : hasSource || isPublicScoreId(pieceId)
+          ? t('返回播放页')
+          : t('浏览曲库');
   const displayBars = writtenBars ?? performanceBars;
   const showFollowBook = (stageView === 'follow' || stageView === 'split') && Boolean(score);
   const canSaveLocal = !busy;
