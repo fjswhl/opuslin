@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { albums } from '../src/store/featured.ts';
+import { loadLocaleDictionary } from './i18n-loader.mjs';
 
 function meta(value) {
   return String(value)
@@ -32,7 +33,6 @@ const DEFAULT_DESCRIPTION =
 // Link unfurlers and crawlers read server HTML without executing React or following fragments.
 export function listeningPages() {
   const works = JSON.parse(gunzipSync(readFileSync('catalog/works/index.json.gz')));
-  const titles = JSON.parse(readFileSync('src/i18n/en.json'));
   const durations = JSON.parse(readFileSync('src/assets/records/full/durations.json', 'utf8'));
   const totals = [
     works.length,
@@ -46,6 +46,7 @@ export function listeningPages() {
       return { define: { __CATALOGUE_TOTALS__: JSON.stringify(totals) } };
     },
     generateBundle(_options, bundle) {
+      const titles = loadLocaleDictionary('en');
       const html = bundle['index.html'].source;
       const emit = ({ filePath, canonicalPath, title, note, image, ogType = 'website', ldJson, noscriptHtml }) => {
         const canonicalUrl = 'https://opuslin.uk' + canonicalPath;

@@ -87,7 +87,6 @@ export function lazyWithRecovery<T extends ComponentType<any>>(
 export const Stand = routePage(() => import('./components/music/Stand'));
 export const SiteFooter = routePage(async () => ({ default: (await import('./components/SiteFooter')).SiteFooter }));
 export const HeaderMenu = routePage(async () => ({ default: (await import('./components/records/HeaderMenu')).HeaderMenu }));
-export const StudioBar = routePage(async () => ({ default: (await import('./components/TransportBar')).StudioBar }));
 export const MyPerformances = routePage(() => import('./components/records/MyPerformances'));
 export const About = routePage(() => import('./components/About'));
 export const AccountLibrary = routePage(() => import('./components/AccountLibrary'));
@@ -95,12 +94,7 @@ export const AccountLibrary = routePage(() => import('./components/AccountLibrar
 export const StudioPanel = routePage(async () => ({ default: (await import('./components/StudioPanel')).StudioPanel }));
 export const PianoRoll = routePage<PianoRollCanvasProps>(async () => ({ default: (await import('./components/PianoRollCanvas')).PianoRollCanvas }));
 export const GrandPianoStage = routePage<GrandPianoStageProps>(async () => ({ default: (await import('./components/GrandPianoStage')).GrandPianoStage }));
-// TransportBar is already part of Workspace. Resolve its persistent version
-// at the same time so it can move out of the score without a Suspense gap.
-export const Workspace = routePage(async () => {
-  const [module] = await Promise.all([import('./components/Workspace'), StudioBar.preload()]);
-  return module;
-});
+export const Workspace = routePage(() => import('./components/Workspace'));
 export const Library = routePage(() => import('./components/Library'));
 export const DiscoverShowcase = routePage(() => import('./components/records/DiscoverShowcase'));
 export const Listening = routePage(() => import('./components/records/ListeningPage'));

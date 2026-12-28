@@ -75,9 +75,9 @@
                     "release":  "piano-sf3-v1"
                 },
     "salamander":  {
-                       "path":  "/soundfonts/salamander_c5.sf3",
-                       "revision":  "d7a59de03ad45aa710a79a75f0e96c74",
-                       "release":  "piano-sf3-v1"
+                       "path":  "/soundfonts/opuslin_concert_grand_v1.sf3",
+                       "revision":  "c46a8b62804fe755a8c451bc265b45da",
+                       "release":  "piano-sf3-v2"
                    },
     "gm":  {
                "path":  "/soundfonts/musescore_general.sf3",

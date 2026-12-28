@@ -1,6 +1,8 @@
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+// @ts-expect-error -- local ESM Vite plugin without type declarations
+import { i18nMessages } from './scripts/i18n-plugin.mjs';
 
 const sharedResolve = {
   alias: {
@@ -18,6 +20,7 @@ export default defineConfig({
     mockReset: true,
     projects: [
       {
+        plugins: [i18nMessages()],
         resolve: sharedResolve,
         test: {
           name: 'unit',
@@ -27,6 +30,7 @@ export default defineConfig({
         },
       },
       {
+        plugins: [i18nMessages()],
         resolve: sharedResolve,
         test: {
           name: 'worker',
@@ -36,7 +40,7 @@ export default defineConfig({
         },
       },
       {
-        plugins: [react()],
+        plugins: [i18nMessages(), react()],
         resolve: sharedResolve,
         test: {
           name: 'component',

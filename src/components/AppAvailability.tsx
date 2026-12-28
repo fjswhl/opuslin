@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, WifiOff } from 'lucide-react';
 import { t } from '../i18n';
 import { markReleaseStale } from '../lib/releaseRecovery';
-import { resolveOfflineHref } from '../store/unifiedPlayback';
+import { resolveOfflineHref } from '../lib/offlineHref';
 import { Alert, AlertDescription } from './ui/alert';
 
 interface InstallEvent extends Event {
