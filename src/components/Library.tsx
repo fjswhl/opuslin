@@ -3,6 +3,7 @@ import { FavoriteButton } from './records/Collection';
 import { useAlbumIndex } from './repertoire/albumIndex';
 import { inCycleOrder } from './repertoire/browseIndex';
 import { AlbumLinks } from './repertoire/AlbumLinks';
+import { BrowseBack } from './repertoire/browseReturn';
 import { composerHref, replaceUrl } from '../navigation';
 import { CatalogFilters, facetLabel } from './discovery/Discovery';
 import { formatScoresUrl, parseScoresQuery } from './repertoire/catalogQuery';
@@ -11,7 +12,7 @@ import { scoreFilter } from '../../catalog/filterScores';
 import type { Dimension, Selections } from '../../catalog/discovery';
 import { getLocale, isChineseLocale, t } from '../i18n';
 import { useState, useEffect, useRef } from 'react';
-import { ChevronRight, ArrowUpRight } from 'lucide-react';
+import { ChevronRight, ArrowUpRight, Plus } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { bundledScores, useScores, useCollections, composerName, label, type ComposerCatalogue } from '../engine/presets';
@@ -34,11 +35,13 @@ const primaryComposers = [
   'Pianora',
 ];
 
-export default function Library({ openScore, search, clearSearch, composers }: {
+export default function Library({ openScore, search, clearSearch, composers, importScore, pipelineBusy }: {
   openScore: (id: string) => void;
   search: string;
   clearSearch?: () => void;
   composers: ComposerCatalogue;
+  importScore?: () => void;
+  pipelineBusy?: boolean;
 }) {
   const initial = useRef<ReturnType<typeof parseScoresQuery> | null>(null);
   if (!initial.current) initial.current = parseScoresQuery(location.search);
@@ -160,7 +163,26 @@ export default function Library({ openScore, search, clearSearch, composers }: {
       .filter(Boolean)
       .join(' · ') || t('精选曲谱');
   return (
-    <div className="library">
+    <>
+      {importScore && (
+        <>
+          <BrowseBack />
+          <div className="shelf-heading catalog-title">
+            <h1>{t('筛选曲谱')}</h1>
+            <Button
+              variant="ghost"
+              disabled={pipelineBusy}
+              onClick={importScore}
+              aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}
+            >
+              <Plus />
+              <span className="import-long">{t('导入乐谱 (.ly / .mid / MusicXML)')}</span>
+              <span className="import-short">{t('导入')}</span>
+            </Button>
+          </div>
+        </>
+      )}
+      <div className="library">
       <div className="themes" role="group" aria-label={t('主题歌单')}>
         {(
           [
@@ -330,6 +352,7 @@ export default function Library({ openScore, search, clearSearch, composers }: {
           </a>
         </p>
       )}
-    </div>
+      </div>
+    </>
   );
 }

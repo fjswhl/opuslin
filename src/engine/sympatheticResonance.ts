@@ -205,6 +205,7 @@ export class SympatheticResonanceEngine {
 
   private sampleClock = 0;
   private lastKeyOffFeltSample = -100000;
+  private externalReleaseBankActive = false;
 
   // Continuous per-note/active-voice Una Corda (CC67) state
   private ucTarget = 0;
@@ -624,6 +625,56 @@ export class SympatheticResonanceEngine {
     }
   }
 
+  /**
+   * When a real key-off damper micro-sample bank (`KeyOffReleaseBankPlayer`) is loaded in the
+   * synth worker, suppresses redundant synthetic white-noise key-off puffs on dry releases while
+   * retaining 88-damper lift cavity air bloom and full-rail woody damper-return body.
+   */
+  setExternalReleaseBankActive(active: boolean) {
+    this.externalReleaseBankActive = Boolean(active);
+  }
+
+  /**
+   * Returns current physical release metrics for `midi` (`energy`, `freshness`, `openness`)
+   * so `KeyOffReleaseBankPlayer` scales real damper-contact micro-samples identically to the
+   * string's live vibrational state. Call immediately before `noteOff(midi)`.
+   */
+  getKeyReleaseInfo(midi: number): { energy: number; freshness: number; openness: number } {
+    if (midi < 21 || midi > 108) return { energy: 0, freshness: 0, openness: 1 };
+    const energy = this.stringEnergy[midi];
+    const holdSec = Math.max(0.01, (this.sampleClock - this.noteOnSample[midi]) / this.sr);
+    const freshness = Math.exp(-holdSec / Math.max(0.55, this.keyOpenTau[midi] * 0.72));
+    const openness = this.registerOpenness(midi);
+    return { energy, freshness, openness };
+  }
+
+  /**
+   * Collects up to `maxKeys` highest-energy pedaled strings that will transition from open to
+   * damped when the sustain pedal lowers from current `pedalDepth` to `nextDepth`, enabling
+   * realistic multi-string damper-contact release triggers on pedal lift.
+   */
+  collectPedalReleaseKeys(
+    nextDepthIn: number,
+    maxKeys = 3,
+  ): Array<{ midi: number; energy: number; freshness: number; openness: number }> {
+    const nextDepth = Math.max(0, Math.min(1, nextDepthIn));
+    if (this.pedalDepth < 0.36 || nextDepth >= 0.22) return [];
+    const hits: Array<{ midi: number; energy: number; freshness: number; openness: number }> = [];
+    for (let m = 21; m < UNDAMPED_TREBLE_MIDI; m++) {
+      if (this.heldKeys[m] || !this.pedaledKeys[m]) continue;
+      const energy = this.stringEnergy[m];
+      if (energy <= 0.10) continue;
+      if (this.registerOpenness(m, this.pedalDepth) >= 0.18 && this.registerOpenness(m, nextDepth) < 0.14) {
+        const holdSec = Math.max(0.01, (this.sampleClock - this.noteOnSample[m]) / this.sr);
+        const freshness = Math.exp(-holdSec / Math.max(0.55, this.keyOpenTau[m] * 0.72));
+        hits.push({ midi: m, energy, freshness, openness: this.registerOpenness(m, nextDepth) });
+      }
+    }
+    if (hits.length <= maxKeys) return hits;
+    hits.sort((a, b) => b.energy - a.energy);
+    return hits.slice(0, maxKeys);
+  }
+
   noteOff(midi: number, _unaCorda: number | boolean = 0) {
     if (midi < 21 || midi > 108) return;
     if (this.heldKeys[midi]) {
@@ -655,7 +706,7 @@ export class SympatheticResonanceEngine {
     const energy = this.stringEnergy[midi];
     const holdSec = Math.max(0.01, (this.sampleClock - this.noteOnSample[midi]) / this.sr);
     const minFeltGap = Math.round(0.065 * this.sr); // rate-limit damper-air on fast runs so staccato never hisses
-    if (energy >= 0.08 && this.sampleClock - this.lastKeyOffFeltSample >= minFeltGap) {
+    if (!this.externalReleaseBankActive && energy >= 0.08 && this.sampleClock - this.lastKeyOffFeltSample >= minFeltGap) {
       this.lastKeyOffFeltSample = this.sampleClock;
       const pitchNorm = Math.max(0, Math.min(1, (midi - 21) / 68));
       // Duration-adaptive freshness: short energetic notes have higher remaining string swing
@@ -1341,5 +1392,482 @@ export async function applyOfflineSympatheticResonance(
     if (yieldInterval > 0 && blockCount % yieldInterval === 0 && blockEnd < totalSamples) {
       await onYield();
     }
+  }
+}
+
+// =========================================================================
+// Acoustic Engine 3.0: Real Key-Off Damper Micro-Sample Bank Player
+// =========================================================================
+
+export interface ReleaseSampleZone {
+  midi: number;
+  minKey: number;
+  maxKey: number;
+  offset: number;
+  length: number;
+  gain?: number;
+}
+
+export interface ReleaseBankPayload {
+  sampleRate: number;
+  pcm?: Float32Array;
+  left?: Float32Array;
+  right?: Float32Array;
+  zones: readonly ReleaseSampleZone[];
+  gain?: number;
+}
+
+interface ActiveReleaseVoice {
+  active: boolean;
+  offset: number;
+  end: number;
+  pos: number;
+  step: number;
+  gainL: number;
+  gainR: number;
+  sampleIdx: number;
+  fadeInSamples: number;
+  fadeOutStartPos: number;
+  fadeOutInvLen: number;
+  age: number;
+}
+
+const MAX_RELEASE_VOICES = 16;
+
+/**
+ * Zero-allocation, click-free key-off damper-contact micro-sample player (`setReleaseBank`).
+ * Plays real short felt-on-string damper release recordings (e.g. Salamander v3 CC BY 3.0 `rel`
+ * clips) on dry and pedal-release `noteOff`, scaled by live string energy & hold freshness with
+ * automatic linear resampling (`32 kHz -> 44.1/48 kHz`), pianist-perspective stereo panning,
+ * 3 ms cosine fade-in, 8 ms cosine fade-out, and 2 ms steal-tail anti-click protection.
+ */
+export class KeyOffReleaseBankPlayer {
+  private readonly sr: number;
+  private readonly fadeInSamples: number;
+  private readonly stealDecay: number;
+  private readonly minKeyGapSamples: number;
+  private readonly lastKeyTriggerSample = new Float64Array(128).fill(-1e9);
+  private readonly zoneByKey: Array<ReleaseSampleZone | null> = new Array(128).fill(null);
+  private readonly voices: ActiveReleaseVoice[] = [];
+
+  private bankSr = 48000;
+  private pcmMono: Float32Array | null = null;
+  private pcmLeft: Float32Array | null = null;
+  private pcmRight: Float32Array | null = null;
+  private masterGain = 1.0;
+  private activeCount = 0;
+  private sampleClock = 0;
+  private ageCounter = 0;
+  private stealTailL = 0;
+  private stealTailR = 0;
+
+  constructor(sampleRate: number) {
+    this.sr = sampleRate || 48000;
+    this.fadeInSamples = Math.max(16, Math.round(0.003 * this.sr)); // 3 ms click-free onset
+    this.stealDecay = Math.exp(-1.0 / (0.002 * this.sr)); // 2 ms smooth steal tail
+    this.minKeyGapSamples = Math.round(0.032 * this.sr); // 32 ms per-key rate limit
+    for (let i = 0; i < MAX_RELEASE_VOICES; i++) {
+      this.voices.push({
+        active: false,
+        offset: 0,
+        end: 0,
+        pos: 0,
+        step: 1,
+        gainL: 0,
+        gainR: 0,
+        sampleIdx: 0,
+        fadeInSamples: this.fadeInSamples,
+        fadeOutStartPos: 0,
+        fadeOutInvLen: 0,
+        age: 0,
+      });
+    }
+  }
+
+  get ready(): boolean {
+    return Boolean(this.pcmMono || (this.pcmLeft && this.pcmRight));
+  }
+
+  get hasActiveVoices(): boolean {
+    return (
+      this.activeCount > 0 ||
+      Math.abs(this.stealTailL) > 1e-7 ||
+      Math.abs(this.stealTailR) > 1e-7
+    );
+  }
+
+  setBank(payload: ReleaseBankPayload | null): void {
+    this.reset();
+    this.zoneByKey.fill(null);
+    this.pcmMono = null;
+    this.pcmLeft = null;
+    this.pcmRight = null;
+    this.masterGain = 1.0;
+    if (!payload || !Array.isArray(payload.zones) || payload.zones.length === 0) return;
+
+    const hasStereo = Boolean(
+      payload.left && payload.right && payload.left.length > 0 && payload.right.length > 0,
+    );
+    const hasMono = Boolean(payload.pcm && payload.pcm.length > 0);
+    if (!hasStereo && !hasMono) return;
+
+    const atlasLen = hasStereo
+      ? Math.min(payload.left!.length, payload.right!.length)
+      : payload.pcm!.length;
+    this.bankSr = payload.sampleRate > 0 ? payload.sampleRate : this.sr;
+    this.masterGain = Number.isFinite(payload.gain) ? Math.max(0, Math.min(4, payload.gain!)) : 1.0;
+    if (hasStereo) {
+      this.pcmLeft = payload.left!;
+      this.pcmRight = payload.right!;
+    } else {
+      this.pcmMono = payload.pcm!;
+    }
+
+    let validZones = 0;
+    for (const z of payload.zones) {
+      if (!z || z.length < 16 || z.offset < 0 || z.offset + z.length > atlasLen) continue;
+      const lo = Math.max(21, Math.min(UNDAMPED_TREBLE_MIDI - 1, Math.round(z.minKey)));
+      const hi = Math.max(lo, Math.min(UNDAMPED_TREBLE_MIDI - 1, Math.round(z.maxKey)));
+      for (let k = lo; k <= hi; k++) {
+        this.zoneByKey[k] = z;
+      }
+      validZones++;
+    }
+    if (validZones === 0) {
+      this.pcmMono = null;
+      this.pcmLeft = null;
+      this.pcmRight = null;
+    }
+  }
+
+  reset(): void {
+    for (const v of this.voices) v.active = false;
+    this.activeCount = 0;
+    this.sampleClock = 0;
+    this.ageCounter = 0;
+    this.stealTailL = 0;
+    this.stealTailR = 0;
+    this.lastKeyTriggerSample.fill(-1e9);
+  }
+
+  triggerKeyOff(
+    midi: number,
+    energy: number,
+    freshness: number,
+    damperOpenness: number,
+    isPedalRelease = false,
+  ): boolean {
+    if (!this.ready || midi < 21 || midi >= UNDAMPED_TREBLE_MIDI) return false;
+    if (energy < 0.08 || damperOpenness >= 0.25) return false;
+    if (this.sampleClock - this.lastKeyTriggerSample[midi] < this.minKeyGapSamples) return false;
+
+    const zone = this.zoneByKey[midi];
+    if (!zone) return false;
+
+    this.lastKeyTriggerSample[midi] = this.sampleClock;
+    const contact =
+      Math.max(0, Math.min(1.15, energy)) *
+      (0.35 + 0.65 * Math.max(0, Math.min(1, freshness))) *
+      (1.0 - Math.max(0, Math.min(1, damperOpenness)));
+    const polyScale = 1.0 / Math.sqrt(1.0 + this.activeCount * 0.55);
+    const baseGain = isPedalRelease ? 0.11 : 0.145;
+    const zoneGain = zone.gain !== undefined && Number.isFinite(zone.gain) ? zone.gain : 1.0;
+    const gain = Math.min(0.26, baseGain * contact * zoneGain * this.masterGain * polyScale);
+    if (gain <= 1e-4) return false;
+
+    // Pick free voice or steal oldest voice with smooth continuity tail
+    let slot: ActiveReleaseVoice | null = null;
+    let oldestAge = Infinity;
+    for (let i = 0; i < MAX_RELEASE_VOICES; i++) {
+      const v = this.voices[i];
+      if (!v.active) {
+        slot = v;
+        break;
+      }
+      if (v.age < oldestAge) {
+        oldestAge = v.age;
+        slot = v;
+      }
+    }
+    if (!slot) return false;
+
+    if (slot.active) {
+      // Capture current sample into 2 ms steal tail to eliminate any discontinuity click
+      const idx = Math.min(slot.end - 1, Math.floor(slot.pos));
+      if (this.pcmMono) {
+        const s = this.pcmMono[idx];
+        this.stealTailL += s * slot.gainL;
+        this.stealTailR += s * slot.gainR;
+      } else if (this.pcmLeft && this.pcmRight) {
+        this.stealTailL += this.pcmLeft[idx] * slot.gainL;
+        this.stealTailR += this.pcmRight[idx] * slot.gainR;
+      }
+    } else {
+      this.activeCount++;
+    }
+
+    // Subtle organic ±1-semitone pitch scaling across minor-third zone neighbors + exact sr ratio
+    const semiRatio = Math.max(0.92, Math.min(1.09, Math.pow(2, (midi - zone.midi) / 12)));
+    const step = (this.bankSr / this.sr) * semiRatio;
+    const fadeOutBankSamples = Math.min(zone.length * 0.35, Math.max(16, 0.008 * this.bankSr));
+
+    if (this.pcmMono) {
+      const pan = Math.max(-0.65, Math.min(0.65, (midi - 60) / 48));
+      const angle = (pan + 1.0) * 0.25 * Math.PI;
+      slot.gainL = gain * Math.cos(angle);
+      slot.gainR = gain * Math.sin(angle);
+    } else {
+      slot.gainL = gain;
+      slot.gainR = gain;
+    }
+
+    slot.active = true;
+    slot.offset = zone.offset;
+    slot.end = zone.offset + zone.length;
+    slot.pos = zone.offset;
+    slot.step = step;
+    slot.sampleIdx = 0;
+    slot.fadeInSamples = this.fadeInSamples;
+    slot.fadeOutStartPos = slot.end - fadeOutBankSamples;
+    slot.fadeOutInvLen = fadeOutBankSamples > 0 ? 1.0 / fadeOutBankSamples : 0;
+    slot.age = ++this.ageCounter;
+    return true;
+  }
+
+  mixInto(bufL: Float32Array, bufR: Float32Array, frames: number): void {
+    this.sampleClock += frames;
+    if (!this.hasActiveVoices) return;
+
+    const mono = this.pcmMono;
+    const stereoL = this.pcmLeft;
+    const stereoR = this.pcmRight;
+    if (!mono && (!stereoL || !stereoR)) return;
+
+    let stL = this.stealTailL;
+    let stR = this.stealTailR;
+    const sDec = this.stealDecay;
+    const hasSteal = Math.abs(stL) > 1e-7 || Math.abs(stR) > 1e-7;
+    if (hasSteal) {
+      for (let i = 0; i < frames; i++) {
+        stL *= sDec;
+        stR *= sDec;
+        bufL[i] += stL;
+        bufR[i] += stR;
+      }
+      this.stealTailL = Math.abs(stL) > 1e-7 ? stL : 0;
+      this.stealTailR = Math.abs(stR) > 1e-7 ? stR : 0;
+    }
+
+    for (let k = 0; k < MAX_RELEASE_VOICES; k++) {
+      const v = this.voices[k];
+      if (!v.active) continue;
+      let pos = v.pos;
+      const end = v.end;
+      const lastValid = end - 1;
+      const step = v.step;
+      const gL = v.gainL;
+      const gR = v.gainR;
+      const fadeInN = v.fadeInSamples;
+      const fadeOutStart = v.fadeOutStartPos;
+      const fadeOutInv = v.fadeOutInvLen;
+      let sIdx = v.sampleIdx;
+
+      for (let i = 0; i < frames; i++) {
+        if (pos >= lastValid) {
+          v.active = false;
+          this.activeCount = Math.max(0, this.activeCount - 1);
+          break;
+        }
+        const i0 = pos | 0;
+        const frac = pos - i0;
+        let env = 1.0;
+        if (sIdx < fadeInN) {
+          env *= 0.5 * (1.0 - Math.cos((Math.PI * sIdx) / fadeInN));
+        }
+        if (pos > fadeOutStart && fadeOutInv > 0) {
+          const u = Math.min(1.0, (pos - fadeOutStart) * fadeOutInv);
+          env *= 0.5 * (1.0 + Math.cos(Math.PI * u));
+        }
+        if (mono) {
+          const s = mono[i0] + frac * (mono[i0 + 1] - mono[i0]);
+          const se = s * env;
+          bufL[i] += se * gL;
+          bufR[i] += se * gR;
+        } else {
+          const l = stereoL![i0] + frac * (stereoL![i0 + 1] - stereoL![i0]);
+          const r = stereoR![i0] + frac * (stereoR![i0 + 1] - stereoR![i0]);
+          bufL[i] += l * env * gL;
+          bufR[i] += r * env * gR;
+        }
+        pos += step;
+        sIdx++;
+      }
+      v.pos = pos;
+      v.sampleIdx = sIdx;
+    }
+  }
+}
+
+// =========================================================================
+// Acoustic Engine 3.0: Gated 0–45 ms ff/fff Nonlinear Hammer-Wire Exciter
+// =========================================================================
+
+/**
+ * Velocity-gated `0–45 ms` nonlinear hammer-wire harmonic exciter for concert-grand `ff/fff` bite:
+ *  - 100% bit-transparent bypass at `vel <= 86` (`pp/p/mp/mf` -> zero noise, zero coloration!)
+ *  - Quadratic velocity ramp (`vel 87..127`) with clean `v115 -> v127` brilliance separation
+ *  - Smooth 2-pole `0–45 ms` transient envelope (`0` at sample 0 -> decays `< -80 dB` by `150 ms`
+ *    so sustained chords stay 100% linear and distortion-free!)
+ *  - Band-split (`420..4800 Hz` input -> asymmetric even+odd harmonic shaper -> `900..7200 Hz`
+ *    silk-limited output) adds warm singing 2nd harmonic + crisp 3rd/5th concert-wire presence
+ *    without bass mud or brittle > 8 kHz fizz.
+ */
+export class HammerWireExciter {
+  private readonly sr: number;
+  private readonly inHpAlpha: number;
+  private readonly inLpAlpha: number;
+  private readonly outHpAlpha: number;
+  private readonly outLpAlpha: number;
+  private readonly envFallDecay: number;
+  private readonly envRiseDecay: number;
+
+  private envFall = 0;
+  private envRise = 0;
+  private inHpL = 0;
+  private inHpR = 0;
+  private inLpL = 0;
+  private inLpR = 0;
+  private outHpL = 0;
+  private outHpR = 0;
+  private outLpL = 0;
+  private outLpR = 0;
+
+  constructor(sampleRate: number) {
+    this.sr = sampleRate || 48000;
+    const twoPi = 2.0 * Math.PI;
+    this.inHpAlpha = Math.min(0.25, (twoPi * 420) / (this.sr + twoPi * 420));
+    this.inLpAlpha = Math.min(0.82, (twoPi * 4800) / (this.sr + twoPi * 4800));
+    this.outHpAlpha = Math.min(0.35, (twoPi * 900) / (this.sr + twoPi * 900));
+    this.outLpAlpha = Math.min(0.85, (twoPi * 7200) / (this.sr + twoPi * 7200));
+    // 2-pole click-free transient gate: 0 at t=0 -> peak ~3.8 ms -> -20 dB by ~42 ms!
+    this.envFallDecay = Math.exp(-1.0 / (0.0155 * this.sr));
+    this.envRiseDecay = Math.exp(-1.0 / (0.0014 * this.sr));
+  }
+
+  get hasActiveProcessing(): boolean {
+    return this.envFall > 1e-5;
+  }
+
+  reset(): void {
+    this.envFall = 0;
+    this.envRise = 0;
+    this.inHpL = 0;
+    this.inHpR = 0;
+    this.inLpL = 0;
+    this.inLpR = 0;
+    this.outHpL = 0;
+    this.outHpR = 0;
+    this.outLpL = 0;
+    this.outLpR = 0;
+  }
+
+  noteOn(midi: number, vel: number, unaCorda = 0): void {
+    if (vel <= 86 || midi < 21 || midi > 108) return;
+    const u = Math.max(0, Math.min(1, (vel - 86) / (127 - 86)));
+    const ucScale = 1.0 - 0.85 * Math.max(0, Math.min(1, unaCorda));
+    const regScale = midi <= 84 ? 1.0 : Math.max(0.45, 1.0 - ((midi - 84) / 24) * 0.55);
+    const drive = u * u * ucScale * regScale;
+    if (drive <= 0.005) return;
+
+    const currentEnv = this.envFall > this.envRise ? this.envFall - this.envRise : 0;
+    // Target peak of (fall - rise) occurs near 0.78 * amp; raise smoothly from current level (zero click!)
+    const targetAmp = Math.min(1.25, drive * 1.25);
+    if (targetAmp > currentEnv) {
+      const add = targetAmp - currentEnv;
+      this.envFall = Math.min(1.35, this.envFall + add);
+      this.envRise = Math.min(1.35, this.envRise + add);
+    }
+  }
+
+  processInPlace(bufL: Float32Array, bufR: Float32Array, frames: number): void {
+    let eFall = this.envFall;
+    let eRise = this.envRise;
+    if (eFall <= 1e-5) {
+      if (eFall !== 0 || eRise !== 0) {
+        this.reset();
+      }
+      return;
+    }
+
+    const inHpA = this.inHpAlpha;
+    const inLpA = this.inLpAlpha;
+    const outHpA = this.outHpAlpha;
+    const outLpA = this.outLpAlpha;
+    const fDec = this.envFallDecay;
+    const rDec = this.envRiseDecay;
+
+    let ihL = this.inHpL;
+    let ihR = this.inHpR;
+    let ilL = this.inLpL;
+    let ilR = this.inLpR;
+    let ohL = this.outHpL;
+    let ohR = this.outHpR;
+    let olL = this.outLpL;
+    let olR = this.outLpR;
+
+    for (let i = 0; i < frames; i++) {
+      const env = eFall > eRise ? eFall - eRise : 0;
+      eFall *= fDec;
+      eRise *= rDec;
+      if (eFall <= 1e-5) {
+        eFall = 0;
+        eRise = 0;
+      }
+
+      const xL = bufL[i];
+      const xR = bufR[i];
+      ihL += inHpA * (xL - ihL);
+      ihR += inHpA * (xR - ihR);
+      ilL += inLpA * (xL - ihL - ilL);
+      ilR += inLpA * (xR - ihR - ilR);
+
+      if (env > 1e-5) {
+        // Asymmetric concert hammer-wire shaper: singing 2nd harmonic + crisp 3rd/5th wire edge
+        const aL = ilL < 0 ? -ilL : ilL;
+        const evenL = (ilL * ilL) / (0.18 + 2.2 * aL);
+        const oddL = fastTanh(2.4 * ilL) - ilL;
+        const shL = 0.62 * evenL + 0.38 * oddL;
+
+        const aR = ilR < 0 ? -ilR : ilR;
+        const evenR = (ilR * ilR) / (0.18 + 2.2 * aR);
+        const oddR = fastTanh(2.4 * ilR) - ilR;
+        const shR = 0.62 * evenR + 0.38 * oddR;
+
+        ohL += outHpA * (shL - ohL);
+        ohR += outHpA * (shR - ohR);
+        olL += outLpA * (shL - ohL - olL);
+        olR += outLpA * (shR - ohR - olR);
+
+        const g = env * 0.24;
+        bufL[i] = xL + olL * g;
+        bufR[i] = xR + olR * g;
+      } else {
+        ohL *= 0.96;
+        ohR *= 0.96;
+        olL *= 0.96;
+        olR *= 0.96;
+      }
+    }
+
+    this.envFall = eFall;
+    this.envRise = eRise;
+    this.inHpL = ihL;
+    this.inHpR = ihR;
+    this.inLpL = ilL;
+    this.inLpR = ilR;
+    this.outHpL = ohL;
+    this.outHpR = ohR;
+    this.outLpL = olL;
+    this.outLpR = olR;
   }
 }

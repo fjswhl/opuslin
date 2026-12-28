@@ -107,8 +107,10 @@ describe('Per-hand practice UI controls and keyboard visual sync', () => {
     const user = userEvent.setup();
     const onHandModeChange = vi.fn();
 
-    const { container } = render(
+    const { baseElement } = render(
       <StandFollowSettings
+        open={true}
+        onOpenChange={vi.fn()}
         midiSupported={false}
         systemAudioSupported={false}
         followOn={true}
@@ -119,7 +121,6 @@ describe('Per-hand practice UI controls and keyboard visual sync', () => {
         onSourceChange={vi.fn()}
         onHandModeChange={onHandModeChange}
         onStartReanchor={vi.fn()}
-        onClose={vi.fn()}
       />,
     );
 
@@ -127,7 +128,7 @@ describe('Per-hand practice UI controls and keyboard visual sync', () => {
     await user.click(rhBtn);
     expect(onHandModeChange).toHaveBeenCalledWith('rh');
 
-    await expectNoA11yViolations(container);
+    await expectNoA11yViolations(baseElement);
   });
 
   it('syncs PlaybackKeyboard data-hand-mode with store handPracticeMode', () => {
