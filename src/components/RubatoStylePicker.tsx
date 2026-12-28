@@ -59,8 +59,10 @@ interface RubatoStylePickerProps {
   disabled?: boolean;
   switchingStyleId?: RubatoStyleId | null;
   switchingPct?: number;
+  onCancelSwitch?: () => void;
   error?: boolean;
   onRetry?: () => void;
+  onDismissError?: () => void;
   suggestPop?: boolean;
   showIntensity?: boolean;
   cfgScale?: number;
@@ -75,8 +77,10 @@ export function RubatoStylePicker({
   disabled = false,
   switchingStyleId = null,
   switchingPct,
+  onCancelSwitch,
   error = false,
   onRetry,
+  onDismissError,
   suggestPop = false,
   showIntensity = false,
   cfgScale = DEFAULT_RUBATO_CFG,
@@ -85,6 +89,7 @@ export function RubatoStylePicker({
   const active = getRubatoStyle(value);
   const switching = switchingStyleId !== null ? getRubatoStyle(switchingStyleId) : null;
   const isMoreSelected = !active.featured;
+  const isMorePending = switching !== null && !switching.featured;
   const moreSelectId = `${idPrefix}-more-style`;
   const cfgSliderId = `${idPrefix}-cfg`;
   const controlsDisabled = disabled || switching !== null;
@@ -102,15 +107,28 @@ export function RubatoStylePicker({
           <span>{t('演奏气质')}</span>
         </TitleTag>
         {switching && (
-          <span className="rubato-status" role="status" aria-live="polite">
-            <LoaderCircle className="spin" aria-hidden="true" />
-            <span>
-              {t('正在切换至「{0}」…', t(switching.labelKey))}
-              {switchingPct !== undefined && switchingPct > 0 && switchingPct < 100 ? (
-                <span className="whitespace-nowrap"> {switchingPct}%</span>
-              ) : null}
+          <div className="rubato-status-row">
+            <span className="rubato-status" role="status" aria-live="polite">
+              <LoaderCircle className="spin" aria-hidden="true" />
+              <span>
+                {t('正在切换至「{0}」…', t(switching.labelKey))}
+                {switchingPct !== undefined && switchingPct > 0 && switchingPct < 100 ? (
+                  <span className="whitespace-nowrap"> {switchingPct}%</span>
+                ) : null}
+              </span>
             </span>
-          </span>
+            {onCancelSwitch && (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                className="rubato-cancel-btn rounded-full"
+                onClick={onCancelSwitch}
+              >
+                {t('取消')}
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
@@ -124,6 +142,7 @@ export function RubatoStylePicker({
             disabled={controlsDisabled}
             aria-pressed={value === style.id}
             data-rubato-style={style.key}
+            data-pending={switchingStyleId === style.id ? 'true' : undefined}
             onClick={() => onChange(style.id)}
           >
             {t(style.labelKey)}
@@ -138,6 +157,7 @@ export function RubatoStylePicker({
           wrapperClassName={isSidebar ? 'rubato-more-wrap w-full' : 'rubato-more-wrap'}
           className={isSidebar ? 'rubato-more-trigger w-full justify-center' : 'rubato-more-trigger'}
           data-active={isMoreSelected}
+          data-pending={isMorePending ? 'true' : undefined}
           value={isMoreSelected ? String(value) : 'more'}
           valueLabel={
             isMoreSelected
@@ -176,10 +196,32 @@ export function RubatoStylePicker({
       {error && (
         <div className="rubato-error" role="status">
           <span>{t('切换风格失败，请重试。')}</span>
-          {onRetry && (
-            <Button size="sm" variant="outline" disabled={controlsDisabled} onClick={onRetry}>
-              {t('重试')}
-            </Button>
+          {(onRetry || onDismissError) && (
+            <div className="rubato-error-actions">
+              {onRetry && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="rounded-full"
+                  disabled={controlsDisabled}
+                  onClick={onRetry}
+                >
+                  {t('重试')}
+                </Button>
+              )}
+              {onDismissError && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  className="rounded-full"
+                  onClick={onDismissError}
+                >
+                  {t('忽略')}
+                </Button>
+              )}
+            </div>
           )}
         </div>
       )}
