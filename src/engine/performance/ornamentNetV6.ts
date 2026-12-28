@@ -1,9 +1,10 @@
 /**
- * Pure-TypeScript FP16 runner for `OpuslinOrnamentNetV6` (in=28+32) AND `OpuslinOrnamentNetV9`/`V10` (in=40+32).
+ * Pure-TypeScript FP16 runner for `OpuslinOrnamentNetV6` (in=28+32), `V9`/`V10` (in=40+32),
+ * AND `OpuslinOrnamentNetV11` (in=44+32 with extended kind & Nachschlag tail-turn flags).
  *
  * Jointly conditioned on the main Rubato model's Phrase Conductor, Macro Form, and Polyphonic context
  * PLUS the continuous 32-D Style VAE latent `z_style`, predicting trill/turn/mordent timing, velocity,
- * legato, and (in v9/v10) `host_stretch` & `turn_linger`!
+ * legato, and (in v9/v10/v11) `host_stretch` & `turn_linger`!
  */
 
 import { unpackAsset } from '../assetPacks';
@@ -30,7 +31,7 @@ interface Fp16TensorJson {
 }
 
 export interface OrnamentNetV6Json {
-  version: 6 | 9 | 10;
+  version: 6 | 9 | 10 | 11;
   rubato_version?: number;
   in_dim: number;
   style_dim: number;
@@ -40,14 +41,15 @@ export interface OrnamentNetV6Json {
 }
 
 export class NeuralOrnamentEngineV6 {
-  readonly version: 6 | 9 | 10;
+  readonly version: 6 | 9 | 10 | 11;
   readonly inDim: number;
   private readonly styleProtos: Float32Array[];
   private readonly mlp: ResidualMlpWeights;
 
   constructor(jsonObj: OrnamentNetV6Json) {
-    this.version = jsonObj.version === 10 ? 10 : jsonObj.version === 9 ? 9 : 6;
-    this.inDim = jsonObj.in_dim ?? (this.version >= 9 ? 40 : 28);
+    this.version =
+      jsonObj.version === 11 ? 11 : jsonObj.version === 10 ? 10 : jsonObj.version === 9 ? 9 : 6;
+    this.inDim = jsonObj.in_dim ?? (this.version >= 11 ? 44 : this.version >= 9 ? 40 : 28);
     const W = jsonObj.weights;
     const loadW = (name: string): DenseMatrix => ({
       rows: W[name].shape[0],
@@ -223,6 +225,14 @@ export function realizeOrnamentNeuralV6(
       ctx[38] = 0.40;
       ctx[39] = 0.15;
     }
+  }
+
+  if (engine.inDim >= 44) {
+    // Extended v11 kind flags `[is_tremolo, is_grace_acciaccatura, is_grace_appoggiatura, has_nachschlag]`
+    ctx[40] = 0.0;
+    ctx[41] = 0.0;
+    ctx[42] = 0.0;
+    ctx[43] = mark.ending || mark.tailTurn ? 1.0 : 0.0;
   }
 
   const pred = engine.predict(ctx, styleId);
@@ -456,7 +466,12 @@ export function ensureOrnamentNetV6(read = unpackAsset): Promise<NeuralOrnamentE
       if (!pack) return null;
       return read({ path: '/performance-packs/rubato_ornaments', pack }).then((bytes) => {
         const json = JSON.parse(new TextDecoder().decode(bytes)) as OrnamentNetV6Json;
-        if ((json.version !== 6 && json.version !== 9 && json.version !== 10) || !json.weights) return null;
+        if (
+          (json.version !== 6 && json.version !== 9 && json.version !== 10 && json.version !== 11) ||
+          !json.weights
+        ) {
+          return null;
+        }
         const engine = new NeuralOrnamentEngineV6(json);
         setOrnamentNetV6(engine);
         return engine;
