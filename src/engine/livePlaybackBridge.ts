@@ -44,6 +44,14 @@ function activeAnalyticsMode(): AnalyticsMode {
   return model === 'midi' ? 'original' : model;
 }
 
+function prewarmRubatoIfDefault(): void {
+  if (defaultModel === 'rubato') {
+    void import('./performance/client')
+      .then((m) => m.prewarmRubatoWorker())
+      .catch(() => {});
+  }
+}
+
 async function ensureTimbreReady(signal?: AbortSignal): Promise<boolean> {
   const studio = useStudioStore.getState();
   if (pianoPlayer.ready && studio.pianoReady) return true;
@@ -137,6 +145,7 @@ async function loadAndPlayLivePiece(
     }
 
     // General catalog headless loader (inline non-cached play, background queue advance, or full promotion).
+    prewarmRubatoIfDefault();
     const timbrePromise = ensureTimbreReady(controller.signal);
     const preset = await getPreset(scoreId, controller.signal);
     if (isStale()) return;

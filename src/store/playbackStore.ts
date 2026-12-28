@@ -10,6 +10,7 @@ import {
   type CachedAudioElementLike,
 } from '../engine/audioCache';
 import { mediaSession, type MediaSessionActionHandlers, type MediaSessionMetadataInput } from '../engine/mediaSession';
+import { defaultModel } from '../engine/performance/types';
 import { unlockPlayback } from '../engine/playbackContext';
 import { getLocale, isChineseLocale, showsLocalizedComposer, t, useLocale, type MessageKey } from '../i18n';
 import { trackPlaybackMilestone } from '../lib/analytics';
@@ -307,6 +308,14 @@ export const registerScoreTimeResolver = (fn: ((t: number) => number) | null) =>
 export const registerQueueNavigationHandler = (fn: typeof navFn) => { navFn = fn; };
 export const mountCachedAudio = (el: CachedAudioElementLike | null) => cachedAudio.mount(el);
 
+function prewarmRubatoIfDefault(): void {
+  if (defaultModel === 'rubato') {
+    void import('../engine/performance/client')
+      .then((m) => m.prewarmRubatoWorker())
+      .catch(() => {});
+  }
+}
+
 function ensureLive(): Promise<LivePlaybackAdapter | null> {
   if (live) return Promise.resolve(live);
   return (liveLoading ??= import('../engine/livePlaybackBridge')
@@ -503,6 +512,7 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     startMetric('score', 'rubato', scoreId);
     set({ activePiece: piece, backend: 'live', playing: true, waiting: true, failed: false, errorMsg: '', duration: same ? prev.duration : 0, queue });
     syncMs(true);
+    if (!opts?.managedByView) prewarmRubatoIfDefault();
     void ensureLive().then((a) => {
       if (seq === playSeq && a && !opts?.managedByView) {
         void a.loadAndPlayPiece(scoreId, {
@@ -635,6 +645,7 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     setMsState(wasPlaying ? 'playing' : 'paused');
     const usePerf = opts?.useCachedPerformanceMidi ?? (reason === 'sound');
     if (!opts?.managedByView) {
+      if (!usePerf) prewarmRubatoIfDefault();
       void ensureLive().then((a) => {
         if (seq === playSeq && a) {
           void a.loadAndPlayPiece(scoreId, {
