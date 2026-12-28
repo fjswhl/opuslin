@@ -56,6 +56,29 @@ async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   return response.json();
 }
 const known = new Map<string, { score: ScorePreset; expires: number }>();
+const warmedSingleScore = new Set<string>();
+
+function markSingleScoreWarmed(id: string) {
+  warmedSingleScore.delete(id);
+  warmedSingleScore.add(id);
+  if (warmedSingleScore.size > 160) {
+    warmedSingleScore.delete(warmedSingleScore.values().next().value!);
+  }
+}
+
+export function clearPresetCache() {
+  known.clear();
+  warmedSingleScore.clear();
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pianora:sw-updated', clearPresetCache);
+}
+
+export function rememberPreset(item: ScorePreset) {
+  return remember(item);
+}
+
 function remember(item: ScorePreset) {
   // The offline cache may hold metadata from before a title was translated.
   const score = localizeScore(item);
@@ -78,16 +101,33 @@ export async function getPreset(id: string, signal?: AbortSignal): Promise<Score
   const cached = known.get(id);
   const path = '/api/catalog/scores/' + encodeURIComponent(id);
   if (cached && cached.expires > Date.now()) {
+    // Promote on hit for true LRU order.
+    known.delete(id);
+    known.set(id, cached);
     // The editor and stand can open from list data, but a reload requests
-    // the single-score URL. Warm it only for scores the user actually opens.
-    if (navigator.onLine && 'serviceWorker' in navigator)
-      void fetch(path, { priority: 'low' }).catch(() => {});
+    // the single-score URL. Warm it once per score per session.
+    if (
+      !warmedSingleScore.has(id) &&
+      typeof navigator !== 'undefined' &&
+      navigator.onLine &&
+      'serviceWorker' in navigator
+    ) {
+      markSingleScoreWarmed(id);
+      void fetch(path, { priority: 'low' })
+        .then((res) => {
+          if (!res.ok) warmedSingleScore.delete(id);
+        })
+        .catch(() => {
+          warmedSingleScore.delete(id);
+        });
+    }
     return cached.score;
   }
   const [score] = await Promise.all([
     read<ScorePreset>(path, signal),
     ensureScoreTitles().catch(() => undefined),
   ]);
+  markSingleScoreWarmed(score.id);
   return remember(score);
 }
 

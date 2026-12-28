@@ -6,6 +6,7 @@ import { editorHref, navigate, replaceUrl } from '../navigation';
 import type { ScorePreset } from '../engine/presets';
 import { watchSetlists } from './setlists';
 import { cachedAudio, getCachedIndex } from '../engine/audioCache';
+import { getSharedPlaybackRate, subscribePlaybackRate } from './playbackRate';
 import {
   buildFeaturedPicksQueue,
   dailyFeaturedIndex,
@@ -94,11 +95,13 @@ interface Records {
   index: number;
   playing: boolean;
   waiting: boolean;
+  playbackRate: number;
   recent: Bookmark[];
   failed: boolean;
   favoriteError: boolean;
   favorites: Favorite[];
   studio: boolean;
+  setPlaybackRate: (rate: number) => void;
   toggleFavorite: (item: Favorite) => void;
   play: (index?: number) => void;
   pause: () => void;
@@ -106,12 +109,12 @@ interface Records {
   showStudio: (stop: () => void, inspect?: () => StudioPlaybackSnapshot | null) => void;
   leaveStudio: () => void;
 }
-
 let stopStudio: (() => void) | undefined;
 let inspectStudio: (() => StudioPlaybackSnapshot | null) | undefined;
 
 export const currentTime = getPlaybackTime;
 export const applySeek = () => cachedAudio.applyPendingSeek();
+export const syncAudioPlaybackRate = () => cachedAudio.setPlaybackRate(useRecords.getState().playbackRate);
 export const savePosition = (force = false) => saveActivePosition(force);
 export const clearRecent = () => usePlaybackStore.getState().clearRecent();
 export const playbackFailed = () => usePlaybackStore.setState({ playing: false, waiting: false, failed: true });
@@ -153,12 +156,16 @@ const initialRoute = recordRoute(isPlayer(location.pathname) ? location.pathname
 export const useRecords = create<Records>((set, get) => ({
   index: initialRoute >= 0 ? initialRoute : initialRecent[0]?.index ?? daily(),
   waiting: false,
+  playbackRate: getSharedPlaybackRate(),
   recent: initialRecent,
   playing: false,
   failed: false,
   studio: false,
   favorites: readFavorites(),
   favoriteError: false,
+  setPlaybackRate: (rate) => {
+    usePlaybackStore.getState().setPlaybackRate(rate);
+  },
   toggleFavorite(item) {
     const old = get().favorites;
     const { id, name, nameEn, credit, creditEn, title, composer, displayName, displayNameEn } = item;
@@ -207,3 +214,9 @@ export function toggleRecord(index = useRecords.getState().index) {
 
 export const clock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 export const mediaControls = (_index?: number, _title?: string): (() => void) | undefined => undefined;
+
+subscribePlaybackRate((rate) => {
+  if (useRecords.getState().playbackRate !== rate) {
+    useRecords.setState({ playbackRate: rate });
+  }
+});
