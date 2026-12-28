@@ -1,11 +1,13 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Bookmark,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Headphones,
   LoaderCircle,
   Maximize,
@@ -15,7 +17,9 @@ import {
   Music,
   Pause,
   Play,
+  Plus,
   SlidersHorizontal,
+  Trash2,
   X,
   ZoomIn,
   ZoomOut,
@@ -43,15 +47,22 @@ import { standHref } from '../../navigation';
 import { isChineseLocale, t, useLocale } from '../../i18n';
 import { tf } from './standFollowCopy';
 import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Slider } from '../ui/slider';
 import { PlaybackSpeedControl } from '../PlaybackSpeedControl';
 import { SystemImages } from '../FollowScorePanel';
 import {
+  clampMeasureNumber,
   fitBook,
+  loadStandBookmarks,
   measureProgressX,
   openBook,
   positionKey,
   resolvePlaybackPageAction,
+  saveStandBookmarks,
   type Book,
+  type StandBookmark,
   type StandPlaybackSnapshot,
   type StandRequest,
 } from './standBook';
@@ -273,6 +284,11 @@ function initialFlag(key: string, defaultValue: boolean) {
   catch { return defaultValue; }
 }
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return Boolean(target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
+}
+
 type Measure = Book['score']['measures'][number];
 
 type ReaderProps = Props & {
@@ -317,6 +333,12 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
   const [followSettingsLoaded, setFollowSettingsLoaded] = useState(false);
   const followSettingsOpenRef = useRef(false);
   followSettingsOpenRef.current = followSettingsOpen;
+  const [navOpen, setNavOpen] = useState(false);
+  const [navFocusMeasure, setNavFocusMeasure] = useState(false);
+  const [bookmarks, setBookmarks] = useState<StandBookmark[]>(() => loadStandBookmarks(request.id));
+  useEffect(() => {
+    setBookmarks(loadStandBookmarks(request.id));
+  }, [request.id]);
   const [followSource, setFollowSource] = useState<FollowInputSource>('mic');
   const [midiSupported] = useState(() =>
     typeof navigator !== 'undefined' && typeof navigator.requestMIDIAccess === 'function',
@@ -556,6 +578,50 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
     }
   }
 
+  function jumpToPage(targetPage: number) {
+    if (!Number.isFinite(targetPage) || total <= 0) return;
+    const clampedPage = Math.max(1, Math.min(total, Math.round(targetPage)));
+    const bar = groups[(clampedPage - 1) * 2]?.first;
+    if (bar !== undefined) {
+      leave(undefined);
+      manualTurnUntilRef.current = performance.now() + 1500;
+      mark({ bar, preview: false });
+      sessionRef.current?.reanchor(bar, { manual: true });
+    }
+  }
+
+  function jumpToMeasure(targetBar: number) {
+    const resolved = clampMeasureNumber(score.measures, targetBar);
+    if (resolved !== undefined) {
+      leave(undefined);
+      manualTurnUntilRef.current = performance.now() + 1500;
+      mark({ bar: resolved, preview: false });
+      sessionRef.current?.reanchor(resolved, { manual: true });
+    }
+  }
+
+  function addBookmark(targetBar: number, label = '') {
+    const resolved = clampMeasureNumber(score.measures, targetBar);
+    if (resolved === undefined) return;
+    setBookmarks(prev => {
+      if (prev.some(item => item.bar === resolved && item.label === label)) return prev;
+      const next = [
+        ...prev,
+        { id: `${resolved}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, bar: resolved, label },
+      ].sort((a, b) => a.bar - b.bar);
+      saveStandBookmarks(request.id, next);
+      return next;
+    });
+  }
+
+  function removeBookmark(bookmarkId: string) {
+    setBookmarks(prev => {
+      const next = prev.filter(item => item.id !== bookmarkId);
+      saveStandBookmarks(request.id, next);
+      return next;
+    });
+  }
+
   function handleFollowDecision(est: FollowEstimateView, decision: PageTurnDecision) {
     setFollowEst(prev => {
       const showMeter = followSettingsOpenRef.current;
@@ -755,14 +821,14 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
     void book.playback.play(time.start);
   }
 
-  useSpaceShortcut(() => turn(1), { enabled: !followSettingsOpen });
+  useSpaceShortcut(() => turn(1), { enabled: !followSettingsOpen && !navOpen });
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
       if (followSettingsOpen) return;
       if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
-        if (picking || reanchoring) return;
+        if (navOpen || picking || reanchoring) return;
         e.preventDefault();
         if (!e.repeat) toggle();
         return;
@@ -770,6 +836,11 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') {
         if (document.querySelector('[role="listbox"], [data-slot="speed-popover"]')) return;
+        if (navOpen) {
+          e.preventDefault();
+          setNavOpen(false);
+          return;
+        }
         if (reanchoring) {
           e.preventDefault();
           setReanchoring(false);
@@ -780,6 +851,17 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
           pick(false);
           return;
         }
+      }
+      if (navOpen || isEditableTarget(e.target)) return;
+      if ((e.key === 'g' || e.key === 'G') && !expanded) {
+        e.preventDefault();
+        if (e.repeat) return;
+        setFollowSettingsOpen(false);
+        pick(false);
+        setReanchoring(false);
+        setNavFocusMeasure(true);
+        setNavOpen(true);
+        return;
       }
       const next = ['PageDown', 'ArrowRight', 'ArrowDown'].includes(e.key);
       const prev = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key);
@@ -965,6 +1047,19 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
     return [leaf(position.first, spread ? 'left' : 'top', old), leaf(position.second, spread ? 'right' : 'bottom', old)];
   }
 
+  const pageFirstBar = groups[base]?.first ?? marker.bar;
+  const pageLastBar = (groups[base + 1] ?? groups[base])?.last ?? pageFirstBar;
+  const { minBar, maxBar } = useMemo(() => {
+    let min = score.measures[0]?.number ?? 1;
+    let max = min;
+    for (let i = 1; i < score.measures.length; i++) {
+      const n = score.measures[i].number;
+      if (n < min) min = n;
+      if (n > max) max = n;
+    }
+    return { minBar: min, maxBar: max };
+  }, [score.measures]);
+
   return <div className="stand-page" data-quiet={expanded} data-picking={barPickingActive} data-following={followPhase}>
     <header>
       <Button variant="ghost" size="icon" onClick={close} aria-label={t('退出谱架')} title={t('退出谱架')}>
@@ -988,7 +1083,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
         </Button>
         <Button ref={trigger} size="icon" variant="ghost" className="stand-expand"
           aria-label={expanded ? t('退出全屏') : t('全屏看谱')} title={expanded ? t('退出全屏') : t('全屏看谱')}
-          onClick={() => { pick(false); setReanchoring(false); setFollowSettingsOpen(false); toggle(); }}>
+          onClick={() => { pick(false); setReanchoring(false); setFollowSettingsOpen(false); setNavOpen(false); toggle(); }}>
           {expanded ? <Minimize aria-hidden/> : <Maximize aria-hidden/>}
         </Button>
       </div>
@@ -1001,7 +1096,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
           if (gesture.current) gesture.current.multiTouch = true;
           return;
         }
-        gesture.current = e.isPrimary && !barPickingActive && !followSettingsOpen
+        gesture.current = e.isPrimary && !barPickingActive && !followSettingsOpen && !navOpen
           ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, pointerType: e.pointerType, multiTouch: false }
           : null;
       }}
@@ -1025,6 +1120,11 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       }}
       onPointerUp={e => {
         activePointers.current.delete(e.pointerId);
+        if (navOpen) {
+          gesture.current = null;
+          setNavOpen(false);
+          return;
+        }
         const g = gesture.current;
         if (g?.id === e.pointerId) gesture.current = null;
         if (!g || g.id !== e.pointerId || g.multiTouch || (window.visualViewport?.scale ?? 1) > 1.02) return;
@@ -1063,6 +1163,25 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
         </div>
       )}
     </main>
+
+    {navOpen && !expanded && (
+      <StandNavigationSheet
+        page={page}
+        total={total}
+        pageFirstBar={pageFirstBar}
+        pageLastBar={pageLastBar}
+        currentBar={marker.bar}
+        minBar={minBar}
+        maxBar={maxBar}
+        bookmarks={bookmarks}
+        focusMeasureOnOpen={navFocusMeasure}
+        onJumpPage={jumpToPage}
+        onJumpMeasure={jumpToMeasure}
+        onAddBookmark={addBookmark}
+        onRemoveBookmark={removeBookmark}
+        onClose={() => setNavOpen(false)}
+      />
+    )}
 
     {(followSettingsLoaded || (followSettingsOpen && !expanded)) && (
       <Suspense fallback={null}>
@@ -1150,9 +1269,27 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       <Button variant="ghost" className="stand-back" disabled={atStart} onClick={() => turn(-1)}>
         <ChevronLeft aria-hidden/><span>{t('往前')}</span><span className="sr-only"> {t('往前翻')}</span>
       </Button>
-      <div className="stand-progress" role="status" aria-live="polite" data-error={progressHasError ? 'true' : undefined}>
-        <b>{page} / {total}</b>
-        <span>{followHint}</span>
+      <div className="stand-progress" data-error={progressHasError ? 'true' : undefined}>
+        <Button
+          variant="ghost"
+          className="stand-page-trigger"
+          aria-expanded={navOpen}
+          aria-controls={navOpen ? 'stand-nav-sheet' : undefined}
+          title={t('跳转页码或小节')}
+          onClick={() => {
+            if (expanded) return;
+            setFollowSettingsOpen(false);
+            pick(false);
+            setReanchoring(false);
+            setNavFocusMeasure(false);
+            setNavOpen(v => !v);
+          }}
+        >
+          <b>{page} / {total}</b>
+          <span className="sr-only"> {t('跳转页码或小节')}</span>
+          <ChevronUp className="stand-page-chevron" aria-hidden />
+        </Button>
+        <span className="stand-progress-hint" role="status" aria-live="polite">{followHint}</span>
       </div>
       <div className="stand-actions">
         {canInlinePlay && (
@@ -1200,6 +1337,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
             aria-label={tf('翻谱设置')}
             title={tf('翻谱设置')}
             onClick={() => {
+              setNavOpen(false);
               setFollowSettingsLoaded(true);
               setFollowSettingsOpen(v => !v);
             }}
@@ -1220,6 +1358,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
             if (reanchoring) {
               setReanchoring(false);
             } else {
+              setNavOpen(false);
               setFollowSettingsOpen(false);
               pick(!picking);
             }
@@ -1236,4 +1375,198 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       </Button>
     </footer>
   </div>;
+}
+
+interface StandNavigationSheetProps {
+  page: number;
+  total: number;
+  pageFirstBar: number;
+  pageLastBar: number;
+  currentBar: number;
+  minBar: number;
+  maxBar: number;
+  bookmarks: readonly StandBookmark[];
+  focusMeasureOnOpen: boolean;
+  onJumpPage: (targetPage: number) => void;
+  onJumpMeasure: (targetBar: number) => void;
+  onAddBookmark: (bar: number) => void;
+  onRemoveBookmark: (id: string) => void;
+  onClose: () => void;
+}
+
+function StandNavigationSheet({
+  page,
+  total,
+  pageFirstBar,
+  pageLastBar,
+  currentBar,
+  minBar,
+  maxBar,
+  bookmarks,
+  focusMeasureOnOpen,
+  onJumpPage,
+  onJumpMeasure,
+  onAddBookmark,
+  onRemoveBookmark,
+  onClose,
+}: StandNavigationSheetProps) {
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const barInputRef = useRef<HTMLInputElement>(null);
+  const [barDraft, setBarDraft] = useState(() => String(currentBar));
+
+  useEffect(() => {
+    if (document.activeElement !== barInputRef.current) {
+      setBarDraft(String(currentBar));
+    }
+  }, [currentBar]);
+
+  useEffect(() => {
+    const previous = document.activeElement;
+    if (focusMeasureOnOpen && barInputRef.current) {
+      barInputRef.current.focus({ preventScroll: true });
+      barInputRef.current.select();
+    } else {
+      sheetRef.current?.focus({ preventScroll: true });
+    }
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) {
+        previous.focus({ preventScroll: true });
+      }
+    };
+  }, [focusMeasureOnOpen]);
+
+  function handleMeasureSubmit(e: FormEvent) {
+    e.preventDefault();
+    const parsed = Number.parseInt(barDraft.trim(), 10);
+    if (!Number.isFinite(parsed)) return;
+    onJumpMeasure(parsed);
+    onClose();
+  }
+
+  const playedPct = total > 1 ? ((page - 1) / (total - 1)) * 100 : 100;
+  const pageCaption =
+    pageFirstBar === pageLastBar
+      ? t('第 {0} / {1} 页 · 第 {2} 小节', page, total, pageFirstBar)
+      : t('第 {0} / {1} 页 · 第 {2}–{3} 小节', page, total, pageFirstBar, pageLastBar);
+
+  return (
+    <div
+      id="stand-nav-sheet"
+      ref={sheetRef}
+      className="stand-nav-sheet"
+      role="dialog"
+      aria-label={t('跳转页码或小节')}
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      <div className="stand-nav-section">
+        <div className="stand-nav-head">
+          <strong>{t('跳转页码或小节')}</strong>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className="stand-nav-close"
+            aria-label={t('关闭')}
+            onClick={onClose}
+          >
+            <X aria-hidden />
+          </Button>
+        </div>
+        <div className="stand-nav-scrubber">
+          <Slider
+            className="stand-nav-slider"
+            min={1}
+            max={Math.max(1, total)}
+            step={1}
+            value={page}
+            disabled={total <= 1}
+            aria-label={t('页码滑块')}
+            style={{ '--played': `${playedPct}%` } as CSSProperties}
+            onChange={(e) => onJumpPage(Number(e.target.value))}
+          />
+          <div className="stand-nav-bounds" aria-hidden="true">
+            <span>1</span>
+            <span>{total}</span>
+          </div>
+          <p className="stand-nav-caption">{pageCaption}</p>
+        </div>
+      </div>
+
+      <form className="stand-nav-section stand-nav-bar-form" noValidate onSubmit={handleMeasureSubmit}>
+        <Label htmlFor="stand-nav-bar-input" className="stand-nav-bar-label">
+          {t('跳至小节')}
+        </Label>
+        <Input
+          id="stand-nav-bar-input"
+          ref={barInputRef}
+          className="stand-nav-bar-input"
+          type="number"
+          inputMode="numeric"
+          min={minBar}
+          max={maxBar}
+          value={barDraft}
+          onChange={(e) => setBarDraft(e.target.value)}
+        />
+        <Button type="submit" size="sm" className="stand-nav-jump-btn">
+          {t('跳转')}
+        </Button>
+      </form>
+
+      <div className="stand-nav-section stand-nav-bookmarks">
+        <div className="stand-nav-bookmarks-head">
+          <span className="stand-nav-section-title">{t('书签')}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="stand-nav-add-bookmark"
+            onClick={() => onAddBookmark(currentBar)}
+          >
+            <Plus aria-hidden />
+            <span>{t('收藏第 {0} 小节', currentBar)}</span>
+          </Button>
+        </div>
+        {bookmarks.length === 0 ? (
+          <p className="stand-nav-empty">{t('暂无书签')}</p>
+        ) : (
+          <ul className="stand-nav-bookmark-list" role="list">
+            {bookmarks.map((bm) => (
+              <li key={bm.id} className="stand-nav-bookmark-item">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="stand-nav-bookmark-jump"
+                  onClick={() => {
+                    onJumpMeasure(bm.bar);
+                    onClose();
+                  }}
+                >
+                  <Bookmark aria-hidden />
+                  <span>
+                    {bm.label ? `${t('第 {0} 小节', bm.bar)} · ${bm.label}` : t('第 {0} 小节', bm.bar)}
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="stand-nav-bookmark-delete"
+                  aria-label={t('删除第 {0} 小节书签', bm.bar)}
+                  onClick={() => onRemoveBookmark(bm.id)}
+                >
+                  <Trash2 aria-hidden />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
 }
