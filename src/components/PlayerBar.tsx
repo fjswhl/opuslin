@@ -29,6 +29,7 @@ import { FavoriteButton } from './records/Collection';
 import { Alert, AlertActions, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Slider } from './ui/slider';
+import { PlaybackSpeedControl } from './PlaybackSpeedControl';
 
 export function playbackModeMeta(mode: PlaybackMode) {
   if (mode === 'shuffle') return { Icon: Shuffle, label: t('随机播放'), active: true };
@@ -282,6 +283,8 @@ export function PlayerBar({
   const failed = usePlaybackStore((s) => s.failed);
   const errorMsg = usePlaybackStore((s) => s.errorMsg);
   const duration = usePlaybackStore((s) => s.duration);
+  const playbackRate = usePlaybackStore((s) => s.playbackRate);
+  const setPlaybackRate = usePlaybackStore((s) => s.setPlaybackRate);
   const queue = usePlaybackStore((s) => s.queue);
 
   const hasQueue = Boolean(queue && queue.ids.length >= 2);
@@ -446,6 +449,11 @@ export function PlayerBar({
             <Square aria-hidden />
           </button>
         )}
+        <PlaybackSpeedControl
+          rate={playbackRate}
+          onRateChange={setPlaybackRate}
+          disabled={!activePiece}
+        />
       </div>
       <PlayerTimeline
         pieceKey={`${activePiece?.scoreId ?? ''}:${backend}`}

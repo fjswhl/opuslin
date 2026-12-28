@@ -251,8 +251,16 @@ export function querySeedPlaylistDetail(id: string): PlaylistDetail | null {
   };
 }
 
-const PLAYLIST_CACHE_TTL_MS = 5 * 60 * 1000;
+const PLAYLIST_DETAIL_CACHE_TTL_MS = 30 * 1000;
+const SEEDED_TABLE_TTL_MS = 5 * 60 * 1000;
 const PLAYLIST_DETAIL_CACHE_MAX = 128;
+
+export const playlistsSeedRevision = (() => {
+  const data = JSON.stringify(seedPlaylistsJson);
+  let hash = 2166136261;
+  for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
+  return (hash >>> 0).toString(36);
+})();
 
 interface CachedSeededState {
   expires: number;
@@ -275,6 +283,9 @@ function readPlaylistDetailCache(db: D1Database, id: string): PlaylistDetail | u
     store!.delete(id);
     return undefined;
   }
+  // True LRU: promote accessed entry to most-recently-used tail.
+  store!.delete(id);
+  store!.set(id, entry);
   return entry.detail;
 }
 
@@ -284,22 +295,35 @@ function writePlaylistDetailCache(db: D1Database, id: string, detail: PlaylistDe
     store = new Map();
     playlistDetailCache.set(db, store);
   }
-  if (store.size >= PLAYLIST_DETAIL_CACHE_MAX && !store.has(id)) {
-    const oldest = store.keys().next().value;
-    if (oldest !== undefined) store.delete(oldest);
+  const now = Date.now();
+  store.delete(id);
+  if (store.size >= PLAYLIST_DETAIL_CACHE_MAX) {
+    for (const [k, v] of store) {
+      if (now >= v.expires) store.delete(k);
+    }
+    while (store.size >= PLAYLIST_DETAIL_CACHE_MAX) {
+      const oldest = store.keys().next().value;
+      if (oldest === undefined) break;
+      store.delete(oldest);
+    }
   }
-  store.set(id, { expires: Date.now() + PLAYLIST_CACHE_TTL_MS, detail });
+  store.set(id, { expires: now + PLAYLIST_DETAIL_CACHE_TTL_MS, detail });
 }
 
 async function hasSeededPlaylistsTable(db: D1Database): Promise<boolean> {
   const cached = seededTableCache.get(db);
-  if (cached && Date.now() < cached.expires) return cached.seeded;
+  if (cached && cached.seeded && Date.now() < cached.expires) return true;
   try {
     const count = await db.prepare('SELECT COUNT(*) AS n FROM catalog_playlists').first<number>('n');
     const seeded = typeof count === 'number' && count > 0;
-    seededTableCache.set(db, { seeded, expires: Date.now() + PLAYLIST_CACHE_TTL_MS });
+    if (seeded) {
+      seededTableCache.set(db, { seeded: true, expires: Date.now() + SEEDED_TABLE_TTL_MS });
+    } else {
+      seededTableCache.delete(db);
+    }
     return seeded;
   } catch {
+    seededTableCache.delete(db);
     return false;
   }
 }

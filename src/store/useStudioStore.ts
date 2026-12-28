@@ -50,6 +50,12 @@ import type { SavedNotation } from '../engine/savedNotation';
 import { readFollowScore } from '../engine/followScore';
 import { finalTakeMidi, notesToMidiBytes, scoreMidiBytes } from '../engine/takeMidi';
 import { isPersistableTimbreId, loadAudioPrefs, saveAudioPrefs } from './audioPrefs';
+import {
+  clampPlaybackRate,
+  getSharedPlaybackRate,
+  setSharedPlaybackRate,
+  subscribePlaybackRate,
+} from './playbackRate';
 
 export type TrackKey = 'score' | 'final_restored';
 export type StageStatus = 'idle' | 'active' | 'done';
@@ -170,6 +176,7 @@ export interface StudioState {
   activeHallId: string;
   reverbWet: number;
   resonanceAmount: number;
+  playbackRate: number;
   isPlaying: boolean;
   exportingWav: boolean;
 
@@ -229,6 +236,7 @@ export interface StudioState {
   retryHallIr: () => Promise<void>;
   setReverbWet: (v: number) => void;
   setResonanceAmount: (v: number) => void;
+  setPlaybackRate: (rate: number) => void;
 
   runFullPipeline: () => Promise<void>;
   patchActivePerformance: (performance: Performance, readyNotes?: number) => void;
@@ -260,6 +268,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     pianoPlayer.activeHallId = initialPrefs.activeHallId;
     pianoPlayer.setReverbWet?.(initialPrefs.reverbWet);
     pianoPlayer.setResonanceAmount?.(initialPrefs.resonanceAmount);
+    pianoPlayer.setPlaybackRate?.(getSharedPlaybackRate());
   }
   let timbreSwitchGen = 0;
   let hallSwitchGen = 0;
@@ -697,6 +706,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     activeHallId: initialPrefs.activeHallId,
     reverbWet: initialPrefs.reverbWet,
     resonanceAmount: initialPrefs.resonanceAmount,
+    playbackRate: getSharedPlaybackRate(),
     isPlaying: false,
     exportingWav: false,
 
@@ -1049,6 +1059,13 @@ export const useStudioStore = create<StudioState>((set, get) => {
       set({ resonanceAmount: clamped });
       pianoPlayer.setResonanceAmount(clamped);
       saveAudioPrefs({ resonanceAmount: clamped });
+    },
+
+    setPlaybackRate: (rate) => {
+      const clamped = clampPlaybackRate(rate);
+      set({ playbackRate: clamped });
+      pianoPlayer.setPlaybackRate(clamped);
+      setSharedPlaybackRate(clamped);
     },
 
     getActiveTrackData: () => {
@@ -1453,4 +1470,13 @@ function specShort(id: string): string {
 
 useStudioStore.subscribe((state, previous) => {
   if (state.busy !== previous.busy) useScoreStore.setState({ pipelineBusy: state.busy });
+});
+
+subscribePlaybackRate((rate) => {
+  if (useStudioStore.getState().playbackRate !== rate) {
+    useStudioStore.setState({ playbackRate: rate });
+  }
+  if (pianoPlayer && pianoPlayer.playbackRate !== rate) {
+    pianoPlayer.setPlaybackRate(rate);
+  }
 });

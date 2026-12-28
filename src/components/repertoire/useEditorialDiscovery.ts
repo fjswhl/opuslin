@@ -125,8 +125,10 @@ export function useFeaturedSets() {
     fetchCuratedSets({ featured: true }, abort.signal)
       .then((res) => {
         if (abort.signal.aborted) return;
-        setSets(res.items);
-        setTotalSets(res.total);
+        if (res.items.length > 0) {
+          setSets(res.items);
+          if (res.total > 0) setTotalSets(res.total);
+        }
       })
       .catch(() => {
         /* Keep offline showcase snapshot if server is unreachable. */
@@ -146,8 +148,10 @@ export function useFeaturedGuides() {
     fetchCuratedGuides({ featured: true }, abort.signal)
       .then((res) => {
         if (abort.signal.aborted) return;
-        setGuides(res.items);
-        setTotalGuides(res.total);
+        if (res.items.length > 0) {
+          setGuides(res.items);
+          if (res.total > 0) setTotalGuides(res.total);
+        }
       })
       .catch(() => {
         /* Keep offline showcase snapshot if server is unreachable. */
@@ -198,6 +202,7 @@ export function useCuratedSets(query?: CuratedSetListQuery): CuratedListState<Cu
         ...(q ? { q } : {}),
       },
       abort.signal,
+      attempt > 0 ? { bypassCache: true } : undefined,
     )
       .then((res) => {
         if (abort.signal.aborted) return;
@@ -247,6 +252,7 @@ export function useCuratedGuides(
         ...(q ? { q } : {}),
       },
       abort.signal,
+      attempt > 0 ? { bypassCache: true } : undefined,
     )
       .then((res) => {
         if (abort.signal.aborted) return;
@@ -289,7 +295,11 @@ export function useCuratedSetStarter(
     setSetError(null);
   }, []);
 
-  async function startSet(setId: string, albumId?: string) {
+  async function startSet(
+    setId: string,
+    albumId?: string,
+    startOptions?: { bypassCache?: boolean },
+  ) {
     if (startingSet) return;
     setStartingSet(setId);
     setSetError(null);
@@ -297,7 +307,11 @@ export function useCuratedSetStarter(
     try {
       let detail: CuratedSetDetail | null = null;
       try {
-        detail = await fetchCuratedSetDetail(setId);
+        detail = await fetchCuratedSetDetail(
+          setId,
+          undefined,
+          startOptions?.bypassCache ? { bypassCache: true } : undefined,
+        );
       } catch {
         detail = null;
       }
@@ -350,7 +364,7 @@ export function useCuratedSetStarter(
 
   function retrySet() {
     if (!setError) return Promise.resolve();
-    return startSet(setError.setId, setError.albumId);
+    return startSet(setError.setId, setError.albumId, { bypassCache: true });
   }
 
   return {
