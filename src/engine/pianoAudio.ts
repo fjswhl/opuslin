@@ -479,7 +479,21 @@ async function downloadSf2(
   const url = spec.sf2Url;
   if (!url) throw new LocalizedError("音色 {0} 缺少音源地址", spec.shortName);
 
-  return (await downloadBytes(url, onProgress)).buffer;
+  const bytes = await downloadBytes(url, onProgress);
+  if (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength) {
+    return bytes.buffer;
+  }
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+}
+
+type Sf2BankSource =
+  | { kind: 'preset'; spec: PianoPresetSpec }
+  | { kind: 'custom'; file: File };
+
+interface Sf2BankMeta {
+  id: string;
+  multiChannel: boolean;
+  source: Sf2BankSource;
 }
 
 export type PianoPlaybackEventType =
@@ -524,6 +538,7 @@ export class StudioGrandPianoPlayer {
   private previewConnected = false;
   private hallConvolver: ConvolverNode | null = null;
   private hallWetGain: GainNode | null = null;
+  private hallConvolverTrueStereo = false;
   private previewInitPromise: Promise<void> | null = null;
 
   // Real Concert Hall IR cache (raw ArrayBuffer for both live & offline contexts)
@@ -541,7 +556,12 @@ export class StudioGrandPianoPlayer {
   private synthWorker: Worker | null = null;
   private workerInitPromise: Promise<Worker> | null = null;
   private bankReqId = 0;
-  private pendingBankReqs = new Map<number, { resolve: () => void; reject: (err: Error) => void }>();
+  private pendingBankReqs = new Map<
+    number,
+    { resolve: () => void; reject: (err: Error) => void; id: string; multiChannel: boolean }
+  >();
+  private workerBankId: string | null = null;
+  private workerBankMultiChannel = false;
   private syncedTrackRef: SimpleNote[] | null = null;
   private syncedHallId: string | null = null;
   private streamGeneration = 0;
@@ -576,9 +596,9 @@ export class StudioGrandPianoPlayer {
   private previewScheduleFn: (() => void) | null = null;
   private previewScheduledUntilSec = 0;
 
-  // Retain just the active bank for offline WAV export. Released instruments
-  // can be reconstructed from the verified, compressed parts on disk.
-  private sf2Bank?: { id: string; buffer: ArrayBuffer };
+  // Retain only lightweight metadata for the active SoundFont bank; live bytes are
+  // transferred zero-copy to the synth worker and reloaded on demand for offline WAV export.
+  private sf2Bank?: Sf2BankMeta;
   private loadGeneration = 0;
   private activeMultiChannel = false;
 
@@ -716,6 +736,7 @@ export class StudioGrandPianoPlayer {
     this.previewConnected = false;
     this.hallConvolver = null;
     this.hallWetGain = null;
+    this.hallConvolverTrueStereo = false;
     this.previewInitPromise = null;
   }
 
@@ -1000,7 +1021,7 @@ export class StudioGrandPianoPlayer {
       convolver.normalize = true;
 
       const hallWetGain = ctx.createGain();
-      hallWetGain.gain.value = this.reverbWet;
+      hallWetGain.gain.value = this.effectiveConvolverWetGain(this.reverbWet, this.hallConvolverTrueStereo);
 
       const monitor = ctx.createGain();
       monitor.gain.value = 10 ** (6.0 / 20);
@@ -1206,9 +1227,25 @@ export class StudioGrandPianoPlayer {
     }, 120));
   }
 
-  private assignConvolverBuffer(ctx: BaseAudioContext, convolver: ConvolverNode, buf: AudioBuffer): void {
+  /**
+   * Compensates Web Audio `ConvolverNode`'s coherent `0.5` matrix scaling on 4-channel
+   * True-Stereo buffers by `Math.SQRT2` (+3.01 dB) so direct 4-ch `ConvolverNode` output
+   * matches `WorkerHallConvolver`'s equal-power `Math.SQRT1_2` diffuse loudness 1:1.
+   * Never applied when a 4-ch buffer was folded to 2-channel stereo or for 2-ch IRs.
+   */
+  private effectiveConvolverWetGain(wet: number, isTrueStereo4Ch: boolean): number {
+    return isTrueStereo4Ch ? wet * Math.SQRT2 : wet;
+  }
+
+  /**
+   * Assigns an IR buffer to a Web Audio `ConvolverNode`, folding 4-ch True-Stereo to 2-ch
+   * if the browser rejects 4-channel convolver buffers.
+   * Returns `true` ONLY when a 4-channel True-Stereo buffer was assigned directly.
+   */
+  private assignConvolverBuffer(ctx: BaseAudioContext, convolver: ConvolverNode, buf: AudioBuffer): boolean {
     try {
       convolver.buffer = buf;
+      return buf.numberOfChannels === 4;
     } catch {
       if (buf.numberOfChannels >= 4) {
         // Fallback for browsers rejecting 4-ch ConvolverNode buffers: fold True-Stereo cleanly to 2-ch
@@ -1226,6 +1263,7 @@ export class StudioGrandPianoPlayer {
           outR[i] = (lr[i] + rr[i]) * norm;
         }
         convolver.buffer = stereo;
+        return false;
       } else {
         throw new Error('Failed to assign impulse response buffer');
       }
@@ -1238,7 +1276,16 @@ export class StudioGrandPianoPlayer {
     if (this.ctx && this.hallConvolver) {
       const decoded = await this.decodeIrBufferForConvolver(this.ctx, ab);
       const buf = isCompactAudioDevice() ? trimIrForMobile(this.ctx, decoded) : decoded;
-      this.assignConvolverBuffer(this.ctx, this.hallConvolver, buf);
+      this.hallConvolverTrueStereo = this.assignConvolverBuffer(this.ctx, this.hallConvolver, buf);
+      if (this.hallWetGain) {
+        const targetWet = this.effectiveConvolverWetGain(this.reverbWet, this.hallConvolverTrueStereo);
+        if (this.isPlaying || this.activeVoices.length > 0) {
+          this.hallWetGain.gain.setTargetAtTime(targetWet, this.ctx.currentTime, 0.02);
+        } else {
+          this.hallWetGain.gain.cancelScheduledValues?.(this.ctx.currentTime);
+          this.hallWetGain.gain.value = targetWet;
+        }
+      }
     }
     if (this.ctx && this.synthWorker) {
       await this.syncHallIrToWorker(this.ctx, this.synthWorker, spec.id);
@@ -1251,7 +1298,11 @@ export class StudioGrandPianoPlayer {
   setReverbWet(v: number) {
     this.reverbWet = Math.max(0, Math.min(0.85, v));
     if (this.hallWetGain && this.ctx) {
-      this.hallWetGain.gain.setTargetAtTime(this.reverbWet, this.ctx.currentTime, 0.02);
+      this.hallWetGain.gain.setTargetAtTime(
+        this.effectiveConvolverWetGain(this.reverbWet, this.hallConvolverTrueStereo),
+        this.ctx.currentTime,
+        0.02,
+      );
     }
     if (this.synthWorker) {
       this.synthWorker.postMessage({ type: 'setReverbWet', wet: this.reverbWet });
@@ -1571,6 +1622,10 @@ export class StudioGrandPianoPlayer {
             const pending = this.pendingBankReqs.get(msg.reqId);
             if (pending) {
               this.pendingBankReqs.delete(msg.reqId);
+              if (this.synthWorker === worker) {
+                this.workerBankId = pending.id;
+                this.workerBankMultiChannel = pending.multiChannel;
+              }
               pending.resolve();
             }
           } else if (msg.type === 'bankError' && msg.reqId !== undefined) {
@@ -1586,6 +1641,13 @@ export class StudioGrandPianoPlayer {
           reject(err);
           for (const [, p] of this.pendingBankReqs) p.reject(err);
           this.pendingBankReqs.clear();
+          if (this.synthWorker === worker) {
+            this.synthWorker = null;
+            this.workerBankId = null;
+            this.workerBankMultiChannel = false;
+            this.syncedTrackRef = null;
+            this.syncedHallId = null;
+          }
         };
       });
 
@@ -1644,24 +1706,28 @@ export class StudioGrandPianoPlayer {
     id: string,
     buf: ArrayBuffer,
     label: DisplayText,
+    source: Sf2BankSource,
     onStatus?: (loading: boolean, text: DisplayText) => void,
     multiChannel = false,
     gen = ++this.loadGeneration,
+    prewarmedWorker?: Worker,
   ): Promise<void> {
     onStatus?.(true, message("初始化 AudioWorklet 并装载 {0}...", label));
-    const worker = await this.ensureSynthWorker();
+    const worker = prewarmedWorker ?? (await this.ensureSynthWorker());
     if (gen !== this.loadGeneration) return;
+    if (buf.byteLength === 0) {
+      throw new Error('SoundFont buffer is empty or detached');
+    }
     if (this.notes.length > 0 && this.syncedTrackRef !== this.notes) {
       this.syncTrackToWorker();
     }
     const reqId = ++this.bankReqId;
-    const copy = buf.slice(0);
     await new Promise<void>((resolve, reject) => {
-      this.pendingBankReqs.set(reqId, { resolve, reject });
-      worker.postMessage({ type: 'loadBank', reqId, id, buffer: copy, multiChannel }, [copy]);
+      this.pendingBankReqs.set(reqId, { resolve, reject, id, multiChannel });
+      worker.postMessage({ type: 'loadBank', reqId, id, buffer: buf, multiChannel }, [buf]);
     });
     if (gen !== this.loadGeneration) return;
-    this.sf2Bank = { id, buffer: buf };
+    this.sf2Bank = { id, multiChannel, source };
     this.activeMultiChannel = multiChannel;
     this.activeEngine = 'sf2';
     this.activePresetId = id;
@@ -1702,26 +1768,63 @@ export class StudioGrandPianoPlayer {
       // SF2/SF3 preset via buffered Web Worker Synthesizer
       this.ready = false;
       const isMulti = Boolean(spec.multiChannel);
-      if (this.sf2Bank?.id === spec.id) {
-        await this.activateSf2Buffer(spec.id, this.sf2Bank.buffer, () => spec.shortName, onStatus, isMulti, gen);
-        return spec;
+      if (
+        this.synthWorker &&
+        this.workerBankId === spec.id &&
+        this.workerBankMultiChannel === isMulti
+      ) {
+        const worker = await this.ensureSynthWorker();
+        if (gen !== this.loadGeneration || this.activePresetId !== spec.id) return spec;
+        if (
+          this.synthWorker === worker &&
+          this.workerBankId === spec.id &&
+          this.workerBankMultiChannel === isMulti
+        ) {
+          if (this.notes.length > 0 && this.syncedTrackRef !== this.notes) {
+            this.syncTrackToWorker();
+          }
+          this.sf2Bank = {
+            id: spec.id,
+            multiChannel: isMulti,
+            source: { kind: 'preset', spec },
+          };
+          this.activeMultiChannel = isMulti;
+          this.activeEngine = 'sf2';
+          this.activePresetId = spec.id;
+          this.ready = true;
+          onStatus?.(false, message("{0} 就绪", () => spec.shortName));
+          return spec;
+        }
       }
 
       onStatus?.(true, spec.sizeLabel
         ? message("加载 {0} ({1})...", () => spec.shortName, spec.sizeLabel)
         : message("加载 {0}...", () => spec.shortName));
+      const workerPromise = this.ensureSynthWorker();
+      void workerPromise.catch(() => {});
       const { assetLoadMessage, downloadBytes } = await import('./download');
       let lastReport = 0;
-      const ab = await downloadSf2(spec, downloadBytes, (loaded, total, parts) => {
+      const downloadPromise = downloadSf2(spec, downloadBytes, (loaded, total, parts) => {
+        if (gen !== this.loadGeneration) return;
         const now = performance.now();
         if (now - lastReport < 120 && loaded < total) return;
         lastReport = now;
         onProgress?.(loaded, total, parts);
         onStatus?.(true, assetLoadMessage(() => spec.shortName, loaded, total, parts));
       });
+      const [worker, ab] = await Promise.all([workerPromise, downloadPromise]);
 
       if (gen === this.loadGeneration && this.activePresetId === spec.id) {
-        await this.activateSf2Buffer(spec.id, ab, () => spec.shortName, onStatus, isMulti, gen);
+        await this.activateSf2Buffer(
+          spec.id,
+          ab,
+          () => spec.shortName,
+          { kind: 'preset', spec },
+          onStatus,
+          isMulti,
+          gen,
+          worker,
+        );
       }
       return spec;
     } catch (err) {
@@ -1744,10 +1847,21 @@ export class StudioGrandPianoPlayer {
     this.ready = false;
     const shortName = file.name.replace(/\.(sf2|sf3|dls)$/i, '').slice(0, 24);
     onStatus?.(true, message("读取本地音色 {0}...", shortName));
-    const ab = await file.arrayBuffer();
+    const workerPromise = this.ensureSynthWorker();
+    void workerPromise.catch(() => {});
+    const [worker, ab] = await Promise.all([workerPromise, file.arrayBuffer()]);
     const customId = `custom_${file.name}`;
     if (gen === this.loadGeneration) {
-      await this.activateSf2Buffer(customId, ab, shortName, onStatus, true, gen);
+      await this.activateSf2Buffer(
+        customId,
+        ab,
+        shortName,
+        { kind: 'custom', file },
+        onStatus,
+        true,
+        gen,
+        worker,
+      );
     }
     return shortName;
   }
@@ -2243,8 +2357,17 @@ export class StudioGrandPianoPlayer {
     return audioBufferToWav(await this.renderOfflineAudio(notes, duration, reverbWet, resonanceAmount));
   }
 
+  private async resolveActiveSf2Buffer(): Promise<ArrayBuffer | null> {
+    if (this.activeEngine !== 'sf2' || !this.sf2Bank) return null;
+    if (this.sf2Bank.source.kind === 'custom') {
+      return this.sf2Bank.source.file.arrayBuffer();
+    }
+    const { downloadBytes } = await import('./download');
+    return downloadSf2(this.sf2Bank.source.spec, downloadBytes);
+  }
+
   async renderOfflineAudio(notes: SimpleNote[], duration: number, reverbWet: number, resonanceAmount: number, hall = this.activeHallId): Promise<AudioBuffer> {
-    const sfBuf = this.activeEngine === 'sf2' ? this.sf2Bank?.buffer : null;
+    const sfBuf = await this.resolveActiveSf2Buffer();
     const sr = 44100;
     const leadIn = 0.05;
     const totalSamples = Math.ceil((duration + 3.8) * sr);
@@ -2317,7 +2440,7 @@ export class StudioGrandPianoPlayer {
       await offSynth.startOfflineRender({
         midiSequence: basicMidi,
         loopCount: 0,
-        soundBankList: [{ bankOffset: 0, soundBankBuffer: sfBuf.slice(0) }],
+        soundBankList: [{ bankOffset: 0, soundBankBuffer: sfBuf }],
       });
     } else if (this.preview) {
       for (const n of notes) {
@@ -2366,9 +2489,9 @@ export class StudioGrandPianoPlayer {
       hp.frequency.value = 90;
       const conv = mixCtx.createConvolver();
       conv.normalize = true;
-      this.assignConvolverBuffer(mixCtx, conv, irBuf);
+      const isTrueStereo4Ch = this.assignConvolverBuffer(mixCtx, conv, irBuf);
       const wet = mixCtx.createGain();
-      wet.gain.value = reverbWet;
+      wet.gain.value = this.effectiveConvolverWetGain(reverbWet, isTrueStereo4Ch);
       src.connect(hp);
       hp.connect(conv);
       conv.connect(wet);

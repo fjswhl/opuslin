@@ -285,17 +285,28 @@ async function evictOldestAssetPackEntries(cache: Cache, excludeUrl: string): Pr
   return deleted;
 }
 
-async function verified(response: Response, digest: string) {
+const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+
+function validatePackResponse(response: Response): void {
   if (response.status === 429) {
     throw new AssetDownloadError('操作过于频繁，请在一分钟后重试。', { status: 429 });
   }
   if (!response.ok || response.status !== 200 || isHtmlContentType(response.headers.get('content-type'))) {
     throw new LocalizedError("下载分块失败");
   }
+}
+
+async function verified(response: Response, digest: string): Promise<Uint8Array<ArrayBuffer>> {
+  validatePackResponse(response);
   const bytes = new Uint8Array(await response.arrayBuffer());
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   if (!hash.every((v, i) => v === parseInt(digest.slice(i * 2, i * 2 + 2), 16))) throw new LocalizedError("资源分块校验失败");
   return bytes;
+}
+
+async function readCachedPart(response: Response): Promise<Uint8Array<ArrayBuffer>> {
+  validatePackResponse(response);
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 async function putPackWithRetry(cache: Cache, url: string, bytes: Uint8Array<ArrayBuffer>): Promise<boolean> {
@@ -326,13 +337,20 @@ async function putPackWithRetry(cache: Cache, url: string, bytes: Uint8Array<Arr
   }
 }
 
-async function readPart(url: string, digest: string, background: boolean) {
+async function readPart(
+  url: string,
+  digest: string,
+  background: boolean,
+  bypassCache = false,
+): Promise<PartRead> {
   const cache = await diskCache();
   const canWriteCache = Boolean(cache) && Date.now() >= storageCooldownUntil;
-  const hit = await cache?.match(url).catch(() => undefined);
-  if (hit) {
-    try { return { bytes: await verified(hit, digest), fromCache: true }; }
-    catch { await cache?.delete(url).catch(() => {}); }
+  if (!bypassCache) {
+    const hit = await cache?.match(url).catch(() => undefined);
+    if (hit) {
+      try { return { bytes: await readCachedPart(hit), fromCache: true }; }
+      catch { await cache?.delete(url).catch(() => {}); }
+    }
   }
   const response = await fetch(url, {
     cache: canWriteCache ? 'no-store' : 'default',
@@ -356,10 +374,20 @@ function part(path: string, digest: string, background: boolean) {
   if (pending) return pending;
   const read = () => readPart(url, digest, background);
   // Another tab may already be filling this content-addressed cache entry.
-  const download = navigator.locks ? navigator.locks.request('pianora:' + url, read).then(bytes => bytes) : read();
+  const download = typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request('pianora:' + url, read).then(bytes => bytes)
+    : read();
   const promise = download.finally(() => jobs.delete(url));
   jobs.set(url, promise);
   return promise;
+}
+
+function refetchPart(path: string, digest: string, background: boolean): Promise<PartRead> {
+  const url = partUrl(path, digest);
+  const read = () => readPart(url, digest, background, true);
+  return typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request('pianora:' + url, read).then(bytes => bytes)
+    : read();
 }
 
 export async function packedAsset(url: string) {
@@ -421,6 +449,57 @@ function assetGroupForPath(path: string): 'rubato' | 'soundfont' | 'lilypond' | 
   return null;
 }
 
+async function decompressChunk(
+  bytes: Uint8Array<ArrayBuffer>,
+  expectedLength: number,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const source = new ReadableStream<Uint8Array<ArrayBuffer>>({
+    start(controller) {
+      controller.enqueue(bytes);
+      controller.close();
+    },
+  });
+  const stream = source.pipeThrough(new DecompressionStream('gzip'));
+  const raw = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (raw.length !== expectedLength) throw new LocalizedError("资源分块长度不匹配");
+  return raw;
+}
+
+function deinterleaveStride4(
+  raw: Uint8Array,
+  output: Uint8Array,
+  offset: number,
+  length: number,
+): void {
+  const fullWords = length >>> 2;
+  const rem = length & 3;
+  const s1 = fullWords + (rem > 0 ? 1 : 0);
+  const s2 = s1 + fullWords + (rem > 1 ? 1 : 0);
+  const s3 = s2 + fullWords + (rem > 2 ? 1 : 0);
+
+  if (fullWords > 0) {
+    if (IS_LITTLE_ENDIAN && ((output.byteOffset + offset) & 3) === 0) {
+      const out32 = new Uint32Array(output.buffer, output.byteOffset + offset, fullWords);
+      for (let w = 0; w < fullWords; w++) {
+        out32[w] = raw[w] | (raw[s1 + w] << 8) | (raw[s2 + w] << 16) | (raw[s3 + w] << 24);
+      }
+    } else {
+      let dst = offset;
+      for (let w = 0; w < fullWords; w++, dst += 4) {
+        output[dst] = raw[w];
+        output[dst + 1] = raw[s1 + w];
+        output[dst + 2] = raw[s2 + w];
+        output[dst + 3] = raw[s3 + w];
+      }
+    }
+  }
+
+  const tail = offset + (fullWords << 2);
+  if (rem > 0) output[tail] = raw[fullWords];
+  if (rem > 1) output[tail + 1] = raw[s1 + fullWords];
+  if (rem > 2) output[tail + 2] = raw[s2 + fullWords];
+}
+
 export async function unpackAsset(
   { path, pack }: { path: string; pack: Pack },
   progress?: AssetProgress,
@@ -430,6 +509,7 @@ export async function unpackAsset(
   scheduleIdleAssetPackPrune();
   const startedAt = performance.now();
   const group = assetGroupForPath(path);
+  const isDefaultReadPart = readPart === part;
   activeReads++;
   try {
     const output = new Uint8Array(pack.size);
@@ -442,14 +522,29 @@ export async function unpackAsset(
       while (!failed && next < pack.parts.length) {
         signal?.throwIfAborted();
         const index = next++;
-        const { bytes, fromCache } = await readPart(path, pack.parts[index], false);
-        signal?.throwIfAborted();
-        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-        const raw = new Uint8Array(await new Response(stream).arrayBuffer());
+        const digest = pack.parts[index];
         const offset = index * pack.chunkSize;
         const length = Math.min(pack.chunkSize, pack.size - offset);
-        if (raw.length !== length) throw new LocalizedError("资源分块长度不匹配");
+        let partResult = await readPart(path, digest, false);
+        signal?.throwIfAborted();
+        let raw: Uint8Array<ArrayBuffer>;
+        try {
+          raw = await decompressChunk(partResult.bytes, length);
+        } catch (err) {
+          signal?.throwIfAborted();
+          if (failed) return;
+          if (!partResult.fromCache) throw err;
+          const cache = await diskCache();
+          await cache?.delete(partUrl(path, digest)).catch(() => {});
+          signal?.throwIfAborted();
+          partResult = isDefaultReadPart
+            ? await refetchPart(path, digest, false)
+            : await readPart(path, digest, false);
+          signal?.throwIfAborted();
+          raw = await decompressChunk(partResult.bytes, length);
+        }
         if (pack.stride === 1) output.set(raw, offset);
+        else if (pack.stride === 4) deinterleaveStride4(raw, output, offset, length);
         else {
           let src = 0;
           for (let lane = 0; lane < pack.stride; lane++)
@@ -457,13 +552,15 @@ export async function unpackAsset(
         }
         if (failed) return;
         loaded += length;
-        if (fromCache) cached++;
+        if (partResult.fromCache) cached++;
         else fetched++;
         progress?.(loaded, pack.size, { cached, fetched, total: pack.parts.length });
       }
     }
     try {
-      await Promise.all([read(), read()]);
+      const hwConcurrency = (typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 0) || 4;
+      const workers = Math.min(pack.parts.length, Math.max(2, Math.min(6, hwConcurrency)));
+      await Promise.all(Array.from({ length: workers }, () => read()));
       if (group) {
         trackAssetDownload({
           assetGroup: group,

@@ -19,12 +19,13 @@ const RecentGenerations = lazy(() =>
 );
 
 export default function Workspace({
-  page, shareId, publishableKey, listenScoreId,
+  page, shareId, publishableKey, listenScoreId, onStudioDisplayedScoreChange,
 }: {
   page: 'editor' | 'studio';
   shareId: string | null;
   publishableKey: string | null;
   listenScoreId?: string;
+  onStudioDisplayedScoreChange?: (scoreId: string | null) => void;
 }) {
   useEffect(() => {
     ensureLivePlaybackBridge();
@@ -71,9 +72,18 @@ export default function Workspace({
     return () => controller.abort();
   }, [page, shareId, sharedAttempt]);
   const takes = useStudioStore((s) => s.takes);
+  const studioPieceId = useStudioStore((s) => s.pieceId);
   const error = useStudioStore(s => s.errorMsg);
   const progress = useStudioStore(s => s.progressMsg);
   const busy = useStudioStore((s) => s.busy);
+  const studioDisplayedScoreId =
+    page === 'studio' && takes.length > 0 && (!shareId || (shared?.id === shareId && !shared.error))
+      ? (studioPieceId || shareId || 'studio')
+      : null;
+  useEffect(() => {
+    onStudioDisplayedScoreChange?.(studioDisplayedScoreId);
+    return () => onStudioDisplayedScoreChange?.(null);
+  }, [onStudioDisplayedScoreChange, studioDisplayedScoreId]);
   useEffect(() => {
     const source = useScoreStore.getState();
     let targetId = source.selectedPresetId;
