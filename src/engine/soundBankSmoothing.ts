@@ -319,7 +319,12 @@ function setAbbey5VelFilterRamp(iz: SmoothableZone, vStart: number, vEnd: number
 }
 
 function getAbbey5RangeIndex(name: string): number {
-  if (name.startsWith('AB5range') || name.startsWith('AbbeyV4_') || name.startsWith('AbbeyV5_')) {
+  if (
+    name.startsWith('AB5range') ||
+    name.startsWith('AbbeyV4_') ||
+    name.startsWith('AbbeyV5_') ||
+    name.startsWith('AbbeyV6_')
+  ) {
     const idx = Number(name.slice(8)) - 1;
     return idx >= 0 && idx < AB5_BRIGHTNESS_CAL.length ? idx : -1;
   }
