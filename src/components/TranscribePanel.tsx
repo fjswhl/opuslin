@@ -512,6 +512,7 @@ export default function TranscribePanel({
   const sheetBusyRef = useRef(false);
   const sheetDirtyRef = useRef(false);
   const sheetTimerRef = useRef<number | null>(null);
+  const previewRafRef = useRef<number | null>(null);
   const sheetCooldownUntilRef = useRef(0);
   const sheetGenRef = useRef(0);
   const lastRenderedCountRef = useRef(activeSession?.sheetPages.length ? activeSession.notes.length : 0);
@@ -609,6 +610,10 @@ export default function TranscribePanel({
       if (sheetTimerRef.current !== null) {
         window.clearTimeout(sheetTimerRef.current);
         sheetTimerRef.current = null;
+      }
+      if (previewRafRef.current !== null) {
+        cancelAnimationFrame(previewRafRef.current);
+        previewRafRef.current = null;
       }
       if (printFrameRef.current) {
         printFrameRef.current.remove();
@@ -751,6 +756,23 @@ export default function TranscribePanel({
       ctx.stroke();
     }
   }, []);
+
+  const cancelScheduledPreviewDraw = useCallback(() => {
+    if (previewRafRef.current !== null) {
+      cancelAnimationFrame(previewRafRef.current);
+      previewRafRef.current = null;
+    }
+  }, []);
+
+  const schedulePreviewDraw = useCallback(() => {
+    if (settingsRef.current.previewTab !== 'roll') return;
+    if (previewRafRef.current !== null) return;
+    previewRafRef.current = requestAnimationFrame(() => {
+      previewRafRef.current = null;
+      if (!mountedRef.current || settingsRef.current.previewTab !== 'roll') return;
+      drawPreview();
+    });
+  }, [drawPreview]);
 
   useEffect(() => {
     drawPreview();
@@ -924,12 +946,13 @@ export default function TranscribePanel({
   );
 
   useEffect(() => {
+    cancelScheduledPreviewDraw();
     if (previewTab === 'roll') {
       drawPreview();
     } else if (notesRef.current.length >= 2 && liveSheetPages.length === 0) {
       scheduleLiveSheetRender(true);
     }
-  }, [previewTab, drawPreview, liveSheetPages.length, scheduleLiveSheetRender]);
+  }, [previewTab, cancelScheduledPreviewDraw, drawPreview, liveSheetPages.length, scheduleLiveSheetRender]);
 
   const selectUploadFile = useCallback(
     (f: File) => {
@@ -957,6 +980,7 @@ export default function TranscribePanel({
 
   const resetPreview = () => {
     stopLocalPlayback(true);
+    cancelScheduledPreviewDraw();
     sheetGenRef.current++;
     sheetDirtyRef.current = false;
     sheetCooldownUntilRef.current = 0;
@@ -1006,9 +1030,9 @@ export default function TranscribePanel({
         setNoteCountLive(notesRef.current.length);
         scheduleLiveSheetRender(false);
       }
-      drawPreview();
+      schedulePreviewDraw();
     },
-    [drawPreview, scheduleLiveSheetRender],
+    [schedulePreviewDraw, scheduleLiveSheetRender],
   );
 
   const parseSettings = () => parseSettingsFrom(bpmInput, timeSig);
@@ -1040,7 +1064,8 @@ export default function TranscribePanel({
       const takeLabel = t('{0} 扒谱', TRANSCRIBER_MODELS[res.variant].shortLabel);
       openPerformanceMidi(res.midiBytes, cleanTitle, takeLabel, undefined, {
         autoShowSheet: true,
-        isTranscribed: true,
+        returnOrigin: 'transcribe',
+        suppressMissingOriginal: true,
         musicXmlText: musicXml ?? res.musicXml,
       });
       if (openStand) {
@@ -1700,7 +1725,7 @@ export default function TranscribePanel({
               type="button"
               size="sm"
               variant="secondary"
-              className="h-7 rounded-full px-3 text-xs"
+              className="h-auto min-h-11 md:min-h-8 rounded-full px-3 text-xs"
               disabled={busy}
               onClick={() => preloadTranscriberModel(variant)}
             >

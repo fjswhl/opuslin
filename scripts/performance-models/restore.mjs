@@ -15,8 +15,9 @@ await mkdir(target, { recursive: true });
 try {
   for (const model of ['rubato']) {
     const files = Object.entries(graphs)
-      .filter(([name]) => name.startsWith(model + '-') || name === model + '_wg' || name === model + '_ornaments')
+      .filter(([name, graph]) => graph && Array.isArray(graph.parts) && (name.startsWith(model + '-') || name === model + '_wg' || name === model + '_ornaments'))
       .flatMap(([name, graph]) => graph.parts.map((hash) => ({ name: name + '-' + hash + '.pack', hash })));
+    if (!files.length) continue;
     async function verify(dir) {
       for (const file of files) {
         const bytes = await readFile(join(dir, file.name));

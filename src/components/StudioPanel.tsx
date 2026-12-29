@@ -9,6 +9,7 @@ import {
   Disc3,
   Download,
   Expand,
+  Loader2,
   PanelRightClose,
   PanelRightOpen,
   Shrink,
@@ -20,7 +21,7 @@ import { ensureLivePlaybackBridge } from '../engine/livePlaybackBridge';
 import { composerName, label } from '../engine/presets';
 import { measureGrid, type MeasureTime } from '../engine/scoreStructure';
 import { display, showsLocalizedComposer, t, useLocale, type MessageKey } from '../i18n';
-import { currentPage, editorHref, isPublicScoreId, standRoute } from '../navigation';
+import { currentPage, editorHref, isPublicScoreId, sharedTake, standRoute } from '../navigation';
 import { GrandPianoStage, lazyWithRecovery, PianoRoll } from '../routes';
 import { recordSheet } from '../store/localRecords';
 import { usePlaybackStore } from '../store/playbackStore';
@@ -154,7 +155,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
     if (standRoute() || currentPage() !== 'studio') return;
     const pb = usePlaybackStore.getState();
     const studioState = useStudioStore.getState();
-    const resolvedScoreId = pieceId || 'studio';
+    const resolvedScoreId = pieceId || sharedTake(location.pathname) || 'studio';
     // Avoid clobbering an in-flight cache->live promotion for a different piece before it installs.
     if (
       pb.backend === 'live' &&
@@ -184,6 +185,13 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             ? t('多乐器合奏')
             : t('钢琴独奏'));
     const resolvedAlbum = display(studioAlbum) || t('演奏室');
+    const preservesQueue = Boolean(
+      pb.queue &&
+      (pb.queue.ids.includes(resolvedScoreId) || pb.activePiece?.scoreId === resolvedScoreId),
+    );
+    const resolvedHref = isPublicScoreId(pieceId)
+      ? editorHref(pieceId)
+      : location.pathname + location.search;
     pb.syncActiveSession({
       piece: {
         scoreId: resolvedScoreId,
@@ -195,12 +203,12 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
         albumId: artwork?.albumId,
         artworkUrl: pieceId ? getCachedSocialArtwork(pieceId) : undefined,
         coverIndex: cover >= 0 ? cover : undefined,
-        href: location.pathname + location.search,
+        href: resolvedHref,
         source: pieceId ? 'studio' : 'imported',
       },
       backend: 'live',
       duration,
-      queue: null,
+      queue: preservesQueue ? undefined : null,
       playing: effectivePlaying,
       waiting: effectiveWaiting,
       activateMediaSession: effectivePlaying,
@@ -242,19 +250,23 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   };
 
   const backHref =
-    returnOrigin === 'transcribe'
-      ? '/transcribe'
-      : isPublicScoreId(pieceId)
-        ? editorHref(pieceId)
-        : hasSource
-          ? '/editor'
-          : '/browse';
+    returnOrigin === 'records'
+      ? '/records'
+      : returnOrigin === 'transcribe'
+        ? '/transcribe'
+        : isPublicScoreId(pieceId)
+          ? editorHref(pieceId)
+          : hasSource
+            ? '/editor'
+            : '/browse';
   const backLabel =
-    returnOrigin === 'transcribe'
-      ? t('返回听音扒谱')
-      : hasSource || isPublicScoreId(pieceId)
-        ? t('返回播放页')
-        : t('浏览曲库');
+    returnOrigin === 'records'
+      ? t('返回我的音乐')
+      : returnOrigin === 'transcribe'
+        ? t('返回听音扒谱')
+        : hasSource || isPublicScoreId(pieceId)
+          ? t('返回播放页')
+          : t('浏览曲库');
   const displayBars = writtenBars ?? performanceBars;
   const showFollowBook = (stageView === 'follow' || stageView === 'split') && Boolean(score);
   const canSaveLocal = !busy;
@@ -341,10 +353,14 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
 
             <Popover.Root open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
               <Popover.Trigger asChild>
-                <Button size="sm" disabled={!score || busy}>
-                  <Download aria-hidden />
-                  <span>{t('导出')}</span>
-                  <ChevronDown aria-hidden />
+                <Button
+                  size="sm"
+                  disabled={!score || busy || exportingWav}
+                  aria-busy={exportingWav ? 'true' : undefined}
+                >
+                  {exportingWav ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Download aria-hidden />}
+                  <span>{exportingWav ? t('渲染中…') : t('导出')}</span>
+                  {!exportingWav && <ChevronDown aria-hidden />}
                 </Button>
               </Popover.Trigger>
               <Popover.Portal>
@@ -421,6 +437,14 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
               value={Math.max(0, Math.min(100, progressPct))}
               aria-label={t('生成演奏进度')}
             />
+          </div>
+        )}
+        {!busy && exportingWav && (
+          <div role="status" className="studio-busy-banner">
+            <span className="inline-flex items-center gap-2">
+              <Loader2 size={14} className="animate-spin shrink-0" aria-hidden />
+              <span>{t('正在渲染 WAV 音频，部分操作暂不可用…')}</span>
+            </span>
           </div>
         )}
         {error && (

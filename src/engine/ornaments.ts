@@ -1,6 +1,7 @@
 import type { Midi } from '@tonejs/midi';
 import type { Note } from '@tonejs/midi/dist/Note';
 import type { SimpleNote } from './arpeggio';
+import type { PerformanceMarks } from './performance/types';
 
 export type OrnamentJointContext =
   | readonly [
@@ -36,18 +37,60 @@ export type NeuralOrnamentRealizer = (
   styleId: number,
   flourish: number,
   jointCtx?: OrnamentJointContext,
+  microGestureRaw?: readonly number[],
 ) => SimpleNote[] | null;
 
+export type NeuralGraceGroupRealizer = (
+  notes: SimpleNote[],
+  marks: ScoreOrnament[],
+  prev: SimpleNote | undefined,
+  principal: SimpleNote | undefined,
+  styleId: number,
+  flourish: number,
+  jointCtx?: OrnamentJointContext,
+  microGestureRaw?: readonly number[],
+) => SimpleNote[] | null;
+
+export type NeuralChordTremoloRealizer = (
+  leadA: SimpleNote,
+  leadB: SimpleNote,
+  markA: ScoreOrnament,
+  count: number,
+  spans: readonly [number, number],
+  start: number,
+  middle: number,
+  prev: SimpleNote | undefined,
+  next: SimpleNote | undefined,
+  styleId: number,
+  flourish: number,
+  jointCtx?: OrnamentJointContext,
+  microGestureRaw?: readonly number[],
+) => { onsets: number[]; durs: number[]; velShifts: number[]; softRepeat: boolean } | null;
+
 let activeNeuralRealizer: NeuralOrnamentRealizer | null = null;
+let activeNeuralGraceGroupRealizer: NeuralGraceGroupRealizer | null = null;
+let activeNeuralChordTremoloRealizer: NeuralChordTremoloRealizer | null = null;
+
 export function registerNeuralOrnamentRealizer(fn: NeuralOrnamentRealizer | null) {
   activeNeuralRealizer = fn;
+  if (!fn) {
+    activeNeuralGraceGroupRealizer = null;
+    activeNeuralChordTremoloRealizer = null;
+  }
+}
+export function registerNeuralGroupRealizers(realizers: {
+  graceGroup?: NeuralGraceGroupRealizer | null;
+  chordTremolo?: NeuralChordTremoloRealizer | null;
+} | null) {
+  activeNeuralGraceGroupRealizer = realizers?.graceGroup ?? null;
+  activeNeuralChordTremoloRealizer = realizers?.chordTremolo ?? null;
 }
 export function hasNeuralOrnamentRealizer() {
   return activeNeuralRealizer !== null;
 }
 
 const kinds = ['trill', 'prall', 'mordent', 'prallmordent', 'turn', 'reverseturn', 'upprall', 'downprall'] as const;
-type Kind = (typeof kinds)[number] | 'tremolo';
+type Kind = (typeof kinds)[number] | 'tremolo' | 'acciaccatura' | 'appoggiatura';
 export interface Ornament {
   kind: Kind;
   printed?: boolean;
@@ -66,6 +109,10 @@ export interface Ornament {
   beats?: number;
   /** One written tone of two alternating chords, in a single occurrence. */
   chordTremolo?: { pair: number; side: 0 | 1 };
+  /** Shared group ID for simultaneous single-chord tremolos or consecutive grace runs. */
+  group?: number;
+  /** True when a trill is followed by an explicit written Nachschlag (closing turn / grace run). */
+  nachschlag?: boolean;
   ending?: boolean;
 }
 
@@ -191,22 +238,35 @@ function performMark(
   character: number,
   flourish: number,
   styleId = 0,
-  jointCtx?: OrnamentJointContext
+  jointCtx?: OrnamentJointContext,
+  microGestureRaw?: readonly number[],
 ): SimpleNote[] {
-  if (activeNeuralRealizer && mark.kind !== 'tremolo' && !mark.chordTremolo) {
-    const realized = activeNeuralRealizer(n, mark, previous, next, styleId, flourish, jointCtx);
+  if (activeNeuralRealizer && !mark.chordTremolo) {
+    const realized = activeNeuralRealizer(n, mark, previous, next, styleId, flourish, jointCtx, microGestureRaw);
     if (realized) return realized;
+  }
+  if (mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura') {
+    return [n];
   }
   const gap = next ? next.s - n.s : n.d;
   // A pedal tail or legato overlap is not extra time in which to insert attacks.
   const stretch = next && mark.writtenGap > 0 ? clamp(gap / mark.writtenGap, 0.4, 2.5) : 1;
   const writtenSpan = Math.min(gap, mark.writtenDuration * stretch);
-  // A long trill carries the phrase into its written resolution, even when a
-  // model predicts a short key release for the single unornamented host.
+  // Melodic ornaments occupy their written rhythmic slot (`writtenSpan`), never crushed
+  // down to a pedaled single-note finger-lift duration `n.d`.
   const measured = mark.second !== undefined || mark.last !== undefined;
-  const carry = measured || mark.tailTurn || mark.kind === 'tremolo' ||
-    (mark.kind === 'trill' && mark.writtenDuration >= mark.quarterSeconds);
-  // Allow a clipped key a short flourish if there is room before the next onset.
+  const carry =
+    measured ||
+    mark.tailTurn ||
+    mark.kind === 'tremolo' ||
+    mark.kind === 'turn' ||
+    mark.kind === 'reverseturn' ||
+    mark.kind === 'prall' ||
+    mark.kind === 'mordent' ||
+    mark.kind === 'prallmordent' ||
+    mark.kind === 'upprall' ||
+    mark.kind === 'downprall' ||
+    mark.kind === 'trill';
   const span = carry && next ? writtenSpan : Math.min(Math.max(0.045, n.d), writtenSpan);
   if (span < 0.018 || n.p !== mark.pitch) return [n];
   if (mark.kind === 'tremolo' && mark.beats) {
@@ -245,16 +305,44 @@ function performMark(
   const last = pitches.length - 1;
   const prepared = mark.kind === 'prallmordent' || pitches[0] === mark.upper;
   const full = mark.kind === 'trill';
-  // Short waves brush past the principal, whereas a trill occupies its host.
-  const defaultLanding = full
-    ? last / (last + 0.35)
-    : Math.min(prepared ? 0.78 : 0.54, ((last * interval) / span) * (prepared ? 1.12 : 0.78));
+  const isTurn = mark.kind === 'turn' || mark.kind === 'reverseturn';
+  const isShortWave = mark.kind === 'prall' || mark.kind === 'mordent';
+  const isRomantic = mark.period === 'romantic' || !mark.period;
+  // Smooth concert-pianist landing discipline (aligned with OrnamentNetV6 / MicroGestureHeadV12):
+  // short/medium turns & pralls flow smoothly into `next` instead of rushing then stalling.
+  let defaultLanding: number;
+  if (full) {
+    defaultLanding = last / (last + 0.35);
+  } else if (isTurn) {
+    const idealStep = isRomantic
+      ? clamp(0.068 + 0.048 * beat, 0.082, 0.128)
+      : clamp(0.054 + 0.034 * beat, 0.064, 0.104);
+    defaultLanding =
+      span <= pitches.length * idealStep * 1.25
+        ? last / (pitches.length + 0.08)
+        : clamp((last * idealStep) / span, 0.24, 0.78);
+  } else if (isShortWave) {
+    const idealStep = isRomantic
+      ? clamp(0.056 + 0.026 * beat, 0.064, 0.088)
+      : clamp(0.048 + 0.020 * beat, 0.052, 0.072);
+    defaultLanding =
+      span <= pitches.length * idealStep * 1.18
+        ? last / (pitches.length + 0.12)
+        : clamp((last * idealStep) / span, 0.18, 0.66);
+  } else {
+    defaultLanding = Math.min(prepared ? 0.78 : 0.62, ((last * interval) / span) * (prepared ? 1.12 : 0.92));
+  }
   // When only the second attack is written, fit the unwritten attacks after it.
   const inferredLanding =
     mark.second === undefined ? defaultLanding : mark.second + (1 - mark.second) * (last - 1) / last;
   const landing = clamp(mark.last ?? inferredLanding, 0.002, 0.999);
   const risingIntoMark = previous && previous.p < n.p;
-  const leadWeight = prepared ? 1.45 + 0.35 * character + (risingIntoMark ? 0.35 : 0) : 1.12;
+  const leadWeight =
+    isTurn || isShortWave
+      ? (prepared ? 1.10 : 1.06) + 0.06 * character + (risingIntoMark ? 0.04 : 0)
+      : prepared
+        ? 1.24 + 0.16 * character + (risingIntoMark ? 0.12 : 0)
+        : 1.08;
   const accelerate = mark.accelerate ?? (full && last > 4 && last <= 12 && mark.period !== 'classical' && mark.period !== 'baroque');
   const firstWeight = accelerate ? Math.max(1.3, leadWeight) : leadWeight;
   const second =
@@ -289,9 +377,10 @@ function performMark(
 // Principal notes may already have been reordered by arpeggio restoration.
 export function playOrnaments(notes: SimpleNote[], plan: ScoreOrnament[], seed = 0, flourish = 0,
   inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void, styleId = 0,
-  ornamentContext?: Record<number, OrnamentJointContext>): SimpleNote[] {
+  ornamentContext?: Record<number, OrnamentJointContext>,
+  microGesturePreds?: Record<number, readonly number[]>): SimpleNote[] {
   if (!plan.length) return notes;
-  const expanded = ornamentAttacks(notes, plan, seed, flourish, inspect, styleId, ornamentContext);
+  const expanded = ornamentAttacks(notes, plan, seed, flourish, inspect, styleId, ornamentContext, microGesturePreds);
   return notes.flatMap((n) => expanded.get(n) ?? [n]).sort((a, b) => a.s - b.s || a.p - b.p);
 }
 
@@ -299,13 +388,16 @@ export function playOrnaments(notes: SimpleNote[], plan: ScoreOrnament[], seed =
 // tracks, programs, channels and their pedal events.
 export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed = 0, flourish = 0,
   inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void, styleId = 0,
-  ornamentContext?: Record<number, OrnamentJointContext>) {
+  ornamentContext?: Record<number, OrnamentJointContext>,
+  microGesturePreds?: Record<number, readonly number[]>) {
   const byIndex = new Map(notes.map((n, i) => [n.scoreIndex ?? i, n]));
   const expanded = new Map<SimpleNote, SimpleNote[]>();
-  // Use one clock per pair. Independent model offsets must not split a
+  // Use one clock per pair/group. Independent model offsets must not split a
   // vertical chord, even when the opposite chord has a different size.
   type Head = { mark: ScoreOrnament; note: SimpleNote };
   const pairs = new Map<number, [Head[], Head[]]>();
+  const singleTremGroups = new Map<number, Head[]>();
+  const graceGroups = new Map<number, Head[]>();
   // One repeatable phrasing choice per take, shared across the passage.
   const character = ((Math.imul(seed, 2654435761) >>> 0) / 0xffffffff) * 2 - 1;
   for (const mark of plan) {
@@ -316,31 +408,160 @@ export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed
       pairs.get(pair)![side].push({ mark, note: n });
       continue;
     }
-    const attacks = n ? performMark(n, mark, byIndex.get(mark.previous ?? -1),
-      byIndex.get(mark.next ?? -1), character, flourish, styleId, ornamentContext?.[mark.index]) : [];
-    inspect?.(mark, attacks);
+    if (mark.kind === 'tremolo' && mark.group !== undefined && n) {
+      let grp = singleTremGroups.get(mark.group);
+      if (!grp) {
+        grp = [];
+        singleTremGroups.set(mark.group, grp);
+      }
+      grp.push({ mark, note: n });
+      continue;
+    }
+    if ((mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura') && mark.group !== undefined && n) {
+      let grp = graceGroups.get(mark.group);
+      if (!grp) {
+        grp = [];
+        graceGroups.set(mark.group, grp);
+      }
+      grp.push({ mark, note: n });
+      continue;
+    }
+    const prev = byIndex.get(mark.previous ?? -1);
+    const next = byIndex.get(mark.next ?? -1);
+    const attacks = n
+      ? performMark(n, mark, prev, next, character, flourish, styleId, ornamentContext?.[mark.index], microGesturePreds?.[mark.index])
+      : [];
+    if (mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura') {
+      inspect?.(mark, next && attacks.length ? [...attacks, next] : attacks);
+    } else {
+      inspect?.(mark, attacks);
+    }
     if (n) expanded.set(n, attacks);
   }
+
+  // Synchronize simultaneous single-chord tremolos onto one shared neural/rule clock.
+  for (const grp of singleTremGroups.values()) {
+    if (!grp.length) continue;
+    grp.sort((a, b) => b.note.p - a.note.p);
+    const lead = grp[0];
+    const leadAttacks = performMark(
+      lead.note,
+      lead.mark,
+      byIndex.get(lead.mark.previous ?? -1),
+      byIndex.get(lead.mark.next ?? -1),
+      character,
+      flourish,
+      styleId,
+      ornamentContext?.[lead.mark.index],
+      microGesturePreds?.[lead.mark.index],
+    );
+    inspect?.(lead.mark, leadAttacks);
+    expanded.set(lead.note, leadAttacks);
+    for (let i = 1; i < grp.length; i++) {
+      const { mark, note } = grp[i];
+      const vDelta = note.v - lead.note.v;
+      const attacks = leadAttacks.map((a) => ({
+        ...a,
+        p: note.p,
+        v: clamp(Math.round(a.v + vDelta), 1, 127),
+        scoreTime: note.scoreTime ?? note.s,
+      }));
+      inspect?.(mark, attacks);
+      expanded.set(note, attacks);
+    }
+  }
+
+  // Realize multi-note / chord grace runs cohesively through OrnamentNetV11 (`ctx[41..42]`).
+  for (const grp of graceGroups.values()) {
+    if (!grp.length) continue;
+    grp.sort((a, b) => a.note.s - b.note.s || a.mark.index - b.mark.index);
+    const first = grp[0];
+    const last = grp[grp.length - 1];
+    const prev = byIndex.get(first.mark.previous ?? -1);
+    const princ = byIndex.get(last.mark.next ?? -1);
+    let shaped: SimpleNote[] | null = null;
+    if (activeNeuralGraceGroupRealizer) {
+      shaped = activeNeuralGraceGroupRealizer(
+        grp.map((g) => g.note),
+        grp.map((g) => g.mark),
+        prev,
+        princ,
+        styleId,
+        flourish,
+        ornamentContext?.[first.mark.index],
+        microGesturePreds?.[first.mark.index],
+      );
+    }
+    for (let i = 0; i < grp.length; i++) {
+      const { mark, note } = grp[i];
+      const out = shaped?.[i]
+        ? [shaped[i]]
+        : performMark(
+            note,
+            mark,
+            i === 0 ? prev : grp[i - 1].note,
+            i + 1 < grp.length ? grp[i + 1].note : princ,
+            character,
+            flourish,
+            styleId,
+            ornamentContext?.[mark.index],
+            microGesturePreds?.[mark.index],
+          );
+      const nextRef = i + 1 < grp.length ? grp[i + 1].note : princ;
+      inspect?.(mark, nextRef && out.length ? [...out, nextRef] : out);
+      expanded.set(note, out);
+    }
+  }
+
   for (const chords of pairs.values()) {
     const [a, b] = chords;
     if (!a.length || !b.length) continue;
     const count = a[0].mark.beats!;
     const [start, middle] = chords.map(head => Math.min(...head.map(h => h.note.s)));
+    const first = a[0];
     const last = b[0].mark;
+    const prev = byIndex.get(first.mark.previous ?? -1);
     const next = byIndex.get(last.next ?? -1);
     const gap = next ? next.s - middle : last.writtenDuration;
     const stretch = next && last.writtenGap > 0 ? clamp(gap / last.writtenGap, 0.4, 2.5) : 1;
-    const spans = [middle - start, Math.min(gap, last.writtenDuration * stretch)];
+    const spans: [number, number] = [middle - start, Math.min(gap, last.writtenDuration * stretch)];
     if (spans.some(s => s / count < 0.002)) continue;
+    const neuralPair = activeNeuralChordTremoloRealizer
+      ? activeNeuralChordTremoloRealizer(
+          first.note,
+          b[0].note,
+          first.mark,
+          count,
+          spans,
+          start,
+          middle,
+          prev,
+          next,
+          styleId,
+          flourish,
+          ornamentContext?.[first.mark.index],
+          microGesturePreds?.[first.mark.index],
+        )
+      : null;
     for (const [side, chord] of chords.entries()) {
       for (const { mark, note } of chord) {
         const attacks: SimpleNote[] = [];
         for (let i = side; i < 2 * count; i += 2) {
           const half = i < count ? 0 : 1;
           const anchor = chords[half][0].note;
-          const d = spans[half] / count;
-          attacks.push({ p: note.p, v: note.v, s: (half ? middle : start) + i % count * d, d,
-            scoreTime: anchor.scoreTime ?? anchor.s });
+          const dFallback = spans[half] / count;
+          const s = neuralPair ? neuralPair.onsets[i] : (half ? middle : start) + (i % count) * dFallback;
+          const d = neuralPair ? neuralPair.durs[i] : dFallback;
+          const v = neuralPair ? clamp(Math.round(note.v + neuralPair.velShifts[i]), 16, 118) : note.v;
+          const softRepeat = Boolean(neuralPair?.softRepeat && i >= 2);
+          attacks.push({
+            p: note.p,
+            v,
+            s,
+            d,
+            scoreTime: anchor.scoreTime ?? anchor.s,
+            ...(softRepeat ? { softRepeat: true } : {}),
+          });
         }
         inspect?.(mark, attacks);
         expanded.set(note, attacks);
@@ -414,6 +635,115 @@ export function readLilyOrnaments(midi: Midi, sidecar: string, composer: string)
     }
   }
   return collectOrnaments(midi, marks, composer, undefined, links);
+}
+
+/**
+ * Synthesizes `acciaccatura` / `appoggiatura` ornaments for LilyPond grace runs (mirroring
+ * `parseMusicXmlFile` so seed/catalog `.ly` scores like Schumann's Träumerei also run through
+ * `OrnamentNetV11` grace realization), and flags trills immediately followed by written grace
+ * notes as `nachschlag`. Also links untied grace notes into tied held bass graces (e.g.
+ * `\grace{ bes16 [f'] ~ } <f-3>2.`) without ever chopping the tied note's held duration.
+ */
+export function mergeGraceOrnaments(
+  midi: Midi,
+  performanceMarks: PerformanceMarks,
+  existing: ScoreOrnament[],
+  composer: string,
+): ScoreOrnament[] {
+  const ordered = midi.tracks
+    .flatMap((track) => track.notes)
+    .sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
+  if (!ordered.length) return existing;
+
+  const indexOf = new Map(ordered.map((n, i) => [n, i]));
+  const existingByIdx = new Map<number, ScoreOrnament>();
+  let nextGroupId = 0;
+  for (const o of existing) {
+    existingByIdx.set(o.index, o);
+    if (o.group !== undefined && o.group > nextGroupId) nextGroupId = o.group;
+  }
+
+  const byVoice = new Map<number, Note[]>();
+  for (const n of ordered) {
+    const m = performanceMarks.get(n);
+    if (!m) continue;
+    let list = byVoice.get(m.voice);
+    if (!list) {
+      list = [];
+      byVoice.set(m.voice, list);
+    }
+    list.push(n);
+  }
+
+  const graceMarks = new Map<Note, Ornament>();
+  for (const vNotes of byVoice.values()) {
+    for (let i = 0; i < vNotes.length; i++) {
+      const cur = vNotes[i];
+      const existingOrn = existingByIdx.get(indexOf.get(cur) ?? -1);
+      if (existingOrn?.kind === 'trill' && !existingOrn.nachschlag) {
+        let j = i + 1;
+        while (j < vNotes.length && vNotes[j].ticks === cur.ticks) j++;
+        const nextMark = j < vNotes.length ? performanceMarks.get(vNotes[j]) : undefined;
+        if (nextMark && nextMark.graceOrder != null && nextMark.graceOrder < 0 && !nextMark.tied) {
+          existingOrn.nachschlag = true;
+        }
+      }
+    }
+
+    for (let i = 0; i < vNotes.length; ) {
+      const cur = vNotes[i];
+      const curMark = performanceMarks.get(cur);
+      const curIdx = indexOf.get(cur) ?? -1;
+      if (
+        !curMark ||
+        existingByIdx.has(curIdx) ||
+        curMark.tied ||
+        !(curMark.graceOrder != null && curMark.graceOrder < 0)
+      ) {
+        i++;
+        continue;
+      }
+      const runStart = i;
+      while (i < vNotes.length) {
+        const m = performanceMarks.get(vNotes[i]);
+        const idx = indexOf.get(vNotes[i]) ?? -1;
+        if (!m || existingByIdx.has(idx) || m.tied || !(m.graceOrder != null && m.graceOrder < 0)) {
+          break;
+        }
+        i++;
+      }
+      const princ = i < vNotes.length ? vNotes[i] : undefined;
+      const princMark = princ ? performanceMarks.get(princ) : undefined;
+      // Landing note is either a normal non-grace principal OR a tied held grace note
+      // (such as Schumann Träumerei's `\grace{ bes16 [f'] ~ } <f-3>2.`).
+      if (!princ || (princMark?.graceOrder != null && princMark.graceOrder < 0 && !princMark.tied)) {
+        continue;
+      }
+      const runLen = i - runStart;
+      const groupId = runLen > 1 ? ++nextGroupId : undefined;
+      const intoTiedBass = Boolean(princMark?.tied);
+      for (let k = runStart; k < i; k++) {
+        const gn = vNotes[k];
+        const gm = performanceMarks.get(gn)!;
+        const kind = !intoTiedBass && gm.notation[8] ? 'acciaccatura' : 'appoggiatura';
+        graceMarks.set(gn, {
+          kind,
+          upper: Math.max(gn.midi, princ.midi),
+          lower: Math.min(gn.midi, princ.midi),
+          ...(groupId !== undefined ? { group: groupId } : {}),
+        });
+      }
+    }
+  }
+
+  if (!graceMarks.size) return existing;
+  const added = collectOrnaments(
+    midi,
+    graceMarks,
+    composer,
+    (note) => String(performanceMarks.get(note)?.voice ?? ''),
+  );
+  return existing.length ? [...existing, ...added] : added;
 }
 
 const xmlKinds: Record<string, Kind> = {

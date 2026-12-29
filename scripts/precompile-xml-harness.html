@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Opuslin Precompile MusicXML Harness</title>
+</head>
+<body>
+  <script type="module">
+    import { parseDirectScoreFile } from '/src/engine/scoreImport.ts';
+    import { renderMusicXmlToSvgPages } from '/src/engine/musicXmlSheet.ts';
+    import { readFollowScore } from '/src/engine/followScore.ts';
+
+    async function renderScore({ sourceUrl, fileName, kinds }) {
+      const response = await fetch(sourceUrl);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch score source (${response.status})`);
+      }
+      const buffer = await response.arrayBuffer();
+      const file = new File([buffer], fileName);
+      const parsed = await parseDirectScoreFile(file);
+      if (parsed.kind !== 'musicxml' || !parsed.musicXmlText) {
+        throw new Error(`Expected MusicXML score for ${fileName}, got ${parsed.kind}`);
+      }
+
+      const outputs = {};
+      for (const kind of kinds) {
+        const compact = kind === 'compact';
+        const pages = await renderMusicXmlToSvgPages(
+          parsed.musicXmlText,
+          parsed.measureOrder,
+          compact,
+        );
+        const layout = readFollowScore(pages);
+        outputs[kind] = { pages, layout };
+      }
+
+      return {
+        noteCount: parsed.noteCount,
+        barCount: parsed.barCount,
+        durationSec: parsed.durationSec,
+        outputs,
+      };
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready.catch(() => {});
+    }
+    window.__OPUSLIN_PRECOMPILE__ = { ready: true, renderScore };
+  </script>
+</body>
+</html>

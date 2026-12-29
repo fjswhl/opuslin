@@ -97,7 +97,9 @@ export interface Performance {
   nativeArpeggios?: boolean;
   styleId?: number;
   seed?: number;
+  rubatoVersion?: number;
   ornamentContext?: Record<number, OrnamentContextTuple>;
+  microGesturePreds?: Record<number, readonly number[]>;
 }
 export interface RenderRequest {
   model: LocalModel;
@@ -105,6 +107,7 @@ export interface RenderRequest {
   seed: number;
   styleId?: number;
   cfgScale?: number;
+  arcMode?: number;
   stream?: boolean;
   /** Low-priority background prefetch: yield GPU slices so active playback never drops frames. */
   background?: boolean;

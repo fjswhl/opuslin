@@ -496,10 +496,13 @@ test.describe('Navigation, layout frame & performance invariants', () => {
         return {
           whiteSpace: cs.whiteSpace,
           lineClamp: cs.webkitLineClamp || cs.getPropertyValue('-webkit-line-clamp'),
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
         };
       });
       expect(roamStyles.whiteSpace).toBe('normal');
-      expect(roamStyles.lineClamp).toBe('2');
+      expect(roamStyles.lineClamp).not.toBe('2');
+      expect(roamStyles.scrollHeight).toBeLessThanOrEqual(roamStyles.clientHeight);
 
       const heroMeta = page.locator('.featured-intro > p').first();
       await expect(heroMeta).toBeVisible();

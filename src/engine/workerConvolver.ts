@@ -28,12 +28,17 @@ const TAIL_BLOCK = CONV_BLOCK * TAIL_RATIO; // 8192 samples
 const TAIL_FFT_N = TAIL_BLOCK * 2; // 16384
 const TAIL_FFT_PLAN = getRadix2FftPlan(TAIL_FFT_N);
 
-const LN10_INV_20 = 20 / Math.LN10; // 8.685889638...
-
 /**
- * Computes Chromium / W3C Web Audio `ConvolverNode.normalize = true` scale factor
- * (both 2-channel stereo and 4-channel True-Stereo with exact W3C `0.5` matrix compensation)
- * so worker-rendered concert hall reverb matches WebAudio ConvolverNode loudness 1:1.
+ * Computes the concert-hall IR normalization scale factor:
+ * - 2-channel stereo IRs use Chromium / W3C Web Audio `ConvolverNode.normalize = true` scaling.
+ * - 4-channel True-Stereo IRs (`Y_L = X_L*LL + X_R*RL`, `Y_R = X_L*LR + X_R*RR`) use `Math.SQRT1_2`
+ *   (+3.01 dB above W3C's coherent `0.5` matrix scale) because two uncorrelated diffuse stereo
+ *   channels sum in power (`sqrt(2)`), not coherent amplitude (`2`), maintaining exact 0 dB
+ *   diffuse loudness parity with 2-channel stereo IRs.
+ *
+ * `pianoAudio.ts` applies matching `Math.SQRT2` (+3.01 dB) wet-gain compensation whenever a
+ * 4-channel buffer is assigned directly to Web Audio `ConvolverNode` so Worker playback,
+ * preview `ConvolverNode`, and offline WAV export match 1:1.
  */
 export function computeWebAudioIrScale(
   left: Float32Array,
@@ -74,7 +79,7 @@ export function computeWebAudioIrScale(
   let rms = Math.sqrt(sumSq / (numChannels * len));
   if (!Number.isFinite(rms) || rms < MIN_POWER) rms = MIN_POWER;
   let scale = (1 / rms) * GAIN_CALIBRATION * (GAIN_CALIBRATION_SR / (sampleRate || 48000));
-  if (isTrueStereo) scale *= 0.5;
+  if (isTrueStereo) scale *= Math.SQRT1_2;
   return scale;
 }
 
@@ -86,28 +91,18 @@ class UniformPartitionStage {
 
   parts = 0;
   trueStereo = false;
-  private irLRe: Float32Array[] = [];
-  private irLIm: Float32Array[] = [];
-  private irRRe: Float32Array[] = [];
-  private irRIm: Float32Array[] = [];
-  // Optional cross-channel IR spectra (`LR`: L->R, `RL`: R->L) for True-Stereo 4-ch matrix convolution
-  private irLRRe: Float32Array[] = [];
-  private irLRIm: Float32Array[] = [];
-  private irRLRe: Float32Array[] = [];
-  private irRLIm: Float32Array[] = [];
-  private fdlLRe: Float32Array[] = [];
-  private fdlLIm: Float32Array[] = [];
-  private fdlRRe: Float32Array[] = [];
-  private fdlRIm: Float32Array[] = [];
+  // Interleaved per-partition spectra for sequential L1 cache streaming:
+  // - fdl[p]: [xLR, xLI, xRR, xRI] * halfBins (4 floats/bin)
+  // - ir[p] (trueStereo): [llR, llI, rlR, rlI, lrR, lrI, rrR, rrI] * halfBins (8 floats/bin)
+  // - ir[p] (2-ch):       [lR, lI, rR, rI] * halfBins (4 floats/bin)
+  private irPacked: Float32Array[] = [];
+  private fdlPacked: Float32Array[] = [];
   private fdlHead = 0;
 
   // Scratch & overlap-add buffers (zero per-block GC)
   readonly fftRe: Float32Array;
   readonly fftIm: Float32Array;
-  private readonly accLRe: Float32Array;
-  private readonly accLIm: Float32Array;
-  private readonly accRRe: Float32Array;
-  private readonly accRIm: Float32Array;
+  private readonly accPacked: Float32Array;
   readonly overlapL: Float32Array;
   readonly overlapR: Float32Array;
 
@@ -119,10 +114,7 @@ class UniformPartitionStage {
 
     this.fftRe = new Float32Array(this.fftSize);
     this.fftIm = new Float32Array(this.fftSize);
-    this.accLRe = new Float32Array(this.halfBins);
-    this.accLIm = new Float32Array(this.halfBins);
-    this.accRRe = new Float32Array(this.halfBins);
-    this.accRIm = new Float32Array(this.halfBins);
+    this.accPacked = new Float32Array(this.halfBins * 4);
     this.overlapL = new Float32Array(blockSize);
     this.overlapR = new Float32Array(blockSize);
   }
@@ -182,59 +174,51 @@ class UniformPartitionStage {
     const isTrueStereo = Boolean(lr && rl && lr.length >= startOffset + length && rl.length >= startOffset + length);
     this.parts = numParts;
     this.trueStereo = isTrueStereo;
-    this.irLRe = new Array(numParts);
-    this.irLIm = new Array(numParts);
-    this.irRRe = new Array(numParts);
-    this.irRIm = new Array(numParts);
-    this.irLRRe = isTrueStereo ? new Array(numParts) : [];
-    this.irLRIm = isTrueStereo ? new Array(numParts) : [];
-    this.irRLRe = isTrueStereo ? new Array(numParts) : [];
-    this.irRLIm = isTrueStereo ? new Array(numParts) : [];
-    this.fdlLRe = new Array(numParts);
-    this.fdlLIm = new Array(numParts);
-    this.fdlRRe = new Array(numParts);
-    this.fdlRIm = new Array(numParts);
+    this.irPacked = new Array(numParts);
+    this.fdlPacked = new Array(numParts);
 
     const endLimit = startOffset + length;
     for (let p = 0; p < numParts; p++) {
       const start = startOffset + p * blockSize;
       const end = Math.min(endLimit, start + blockSize);
       const mainPair = this.transformPairToHalfBins(left, right, start, end, scale);
-      this.irLRe[p] = mainPair.aRe;
-      this.irLIm[p] = mainPair.aIm;
-      this.irRRe[p] = mainPair.bRe;
-      this.irRIm[p] = mainPair.bIm;
 
       if (isTrueStereo) {
         const crossPair = this.transformPairToHalfBins(lr!, rl!, start, end, scale);
-        this.irLRRe[p] = crossPair.aRe;
-        this.irLRIm[p] = crossPair.aIm;
-        this.irRLRe[p] = crossPair.bRe;
-        this.irRLIm[p] = crossPair.bIm;
+        const packed = new Float32Array(halfBins * 8);
+        for (let k = 0; k < halfBins; k++) {
+          const o = k << 3;
+          packed[o] = mainPair.aRe[k];     // LL Re
+          packed[o + 1] = mainPair.aIm[k]; // LL Im
+          packed[o + 2] = crossPair.bRe[k]; // RL Re
+          packed[o + 3] = crossPair.bIm[k]; // RL Im
+          packed[o + 4] = crossPair.aRe[k]; // LR Re
+          packed[o + 5] = crossPair.aIm[k]; // LR Im
+          packed[o + 6] = mainPair.bRe[k]; // RR Re
+          packed[o + 7] = mainPair.bIm[k]; // RR Im
+        }
+        this.irPacked[p] = packed;
+      } else {
+        const packed = new Float32Array(halfBins * 4);
+        for (let k = 0; k < halfBins; k++) {
+          const o = k << 2;
+          packed[o] = mainPair.aRe[k];
+          packed[o + 1] = mainPair.aIm[k];
+          packed[o + 2] = mainPair.bRe[k];
+          packed[o + 3] = mainPair.bIm[k];
+        }
+        this.irPacked[p] = packed;
       }
 
-      this.fdlLRe[p] = new Float32Array(halfBins);
-      this.fdlLIm[p] = new Float32Array(halfBins);
-      this.fdlRRe[p] = new Float32Array(halfBins);
-      this.fdlRIm[p] = new Float32Array(halfBins);
+      this.fdlPacked[p] = new Float32Array(halfBins * 4);
     }
   }
 
   clearPartitions(): void {
     this.parts = 0;
     this.trueStereo = false;
-    this.irLRe = [];
-    this.irLIm = [];
-    this.irRRe = [];
-    this.irRIm = [];
-    this.irLRRe = [];
-    this.irLRIm = [];
-    this.irRLRe = [];
-    this.irRLIm = [];
-    this.fdlLRe = [];
-    this.fdlLIm = [];
-    this.fdlRRe = [];
-    this.fdlRIm = [];
+    this.irPacked = [];
+    this.fdlPacked = [];
   }
 
   reset(): void {
@@ -242,10 +226,7 @@ class UniformPartitionStage {
     this.overlapL.fill(0);
     this.overlapR.fill(0);
     for (let p = 0; p < this.parts; p++) {
-      this.fdlLRe[p].fill(0);
-      this.fdlLIm[p].fill(0);
-      this.fdlRRe[p].fill(0);
-      this.fdlRIm[p].fill(0);
+      this.fdlPacked[p].fill(0);
     }
   }
 
@@ -263,108 +244,107 @@ class UniformPartitionStage {
     this.fftPlan.forward(re, im);
 
     const head = this.fdlHead;
-    const curLRe = this.fdlLRe[head];
-    const curLIm = this.fdlLIm[head];
-    const curRRe = this.fdlRRe[head];
-    const curRIm = this.fdlRIm[head];
+    const curFdl = this.fdlPacked[head];
     for (let k = 0; k < halfBins; k++) {
       const m = (fftSize - k) & fftMask;
-      curLRe[k] = 0.5 * (re[k] + re[m]);
-      curLIm[k] = 0.5 * (im[k] - im[m]);
-      curRRe[k] = 0.5 * (im[k] + im[m]);
-      curRIm[k] = -0.5 * (re[k] - re[m]);
+      const o = k << 2;
+      curFdl[o] = 0.5 * (re[k] + re[m]);
+      curFdl[o + 1] = 0.5 * (im[k] - im[m]);
+      curFdl[o + 2] = 0.5 * (im[k] + im[m]);
+      curFdl[o + 3] = -0.5 * (re[k] - re[m]);
     }
 
-    const accLRe = this.accLRe;
-    const accLIm = this.accLIm;
-    const accRRe = this.accRRe;
-    const accRIm = this.accRIm;
-    accLRe.fill(0);
-    accLIm.fill(0);
-    accRRe.fill(0);
-    accRIm.fill(0);
+    const acc = this.accPacked;
+    acc.fill(0);
 
     const parts = this.parts;
+    const fdlPacked = this.fdlPacked;
+    const irPacked = this.irPacked;
+
+    // L1-cache-tiled (256 bins = 4 KB acc tile) interleaved 2-partition unrolled MAC:
+    // bit-exact linear 4-ch True-Stereo / 2-ch stereo convolution with ~2x lower memory traffic!
     if (this.trueStereo) {
-      for (let p = 0; p < parts; p++) {
-        let slot = head - p;
-        if (slot < 0) slot += parts;
-        const xLRe = this.fdlLRe[slot];
-        const xLIm = this.fdlLIm[slot];
-        const xRRe = this.fdlRRe[slot];
-        const xRIm = this.fdlRIm[slot];
-        const hLLRe = this.irLRe[p];
-        const hLLIm = this.irLIm[p];
-        const hRRRe = this.irRRe[p];
-        const hRRIm = this.irRIm[p];
-        const hLRRe = this.irLRRe[p];
-        const hLRIm = this.irLRIm[p];
-        const hRLRe = this.irRLRe[p];
-        const hRLIm = this.irRLIm[p];
-        for (let k = 0; k < halfBins; k++) {
-          const xlR = xLRe[k];
-          const xlI = xLIm[k];
-          const xrR = xRRe[k];
-          const xrI = xRIm[k];
-
-          // Y_L = X_L * H_LL + X_R * H_RL
-          const llR = hLLRe[k];
-          const llI = hLLIm[k];
-          const rlR = hRLRe[k];
-          const rlI = hRLIm[k];
-          accLRe[k] += (xlR * llR - xlI * llI) + (xrR * rlR - xrI * rlI);
-          accLIm[k] += (xlR * llI + xlI * llR) + (xrR * rlI + xrI * rlR);
-
-          // Y_R = X_L * H_LR + X_R * H_RR
-          const lrR = hLRRe[k];
-          const lrI = hLRIm[k];
-          const rrR = hRRRe[k];
-          const rrI = hRRIm[k];
-          accRRe[k] += (xlR * lrR - xlI * lrI) + (xrR * rrR - xrI * rrI);
-          accRIm[k] += (xlR * lrI + xlI * lrR) + (xrR * rrI + xrI * rrR);
+      for (let k0 = 0; k0 < halfBins; k0 += 256) {
+        const k1 = k0 + 256 < halfBins ? k0 + 256 : halfBins;
+        let p = 0;
+        for (; p + 1 < parts; p += 2) {
+          let s0 = head - p;
+          if (s0 < 0) s0 += parts;
+          let s1 = s0 - 1;
+          if (s1 < 0) s1 += parts;
+          const x0 = fdlPacked[s0];
+          const x1 = fdlPacked[s1];
+          const h0 = irPacked[p];
+          const h1 = irPacked[p + 1];
+          for (let k = k0; k < k1; k++) {
+            const k4 = k << 2;
+            const k8 = k << 3;
+            const xl0R = x0[k4], xl0I = x0[k4 + 1], xr0R = x0[k4 + 2], xr0I = x0[k4 + 3];
+            const xl1R = x1[k4], xl1I = x1[k4 + 1], xr1R = x1[k4 + 2], xr1I = x1[k4 + 3];
+            acc[k4] +=
+              (xl0R * h0[k8] - xl0I * h0[k8 + 1]) + (xr0R * h0[k8 + 2] - xr0I * h0[k8 + 3]) +
+              (xl1R * h1[k8] - xl1I * h1[k8 + 1]) + (xr1R * h1[k8 + 2] - xr1I * h1[k8 + 3]);
+            acc[k4 + 1] +=
+              (xl0R * h0[k8 + 1] + xl0I * h0[k8]) + (xr0R * h0[k8 + 3] + xr0I * h0[k8 + 2]) +
+              (xl1R * h1[k8 + 1] + xl1I * h1[k8]) + (xr1R * h1[k8 + 3] + xr1I * h1[k8 + 2]);
+            acc[k4 + 2] +=
+              (xl0R * h0[k8 + 4] - xl0I * h0[k8 + 5]) + (xr0R * h0[k8 + 6] - xr0I * h0[k8 + 7]) +
+              (xl1R * h1[k8 + 4] - xl1I * h1[k8 + 5]) + (xr1R * h1[k8 + 6] - xr1I * h1[k8 + 7]);
+            acc[k4 + 3] +=
+              (xl0R * h0[k8 + 5] + xl0I * h0[k8 + 4]) + (xr0R * h0[k8 + 7] + xr0I * h0[k8 + 6]) +
+              (xl1R * h1[k8 + 5] + xl1I * h1[k8 + 4]) + (xr1R * h1[k8 + 7] + xr1I * h1[k8 + 6]);
+          }
+        }
+        if (p < parts) {
+          let slot = head - p;
+          if (slot < 0) slot += parts;
+          const x = fdlPacked[slot];
+          const h = irPacked[p];
+          for (let k = k0; k < k1; k++) {
+            const k4 = k << 2;
+            const k8 = k << 3;
+            const xlR = x[k4], xlI = x[k4 + 1], xrR = x[k4 + 2], xrI = x[k4 + 3];
+            acc[k4] += (xlR * h[k8] - xlI * h[k8 + 1]) + (xrR * h[k8 + 2] - xrI * h[k8 + 3]);
+            acc[k4 + 1] += (xlR * h[k8 + 1] + xlI * h[k8]) + (xrR * h[k8 + 3] + xrI * h[k8 + 2]);
+            acc[k4 + 2] += (xlR * h[k8 + 4] - xlI * h[k8 + 5]) + (xrR * h[k8 + 6] - xrI * h[k8 + 7]);
+            acc[k4 + 3] += (xlR * h[k8 + 5] + xlI * h[k8 + 4]) + (xrR * h[k8 + 7] + xrI * h[k8 + 6]);
+          }
         }
       }
     } else {
-      for (let p = 0; p < parts; p++) {
-        let slot = head - p;
-        if (slot < 0) slot += parts;
-        const xLRe = this.fdlLRe[slot];
-        const xLIm = this.fdlLIm[slot];
-        const xRRe = this.fdlRRe[slot];
-        const xRIm = this.fdlRIm[slot];
-        const hLRe = this.irLRe[p];
-        const hLIm = this.irLIm[p];
-        const hRRe = this.irRRe[p];
-        const hRIm = this.irRIm[p];
-        for (let k = 0; k < halfBins; k++) {
-          const a = xLRe[k];
-          const b = xLIm[k];
-          const c = hLRe[k];
-          const d = hLIm[k];
-          accLRe[k] += a * c - b * d;
-          accLIm[k] += a * d + b * c;
-
-          const e = xRRe[k];
-          const f = xRIm[k];
-          const g = hRRe[k];
-          const h = hRIm[k];
-          accRRe[k] += e * g - f * h;
-          accRIm[k] += e * h + f * g;
+      for (let k0 = 0; k0 < halfBins; k0 += 256) {
+        const k1 = k0 + 256 < halfBins ? k0 + 256 : halfBins;
+        for (let p = 0; p < parts; p++) {
+          let slot = head - p;
+          if (slot < 0) slot += parts;
+          const x = fdlPacked[slot];
+          const h = irPacked[p];
+          for (let k = k0; k < k1; k++) {
+            const k4 = k << 2;
+            const a = x[k4], b = x[k4 + 1], c = h[k4], d = h[k4 + 1];
+            acc[k4] += a * c - b * d;
+            acc[k4 + 1] += a * d + b * c;
+            const e = x[k4 + 2], f = x[k4 + 3], g = h[k4 + 2], j = h[k4 + 3];
+            acc[k4 + 2] += e * g - f * j;
+            acc[k4 + 3] += e * j + f * g;
+          }
         }
       }
     }
 
     this.fdlHead = head + 1 >= parts ? 0 : head + 1;
 
-    re[0] = accLRe[0] - accRIm[0];
-    im[0] = accLIm[0] + accRRe[0];
-    re[blockSize] = accLRe[blockSize] - accRIm[blockSize];
-    im[blockSize] = accLIm[blockSize] + accRRe[blockSize];
+    re[0] = acc[0] - acc[3];
+    im[0] = acc[1] + acc[2];
+    const lastO = blockSize << 2;
+    re[blockSize] = acc[lastO] - acc[lastO + 3];
+    im[blockSize] = acc[lastO + 1] + acc[lastO + 2];
     for (let k = 1; k < blockSize; k++) {
-      const lRe = accLRe[k];
-      const lIm = accLIm[k];
-      const rRe = accRRe[k];
-      const rIm = accRIm[k];
+      const o = k << 2;
+      const lRe = acc[o];
+      const lIm = acc[o + 1];
+      const rRe = acc[o + 2];
+      const rIm = acc[o + 3];
       re[k] = lRe - rIm;
       im[k] = lIm + rRe;
       const m = fftSize - k;
@@ -459,7 +439,7 @@ export class WorkerHallConvolver {
 
   /**
    * Loads a 2-channel stereo IR (`left`, `right`) or 4-channel True-Stereo IR
-   * (`left = LL`, `right = RR`, `lr = L->R`, `rl = R->L`) with exact W3C normalization.
+   * (`left = LL`, `right = RR`, `lr = L->R`, `rl = R->L`) with equal-power diffuse normalization.
    */
   setImpulseResponse(
     left: Float32Array,
@@ -520,10 +500,17 @@ export class WorkerHallConvolver {
 
   /**
    * Convolves one 1024-sample stereo dry block through 90 Hz HP + Hall IR (2-ch or True-Stereo 4-ch),
-   * mixing `wetGain * wet` directly into `bufL` / `bufR` in-place.
+   * mixing `earlyWetGain * stage1Early + diffuseWetGain * stage2Diffuse` directly into `bufL` / `bufR`
+   * in-place. When `diffuseWetGain` is omitted, both stages share `wetGain` (exact linear convolution).
    */
-  processBlock1024InPlace(bufL: Float32Array, bufR: Float32Array, offset: number, wetGain: number): void {
-    if (this.headStage.parts === 0 || wetGain <= 0.0005) return;
+  processBlock1024InPlace(
+    bufL: Float32Array,
+    bufR: Float32Array,
+    offset: number,
+    wetGain: number,
+    diffuseWetGain = wetGain,
+  ): void {
+    if (this.headStage.parts === 0 || (wetGain <= 0.0005 && diffuseWetGain <= 0.0005)) return;
 
     const re = this.headStage.fftRe;
     const im = this.headStage.fftIm;
@@ -587,11 +574,20 @@ export class WorkerHallConvolver {
     if (hasTail) {
       const tOutL = this.tailOutL!;
       const tOutR = this.tailOutR!;
-      for (let n = 0; n < CONV_BLOCK; n++) {
-        bufL[offset + n] += (re[n] + ovL[n] + tOutL[tailSubOff + n]) * wetGain;
-        bufR[offset + n] += (im[n] + ovR[n] + tOutR[tailSubOff + n]) * wetGain;
-        ovL[n] = re[CONV_BLOCK + n];
-        ovR[n] = im[CONV_BLOCK + n];
+      if (diffuseWetGain === wetGain) {
+        for (let n = 0; n < CONV_BLOCK; n++) {
+          bufL[offset + n] += (re[n] + ovL[n] + tOutL[tailSubOff + n]) * wetGain;
+          bufR[offset + n] += (im[n] + ovR[n] + tOutR[tailSubOff + n]) * wetGain;
+          ovL[n] = re[CONV_BLOCK + n];
+          ovR[n] = im[CONV_BLOCK + n];
+        }
+      } else {
+        for (let n = 0; n < CONV_BLOCK; n++) {
+          bufL[offset + n] += (re[n] + ovL[n]) * wetGain + tOutL[tailSubOff + n] * diffuseWetGain;
+          bufR[offset + n] += (im[n] + ovR[n]) * wetGain + tOutR[tailSubOff + n] * diffuseWetGain;
+          ovL[n] = re[CONV_BLOCK + n];
+          ovR[n] = im[CONV_BLOCK + n];
+        }
       }
       // Once all 8 small blocks (8192 samples) have accumulated, compute the next
       // 8192-sample tail super-block ready for the upcoming 8 small blocks!
@@ -610,182 +606,11 @@ export class WorkerHallConvolver {
   }
 }
 
-/**
- * Worker-side studio mastering stage tuned for concert-grand piano loudness & zero-distortion peak control:
- *  1. +9.0 dB monitor gain (lifts quiet lyrical works out of -31 LUFS into full -24..-16 LUFS concert loudness)
- *  2. Gentle linked-stereo musical soft-knee bus compressor (-7.0 dB, 11 dB knee, 2.2:1, 5 ms / 180 ms)
- *  3. True 3.0 ms lookahead brickwall peak limiter (ceiling -1.1 dBFS = 0.88, O(1) monotonic sliding max)
- *     so dense fortissimo chords & rapid arpeggios NEVER hit nonlinear distortion or DAC inter-sample clipping!
- *  4. Untouched C1 safety ceiling at 0.95 as a mathematical belt-and-suspenders guard.
- */
-export const MASTER_MONITOR_GAIN_DB = 9.0;
-
-export class WorkerMasterLimiter {
-  private readonly monitorGain = Math.pow(10, MASTER_MONITOR_GAIN_DB / 20);
-  private readonly atkCoeff: number;
-  private readonly relCoeff: number;
-  private readonly lookahead: number;
-  private readonly ringMask = 255;
-  private readonly delayL = new Float32Array(256);
-  private readonly delayR = new Float32Array(256);
-  private readonly dqIdx = new Int32Array(256);
-  private readonly dqVal = new Float32Array(256);
-  private readonly limAtkCoeff: number;
-  private readonly limRelCoeff: number;
-  private envDb = -28;
-  private limGain = 1.0;
-  private writePos = 0;
-  private sampleIndex = 0;
-  private dqHead = 0;
-  private dqTail = 0;
-
-  constructor(sampleRate: number) {
-    const sr = sampleRate || 48000;
-    this.atkCoeff = 1 - Math.exp(-1 / (0.005 * sr));
-    this.relCoeff = 1 - Math.exp(-1 / (0.18 * sr));
-    // 3.0 ms lookahead (132 samples @ 44.1 kHz, 144 samples @ 48 kHz; fits inside 256-sample ring)
-    this.lookahead = Math.max(32, Math.min(200, Math.round(0.003 * sr)));
-    // Settle ~99% of gain reduction smoothly within the 3 ms lookahead window -> zero overshoot & zero click
-    this.limAtkCoeff = 1 - Math.exp(-4.6 / this.lookahead);
-    this.limRelCoeff = 1 - Math.exp(-1 / (0.095 * sr));
-  }
-
-  get latencySamples(): number {
-    return this.lookahead;
-  }
-
-  reset(): void {
-    this.envDb = -28;
-    this.limGain = 1.0;
-    this.writePos = 0;
-    this.sampleIndex = 0;
-    this.dqHead = 0;
-    this.dqTail = 0;
-    this.delayL.fill(0);
-    this.delayR.fill(0);
-  }
-
-  processInPlace(bufL: Float32Array, bufR: Float32Array, offset: number, frames: number): void {
-    const mon = this.monitorGain;
-    const atk = this.atkCoeff;
-    const rel = this.relCoeff;
-    const thresh = -7.0;
-    const halfKnee = 5.5; // 11 dB soft knee -> 100% transparent linear dynamics below -12.5 dBFS
-    const slope = 1 - 1 / 2.2;
-    const kneeFactor = slope / (4 * halfKnee);
-    const kneeLinear = 0.23713737; // 10^(-12.5 / 20)
-    const ceiling = 0.88; // -1.11 dBFS true-peak headroom for 44.1/48 kHz DACs
-    const clipKnee = 0.89;
-    const clipHeadroom = 0.95 - clipKnee;
-
-    const look = this.lookahead;
-    const mask = this.ringMask;
-    const delayL = this.delayL;
-    const delayR = this.delayR;
-    const dqIdx = this.dqIdx;
-    const dqVal = this.dqVal;
-    const limAtk = this.limAtkCoeff;
-    const limRel = this.limRelCoeff;
-
-    let envDb = this.envDb;
-    let limGain = this.limGain;
-    let wp = this.writePos;
-    let sIdx = this.sampleIndex;
-    let dqH = this.dqHead;
-    let dqT = this.dqTail;
-
-    for (let i = 0; i < frames; i++) {
-      const idx = offset + i;
-      let l = bufL[idx] * mon;
-      let r = bufR[idx] * mon;
-
-      const al0 = l < 0 ? -l : l;
-      const ar0 = r < 0 ? -r : r;
-      const peak0 = al0 > ar0 ? al0 : ar0;
-
-      // 1. Gentle musical bus compressor (fast-path skips Math.log below -12.5 dBFS while keeping
-      //    envDb floored at -28 dB so sudden fortissimo bursts never outrun the attack envelope!)
-      if (peak0 <= kneeLinear && envDb <= -12.5) {
-        envDb += rel * (-28 - envDb);
-      } else {
-        const inDb = peak0 > 1e-6 ? Math.log(peak0) * LN10_INV_20 : -96;
-        const clampedInDb = inDb < -28 ? -28 : inDb;
-        const coeff = clampedInDb > envDb ? atk : rel;
-        envDb += coeff * (clampedInDb - envDb);
-
-        const over = envDb - thresh;
-        if (over > -halfKnee) {
-          const grDb = over < halfKnee ? kneeFactor * (over + halfKnee) * (over + halfKnee) : slope * over;
-          const gain = Math.exp(-grDb * 0.11512925464970229);
-          l *= gain;
-          r *= gain;
-        }
-      }
-
-      // 2. Write compressed stereo sample into 3 ms lookahead ring & update O(1) sliding max deque
-      const al1 = l < 0 ? -l : l;
-      const ar1 = r < 0 ? -r : r;
-      const cPeak = al1 > ar1 ? al1 : ar1;
-
-      delayL[wp] = l;
-      delayR[wp] = r;
-
-      while (dqH !== dqT && dqVal[(dqT - 1) & mask] <= cPeak) {
-        dqT = (dqT - 1) & mask;
-      }
-      dqIdx[dqT] = sIdx;
-      dqVal[dqT] = cPeak;
-      dqT = (dqT + 1) & mask;
-
-      const expiredBefore = sIdx - look;
-      while (dqH !== dqT && dqIdx[dqH] <= expiredBefore) {
-        dqH = (dqH + 1) & mask;
-      }
-
-      const rp = (wp - look) & mask;
-      let dL = delayL[rp];
-      let dR = delayR[rp];
-
-      // 3. Smooth lookahead brickwall gain reduction (catches peaks BEFORE they exit delay line!)
-      const winPeak = dqH !== dqT ? dqVal[dqH] : 0;
-      const targetLim = winPeak > ceiling ? ceiling / winPeak : 1.0;
-      if (targetLim < limGain) {
-        limGain += limAtk * (targetLim - limGain);
-        if (limGain < targetLim) limGain = targetLim;
-      } else if (limGain < 0.99995) {
-        limGain += limRel * (targetLim - limGain);
-        if (limGain > 0.99995 && targetLim === 1.0) limGain = 1.0;
-      }
-
-      if (limGain < 1.0) {
-        dL *= limGain;
-        dR *= limGain;
-      }
-
-      // 4. Belt-and-suspenders C1 safety ceiling (untouched in normal operation)
-      const adL = dL < 0 ? -dL : dL;
-      if (adL > clipKnee) {
-        const y = clipKnee + clipHeadroom * Math.tanh((adL - clipKnee) / clipHeadroom);
-        dL = dL < 0 ? -y : y;
-      }
-      const adR = dR < 0 ? -dR : dR;
-      if (adR > clipKnee) {
-        const y = clipKnee + clipHeadroom * Math.tanh((adR - clipKnee) / clipHeadroom);
-        dR = dR < 0 ? -y : y;
-      }
-
-      bufL[idx] = dL;
-      bufR[idx] = dR;
-
-      wp = (wp + 1) & mask;
-      sIdx++;
-    }
-
-    this.envDb = envDb;
-    this.limGain = limGain;
-    this.writePos = wp;
-    this.sampleIndex = sIdx;
-    this.dqHead = dqH;
-    this.dqTail = dqT;
-  }
-}
+export {
+  MASTER_COMP_KNEE_DB,
+  MASTER_COMP_RATIO,
+  MASTER_COMP_THRESHOLD_DB,
+  MASTER_LIMITER_CEILING_DB,
+  MASTER_MONITOR_GAIN_DB,
+  WorkerMasterLimiter,
+} from './workerMasterLimiter';
