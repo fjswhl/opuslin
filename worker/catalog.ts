@@ -20,6 +20,10 @@ import {
 } from './playlists';
 import formats from '../catalog/formats.json';
 import { storageKey } from '../catalog/objects.mjs';
+import {
+  PRECOMPILED_ROUTE_PREFIX,
+  parsePrecompiledArtifactPath,
+} from '../catalog/precompiled.mjs';
 
 interface CatalogEnv {
   CATALOG: D1Database;
@@ -39,6 +43,8 @@ const EDITORIAL_ISOLATE_CACHE_TTL_MS = 30 * 1000;
 const ISOLATE_CACHE_MAX_ENTRIES = 128;
 const ISOLATE_CACHE_MAX_BYTES = 4 * 1024 * 1024;
 const ISOLATE_CACHE_MAX_ENTRY_BYTES = 512 * 1024;
+const PRECOMPILED_CACHE_CONTROL = 'public, max-age=31536000, immutable, no-transform';
+const PRECOMPILED_EDGE_CACHE_MAX_BYTES = 2_000_000;
 const BINARY_SCORE_EXTENSIONS = new Set(['mxl', 'mid', 'midi', 'pdf', 'mscz']);
 
 const editorialRevision = (() => {
@@ -287,6 +293,48 @@ async function catalogFile(
   );
   // Cache API tees the response stream. Bound buffered data on slow clients.
   const cacheable = object.size <= (compressed ? 32_768 : 2_000_000);
+  return { response, cacheable };
+}
+
+async function precompiledFile(
+  path: string,
+  bucket: R2Bucket,
+  ifNoneMatch: string | null,
+): Promise<{ response: Response; cacheable: boolean }> {
+  const parsed = parsePrecompiledArtifactPath(path);
+  if (!parsed) return { response: missing(), cacheable: false };
+  const { key, etag } = parsed;
+  if (matchesIfNoneMatch(ifNoneMatch, etag)) {
+    const head = await bucket.head(key);
+    if (!head) return { response: missing(), cacheable: false };
+    return {
+      response: new Response(null, {
+        status: 304,
+        headers: {
+          etag,
+          'cache-control': PRECOMPILED_CACHE_CONTROL,
+          'x-content-type-options': 'nosniff',
+          'cross-origin-resource-policy': 'same-origin',
+        },
+      }),
+      cacheable: false,
+    };
+  }
+  const object = await bucket.get(key);
+  if (!object) return { response: missing(), cacheable: false };
+  const response = new Response(object.body, {
+    headers: {
+      'content-type': 'application/octet-stream',
+      'content-length': String(object.size),
+      'content-security-policy': "sandbox; default-src 'none'",
+      'x-content-type-options': 'nosniff',
+      'cross-origin-resource-policy': 'same-origin',
+      etag,
+      'cache-control': PRECOMPILED_CACHE_CONTROL,
+    },
+  });
+  // Cache API tees the response stream. Bound buffered data on slow clients.
+  const cacheable = object.size <= PRECOMPILED_EDGE_CACHE_MAX_BYTES;
   return { response, cacheable };
 }
 
@@ -595,7 +643,10 @@ export async function catalogApi(
     edgeUrl.hostname = 'opuslin.uk';
   }
   const cacheUrl = edgeUrl.toString();
-  const isJsonEndpoint = url.pathname.startsWith('/api/catalog/') && !url.pathname.startsWith(filesRoute);
+  const isJsonEndpoint =
+    url.pathname.startsWith('/api/catalog/') &&
+    !url.pathname.startsWith(filesRoute) &&
+    !url.pathname.startsWith(PRECOMPILED_ROUTE_PREFIX);
   const ifNoneMatch = request.headers.get('if-none-match');
   if (isJsonEndpoint) {
     const memHit = readIsolateCache(env.CATALOG, isolateKey);
@@ -623,6 +674,14 @@ export async function catalogApi(
       );
       response = file.response;
       cacheable = file.cacheable;
+    } else if (url.pathname.startsWith(PRECOMPILED_ROUTE_PREFIX)) {
+      const artifact = await precompiledFile(
+        url.pathname.slice(PRECOMPILED_ROUTE_PREFIX.length),
+        env.BIG_FILES,
+        ifNoneMatch,
+      );
+      response = artifact.response;
+      cacheable = artifact.cacheable;
     } else {
       response = await readCatalog(url, env);
     }
