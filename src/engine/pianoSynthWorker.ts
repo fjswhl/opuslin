@@ -719,7 +719,7 @@ function renderOneSegment(): void {
         const nextDepth = pev.depth ?? (pev.down ? 1 : 0);
         const prevDepth = symp?.currentPedalDepth ?? 0;
         if (!activeMultiChannel && releasePlayer?.ready && symp) {
-          const dampedKeys = symp.collectPedalReleaseKeys(nextDepth, 3);
+          const dampedKeys = symp.collectPedalReleaseKeys(nextDepth, 2);
           let dampedE = 0;
           for (let k = 0; k < dampedKeys.length; k++) {
             const dk = dampedKeys[k];
@@ -728,9 +728,9 @@ function renderOneSegment(): void {
           }
           if (releasePlayer.hasPedalClips) {
             const delta = nextDepth - prevDepth;
-            if (delta >= 0.25 && prevDepth < 0.35) {
+            if (delta >= 0.42 && prevDepth < 0.25) {
               releasePlayer.triggerPedalAction(true, delta, 0);
-            } else if (delta <= -0.25 && prevDepth >= 0.36 && nextDepth < 0.28) {
+            } else if (delta <= -0.42 && prevDepth >= 0.48 && nextDepth < 0.2) {
               releasePlayer.triggerPedalAction(false, -delta, dampedE);
             }
           }
