@@ -249,13 +249,21 @@ export class FastFilmNewtShaper {
   private w2 = new Float32Array(MLP_OUT * MLP_HID);
   private b2 = new Float32Array(MLP_OUT);
 
-  // Control-rate FiLM state
+  // Control-rate FiLM state (per-sample ramped across blocks -> strictly zero block-boundary clicks!)
   private readonly regVel = new Float32Array(4);
   private pedalDepth = 0;
+  private pedalSmooth = 0;
   private ucDepth = 0;
+  private ucSmooth = 0;
+  private paramsInitialized = false;
   private readonly mlpIn = new Float32Array(MLP_IN);
   private readonly mlpHid = new Float32Array(MLP_HID);
   private readonly mlpOut = new Float32Array(MLP_OUT);
+  private readonly prevGamma = new Float32Array([1, 1, 1, 1]);
+  private readonly prevBeta = new Float32Array(4);
+  private readonly prevMix = new Float32Array(4);
+  private readonly prevGain = new Float32Array([1, 1, 1, 1]);
+  private readonly prevZeroBias = new Float32Array(4);
   private readonly curGamma = new Float32Array([1, 1, 1, 1]);
   private readonly curBeta = new Float32Array(4);
   private readonly curMix = new Float32Array(4);
@@ -371,7 +379,15 @@ export class FastFilmNewtShaper {
   reset(): void {
     this.regVel.fill(0);
     this.pedalDepth = 0;
+    this.pedalSmooth = 0;
     this.ucDepth = 0;
+    this.ucSmooth = 0;
+    this.paramsInitialized = false;
+    this.prevGamma.fill(1);
+    this.prevBeta.fill(0);
+    this.prevMix.fill(0);
+    this.prevGain.fill(1);
+    this.prevZeroBias.fill(0);
     this.curGamma.fill(1);
     this.curBeta.fill(0);
     this.curMix.fill(0);
@@ -454,8 +470,11 @@ export class FastFilmNewtShaper {
       const next = this.regVel[r] * Math.exp(-dtBlock / tau);
       this.regVel[r] = next < 0.002 ? 0 : next;
     }
-    inp[4] = this.pedalDepth;
-    inp[5] = this.ucDepth;
+    const ctrlAlpha = 1.0 - Math.exp(-dtBlock / 0.028); // Smooth 28 ms pedal/una-corda glide (zero pedal-toggle clicks)
+    this.pedalSmooth += ctrlAlpha * (this.pedalDepth - this.pedalSmooth);
+    this.ucSmooth += ctrlAlpha * (this.ucDepth - this.ucSmooth);
+    inp[4] = this.pedalSmooth;
+    inp[5] = this.ucSmooth;
     this.ucDepth *= Math.exp(-dtBlock / 0.8);
 
     const w1 = this.w1;
@@ -486,7 +505,8 @@ export class FastFilmNewtShaper {
       out[k] = sum;
     }
 
-    const alpha = Math.min(1.0, dtBlock / 0.004); // ~4 ms fast responsive block-rate parameter glide
+    const alpha = 1.0 - Math.exp(-dtBlock / 0.016); // Smooth 16 ms FiLM glide + per-sample ramp -> zero zipper noise
+    const init = !this.paramsInitialized;
     for (let b = 0; b < BANDS; b++) {
       const targetGamma = clamp(softplus(out[b]), 0.25, 3.0);
       const targetBeta = 0.35 * tanhApprox(out[4 + b]);
@@ -494,18 +514,38 @@ export class FastFilmNewtShaper {
       const targetTiltDb = 3.0 * tanhApprox(out[12 + b]);
       const targetGain = Math.pow(10, targetTiltDb / 20);
 
-      this.curGamma[b] += alpha * (targetGamma - this.curGamma[b]);
-      this.curBeta[b] += alpha * (targetBeta - this.curBeta[b]);
-      this.curMix[b] += alpha * (targetMix - this.curMix[b]);
-      this.curGain[b] += alpha * (targetGain - this.curGain[b]);
-      this.lutZeroBias[b] = this.evalLut(b, this.curBeta[b]);
+      if (init) {
+        this.curGamma[b] = targetGamma;
+        this.curBeta[b] = targetBeta;
+        this.curMix[b] = targetMix;
+        this.curGain[b] = targetGain;
+        this.lutZeroBias[b] = this.evalLut(b, targetBeta);
+        this.prevGamma[b] = this.curGamma[b];
+        this.prevBeta[b] = this.curBeta[b];
+        this.prevMix[b] = this.curMix[b];
+        this.prevGain[b] = this.curGain[b];
+        this.prevZeroBias[b] = this.lutZeroBias[b];
+      } else {
+        this.prevGamma[b] = this.curGamma[b];
+        this.prevBeta[b] = this.curBeta[b];
+        this.prevMix[b] = this.curMix[b];
+        this.prevGain[b] = this.curGain[b];
+        this.prevZeroBias[b] = this.lutZeroBias[b];
+
+        this.curGamma[b] += alpha * (targetGamma - this.curGamma[b]);
+        this.curBeta[b] += alpha * (targetBeta - this.curBeta[b]);
+        this.curMix[b] += alpha * (targetMix - this.curMix[b]);
+        this.curGain[b] += alpha * (targetGain - this.curGain[b]);
+        this.lutZeroBias[b] = this.evalLut(b, this.curBeta[b]);
+      }
     }
+    this.paramsInitialized = true;
   }
 
   /**
    * Processes one stereo audio block in-place through the phase-exact 4-band TPT LR2 crossover,
    * per-band RMS normalization, FiLM-conditioned 512-entry LUT waveshapers, and linear spectral
-   * contour. Strictly zero allocations, zero DC offset, and zero polyphonic IMD.
+   * contour. Strictly zero allocations, zero DC offset, zero block-boundary clicks, and zero polyphonic IMD.
    */
   processInPlace(bufL: Float32Array, bufR: Float32Array, frames: number): void {
     if (frames <= 0) return;
@@ -535,31 +575,6 @@ export class FastFilmNewtShaper {
     const f2 = this.rmsFloors[2];
     const f3 = this.rmsFloors[3];
 
-    const gam0 = this.curGamma[0],
-      gam1 = this.curGamma[1],
-      gam2 = this.curGamma[2],
-      gam3 = this.curGamma[3];
-    const invGam0 = 1.0 / gam0,
-      invGam1 = 1.0 / gam1,
-      invGam2 = 1.0 / gam2,
-      invGam3 = 1.0 / gam3;
-    const bet0 = this.curBeta[0],
-      bet1 = this.curBeta[1],
-      bet2 = this.curBeta[2],
-      bet3 = this.curBeta[3];
-    const zb0 = this.lutZeroBias[0],
-      zb1 = this.lutZeroBias[1],
-      zb2 = this.lutZeroBias[2],
-      zb3 = this.lutZeroBias[3];
-    const mix0 = this.curMix[0],
-      mix1 = this.curMix[1],
-      mix2 = this.curMix[2],
-      mix3Base = this.curMix[3];
-    const gn0 = this.curGain[0],
-      gn1 = this.curGain[1],
-      gn2 = this.curGain[2],
-      gn3 = this.curGain[3];
-
     const lut0 = this.luts[0],
       lut1 = this.luts[1],
       lut2 = this.luts[2],
@@ -567,13 +582,56 @@ export class FastFilmNewtShaper {
     const maxX = this.lutMaxX;
     const invSpan = this.lutInvSpan;
     const lastF = this.lutSize - 1;
-    const betP0 = (bet0 + maxX) * invSpan;
-    const betP1 = (bet1 + maxX) * invSpan;
-    const betP2 = (bet2 + maxX) * invSpan;
-    const betP3 = (bet3 + maxX) * invSpan;
-    const active0 = mix0 > 0.005;
-    const active1 = mix1 > 0.005;
-    const active2 = mix2 > 0.005;
+    const invN = 1.0 / frames;
+
+    let gam0 = this.prevGamma[0],
+      gam1 = this.prevGamma[1],
+      gam2 = this.prevGamma[2],
+      gam3 = this.prevGamma[3];
+    const dGam0 = (this.curGamma[0] - gam0) * invN;
+    const dGam1 = (this.curGamma[1] - gam1) * invN;
+    const dGam2 = (this.curGamma[2] - gam2) * invN;
+    const dGam3 = (this.curGamma[3] - gam3) * invN;
+
+    let betP0 = (this.prevBeta[0] + maxX) * invSpan;
+    let betP1 = (this.prevBeta[1] + maxX) * invSpan;
+    let betP2 = (this.prevBeta[2] + maxX) * invSpan;
+    let betP3 = (this.prevBeta[3] + maxX) * invSpan;
+    const dBetP0 = (this.curBeta[0] - this.prevBeta[0]) * invSpan * invN;
+    const dBetP1 = (this.curBeta[1] - this.prevBeta[1]) * invSpan * invN;
+    const dBetP2 = (this.curBeta[2] - this.prevBeta[2]) * invSpan * invN;
+    const dBetP3 = (this.curBeta[3] - this.prevBeta[3]) * invSpan * invN;
+
+    let zb0 = this.prevZeroBias[0],
+      zb1 = this.prevZeroBias[1],
+      zb2 = this.prevZeroBias[2],
+      zb3 = this.prevZeroBias[3];
+    const dZb0 = (this.lutZeroBias[0] - zb0) * invN;
+    const dZb1 = (this.lutZeroBias[1] - zb1) * invN;
+    const dZb2 = (this.lutZeroBias[2] - zb2) * invN;
+    const dZb3 = (this.lutZeroBias[3] - zb3) * invN;
+
+    let mix0 = this.prevMix[0],
+      mix1 = this.prevMix[1],
+      mix2 = this.prevMix[2],
+      mix3Base = this.prevMix[3];
+    const dMix0 = (this.curMix[0] - mix0) * invN;
+    const dMix1 = (this.curMix[1] - mix1) * invN;
+    const dMix2 = (this.curMix[2] - mix2) * invN;
+    const dMix3Base = (this.curMix[3] - mix3Base) * invN;
+
+    let gn0 = this.prevGain[0],
+      gn1 = this.prevGain[1],
+      gn2 = this.prevGain[2],
+      gn3 = this.prevGain[3];
+    const dGn0 = (this.curGain[0] - gn0) * invN;
+    const dGn1 = (this.curGain[1] - gn1) * invN;
+    const dGn2 = (this.curGain[2] - gn2) * invN;
+    const dGn3 = (this.curGain[3] - gn3) * invN;
+
+    const active0 = mix0 > 1e-5 || this.curMix[0] > 1e-5;
+    const active1 = mix1 > 1e-5 || this.curMix[1] > 1e-5;
+    const active2 = mix2 > 1e-5 || this.curMix[2] > 1e-5;
 
     const stL = this.stL;
     const stR = this.stR;
@@ -609,19 +667,28 @@ export class FastFilmNewtShaper {
     let lp3L = this.res3LpL,
       lp3R = this.res3LpR;
 
-    // Pre-folded per-band LUT index & residual scale factors refreshed every 16 samples (0.33 ms)
-    let inP0 = 0,
-      outS0 = 0;
-    let inP1 = 0,
-      outMix1 = 0,
-      linG1 = gn1;
-    let inP2 = 0,
-      outMix2 = 0,
-      linG2 = gn2;
-    let inP3 = 0,
-      outS3 = 0;
-
     for (let i = 0; i < frames; i++) {
+      gam0 += dGam0;
+      gam1 += dGam1;
+      gam2 += dGam2;
+      gam3 += dGam3;
+      betP0 += dBetP0;
+      betP1 += dBetP1;
+      betP2 += dBetP2;
+      betP3 += dBetP3;
+      zb0 += dZb0;
+      zb1 += dZb1;
+      zb2 += dZb2;
+      zb3 += dZb3;
+      mix0 += dMix0;
+      mix1 += dMix1;
+      mix2 += dMix2;
+      mix3Base += dMix3Base;
+      gn0 += dGn0;
+      gn1 += dGn1;
+      gn2 += dGn2;
+      gn3 += dGn3;
+
       // 1. Phase-exact 4-band TPT Linkwitz-Riley 2nd-order crossover (Left)
       const xL = bufL[i];
       let v = (xL - lM1) * gMid;
@@ -707,46 +774,6 @@ export class FastFilmNewtShaper {
       const e3 = 0.5 * (b3L * b3L + b3R * b3R);
       ms3 += (e3 > ms3 ? rAtk : rRel) * (e3 - ms3);
 
-      // Refresh sqrt & folded LUT scales every 16 samples (0.33 ms): 16x fewer sqrt/div, < 0.01 dB diff!
-      if ((i & 15) === 0) {
-        if (active0 && ms0 > 1e-9) {
-          const rms = Math.sqrt(ms0);
-          const s = rms > f0 ? rms : f0;
-          inP0 = (gam0 / s) * invSpan;
-          outS0 = s * invGam0;
-        } else {
-          inP0 = 0;
-        }
-        if (active1 && ms1 > 1e-9) {
-          const rms = Math.sqrt(ms1);
-          const s = rms > f1 ? rms : f1;
-          inP1 = (gam1 / s) * invSpan;
-          outMix1 = mix1 * s * invGam1;
-          linG1 = gn1 - mix1;
-        } else {
-          inP1 = 0;
-          linG1 = gn1;
-        }
-        if (active2 && ms2 > 1e-9) {
-          const rms = Math.sqrt(ms2);
-          const s = rms > f2 ? rms : f2;
-          inP2 = (gam2 / s) * invSpan;
-          outMix2 = mix2 * s * invGam2;
-          linG2 = gn2 - mix2;
-        } else {
-          inP2 = 0;
-          linG2 = gn2;
-        }
-        if (htF > 1e-5 && ms3 > 1e-9) {
-          const rms = Math.sqrt(ms3);
-          const s = rms > f3 ? rms : f3;
-          inP3 = (gam3 / s) * invSpan;
-          outS3 = s * invGam3;
-        } else {
-          inP3 = 0;
-        }
-      }
-
       // 4. Band 3 transient gate (0 at t=0, peak ~4 ms, < -24 dB by 50 ms -> zero sustain buzz!)
       let hiGate = 0;
       if (htF > 1e-5) {
@@ -759,12 +786,25 @@ export class FastFilmNewtShaper {
         }
       }
 
-      // 5. Evaluate RMS-normalized, zero-DC pre-folded branchless FiLM-NEWT LUT waveshapers
-      let outL = gn0 * b0L + linG1 * b1L + linG2 * b2L + gn3 * b3L;
-      let outR = gn0 * b0R + linG1 * b1R + linG2 * b2R + gn3 * b3R;
+      // 5. Evaluate smoothly per-sample RMS-normalized, zero-DC branchless FiLM-NEWT LUT waveshapers
+      let outL =
+        gn0 * b0L +
+        (gn1 - (active1 ? mix1 : 0)) * b1L +
+        (gn2 - (active2 ? mix2 : 0)) * b2L +
+        gn3 * b3L;
+      let outR =
+        gn0 * b0R +
+        (gn1 - (active1 ? mix1 : 0)) * b1R +
+        (gn2 - (active2 ? mix2 : 0)) * b2R +
+        gn3 * b3R;
 
       // Band 0 (40–220 Hz copper bass + 40 Hz HP on residual)
-      if (inP0 > 0) {
+      if (active0) {
+        const rms0 = Math.sqrt(ms0);
+        const s0 = rms0 > f0 ? rms0 : f0;
+        const inP0 = (gam0 / s0) * invSpan;
+        const outS0 = s0 / gam0;
+
         let p = b0L * inP0 + betP0;
         if (p < 0) p = 0;
         else if (p > lastF) p = lastF;
@@ -784,7 +824,12 @@ export class FastFilmNewtShaper {
       }
 
       // Band 1 (220–900 Hz spruce bloom)
-      if (inP1 > 0) {
+      if (active1) {
+        const rms1 = Math.sqrt(ms1);
+        const s1 = rms1 > f1 ? rms1 : f1;
+        const inP1 = (gam1 / s1) * invSpan;
+        const outMix1 = (mix1 * s1) / gam1;
+
         let p = b1L * inP1 + betP1;
         if (p < 0) p = 0;
         else if (p > lastF) p = lastF;
@@ -799,7 +844,12 @@ export class FastFilmNewtShaper {
       }
 
       // Band 2 (0.9–3.2 kHz cantabile felt compression)
-      if (inP2 > 0) {
+      if (active2) {
+        const rms2 = Math.sqrt(ms2);
+        const s2 = rms2 > f2 ? rms2 : f2;
+        const inP2 = (gam2 / s2) * invSpan;
+        const outMix2 = (mix2 * s2) / gam2;
+
         let p = b2L * inP2 + betP2;
         if (p < 0) p = 0;
         else if (p > lastF) p = lastF;
@@ -815,7 +865,12 @@ export class FastFilmNewtShaper {
 
       // Band 3 (3.2–9 kHz gated 0–50 ms concert wire bite + 9 kHz anti-alias LP)
       const mix3 = mix3Base * hiGate;
-      if (mix3 > 0.004 && inP3 > 0) {
+      if (mix3 > 1e-5) {
+        const rms3 = Math.sqrt(ms3);
+        const s3 = rms3 > f3 ? rms3 : f3;
+        const inP3 = (gam3 / s3) * invSpan;
+        const outS3 = s3 / gam3;
+
         let p = b3L * inP3 + betP3;
         if (p < 0) p = 0;
         else if (p > lastF) p = lastF;

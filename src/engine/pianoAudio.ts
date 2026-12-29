@@ -42,7 +42,6 @@ function addWorklet(ctx: BaseAudioContext, path: string) {
 const SOFT_CLIP_DRIVE = 4.0;
 const MOBILE_IR_MAX_SEC = 1.4;
 const DESKTOP_IR_MAX_SEC = 2.6;
-const DAMPER_RELEASE_BANK_URL = '/audio/damper_releases.wav';
 const NORMAL_LOOKAHEAD_SEC = 6.0;
 const HIDDEN_LOOKAHEAD_SEC = 18.0;
 const HIDDEN_LOOKAHEAD_COMPACT_SEC = 15.0;
@@ -116,15 +115,6 @@ interface DecodedHallIr {
   right: Float32Array;
   lr?: Float32Array;
   rl?: Float32Array;
-}
-
-interface DecodedReleaseBank {
-  sampleRate: number;
-  pcm: Float32Array;
-  zones: ReleaseBankZone[];
-  pedalDown?: ReleaseBankPedalClip[];
-  pedalUp?: ReleaseBankPedalClip[];
-  gain: number;
 }
 
 interface ParsedPcmWav {
@@ -610,9 +600,6 @@ export class StudioGrandPianoPlayer {
   // Real Concert Hall IR cache (raw ArrayBuffer for both live & offline contexts)
   private irRawCache = new Map<string, ArrayBuffer>();
   private irDecodedCache = new Map<string, DecodedHallIr>();
-  private releaseBankDecoded: DecodedReleaseBank | null = null;
-  private releaseBankRaw: ArrayBuffer | null = null;
-  private releaseBankFetchFailed = false;
   public activeHallId = DEFAULT_HALL_ID;
 
   // Engine A: Instant Lightweight Preview Key Bank (bundled stereo samples)
@@ -1260,40 +1247,6 @@ export class StudioGrandPianoPlayer {
     return ctx.decodeAudioData(ab.slice(0));
   }
 
-  private async decodeReleaseBankForWorker(): Promise<DecodedReleaseBank | null> {
-    if (this.releaseBankDecoded) return this.releaseBankDecoded;
-    if (this.releaseBankFetchFailed) return null;
-    try {
-      if (!this.releaseBankRaw) {
-        const resp = await fetch(DAMPER_RELEASE_BANK_URL);
-        if (!resp.ok) {
-          this.releaseBankFetchFailed = true;
-          return null;
-        }
-        this.releaseBankRaw = await resp.arrayBuffer();
-      }
-      const parsed = parsePcmWav(this.releaseBankRaw);
-      if (!parsed || !parsed.channels.length || !parsed.orelMeta?.zones?.length) return null;
-      const gain = typeof parsed.orelMeta.gain === 'number' ? parsed.orelMeta.gain : 1.0;
-      const entry: DecodedReleaseBank = {
-        sampleRate: parsed.sampleRate,
-        pcm: parsed.channels[0].slice(),
-        zones: parsed.orelMeta.zones.map((z) => ({ ...z })),
-        pedalDown: Array.isArray(parsed.orelMeta.pedalDown)
-          ? parsed.orelMeta.pedalDown.map((c) => ({ ...c }))
-          : undefined,
-        pedalUp: Array.isArray(parsed.orelMeta.pedalUp)
-          ? parsed.orelMeta.pedalUp.map((c) => ({ ...c }))
-          : undefined,
-        gain,
-      };
-      this.releaseBankDecoded = entry;
-      return entry;
-    } catch {
-      return null;
-    }
-  }
-
   private postHallIrToWorker(worker: Worker, entry: DecodedHallIr): void {
     const leftCopy = entry.left.slice();
     const rightCopy = entry.right.slice();
@@ -1322,22 +1275,6 @@ export class StudioGrandPianoPlayer {
         [leftCopy.buffer, rightCopy.buffer],
       );
     }
-  }
-
-  private postReleaseBankToWorker(worker: Worker, bank: DecodedReleaseBank): void {
-    const pcmCopy = bank.pcm.slice();
-    worker.postMessage(
-      {
-        type: 'setReleaseBank',
-        sampleRate: bank.sampleRate,
-        pcm: pcmCopy,
-        zones: bank.zones,
-        pedalDown: bank.pedalDown,
-        pedalUp: bank.pedalUp,
-        gain: bank.gain,
-      },
-      [pcmCopy.buffer],
-    );
   }
 
   private async syncHallIrToWorker(
@@ -1826,13 +1763,6 @@ export class StudioGrandPianoPlayer {
         this.postHallIrToWorker(worker, irResult);
         this.syncedHallId = this.activeHallId;
       }
-      void this.decodeReleaseBankForWorker()
-        .then((relBank) => {
-          if (relBank && this.synthWorker === worker) {
-            this.postReleaseBankToWorker(worker, relBank);
-          }
-        })
-        .catch(() => {});
 
       this.synthWorker = worker;
       if (this.notes.length > 0) {
@@ -2670,6 +2600,7 @@ export class StudioGrandPianoPlayer {
         pedalEvents: offPedals,
         leadInSec: leadIn,
         resonanceAmount,
+        muteMechanicalNoise: true,
       });
     }
 

@@ -5,7 +5,12 @@ import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
 import { DEFAULT_TIMBRE_ID, PIANO_PRESETS } from '@/engine/pianoAudio';
 import { smoothPianoSoundBank } from '@/engine/soundBankSmoothing';
 import { Midi } from '@tonejs/midi';
-import { pianoChannel, UNDAMPED_TREBLE_MIDI, withSustain } from '@/engine/performance/playback';
+import {
+  extractPedalDepthEvents,
+  pianoChannel,
+  UNDAMPED_TREBLE_MIDI,
+  withSustain,
+} from '@/engine/performance/playback';
 import { wordTempo } from '@/engine/performance/expression';
 import { metronomeMidi } from '@/engine/performance/holds';
 import { lilyExpression } from '@/engine/performance/lilyExpression';
@@ -362,6 +367,34 @@ describe('Concert-grand playback physics', () => {
     const out = withSustain(notes, pedals, true);
     expect(out[0].d).toBeGreaterThan(1.4); // Bass caught by syncopated pedal!
     expect(out[1].d).toBeCloseTo(0.4, 2); // Treble already damped -> not smeared!
+  });
+
+  it('clears prior harmonies cleanly on same-tick written * Ped. changes in both withSustain and extractPedalDepthEvents', () => {
+    const notes = [
+      { p: 44, s: 0.0, d: 0.08, v: 82 }, // Beat 1 bass
+      { p: 68, s: 0.1, d: 0.08, v: 78 }, // Beat 1 arpeggio
+      { p: 39, s: 0.5, d: 0.08, v: 86 }, // Beat 2 new harmony bass
+      { p: 73, s: 0.5, d: 0.08, v: 84 }, // Beat 2 melody
+      { p: 60, s: 1.2, d: 0.1, v: 64 },
+    ];
+    // Same-tick * Ped. (CC64=0 followed immediately by CC64=127 at t=0.50, as emitted by writtenStrokes)
+    const pedals = [
+      { time: 0.0, value: 127, number: 64 as const },
+      { time: 0.5, value: 0, number: 64 as const },
+      { time: 0.5, value: 127, number: 64 as const },
+      { time: 1.0, value: 0, number: 64 as const },
+    ];
+    const out = withSustain(notes, pedals, true);
+    expect(out[0].s + out[0].d).toBeCloseTo(0.5, 2);
+    expect(out[1].s + out[1].d).toBeCloseTo(0.5, 2);
+    expect(out[2].s + out[2].d).toBeCloseTo(1.0, 2);
+    expect(out[3].s + out[3].d).toBeCloseTo(1.0, 2);
+
+    const depthEvents = extractPedalDepthEvents(pedals);
+    const lift = depthEvents.find((e) => Math.abs(e.time - 0.5) < 0.005 && !e.down);
+    const repress = depthEvents.find((e) => e.time > 0.5 && e.time < 0.56 && e.down);
+    expect(lift).toBeDefined();
+    expect(repress).toBeDefined();
   });
 });
 

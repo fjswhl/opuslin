@@ -45,11 +45,23 @@ export function extractPedalDepthEvents(pedals?: readonly Pedal[]): PedalDepthEv
   const cc64 = pedals.filter((cc) => cc.number === 64).sort((a, b) => a.time - b.time);
   if (!cc64.length) return [];
   const out: PedalDepthEvent[] = [];
-  for (const cc of cc64) {
+  for (let i = 0; i < cc64.length; i++) {
+    const cc = cc64[i];
     const depth = Math.max(0, Math.min(1, cc.value / 127));
     const down = depth >= 0.42;
     const prev = out[out.length - 1];
     if (prev && Math.abs(cc.time - prev.time) < 0.004) {
+      // Preserve explicit same-tick written harmony clears (`* Ped.` -> CC64=0 then CC64>=42)
+      // as a crisp 32 ms damper-touch clear so Sympathetic 3.0 clears the previous chord cleanly!
+      if (prev.depth < 0.04 && down) {
+        const nextTime = cc64[i + 1]?.time;
+        const repressGap =
+          nextTime !== undefined && nextTime > cc.time + 0.006
+            ? Math.min(0.032, (nextTime - cc.time) * 0.5)
+            : 0.032;
+        out.push({ time: Math.max(0, cc.time) + repressGap, down, depth });
+        continue;
+      }
       prev.depth = depth;
       prev.down = down;
       continue;
@@ -188,8 +200,17 @@ export function withSustain(
       const from = Math.max(off, changes[i].time);
       const until = Math.min(limit, changes[i + 1]?.time ?? limit);
       const dt = until - from;
-      if (dt <= 0) continue;
       const depth = Math.max(0, Math.min(1, changes[i].value / 127));
+      // Explicit same-tick written pedal change (`* Ped.` -> CC64=0 followed immediately by CC64>0
+      // at the exact same timestamp): clear the prior harmony cleanly at `from` instead of skipping!
+      if (dt <= 0) {
+        if (depth < 0.04 && i > segIdx && changes[i].time >= off) {
+          endTime = from;
+          releaseSoftness = 0;
+          break;
+        }
+        continue;
+      }
 
       // 1. Full open pedal (no felt contact)
       if (depth >= 0.94) continue;
