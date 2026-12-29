@@ -54,6 +54,15 @@ const { outputFiles } = await build({
           path: import.meta.resolve('@sightread/lilypond-wasm'),
           external: true,
         }));
+        // Offline score checks do not render UI copy; stub Vite virtual locale modules.
+        b.onResolve({ filter: /^virtual:i18n-locale\// }, (args) => ({
+          path: args.path,
+          namespace: 'i18n-stub',
+        }));
+        b.onLoad({ filter: /.*/, namespace: 'i18n-stub' }, () => ({
+          contents: 'export default {};',
+          loader: 'js',
+        }));
       },
     },
   ],

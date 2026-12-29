@@ -1002,3 +1002,121 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
     }
   });
 });
+
+describe('playOrnaments inspect semantics for grace groups', () => {
+  const auditIssues = (notes: SimpleNote[], plan: ScoreOrnament[]) => {
+    const issues: string[] = [];
+    playOrnaments(notes, plan, 0, 0, (m, hits) => {
+      if (
+        hits.length < 2 ||
+        hits.some((h, i) => !Number.isFinite(h.s) || (i && h.s <= hits[i - 1].s))
+      ) {
+        issues.push(`Check ${m.kind} at note index ${m.index}`);
+      }
+    });
+    return issues;
+  };
+
+  const graceMark = (
+    index: number,
+    pitch: number,
+    next: number | undefined,
+    group = 1,
+  ): ScoreOrnament => ({
+    kind: 'acciaccatura',
+    index,
+    pitch,
+    upper: Math.max(pitch, 75),
+    lower: Math.min(pitch, 75),
+    next,
+    group,
+    writtenGap: 0.055,
+    quarterSeconds: 0.6,
+    writtenDuration: 0.053,
+    period: 'romantic',
+  });
+
+  it('passes simultaneous distinct-pitch grace chords and chordal grace runs', () => {
+    const chordNotes: SimpleNote[] = [
+      { p: 72, s: 200.8976, d: 0.053, v: 80 },
+      { p: 84, s: 200.8976, d: 0.053, v: 80 },
+      { p: 75, s: 200.9522, d: 0.25, v: 90 },
+    ];
+    expect(auditIssues(chordNotes, [graceMark(0, 72, 2), graceMark(1, 84, 2)])).toEqual([]);
+
+    const runNotes: SimpleNote[] = [
+      { p: 72, s: 1.0, d: 0.04, v: 80 },
+      { p: 84, s: 1.0, d: 0.04, v: 80 },
+      { p: 74, s: 1.05, d: 0.04, v: 82 },
+      { p: 75, s: 1.1, d: 0.25, v: 90 },
+    ];
+    const inspectedNext = new Map<number, number>();
+    playOrnaments(
+      runNotes,
+      [graceMark(0, 72, 2), graceMark(1, 84, 2), graceMark(2, 74, 3)],
+      0,
+      0,
+      (m, hits) => {
+        expect(hits).toHaveLength(2);
+        expect(hits[1].s).toBeGreaterThan(hits[0].s);
+        inspectedNext.set(m.index, hits[1].s);
+      },
+    );
+    expect(inspectedNext.get(0)).toBe(1.05);
+    expect(inspectedNext.get(1)).toBe(1.05);
+    expect(inspectedNext.get(2)).toBe(1.1);
+  });
+
+  it('still flags duplicate same-pitch hits, overlapping or out-of-order principals, and missing principals', () => {
+    const dupNotes: SimpleNote[] = [
+      { p: 72, s: 1.0, d: 0.05, v: 80 },
+      { p: 72, s: 1.0, d: 0.05, v: 80 },
+      { p: 75, s: 1.1, d: 0.25, v: 90 },
+    ];
+    expect(auditIssues(dupNotes, [graceMark(0, 72, 2), graceMark(1, 72, 2)])).toEqual([
+      'Check acciaccatura at note index 0',
+    ]);
+
+    const sandwichDupNotes: SimpleNote[] = [
+      { p: 72, s: 1.0, d: 0.05, v: 80 },
+      { p: 84, s: 1.0, d: 0.05, v: 80 },
+      { p: 72, s: 1.0, d: 0.05, v: 80 },
+      { p: 75, s: 1.1, d: 0.25, v: 90 },
+    ];
+    expect(
+      auditIssues(sandwichDupNotes, [
+        graceMark(0, 72, 3),
+        graceMark(1, 84, 3),
+        graceMark(2, 72, 3),
+      ]),
+    ).toEqual(['Check acciaccatura at note index 0']);
+
+    const sameOnsetPrinc: SimpleNote[] = [
+      { p: 72, s: 1.0, d: 0.05, v: 80 },
+      { p: 84, s: 1.0, d: 0.05, v: 80 },
+      { p: 75, s: 1.0, d: 0.25, v: 90 },
+    ];
+    expect(auditIssues(sameOnsetPrinc, [graceMark(0, 72, 2), graceMark(1, 84, 2)])).toEqual([
+      'Check acciaccatura at note index 0',
+      'Check acciaccatura at note index 1',
+    ]);
+
+    const earlierPrinc: SimpleNote[] = [
+      { p: 72, s: 1.0, d: 0.05, v: 80 },
+      { p: 84, s: 1.0, d: 0.05, v: 80 },
+      { p: 75, s: 0.95, d: 0.25, v: 90 },
+    ];
+    expect(auditIssues(earlierPrinc, [graceMark(0, 72, 2), graceMark(1, 84, 2)])).toEqual([
+      'Check acciaccatura at note index 0',
+      'Check acciaccatura at note index 1',
+    ]);
+
+    const missingPrinc: SimpleNote[] = [
+      { p: 72, s: 1.0, d: 0.05, v: 80 },
+      { p: 84, s: 1.0, d: 0.05, v: 80 },
+    ];
+    expect(
+      auditIssues(missingPrinc, [graceMark(0, 72, undefined), graceMark(1, 84, undefined)]),
+    ).toEqual(['Check acciaccatura at note index 0', 'Check acciaccatura at note index 1']);
+  });
+});
