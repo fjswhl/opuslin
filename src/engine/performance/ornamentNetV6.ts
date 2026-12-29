@@ -17,10 +17,12 @@ import {
 import {
   clamp,
   decodeF16ToF32,
+  decodeMicroGestureHeadV12,
   decodeOrnamentHead,
   loadResidualMlpWeights,
   runResidualMlp,
   type DenseMatrix,
+  type MicroGestureHeadPrediction,
   type OrnamentHeadPrediction,
   type ResidualMlpWeights,
 } from './mlpPrimitives';
@@ -209,15 +211,19 @@ function buildOrnamentCtxV11(
   return ctx;
 }
 
-export function realizeOrnamentNeuralV6(
+function isMicroGesturePred(
+  pred: OrnamentHeadPrediction | MicroGestureHeadPrediction,
+): pred is MicroGestureHeadPrediction {
+  return 'graceDurLog' in pred;
+}
+
+export function realizeOrnamentFromPred(
   host: SimpleNote,
   mark: ScoreOrnament,
   prev: SimpleNote | undefined,
   next: SimpleNote | undefined,
-  engine: NeuralOrnamentEngineV6,
-  styleId = 0,
+  resolvePred: (span: number, beatSec: number, hasNachschlag: boolean) => OrnamentHeadPrediction | MicroGestureHeadPrediction,
   flourish = 0,
-  jointCtx?: OrnamentContextTuple,
 ): SimpleNote[] | null {
   if (host.p !== mark.pitch || mark.chordTremolo) return null;
 
@@ -229,22 +235,24 @@ export function realizeOrnamentNeuralV6(
     const gestureSpan = Math.max(0.05, baseLead + (next ? Math.max(0.04, next.d) : 0.25));
     const stretch = next && mark.writtenGap > 0 ? clamp(baseLead / mark.writtenGap, 0.4, 2.5) : 1.0;
     const beatSec = Math.max(0.15, mark.quarterSeconds * stretch);
-    const ctx = buildOrnamentCtxV11(engine, host, mark, prev, next, gestureSpan, beatSec, false, jointCtx);
-    const pred = engine.predict(ctx, styleId);
+    const pred = resolvePred(gestureSpan, beatSec, false);
 
     const isAcc = mark.kind === 'acciaccatura';
     const stretchOct = clamp(pred.hostStretch ?? 0, -0.22, 0.22);
     const stretchMul = Math.pow(2, stretchOct * 0.45);
     const prevBound = prev ? Math.max(0, prev.s + Math.min(0.025, Math.max(0.012, (princS - prev.s) * 0.25))) : Math.max(0, host.s - 0.10);
     const maxAvailLead = Math.max(0.022, princS - prevBound);
-    const neuralLead = clamp(pred.landing * gestureSpan * stretchMul, isAcc ? 0.032 : 0.055, isAcc ? 0.115 : 0.28);
-    const shapedLead = clamp(0.60 * neuralLead + 0.40 * baseLead, isAcc ? 0.028 : 0.048, Math.min(maxAvailLead, isAcc ? 0.125 : 0.30));
+    const neuralLead = isMicroGesturePred(pred)
+      ? clamp(Math.pow(2, pred.graceDurLog) * stretchMul, isAcc ? 0.026 : 0.048, isAcc ? 0.12 : 0.28)
+      : clamp(pred.landing * gestureSpan * stretchMul, isAcc ? 0.032 : 0.055, isAcc ? 0.115 : 0.28);
+    const shapedLead = clamp(0.60 * neuralLead + 0.40 * baseLead, isAcc ? 0.026 : 0.046, Math.min(maxAvailLead, isAcc ? 0.125 : 0.30));
     const s = Math.max(prevBound, princS - shapedLead);
     const samePitchNext = Boolean(next && next.p === host.p);
     const maxDur = samePitchNext ? Math.max(0.020, shapedLead - 0.010) : Math.max(0.032, shapedLead + 0.024);
     const dur = clamp(shapedLead * clamp(pred.legato, 0.72, 1.22), 0.022, maxDur);
+    const velDelta = isMicroGesturePred(pred) ? pred.graceVelDelta * 14 : pred.vel16[0] * 18 * 0.55;
     const vel = clamp(
-      Math.round(host.v + pred.vel16[0] * 18 * 0.55 + (isAcc ? -3 : 2)),
+      Math.round(host.v + velDelta + (isAcc ? -3 : 2)),
       16,
       118,
     );
@@ -275,18 +283,16 @@ export function realizeOrnamentNeuralV6(
       writtenDuration: mark.writtenDuration * offset,
     };
     const headNotes =
-      realizeOrnamentNeuralV6(
+      realizeOrnamentFromPred(
         { ...host, d: split },
         { ...headMark, writtenGap: headMark.writtenDuration },
         prev,
         tail,
-        engine,
-        styleId,
+        resolvePred,
         flourish,
-        jointCtx,
       ) ?? [{ ...host, d: split }];
     const tailNotes =
-      realizeOrnamentNeuralV6(
+      realizeOrnamentFromPred(
         tail,
         {
           ...headMark,
@@ -298,10 +304,8 @@ export function realizeOrnamentNeuralV6(
         },
         host,
         next,
-        engine,
-        styleId,
+        resolvePred,
         flourish,
-        jointCtx,
       ) ?? [tail];
     return [...headNotes, ...tailNotes];
   }
@@ -319,8 +323,7 @@ export function realizeOrnamentNeuralV6(
     mark.ending || mark.departure !== undefined || mark.tailTurn || mark.nachschlag || isAscendingStepwiseTrill,
   );
 
-  const ctx = buildOrnamentCtxV11(engine, host, mark, prev, next, baseSpan, beatSec, hasNachschlag, jointCtx);
-  const pred = engine.predict(ctx, styleId);
+  const pred = resolvePred(baseSpan, beatSec, hasNachschlag);
 
   // Safely apply neural `pred.hostStretch` within available slack without ever shifting `host.s` or `next.s`
   // (keeps `FollowScorePanel` timeline & cross-hand chord synchronization 100% intact!).
@@ -613,23 +616,48 @@ export function realizeOrnamentNeuralV6(
   return realized;
 }
 
-/**
- * Cohesively realize a multi-note or chordal grace run (`acciaccatura` / `appoggiatura`)
- * via ONE `OrnamentNetV11` pass (`ctx[41..42]`), preserving 100% score-faithful pitches
- * and anchoring the principal note's downbeat intact for `FollowScorePanel`.
- */
-export function realizeGraceGroupNeuralV6(
+export function realizeOrnamentNeuralV6(
+  host: SimpleNote,
+  mark: ScoreOrnament,
+  prev: SimpleNote | undefined,
+  next: SimpleNote | undefined,
+  engine: NeuralOrnamentEngineV6,
+  styleId = 0,
+  flourish = 0,
+  jointCtx?: OrnamentContextTuple,
+): SimpleNote[] | null {
+  return realizeOrnamentFromPred(
+    host,
+    mark,
+    prev,
+    next,
+    (span, beatSec, hasNachschlag) =>
+      engine.predict(buildOrnamentCtxV11(engine, host, mark, prev, next, span, beatSec, hasNachschlag, jointCtx), styleId),
+    flourish,
+  );
+}
+
+export function realizeOrnamentMicroGestureV12(
+  host: SimpleNote,
+  mark: ScoreOrnament,
+  prev: SimpleNote | undefined,
+  next: SimpleNote | undefined,
+  raw44: readonly number[],
+  flourish = 0,
+): SimpleNote[] | null {
+  if (raw44.length < 44) return null;
+  const pred = decodeMicroGestureHeadV12(raw44);
+  return realizeOrnamentFromPred(host, mark, prev, next, () => pred, flourish);
+}
+
+function realizeGraceGroupFromPred(
   notes: SimpleNote[],
   marks: ScoreOrnament[],
   prev: SimpleNote | undefined,
   principal: SimpleNote | undefined,
-  engine: NeuralOrnamentEngineV6,
-  styleId = 0,
-  _flourish = 0,
-  jointCtx?: OrnamentContextTuple,
+  resolvePred: (leadNote: SimpleNote, leadMark: ScoreOrnament, gestureSpan: number, beatSec: number) => OrnamentHeadPrediction | MicroGestureHeadPrediction,
 ): SimpleNote[] | null {
   if (!notes.length || notes.length !== marks.length) return null;
-  // Partition simultaneous grace chords into ordered onset steps
   const steps: Array<{ indices: number[]; baseS: number }> = [];
   for (let i = 0; i < notes.length; i++) {
     const last = steps.at(-1);
@@ -645,8 +673,7 @@ export function realizeGraceGroupNeuralV6(
   const baseTotalLead = Math.max(0.025 * steps.length, princS - leadNote.s);
   const gestureSpan = Math.max(0.06, baseTotalLead + (principal ? Math.max(0.04, principal.d) : 0.25));
   const beatSec = Math.max(0.15, leadMark.quarterSeconds);
-  const ctx = buildOrnamentCtxV11(engine, leadNote, leadMark, prev, principal, gestureSpan, beatSec, false, jointCtx);
-  const pred = engine.predict(ctx, styleId);
+  const pred = resolvePred(leadNote, leadMark, gestureSpan, beatSec);
 
   const isAcc = leadMark.kind === 'acciaccatura';
   const stretchOct = clamp(pred.hostStretch ?? 0, -0.22, 0.22);
@@ -657,7 +684,9 @@ export function realizeGraceGroupNeuralV6(
   const maxAvailLead = Math.max(0.022 * steps.length, princS - prevBound);
   const minPerStep = isAcc ? 0.024 : 0.040;
   const maxPerStep = isAcc ? 0.105 : 0.22;
-  const neuralTotal = clamp(pred.landing * gestureSpan * stretchMul, minPerStep * steps.length, maxPerStep * steps.length);
+  const neuralTotal = isMicroGesturePred(pred)
+    ? clamp(Math.pow(2, pred.graceDurLog) * steps.length * stretchMul, minPerStep * steps.length, maxPerStep * steps.length)
+    : clamp(pred.landing * gestureSpan * stretchMul, minPerStep * steps.length, maxPerStep * steps.length);
   const totalLead = clamp(
     0.45 * neuralTotal + 0.55 * baseTotalLead,
     minPerStep * steps.length,
@@ -680,7 +709,9 @@ export function realizeGraceGroupNeuralV6(
     const s = stepOnsets[j];
     const nextS = j + 1 < m ? stepOnsets[j + 1] : princS;
     const stepGap = Math.max(0.014, nextS - s);
-    const vShift = interp16(pred.vel16, u) * 18 * 0.55 + (isAcc ? -3 : 2);
+    const vShift =
+      (isMicroGesturePred(pred) ? pred.graceVelDelta * 14 : interp16(pred.vel16, u) * 18 * 0.55) +
+      (isAcc ? -3 : 2);
     for (const idx of steps[j].indices) {
       const orig = notes[idx];
       const sameNext =
@@ -701,36 +732,53 @@ export function realizeGraceGroupNeuralV6(
 }
 
 /**
- * Shared neural timing & velocity contour for alternating two-chord tremolos (`ctx[40] = 1`),
- * keeping every vertical chord tightly synchronized on one clock.
+ * Cohesively realize a multi-note or chordal grace run (`acciaccatura` / `appoggiatura`)
+ * via ONE `OrnamentNetV11` pass (`ctx[41..42]`), preserving 100% score-faithful pitches
+ * and anchoring the principal note's downbeat intact for `FollowScorePanel`.
  */
-export function realizeChordTremoloNeuralV6(
-  leadA: SimpleNote,
-  leadB: SimpleNote,
-  markA: ScoreOrnament,
-  count: number,
-  spans: readonly [number, number],
-  start: number,
-  middle: number,
+export function realizeGraceGroupNeuralV6(
+  notes: SimpleNote[],
+  marks: ScoreOrnament[],
   prev: SimpleNote | undefined,
-  next: SimpleNote | undefined,
+  principal: SimpleNote | undefined,
   engine: NeuralOrnamentEngineV6,
   styleId = 0,
   _flourish = 0,
   jointCtx?: OrnamentContextTuple,
+): SimpleNote[] | null {
+  return realizeGraceGroupFromPred(notes, marks, prev, principal, (leadNote, leadMark, gestureSpan, beatSec) =>
+    engine.predict(buildOrnamentCtxV11(engine, leadNote, leadMark, prev, principal, gestureSpan, beatSec, false, jointCtx), styleId),
+  );
+}
+
+export function realizeGraceGroupMicroGestureV12(
+  notes: SimpleNote[],
+  marks: ScoreOrnament[],
+  prev: SimpleNote | undefined,
+  principal: SimpleNote | undefined,
+  raw44: readonly number[],
+): SimpleNote[] | null {
+  if (raw44.length < 44) return null;
+  const pred = decodeMicroGestureHeadV12(raw44);
+  return realizeGraceGroupFromPred(notes, marks, prev, principal, () => pred);
+}
+
+function realizeChordTremoloFromPred(
+  count: number,
+  spans: readonly [number, number],
+  start: number,
+  middle: number,
+  resolvePred: (totalSpan: number) => OrnamentHeadPrediction,
 ): { onsets: number[]; durs: number[]; velShifts: number[]; softRepeat: boolean } | null {
   const totalK = 2 * count;
   const totalSpan = spans[0] + spans[1];
   if (totalK < 2 || totalSpan < 0.04) return null;
-  const beatSec = Math.max(0.15, markA.quarterSeconds);
-  const ctx = buildOrnamentCtxV11(engine, leadA, markA, prev, next ?? leadB, totalSpan, beatSec, false, jointCtx);
-  const pred = engine.predict(ctx, styleId);
+  const pred = resolvePred(totalSpan);
 
   const onsets = new Array<number>(totalK);
   const durs = new Array<number>(totalK);
   const velShifts = new Array<number>(totalK);
 
-  // Shape each half cleanly inside its exact written half-span `[start, middle)` and `[middle, middle + spans[1])`
   for (let half = 0; half < 2; half++) {
     const hStart = half === 0 ? start : middle;
     const hSpan = spans[half];
@@ -759,8 +807,108 @@ export function realizeChordTremoloNeuralV6(
   return { onsets, durs, velShifts, softRepeat };
 }
 
+/**
+ * Shared neural timing & velocity contour for alternating two-chord tremolos (`ctx[40] = 1`),
+ * keeping every vertical chord tightly synchronized on one clock.
+ */
+export function realizeChordTremoloNeuralV6(
+  leadA: SimpleNote,
+  leadB: SimpleNote,
+  markA: ScoreOrnament,
+  count: number,
+  spans: readonly [number, number],
+  start: number,
+  middle: number,
+  prev: SimpleNote | undefined,
+  next: SimpleNote | undefined,
+  engine: NeuralOrnamentEngineV6,
+  styleId = 0,
+  _flourish = 0,
+  jointCtx?: OrnamentContextTuple,
+): { onsets: number[]; durs: number[]; velShifts: number[]; softRepeat: boolean } | null {
+  const beatSec = Math.max(0.15, markA.quarterSeconds);
+  return realizeChordTremoloFromPred(count, spans, start, middle, (totalSpan) =>
+    engine.predict(buildOrnamentCtxV11(engine, leadA, markA, prev, next ?? leadB, totalSpan, beatSec, false, jointCtx), styleId),
+  );
+}
+
+export function realizeChordTremoloMicroGestureV12(
+  count: number,
+  spans: readonly [number, number],
+  start: number,
+  middle: number,
+  raw44: readonly number[],
+): { onsets: number[]; durs: number[]; velShifts: number[]; softRepeat: boolean } | null {
+  if (raw44.length < 44) return null;
+  const pred = decodeMicroGestureHeadV12(raw44);
+  return realizeChordTremoloFromPred(count, spans, start, middle, () => pred);
+}
+
 let loadedEngineV6: NeuralOrnamentEngineV6 | null = null;
 let loadingPromiseV6: Promise<NeuralOrnamentEngineV6 | null> | null = null;
+let embeddedMicroGestureV12Active = false;
+
+function syncOrnamentRealizers(): void {
+  const engine = loadedEngineV6;
+  const active = embeddedMicroGestureV12Active || engine !== null;
+  registerNeuralOrnamentRealizer(
+    active
+      ? (host, mark, prev, next, styleId, flourish, jointCtx, microGestureRaw) => {
+          if (microGestureRaw && microGestureRaw.length >= 44) {
+            return realizeOrnamentMicroGestureV12(host, mark, prev, next, microGestureRaw, flourish);
+          }
+          return engine ? realizeOrnamentNeuralV6(host, mark, prev, next, engine, styleId, flourish, jointCtx) : null;
+        }
+      : null,
+  );
+  registerNeuralGroupRealizers(
+    active
+      ? {
+          graceGroup: (notes, marks, prev, princ, styleId, flourish, jointCtx, microGestureRaw) => {
+            if (microGestureRaw && microGestureRaw.length >= 44) {
+              return realizeGraceGroupMicroGestureV12(notes, marks, prev, princ, microGestureRaw);
+            }
+            return engine ? realizeGraceGroupNeuralV6(notes, marks, prev, princ, engine, styleId, flourish, jointCtx) : null;
+          },
+          chordTremolo: (leadA, leadB, markA, count, spans, start, middle, prev, next, styleId, flourish, jointCtx, microGestureRaw) => {
+            if (microGestureRaw && microGestureRaw.length >= 44) {
+              return realizeChordTremoloMicroGestureV12(count, spans, start, middle, microGestureRaw);
+            }
+            return engine
+              ? realizeChordTremoloNeuralV6(
+                  leadA,
+                  leadB,
+                  markA,
+                  count,
+                  spans,
+                  start,
+                  middle,
+                  prev,
+                  next,
+                  engine,
+                  styleId,
+                  flourish,
+                  jointCtx,
+                )
+              : null;
+          },
+        }
+      : null,
+  );
+}
+
+export function isEmbeddedMicroGestureV12Active(): boolean {
+  return embeddedMicroGestureV12Active;
+}
+
+/**
+ * Activate embedded `OR12` `MicroGestureHeadV12` realization, eliminating the separate
+ * `2.10 MiB` `ornament_net_v11.json` (`rubato_ornaments`) download whenever `OR12` is active!
+ */
+export function activateEmbeddedMicroGestureV12(active: boolean): void {
+  embeddedMicroGestureV12Active = active;
+  syncOrnamentRealizers();
+}
 
 export function getLoadedOrnamentNetV6(): NeuralOrnamentEngineV6 | null {
   return loadedEngineV6;
@@ -769,44 +917,21 @@ export function getLoadedOrnamentNetV6(): NeuralOrnamentEngineV6 | null {
 export function setOrnamentNetV6(engine: NeuralOrnamentEngineV6 | null): void {
   loadedEngineV6 = engine;
   if (!engine) loadingPromiseV6 = null;
-  registerNeuralOrnamentRealizer(
-    engine
-      ? (host, mark, prev, next, styleId, flourish, jointCtx) =>
-          realizeOrnamentNeuralV6(host, mark, prev, next, engine, styleId, flourish, jointCtx)
-      : null,
-  );
-  registerNeuralGroupRealizers(
-    engine
-      ? {
-          graceGroup: (notes, marks, prev, princ, styleId, flourish, jointCtx) =>
-            realizeGraceGroupNeuralV6(notes, marks, prev, princ, engine, styleId, flourish, jointCtx),
-          chordTremolo: (leadA, leadB, markA, count, spans, start, middle, prev, next, styleId, flourish, jointCtx) =>
-            realizeChordTremoloNeuralV6(
-              leadA,
-              leadB,
-              markA,
-              count,
-              spans,
-              start,
-              middle,
-              prev,
-              next,
-              engine,
-              styleId,
-              flourish,
-              jointCtx,
-            ),
-        }
-      : null,
-  );
+  syncOrnamentRealizers();
 }
 
 export function ensureOrnamentNetV6(read = unpackAsset): Promise<NeuralOrnamentEngineV6 | null> {
+  if (embeddedMicroGestureV12Active) return Promise.resolve(loadedEngineV6);
   if (loadedEngineV6) return Promise.resolve(loadedEngineV6);
   if (loadingPromiseV6) return loadingPromiseV6;
   loadingPromiseV6 = import('./graphs.json')
     .then(({ default: graphs }) => {
-      const pack = (graphs as Record<string, (typeof graphs)['rubato_wg']>)['rubato_ornaments'];
+      const pack = (
+        graphs as Record<
+          string,
+          { size: number; chunkSize: number; stride: number; parts: string[]; revision: string; version?: number }
+        >
+      )['rubato_ornaments'];
       if (!pack) return null;
       return read({ path: '/performance-packs/rubato_ornaments', pack }).then((bytes) => {
         const json = JSON.parse(new TextDecoder().decode(bytes)) as OrnamentNetV6Json;
