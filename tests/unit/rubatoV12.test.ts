@@ -1070,14 +1070,17 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
           const f16Stats = engF16.getStats();
 
           const pieceSwitchResults: Array<{ notes: number; mgCount: number; ms: number; finite: boolean }> = [];
-          let seed = 12345;
-          const norm = () => {
-            seed = (seed + 0x6d2b79f5) | 0;
-            let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-            x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-            const u = ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-            return Math.sqrt(-2 * Math.log(Math.max(1e-12, 1 - u))) * Math.cos(2 * Math.PI * u);
+          const mkNorm = (initSeed: number) => {
+            let s = initSeed;
+            return () => {
+              s = (s + 0x6d2b79f5) | 0;
+              let x = Math.imul(s ^ (s >>> 15), 1 | s);
+              x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+              const u = ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+              return Math.sqrt(-2 * Math.log(Math.max(1e-12, 1 - u))) * Math.cos(2 * Math.PI * u);
+            };
           };
+          const norm = mkNorm(12345);
           for (let pi = 0; pi < pieces.length; pi++) {
             const tp0 = performance.now();
             const perf = await engF16.predict(pieces[pi], norm, () => {}, { styleId: pi, beatBestOf: 16 });
@@ -1088,6 +1091,23 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
               ms,
               finite: perf.notes.every((nt) => [nt.s, nt.d, nt.v].every(Number.isFinite)),
             });
+          }
+          // Verify WebGPU default predict() uses encLoops=2 (matches explicit encLoops:2 bit-for-bit)
+          const perfDef = await engF16.predict(pieces[2], mkNorm(777), () => {}, { styleId: 1, beatBestOf: 16 });
+          const tK2a = performance.now();
+          const perfK2 = await engF16.predict(pieces[2], mkNorm(777), () => {}, { styleId: 1, beatBestOf: 16, encLoops: 2 });
+          const k2Ms = performance.now() - tK2a;
+          const tK3a = performance.now();
+          await engF16.predict(pieces[2], mkNorm(777), () => {}, { styleId: 1, beatBestOf: 16, encLoops: 3 });
+          const k3Ms = performance.now() - tK3a;
+          let defVsK2MaxDiff = 0;
+          for (let i = 0; i < perfDef.notes.length; i++) {
+            defVsK2MaxDiff = Math.max(
+              defVsK2MaxDiff,
+              Math.abs(perfDef.notes[i].s - perfK2.notes[i].s),
+              Math.abs(perfDef.notes[i].d - perfK2.notes[i].d),
+              Math.abs(perfDef.notes[i].v - perfK2.notes[i].v),
+            );
           }
           engF16.dispose();
 
@@ -1103,6 +1123,9 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
             f16DiffsVsW8,
             f16DiffsVsSim,
             pieceSwitchResults,
+            defVsK2MaxDiff,
+            k2Ms,
+            k3Ms,
           };
         }, scoresForLeakTest);
 
@@ -1120,9 +1143,12 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
           `[OR12 WebGPU parity (${gpuReport.adapterInfo.vendor} ${gpuReport.adapterInfo.arch})] ` +
             `arena=${(gpuReport.f32Stats.arenaBytes / (1024 * 1024)).toFixed(2)} MiB | ` +
             `f32 worst=${f32Worst.toExponential(3)} (${gpuReport.f32Ms.toFixed(1)} ms) | ` +
-            `f16(useF16=${gpuReport.f16Stats.useF16}) worstVsW8=${f16WorstW8.toExponential(3)}, worstVsSim=${f16WorstSim.toExponential(3)} (${gpuReport.f16Ms.toFixed(1)} ms)`,
+            `f16(useF16=${gpuReport.f16Stats.useF16}) worstVsW8=${f16WorstW8.toExponential(3)}, worstVsSim=${f16WorstSim.toExponential(3)} (${gpuReport.f16Ms.toFixed(1)} ms) | ` +
+            `default==K2 diff=${gpuReport.defVsK2MaxDiff} (K2=${gpuReport.k2Ms.toFixed(1)}ms vs K3=${gpuReport.k3Ms.toFixed(1)}ms)`,
           { f32Diffs: gpuReport.f32Diffs, f16DiffsVsW8: gpuReport.f16DiffsVsW8, pieceSwitchResults: gpuReport.pieceSwitchResults },
         );
+
+        expect(gpuReport.defVsK2MaxDiff).toBe(0);
 
         for (const [k, d] of Object.entries(gpuReport.f32Diffs)) {
           expect(d, `WebGPU f32 ${k}=${d}`).toBeLessThanOrEqual(1e-4);

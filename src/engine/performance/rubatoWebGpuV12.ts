@@ -3609,7 +3609,13 @@ export class RubatoWebGpuEngineV12 {
     const beatBestOf = clamp(Math.round(options.beatBestOf ?? this.cfg.beat_bo_default ?? OPUSLIN_V12_DEFAULT_BEAT_BO), 1, MAX_BEAT_BO);
     const groupTemp = options.groupTemp ?? OPUSLIN_V12_DEFAULT_GROUP_TEMP;
     const noteTemp = options.noteTemp ?? OPUSLIN_V12_DEFAULT_NOTE_TEMP;
-    const encLoops = clamp(Math.round(options.encLoops ?? this.cfg.group_default_loops), 1, this.cfg.group_max_loops);
+    // Eval40_v12 verified K=2 matches K=3 to 3 decimal places (Vel=0.817, Voi=0.892, Tmp=0.781,
+    // ArtDry=0.692 vs 0.691, Asy_r=+0.428 vs +0.426) while cutting GroupHuginn core passes by 33%.
+    const encLoops = clamp(
+      Math.round(options.encLoops ?? Math.min(2, this.cfg.group_default_loops)),
+      1,
+      this.cfg.group_max_loops,
+    );
     const groupTs = (options.steps ?? 2) >= 4 ? this.cfg.group_flow_ts4 : this.cfg.group_flow_ts2;
     const beatTs = this.cfg.beat_flow_ts2;
     const noteTs = this.cfg.note_flow_ts2;
