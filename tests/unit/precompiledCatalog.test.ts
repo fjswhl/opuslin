@@ -11,9 +11,11 @@ import {
   PRECOMPILED_PLAYBACK_VERSION,
   PRECOMPILED_ROUTE_PREFIX,
   PRECOMPILED_SHEET_VERSION,
+  PRECOMPILED_XML_SHEET_VERSION,
   precompiledPlaybackUrl,
   precompiledSheetLoader,
   precompiledSheetUrl,
+  precompiledXmlSheetUrl,
 } from '@/engine/precompiledCatalog';
 import { PLAYBACK_CACHE_NAME, PLAYBACK_CACHE_PREFIX, preparePiece } from '@/engine/piece';
 import { LISTENING_CACHE_NAME } from '@/engine/catalogListening';
@@ -155,6 +157,7 @@ describe('precompiledCatalog', () => {
     it('parses valid catalog file URLs and builds matching precompiled endpoints', () => {
       const hash = hexHash('ab12cd34');
       expect(PRECOMPILED_SHEET_VERSION).toBe('s1');
+      expect(PRECOMPILED_XML_SHEET_VERSION).toBe('s2');
       expect(PRECOMPILED_PLAYBACK_VERSION).toBe('p1');
       expect(PRECOMPILED_ROUTE_PREFIX).toBe('/api/catalog/precompiled/');
 
@@ -181,6 +184,8 @@ describe('precompiledCatalog', () => {
 
       expect(precompiledSheetUrl(hash, 'wide')).toBe(`/api/catalog/precompiled/s1/${hash}.wide.bin`);
       expect(precompiledSheetUrl(hash, 'compact')).toBe(`/api/catalog/precompiled/s1/${hash}.compact.bin`);
+      expect(precompiledXmlSheetUrl(hash, 'wide')).toBe(`/api/catalog/precompiled/s2/${hash}.wide.br`);
+      expect(precompiledXmlSheetUrl(hash, 'compact')).toBe(`/api/catalog/precompiled/s2/${hash}.compact.br`);
       expect(precompiledPlaybackUrl(hash)).toBe(`/api/catalog/precompiled/p1/${hash}.playback.bin`);
     });
 
@@ -246,13 +251,13 @@ describe('precompiledCatalog', () => {
       ]);
     });
 
-    it('validates .xml/.mxl layout and registers FollowScore on the returned pages reference', async () => {
+    it('validates .xml/.mxl s2/*.br JSON layout and registers FollowScore on the returned pages reference', async () => {
       const hash = hexHash('2b3c4d5e');
       const url = `/api/catalog/files/${hash}.mxl`;
       const pages = ['<svg viewBox="0 0 210 297"><g>p1</g></svg>', '<svg viewBox="0 0 210 297"><g>p2</g></svg>'];
       const layout = makeSampleLayout(2);
-      const gz = await gzipJson({
-        v: 's1',
+      const body = JSON.stringify({
+        v: 's2',
         hash,
         kind: 'wide',
         format: 'xml',
@@ -260,11 +265,14 @@ describe('precompiledCatalog', () => {
         layout,
       });
 
-      globalThis.fetch = vi.fn(async () =>
-        new Response(gz, { status: 200, headers: { 'content-type': 'application/octet-stream' } }),
-      ) as unknown as typeof fetch;
+      const fetched: string[] = [];
+      globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+        fetched.push(String(input));
+        return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } });
+      }) as unknown as typeof fetch;
 
       const result = await fetchPrecompiledSheet(url, false);
+      expect(fetched).toEqual([`/api/catalog/precompiled/s2/${hash}.wide.br`]);
       expect(result).toEqual(pages);
       // readFollowScore hits the registered WeakMap entry without needing DOMParser in Node.
       expect(readFollowScore(result!)).toEqual(layout);
@@ -344,6 +352,14 @@ describe('precompiledCatalog', () => {
       expect(await fetchPrecompiledSheet(url500, false)).toBeUndefined();
       expect(await fetchPrecompiledSheet(url500, false)).toEqual(recoveredPages);
       expect(calls500).toBe(2);
+
+      // 406 Not Acceptable on XML s2/*.br is also negative-cached cleanly.
+      const hash406 = hexHash('5f607182');
+      const fetch406 = vi.fn(async () => new Response('Brotli encoding required', { status: 406 }));
+      globalThis.fetch = fetch406 as unknown as typeof fetch;
+      expect(await fetchPrecompiledSheet(`/api/catalog/files/${hash406}.mxl`, false)).toBeUndefined();
+      expect(await fetchPrecompiledSheet(`/api/catalog/files/${hash406}.mxl`, false)).toBeUndefined();
+      expect(fetch406).toHaveBeenCalledTimes(1);
     });
 
     it('enforces bounded 6-entry LRU eviction while promoting recently accessed layouts', async () => {
@@ -446,33 +462,56 @@ describe('precompiledCatalog', () => {
         {
           url: urlXml,
           compact: false,
-          makeRes: async () => new Response(await gzipJson({
-            v: 's1', hash: hashXml, kind: 'wide', format: 'xml', pages: ['<svg></svg>'],
-          }), { status: 200 }),
+          makeRes: async () => new Response('{not-valid-json', {
+            status: 200,
+            headers: { 'content-type': 'application/json; charset=utf-8' },
+          }),
         },
         {
           url: urlXml,
           compact: false,
-          makeRes: async () => new Response(await gzipJson({
-            v: 's1',
+          makeRes: async () => new Response('<!doctype html><html>SPA</html>', {
+            status: 200,
+            headers: { 'content-type': 'text/html; charset=utf-8' },
+          }),
+        },
+        {
+          url: urlXml,
+          compact: false,
+          makeRes: async () => new Response(JSON.stringify({
+            v: 's1', hash: hashXml, kind: 'wide', format: 'xml', pages: ['<svg></svg>'], layout: makeSampleLayout(1),
+          }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }),
+        },
+        {
+          url: urlXml,
+          compact: false,
+          makeRes: async () => new Response(JSON.stringify({
+            v: 's2', hash: hashXml, kind: 'wide', format: 'xml', pages: ['<svg></svg>'],
+          }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }),
+        },
+        {
+          url: urlXml,
+          compact: false,
+          makeRes: async () => new Response(JSON.stringify({
+            v: 's2',
             hash: hashXml,
             kind: 'wide',
             format: 'xml',
             pages: ['<svg></svg>', '<svg></svg>'],
             layout: makeSampleLayout(1), // Mismatched page count
-          }), { status: 200 }),
+          }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }),
         },
         {
           url: urlXml,
           compact: false,
-          makeRes: async () => new Response(await gzipJson({
-            v: 's1',
+          makeRes: async () => new Response(JSON.stringify({
+            v: 's2',
             hash: hashXml,
             kind: 'wide',
             format: 'xml',
             pages: ['<svg></svg>'],
             layout: { pages: [{ box: [0, 0, 100, 100] }], rows: [], measures: [], repeats: '' },
-          }), { status: 200 }),
+          }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }),
         },
       ];
 
@@ -483,14 +522,31 @@ describe('precompiledCatalog', () => {
       }
     });
 
-    it('returns undefined cleanly when DecompressionStream is unavailable', async () => {
+    it('skips .ly when DecompressionStream is unavailable while still decoding native-Brotli XML s2/*.br', async () => {
       Object.defineProperty(globalThis, 'DecompressionStream', { configurable: true, value: undefined });
-      const fetchMock = vi.fn();
+      const hashXml = hexHash('ab');
+      const pages = ['<svg viewBox="0 0 210 297"><g>br-json</g></svg>'];
+      const layout = makeSampleLayout(1);
+      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === `/api/catalog/precompiled/s2/${hashXml}.wide.br`) {
+          return new Response(
+            JSON.stringify({ v: 's2', hash: hashXml, kind: 'wide', format: 'xml', pages, layout }),
+            { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } },
+          );
+        }
+        return new Response(null, { status: 404 });
+      });
       globalThis.fetch = fetchMock as unknown as typeof fetch;
 
       expect(await fetchPrecompiledSheet(`/api/catalog/files/${hexHash('aa')}.ly`, false)).toBeUndefined();
       expect(await fetchPrecompiledPlayback(`/api/catalog/files/${hexHash('aa')}.ly`)).toBeUndefined();
       expect(fetchMock).not.toHaveBeenCalled();
+
+      // Native-Brotli XML s2/*.br does NOT depend on DecompressionStream!
+      const loadedXml = await fetchPrecompiledSheet(`/api/catalog/files/${hashXml}.mxl`, false);
+      expect(loadedXml).toEqual(pages);
+      expect(readFollowScore(loadedXml!)).toEqual(layout);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -717,8 +773,8 @@ describe('precompiledCatalog', () => {
       const { midi } = makeSampleMidi(4);
       const xmlPages = ['<svg viewBox="0 0 210 297"><g>precompiled-xml</g></svg>'];
       const layout = makeSampleLayout(1);
-      const xmlGz = await gzipJson({
-        v: 's1',
+      const xmlBody = JSON.stringify({
+        v: 's2',
         hash,
         kind: 'wide',
         format: 'xml',
@@ -730,8 +786,8 @@ describe('precompiledCatalog', () => {
       globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
         const reqUrl = String(input);
         fetched.push(reqUrl);
-        if (reqUrl === `/api/catalog/precompiled/s1/${hash}.wide.bin`) {
-          return new Response(xmlGz, { status: 200, headers: { 'content-type': 'application/octet-stream' } });
+        if (reqUrl === `/api/catalog/precompiled/s2/${hash}.wide.br`) {
+          return new Response(xmlBody, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } });
         }
         return new Response(null, { status: 404 });
       }) as unknown as typeof fetch;
@@ -758,7 +814,7 @@ describe('precompiledCatalog', () => {
       const loaded = await piece.loadPages(false);
       expect(loaded).toEqual(xmlPages);
       expect(readFollowScore(loaded)).toEqual(layout);
-      expect(fetched).toEqual([`/api/catalog/precompiled/s1/${hash}.wide.bin`]);
+      expect(fetched).toEqual([`/api/catalog/precompiled/s2/${hash}.wide.br`]);
 
       // Pre-seeded local catalogListening Cache Storage hit takes priority over R2 network fetch.
       const hashLocal = hexHash('f8091a2b');
@@ -795,9 +851,11 @@ describe('precompiledCatalog', () => {
       }
       const pages = ['<svg viewBox="0 0 210 297"><g>large-r2-xml</g></svg>'];
       const layout = makeSampleLayout(1);
-      const gz = await gzipJson({ v: 's1', hash, kind: 'wide', format: 'xml', pages, layout });
+      const body = JSON.stringify({ v: 's2', hash, kind: 'wide', format: 'xml', pages, layout });
 
-      const fetchMock = vi.fn(async () => new Response(gz, { status: 200 }));
+      const fetchMock = vi.fn(async () =>
+        new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }),
+      );
       globalThis.fetch = fetchMock as unknown as typeof fetch;
 
       const imported: ImportedScoreData = {
@@ -822,7 +880,7 @@ describe('precompiledCatalog', () => {
       const loaded = await piece.loadPages(false);
       expect(loaded).toEqual(pages);
       expect(readFollowScore(loaded)).toEqual(layout);
-      expect(fetchMock).toHaveBeenCalledWith(`/api/catalog/precompiled/s1/${hash}.wide.bin`);
+      expect(fetchMock).toHaveBeenCalledWith(`/api/catalog/precompiled/s2/${hash}.wide.br`);
     });
 
     it('falls back to lilypondEngine.compile when precompiled .ly MIDI payload is truncated/corrupt', async () => {

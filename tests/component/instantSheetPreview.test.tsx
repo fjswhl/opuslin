@@ -138,6 +138,13 @@ function gzippedJsonResponse(payload: unknown, status = 200): Response {
   });
 }
 
+function xmlBrotliDecodedJsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  });
+}
+
 function makePianoMidi(): Midi {
   const midi = new Midi();
   const track = midi.addTrack();
@@ -221,6 +228,12 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
     expect(precompiledSheetUrl(HASH_XML, true)).toBe(
       `/api/catalog/precompiled/s1/${HASH_XML}.compact.bin`,
     );
+    expect(precompiledSheetUrl(HASH_XML, false, 'xml')).toBe(
+      `/api/catalog/precompiled/s2/${HASH_XML}.wide.br`,
+    );
+    expect(precompiledSheetUrl(HASH_XML, true, 'xml')).toBe(
+      `/api/catalog/precompiled/s2/${HASH_XML}.compact.br`,
+    );
 
     const xmlLayout = makeFollowScore(4);
     const xmlPages = [makeXmlSvgPage()];
@@ -228,9 +241,9 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url === `/api/catalog/precompiled/s1/${HASH_XML}.wide.bin`) {
-        return gzippedJsonResponse({
-          v: 's1',
+      if (url === `/api/catalog/precompiled/s2/${HASH_XML}.wide.br`) {
+        return xmlBrotliDecodedJsonResponse({
+          v: 's2',
           hash: HASH_XML,
           kind: 'wide',
           format: 'xml',
@@ -247,7 +260,7 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
           pages: lyPages,
         });
       }
-      if (url === `/api/catalog/precompiled/s1/${HASH_404}.wide.bin`) {
+      if (url === `/api/catalog/precompiled/s2/${HASH_404}.wide.br`) {
         return new Response('Not found', { status: 404 });
       }
       return new Response('Unexpected', { status: 500 });
@@ -323,9 +336,9 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
     const xmlLayout = makeFollowScore(4);
     const xmlPages = [makeXmlSvgPage()];
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input) === `/api/catalog/precompiled/s1/${HASH_XML}.wide.bin`) {
-        return gzippedJsonResponse({
-          v: 's1',
+      if (String(input) === `/api/catalog/precompiled/s2/${HASH_XML}.wide.br`) {
+        return xmlBrotliDecodedJsonResponse({
+          v: 's2',
           hash: HASH_XML,
           kind: 'wide',
           format: 'xml',
@@ -503,8 +516,8 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
 
   it('does NOT fetch or display un-transposed early sheet when requestedShift or rememberedShift is active', async () => {
     const fetchMock = vi.fn(async (_input: RequestInfo | URL) =>
-      gzippedJsonResponse({
-        v: 's1',
+      xmlBrotliDecodedJsonResponse({
+        v: 's2',
         hash: HASH_XML,
         kind: 'wide',
         format: 'xml',
@@ -639,10 +652,10 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
     });
 
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input) === `/api/catalog/precompiled/s1/${HASH_STAND}.wide.bin`) {
+      if (String(input) === `/api/catalog/precompiled/s2/${HASH_STAND}.wide.br`) {
         events.push('precompiledSheet:fetch');
-        return gzippedJsonResponse({
-          v: 's1',
+        return xmlBrotliDecodedJsonResponse({
+          v: 's2',
           hash: HASH_STAND,
           kind: 'wide',
           format: 'xml',
@@ -719,9 +732,9 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
     const midi = makePianoMidi();
 
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input) === `/api/catalog/precompiled/s1/${HASH_XML}.wide.bin`) {
-        return gzippedJsonResponse({
-          v: 's1',
+      if (String(input) === `/api/catalog/precompiled/s2/${HASH_XML}.wide.br`) {
+        return xmlBrotliDecodedJsonResponse({
+          v: 's2',
           hash: HASH_XML,
           kind: 'wide',
           format: 'xml',

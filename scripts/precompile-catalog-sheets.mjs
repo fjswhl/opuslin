@@ -1,6 +1,6 @@
 // Offline resumable batch precompiler & R2 uploader for all Opuslin catalog scores.
-// Precompiles both LilyPond (.ly) and MusicXML (.mxl / .musicxml / .xml) scores into
-// immutable gzipped .bin packs matching the Worker/Engine shared contract (s1 / p1).
+// Precompiles LilyPond (.ly) into gzipped s1/*.bin + p1/*.playback.bin packs and
+// MusicXML (.mxl / .musicxml / .xml) into drift-free relative-SVG-path Brotli s2/*.br packs.
 import { execFile as execFileCallback } from 'node:child_process';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -9,7 +9,13 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import {
+  brotliCompressSync,
+  brotliDecompressSync,
+  constants as zlibConstants,
+  gunzipSync,
+  gzipSync,
+} from 'node:zlib';
 import { createReusableCompiler } from '@sightread/lilypond-wasm';
 import tone from '@tonejs/midi';
 import { DOMParser as LinkedomDOMParser } from 'linkedom';
@@ -18,8 +24,10 @@ import { storageKey } from '../catalog/objects.mjs';
 import {
   PRECOMPILED_PLAYBACK_VERSION,
   PRECOMPILED_SHEET_VERSION,
+  PRECOMPILED_XML_SHEET_VERSION,
   precompiledPlaybackKey,
   precompiledSheetKey,
+  precompiledXmlSheetKey,
 } from '../catalog/precompiled.mjs';
 
 let i18nPluginFactory = null;
@@ -37,10 +45,15 @@ function optionalI18nPlugins() {
 }
 
 export const SHEET_VERSION = PRECOMPILED_SHEET_VERSION;
+export const XML_SHEET_VERSION = PRECOMPILED_XML_SHEET_VERSION;
 export const PLAYBACK_VERSION = PRECOMPILED_PLAYBACK_VERSION;
 
 export function sheetObjectKey(hash, kind, version = SHEET_VERSION) {
   return precompiledSheetKey(hash, kind, version);
+}
+
+export function xmlSheetObjectKey(hash, kind, version = XML_SHEET_VERSION) {
+  return precompiledXmlSheetKey(hash, kind, version);
 }
 
 export function playbackObjectKey(hash, version = PLAYBACK_VERSION) {
@@ -54,7 +67,8 @@ const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b78
 const PRECOMPILABLE_EXTS = new Set(['ly', 'mxl', 'musicxml', 'xml']);
 const TEXT_SCORE_EXTS = new Set(['ly', 'musicxml', 'xml']);
 const SHEET_KINDS = ['wide', 'compact'];
-const BIN_FILE_RE = /^([a-f0-9]{64})\.(wide|compact|playback)\.bin$/;
+const PACK_FILE_RE = /^([a-f0-9]{64})\.(?:(wide|compact|playback)\.(bin)|(wide|compact)\.(br))$/;
+const XML_BROTLI_QUALITY = 10;
 
 const USAGE = `Usage: node scripts/precompile-catalog-sheets.mjs [options]
 
@@ -227,13 +241,260 @@ function formatKB(bytes) {
   return `${(bytes / 1024).toFixed(1)}KB`;
 }
 
-function localPackPath(outDir, hash, kind) {
-  const version = kind === 'playback' ? PLAYBACK_VERSION : SHEET_VERSION;
-  return join(outDir, version, `${hash}.${kind}.bin`);
+function localPackPath(outDir, hash, kind, format = 'ly') {
+  if (kind === 'playback') {
+    return join(outDir, PLAYBACK_VERSION, `${hash}.playback.bin`);
+  }
+  if (format === 'xml') {
+    return join(outDir, XML_SHEET_VERSION, `${hash}.${kind}.br`);
+  }
+  return join(outDir, SHEET_VERSION, `${hash}.${kind}.bin`);
 }
 
-function objectKeyForKind(hash, kind) {
-  return kind === 'playback' ? playbackObjectKey(hash) : sheetObjectKey(hash, kind);
+function objectKeyForArtifact(item) {
+  if (item.kind === 'playback') return playbackObjectKey(item.hash);
+  if (item.ext === 'br' || item.format === 'xml') {
+    return xmlSheetObjectKey(item.hash, item.kind);
+  }
+  return sheetObjectKey(item.hash, item.kind);
+}
+
+const SVG_PATH_TAG_RE = /<path\b(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+const SVG_D_ATTR_RE = /(\bd\s*=\s*)(["'])([^"']*)\2/;
+const SVG_PATH_TOKEN_RE =
+  /([MmLlHhVvCcSsQqTtAaZz])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)|([,\s]+)|(\S)/g;
+
+function round2(n) {
+  const r = Math.round(n * 100) / 100;
+  return Object.is(r, -0) || r === 0 ? 0 : r;
+}
+
+function formatSvgNum(n) {
+  const r = round2(n);
+  if (r === 0) return '0';
+  return r.toFixed(2).replace(/\.?0+$/, '');
+}
+
+function appendSvgNumber(out, valStr, prevWasCmd) {
+  if (prevWasCmd || valStr.startsWith('-')) {
+    return out + valStr;
+  }
+  return `${out} ${valStr}`;
+}
+
+/**
+ * Converts absolute SVG `<path d="...">` commands (`M/L/H/V/C/S/Q/T/Z`) into
+ * zero-drift relative commands (`M x0 y0 ... c/l/h/v/s/q/t/z`) by tracking the
+ * exact cumulative emitted position `(rx, ry)` rounded to 2 decimals.
+ * Paths containing `A`/`a` arcs or unexpected tokens are preserved verbatim.
+ */
+export function relativizeSvgPathData(d) {
+  if (typeof d !== 'string' || !d.trim()) return d;
+  const commands = [];
+  let current = null;
+  SVG_PATH_TOKEN_RE.lastIndex = 0;
+  let match;
+  while ((match = SVG_PATH_TOKEN_RE.exec(d)) !== null) {
+    if (match[3]) continue; // whitespace / comma
+    if (match[4]) return d; // unexpected character -> bail out safely
+    if (match[1]) {
+      const cmd = match[1];
+      if (cmd === 'A' || cmd === 'a') return d;
+      current = { cmd, nums: [] };
+      commands.push(current);
+    } else if (match[2]) {
+      if (!current) return d;
+      const val = Number(match[2]);
+      if (!Number.isFinite(val) || Math.abs(val) >= 1e12) return d;
+      current.nums.push(val);
+    }
+  }
+  if (commands.length === 0) return d;
+  if (commands[0].cmd !== 'M' && commands[0].cmd !== 'm') return d;
+
+  let out = '';
+  let lastOutCmd = '';
+  let cx = 0;
+  let cy = 0;
+  let sx = 0;
+  let sy = 0;
+  let rx = 0;
+  let ry = 0;
+  let rsx = 0;
+  let rsy = 0;
+  let isFirstMove = true;
+
+  const emitCmd = (cmdLetter, values) => {
+    const needCmd = cmdLetter !== lastOutCmd;
+    if (needCmd) out += cmdLetter;
+    let prevWasCmd = needCmd;
+    for (let i = 0; i < values.length; i++) {
+      out = appendSvgNumber(out, formatSvgNum(values[i]), prevWasCmd);
+      prevWasCmd = false;
+    }
+    lastOutCmd = cmdLetter;
+  };
+
+  for (const { cmd, nums } of commands) {
+    const upper = cmd.toUpperCase();
+    const isRel = cmd !== upper;
+
+    if (upper === 'Z') {
+      if (nums.length !== 0) return d;
+      cx = sx;
+      cy = sy;
+      rx = rsx;
+      ry = rsy;
+      out += 'z';
+      lastOutCmd = 'z';
+      continue;
+    }
+
+    if (upper === 'M') {
+      if (nums.length < 2 || nums.length % 2 !== 0) return d;
+      const x0 = nums[0];
+      const y0 = nums[1];
+      if (isFirstMove) {
+        cx = x0;
+        cy = y0;
+        sx = cx;
+        sy = cy;
+        const ex = round2(cx);
+        const ey = round2(cy);
+        rx = ex;
+        ry = ey;
+        rsx = ex;
+        rsy = ey;
+        emitCmd('M', [ex, ey]);
+        // Subsequent coordinate pairs after M are implicit L/l, never repeat M.
+        lastOutCmd = '';
+        isFirstMove = false;
+      } else {
+        cx = isRel ? cx + x0 : x0;
+        cy = isRel ? cy + y0 : y0;
+        sx = cx;
+        sy = cy;
+        const dx = round2(cx - rx);
+        const dy = round2(cy - ry);
+        rx = round2(rx + dx);
+        ry = round2(ry + dy);
+        rsx = rx;
+        rsy = ry;
+        emitCmd('m', [dx, dy]);
+        lastOutCmd = '';
+      }
+      for (let i = 2; i < nums.length; i += 2) {
+        const x = nums[i];
+        const y = nums[i + 1];
+        cx = isRel ? cx + x : x;
+        cy = isRel ? cy + y : y;
+        const dx = round2(cx - rx);
+        const dy = round2(cy - ry);
+        rx = round2(rx + dx);
+        ry = round2(ry + dy);
+        emitCmd('l', [dx, dy]);
+      }
+      continue;
+    }
+
+    if (upper === 'L' || upper === 'T') {
+      if (nums.length < 2 || nums.length % 2 !== 0) return d;
+      const outLetter = upper.toLowerCase();
+      for (let i = 0; i < nums.length; i += 2) {
+        const x = nums[i];
+        const y = nums[i + 1];
+        cx = isRel ? cx + x : x;
+        cy = isRel ? cy + y : y;
+        const dx = round2(cx - rx);
+        const dy = round2(cy - ry);
+        rx = round2(rx + dx);
+        ry = round2(ry + dy);
+        emitCmd(outLetter, [dx, dy]);
+      }
+      continue;
+    }
+
+    if (upper === 'H') {
+      if (nums.length < 1) return d;
+      for (let i = 0; i < nums.length; i++) {
+        cx = isRel ? cx + nums[i] : nums[i];
+        const dx = round2(cx - rx);
+        rx = round2(rx + dx);
+        emitCmd('h', [dx]);
+      }
+      continue;
+    }
+
+    if (upper === 'V') {
+      if (nums.length < 1) return d;
+      for (let i = 0; i < nums.length; i++) {
+        cy = isRel ? cy + nums[i] : nums[i];
+        const dy = round2(cy - ry);
+        ry = round2(ry + dy);
+        emitCmd('v', [dy]);
+      }
+      continue;
+    }
+
+    if (upper === 'C') {
+      if (nums.length < 6 || nums.length % 6 !== 0) return d;
+      for (let i = 0; i < nums.length; i += 6) {
+        const ax1 = isRel ? cx + nums[i] : nums[i];
+        const ay1 = isRel ? cy + nums[i + 1] : nums[i + 1];
+        const ax2 = isRel ? cx + nums[i + 2] : nums[i + 2];
+        const ay2 = isRel ? cy + nums[i + 3] : nums[i + 3];
+        const ax = isRel ? cx + nums[i + 4] : nums[i + 4];
+        const ay = isRel ? cy + nums[i + 5] : nums[i + 5];
+        const dx1 = round2(ax1 - rx);
+        const dy1 = round2(ay1 - ry);
+        const dx2 = round2(ax2 - rx);
+        const dy2 = round2(ay2 - ry);
+        const dx = round2(ax - rx);
+        const dy = round2(ay - ry);
+        cx = ax;
+        cy = ay;
+        rx = round2(rx + dx);
+        ry = round2(ry + dy);
+        emitCmd('c', [dx1, dy1, dx2, dy2, dx, dy]);
+      }
+      continue;
+    }
+
+    if (upper === 'S' || upper === 'Q') {
+      if (nums.length < 4 || nums.length % 4 !== 0) return d;
+      const outLetter = upper.toLowerCase();
+      for (let i = 0; i < nums.length; i += 4) {
+        const ax1 = isRel ? cx + nums[i] : nums[i];
+        const ay1 = isRel ? cy + nums[i + 1] : nums[i + 1];
+        const ax = isRel ? cx + nums[i + 2] : nums[i + 2];
+        const ay = isRel ? cy + nums[i + 3] : nums[i + 3];
+        const dx1 = round2(ax1 - rx);
+        const dy1 = round2(ay1 - ry);
+        const dx = round2(ax - rx);
+        const dy = round2(ay - ry);
+        cx = ax;
+        cy = ay;
+        rx = round2(rx + dx);
+        ry = round2(ry + dy);
+        emitCmd(outLetter, [dx1, dy1, dx, dy]);
+      }
+      continue;
+    }
+
+    return d;
+  }
+
+  return out || d;
+}
+
+export function relativizeSvgPaths(svg) {
+  if (typeof svg !== 'string' || !svg.includes('<path')) return svg;
+  return svg.replace(SVG_PATH_TAG_RE, (tag) =>
+    tag.replace(SVG_D_ATTR_RE, (_m, prefix, quote, pathData) => {
+      const optimized = relativizeSvgPathData(pathData);
+      return `${prefix}${quote}${optimized}${quote}`;
+    }),
+  );
 }
 
 async function writeFileAtomic(targetPath, data) {
@@ -323,13 +584,26 @@ export function validatePackBuffer(buffer, expected = {}) {
     return { ok: false, error: 'Pack is not a Buffer/Uint8Array' };
   }
   if (buffer.byteLength === 0) {
-    return { ok: false, error: 'Empty .bin file' };
+    return { ok: false, error: 'Empty pack file' };
   }
+  const isGzipMagic = buffer.byteLength >= 2 && buffer[0] === 0x1f && buffer[1] === 0x8b;
+  const encoding = expected.ext === 'br'
+    ? 'br'
+    : expected.ext === 'bin'
+      ? 'gzip'
+      : isGzipMagic
+        ? 'gzip'
+        : 'br';
   let rawJson;
   try {
-    rawJson = gunzipSync(buffer).toString('utf8');
+    rawJson = (
+      encoding === 'br' ? brotliDecompressSync(buffer) : gunzipSync(buffer)
+    ).toString('utf8');
   } catch (err) {
-    return { ok: false, error: `Invalid gzip payload: ${formatError(err)}` };
+    return {
+      ok: false,
+      error: `Invalid ${encoding === 'br' ? 'brotli' : 'gzip'} payload: ${formatError(err)}`,
+    };
   }
   let pack;
   try {
@@ -350,6 +624,9 @@ export function validatePackBuffer(buffer, expected = {}) {
   }
 
   if (kind === 'playback') {
+    if (encoding !== 'gzip') {
+      return { ok: false, error: 'Playback packs must be gzip-compressed .bin files' };
+    }
     if (pack.v !== PLAYBACK_VERSION) {
       return { ok: false, error: `Expected playback version ${PLAYBACK_VERSION}, got ${String(pack.v)}` };
     }
@@ -381,17 +658,21 @@ export function validatePackBuffer(buffer, expected = {}) {
     if (!Array.isArray(pack.writtenChords)) {
       return { ok: false, error: 'Invalid writtenChords in playback pack' };
     }
-    return { ok: true, pack, kind: 'playback', format: 'ly', uncompressedBytes: Buffer.byteLength(rawJson) };
+    return { ok: true, pack, kind: 'playback', format: 'ly', ext: 'bin', uncompressedBytes: Buffer.byteLength(rawJson) };
   }
 
   if (kind !== 'wide' && kind !== 'compact') {
     return { ok: false, error: `Invalid pack kind: ${String(kind)}` };
   }
-  if (pack.v !== SHEET_VERSION) {
-    return { ok: false, error: `Expected sheet version ${SHEET_VERSION}, got ${String(pack.v)}` };
+  const expectedVersion = encoding === 'br' ? XML_SHEET_VERSION : SHEET_VERSION;
+  if (pack.v !== expectedVersion) {
+    return { ok: false, error: `Expected sheet version ${expectedVersion}, got ${String(pack.v)}` };
   }
   if (pack.kind !== kind) {
     return { ok: false, error: `Pack kind mismatch: expected ${kind}, got ${String(pack.kind)}` };
+  }
+  if (encoding === 'br' && pack.format !== 'xml') {
+    return { ok: false, error: `Brotli ${XML_SHEET_VERSION} packs must have format "xml", got ${String(pack.format)}` };
   }
   if (pack.format !== 'ly' && pack.format !== 'xml') {
     return { ok: false, error: `Invalid pack format: ${String(pack.format)}` };
@@ -421,6 +702,7 @@ export function validatePackBuffer(buffer, expected = {}) {
     pack,
     kind,
     format: pack.format,
+    ext: encoding === 'br' ? 'br' : 'bin',
     pageCount: pack.pages.length,
     uncompressedBytes: Buffer.byteLength(rawJson),
   };
@@ -1198,26 +1480,33 @@ class MusicXmlPool {
         if (!entry) {
           throw new Error(`Missing rendered ${kind} output for ${job.primaryId}`);
         }
+        const optimizedPages = entry.pages.map((svg) => relativizeSvgPaths(svg));
         const pack = {
-          v: SHEET_VERSION,
+          v: XML_SHEET_VERSION,
           hash: job.hash,
           kind,
           format: 'xml',
-          pages: entry.pages,
+          pages: optimizedPages,
           layout: entry.layout,
         };
-        const gz = gzipSync(JSON.stringify(pack), { level: 9 });
-        const check = validatePackBuffer(gz, { hash: job.hash, kind, format: 'xml' });
+        const br = brotliCompressSync(Buffer.from(JSON.stringify(pack), 'utf8'), {
+          params: {
+            [zlibConstants.BROTLI_PARAM_MODE]: zlibConstants.BROTLI_MODE_TEXT,
+            [zlibConstants.BROTLI_PARAM_QUALITY]: XML_BROTLI_QUALITY,
+          },
+        });
+        const check = validatePackBuffer(br, { hash: job.hash, kind, format: 'xml', ext: 'br' });
         if (!check.ok) {
           throw new Error(`MusicXML ${kind} sheet validation failed: ${check.error}`);
         }
-        const target = localPackPath(outDir, job.hash, kind);
-        await writeFileAtomic(target, gz);
+        const target = localPackPath(outDir, job.hash, kind, 'xml');
+        await writeFileAtomic(target, br);
         writtenArtifacts.push({
           kind,
+          ext: 'br',
           path: target,
-          bytes: gz.length,
-          pageCount: entry.pages.length,
+          bytes: br.length,
+          pageCount: optimizedPages.length,
         });
       }
 
@@ -1256,7 +1545,7 @@ class MusicXmlPool {
   }
 }
 
-async function listBinFiles(outDir) {
+async function listPackFiles(outDir) {
   const results = [];
   const walk = async (dir) => {
     if (!existsSync(dir)) return;
@@ -1265,7 +1554,7 @@ async function listBinFiles(outDir) {
       const fullPath = join(dir, ent.name);
       if (ent.isDirectory()) {
         await walk(fullPath);
-      } else if (ent.isFile() && ent.name.endsWith('.bin')) {
+      } else if (ent.isFile() && (ent.name.endsWith('.bin') || ent.name.endsWith('.br'))) {
         results.push(fullPath);
       }
     }
@@ -1277,7 +1566,7 @@ async function listBinFiles(outDir) {
 
 async function runVerify(outDir, allowedHashes = null) {
   const started = Date.now();
-  const files = await listBinFiles(outDir);
+  const files = await listPackFiles(outDir);
   const failures = [];
   const sizes = [];
   const byKind = {
@@ -1296,23 +1585,34 @@ async function runVerify(outDir, allowedHashes = null) {
 
   for (const filePath of files) {
     const name = basename(filePath);
-    const match = BIN_FILE_RE.exec(name);
+    const match = PACK_FILE_RE.exec(name);
     if (!match) {
       checked++;
-      failures.push({ file: filePath, error: 'Filename does not match <64hex>.(wide|compact|playback).bin' });
+      failures.push({
+        file: filePath,
+        error: 'Filename does not match <64hex>.(wide|compact|playback).bin or <64hex>.(wide|compact).br',
+      });
       continue;
     }
-    const [, hash, kind] = match;
+    const [, hash, binKind, binExt, brKind, brExt] = match;
+    const kind = binKind || brKind;
+    const ext = binExt || brExt;
     if (allowedHashes && !allowedHashes.has(hash)) continue;
     checked++;
 
     const parentDir = basename(dirname(filePath));
-    const expectedDir = kind === 'playback' ? PLAYBACK_VERSION : SHEET_VERSION;
+    const expectedDir =
+      kind === 'playback'
+        ? PLAYBACK_VERSION
+        : ext === 'br'
+          ? XML_SHEET_VERSION
+          : SHEET_VERSION;
     if (parentDir !== expectedDir && resolve(dirname(filePath)) !== resolve(outDir)) {
       failures.push({
         file: filePath,
         hash,
         kind,
+        ext,
         error: `Unexpected version directory "${parentDir}" (expected "${expectedDir}")`,
       });
       continue;
@@ -1322,13 +1622,13 @@ async function runVerify(outDir, allowedHashes = null) {
     try {
       bytes = await readFile(filePath);
     } catch (err) {
-      failures.push({ file: filePath, hash, kind, error: `Read failed: ${formatError(err)}` });
+      failures.push({ file: filePath, hash, kind, ext, error: `Read failed: ${formatError(err)}` });
       continue;
     }
 
-    const res = validatePackBuffer(bytes, { hash, kind });
+    const res = validatePackBuffer(bytes, { hash, kind, ext });
     if (!res.ok) {
-      failures.push({ file: filePath, hash, kind, error: res.error });
+      failures.push({ file: filePath, hash, kind, ext, error: res.error });
       continue;
     }
 
@@ -1619,10 +1919,14 @@ async function uploadArtifacts(artifacts, options) {
     const workers = Array.from({ length: uploadConcurrency }, async () => {
       while (cursor < artifacts.length) {
         const item = artifacts[cursor++];
-        const key = objectKeyForKind(item.hash, item.kind);
+        const key = objectKeyForArtifact(item);
         try {
           const bytes = await readFile(item.path);
-          const check = validatePackBuffer(bytes, { hash: item.hash, kind: item.kind });
+          const check = validatePackBuffer(bytes, {
+            hash: item.hash,
+            kind: item.kind,
+            ext: item.ext,
+          });
           if (!check.ok) {
             throw new Error(`Refusing to upload invalid pack ${item.path}: ${check.error}`);
           }
@@ -1862,19 +2166,20 @@ async function main() {
   const hasUploadTarget =
     options.uploadLocal || options.uploadRemote || options.uploadS3 || options.uploadWrangler;
 
-  // Standalone --upload-only mode: upload all valid .bin files currently in --out.
+  // Standalone --upload-only mode: upload all valid .bin / .br files currently in --out.
   if (options.uploadOnly) {
     if (!hasUploadTarget) {
       throw new Error(
         '--upload-only requires one of --upload-local, --upload-remote, --upload-s3, or --upload-wrangler',
       );
     }
-    const files = await listBinFiles(options.outDir);
+    const files = await listPackFiles(options.outDir);
     const artifacts = [];
     for (const filePath of files) {
-      const m = BIN_FILE_RE.exec(basename(filePath));
+      const m = PACK_FILE_RE.exec(basename(filePath));
       if (!m) continue;
-      artifacts.push({ hash: m[1], kind: m[2], path: filePath });
+      const [, hash, binKind, binExt, brKind, brExt] = m;
+      artifacts.push({ hash, kind: binKind || brKind, ext: binExt || brExt, path: filePath });
     }
     const uploadReport = await uploadArtifacts(artifacts, options);
     console.log(JSON.stringify({ mode: 'upload-only', outDir: options.outDir, upload: uploadReport }, null, 2));
@@ -1910,11 +2215,13 @@ async function main() {
       for (const kind of expectedKinds) missingKinds.add(kind);
     } else {
       for (const kind of expectedKinds) {
-        const path = localPackPath(options.outDir, job.hash, kind);
+        const ext = job.format === 'xml' ? 'br' : 'bin';
+        const path = localPackPath(options.outDir, job.hash, kind, job.format);
         const valid = await readValidCachedPack(path, {
           hash: job.hash,
           kind,
           format: job.format,
+          ext,
         });
         if (valid) {
           cachedBytesSum += valid.bytes.length;
@@ -1931,7 +2238,9 @@ async function main() {
         allArtifactsToUpload.push({
           hash: job.hash,
           kind,
-          path: localPackPath(options.outDir, job.hash, kind),
+          ext: job.format === 'xml' ? 'br' : 'bin',
+          format: job.format,
+          path: localPackPath(options.outDir, job.hash, kind, job.format),
         });
       }
       continue;
@@ -1972,10 +2281,10 @@ async function main() {
             const written = await lyPool.compileJob(slot, job, sourceText, missingKinds, options.outDir);
             let jobBytes = 0;
             for (const kind of expectedKinds) {
-              const p = localPackPath(options.outDir, job.hash, kind);
+              const p = localPackPath(options.outDir, job.hash, kind, 'ly');
               const st = await stat(p);
               jobBytes += st.size;
-              allArtifactsToUpload.push({ hash: job.hash, kind, path: p });
+              allArtifactsToUpload.push({ hash: job.hash, kind, ext: 'bin', format: 'ly', path: p });
             }
             totalBytes += jobBytes;
             processedCount++;
@@ -2031,10 +2340,10 @@ async function main() {
             const written = await xmlPool.compileJob(slot, job, bytes, missingKinds, options.outDir);
             let jobBytes = 0;
             for (const kind of expectedKinds) {
-              const p = localPackPath(options.outDir, job.hash, kind);
+              const p = localPackPath(options.outDir, job.hash, kind, 'xml');
               const st = await stat(p);
               jobBytes += st.size;
-              allArtifactsToUpload.push({ hash: job.hash, kind, path: p });
+              allArtifactsToUpload.push({ hash: job.hash, kind, ext: 'br', format: 'xml', path: p });
             }
             totalBytes += jobBytes;
             processedCount++;
@@ -2094,6 +2403,7 @@ async function main() {
   const summary = {
     mode: 'precompile',
     sheetVersion: SHEET_VERSION,
+    xmlSheetVersion: XML_SHEET_VERSION,
     playbackVersion: PLAYBACK_VERSION,
     outDir: options.outDir,
     format: options.format,

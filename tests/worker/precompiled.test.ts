@@ -1,16 +1,19 @@
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { brotliCompressSync, brotliDecompressSync, gunzipSync, gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   PRECOMPILED_OBJECT_PREFIX,
   PRECOMPILED_PLAYBACK_VERSION,
   PRECOMPILED_ROUTE_PREFIX,
   PRECOMPILED_SHEET_VERSION,
+  PRECOMPILED_XML_SHEET_VERSION,
   parseCatalogFileUrl,
   parsePrecompiledArtifactPath,
   precompiledPlaybackKey,
   precompiledPlaybackUrl,
   precompiledSheetKey,
   precompiledSheetUrl,
+  precompiledXmlSheetKey,
+  precompiledXmlSheetUrl,
 } from '../../catalog/precompiled.mjs';
 import { catalogApi } from '../../worker/catalog';
 import worker from '../../worker/index';
@@ -31,19 +34,27 @@ const HASH_B = '0123456789abcdef'.repeat(4);
 describe('catalog/precompiled helpers', () => {
   it('exposes canonical constants and builds keys/URLs for sheets and playback', () => {
     expect(PRECOMPILED_SHEET_VERSION).toBe('s1');
+    expect(PRECOMPILED_XML_SHEET_VERSION).toBe('s2');
     expect(PRECOMPILED_PLAYBACK_VERSION).toBe('p1');
     expect(PRECOMPILED_ROUTE_PREFIX).toBe('/api/catalog/precompiled/');
     expect(PRECOMPILED_OBJECT_PREFIX).toBe('catalog/precompiled/');
 
     expect(precompiledSheetKey(HASH_A, 'wide')).toBe(`catalog/precompiled/s1/${HASH_A}.wide.bin`);
     expect(precompiledSheetKey(HASH_A, 'compact')).toBe(`catalog/precompiled/s1/${HASH_A}.compact.bin`);
-    expect(precompiledSheetKey(HASH_A, 'wide', 's2')).toBe(`catalog/precompiled/s2/${HASH_A}.wide.bin`);
+    expect(precompiledSheetKey(HASH_A, 'wide', 's3')).toBe(`catalog/precompiled/s3/${HASH_A}.wide.bin`);
+
+    expect(precompiledXmlSheetKey(HASH_A, 'wide')).toBe(`catalog/precompiled/s2/${HASH_A}.wide.br`);
+    expect(precompiledXmlSheetKey(HASH_A, 'compact')).toBe(`catalog/precompiled/s2/${HASH_A}.compact.br`);
+    expect(precompiledXmlSheetKey(HASH_A, 'compact', 's4')).toBe(`catalog/precompiled/s4/${HASH_A}.compact.br`);
 
     expect(precompiledPlaybackKey(HASH_A)).toBe(`catalog/precompiled/p1/${HASH_A}.playback.bin`);
     expect(precompiledPlaybackKey(HASH_A, 'p2')).toBe(`catalog/precompiled/p2/${HASH_A}.playback.bin`);
 
     expect(precompiledSheetUrl(HASH_B, 'wide')).toBe(`/api/catalog/precompiled/s1/${HASH_B}.wide.bin`);
     expect(precompiledSheetUrl(HASH_B, 'compact', 's3')).toBe(`/api/catalog/precompiled/s3/${HASH_B}.compact.bin`);
+
+    expect(precompiledXmlSheetUrl(HASH_B, 'wide')).toBe(`/api/catalog/precompiled/s2/${HASH_B}.wide.br`);
+    expect(precompiledXmlSheetUrl(HASH_B, 'compact', 's4')).toBe(`/api/catalog/precompiled/s4/${HASH_B}.compact.br`);
 
     expect(precompiledPlaybackUrl(HASH_B)).toBe(`/api/catalog/precompiled/p1/${HASH_B}.playback.bin`);
     expect(precompiledPlaybackUrl(HASH_B, 'p2')).toBe(`/api/catalog/precompiled/p2/${HASH_B}.playback.bin`);
@@ -98,19 +109,31 @@ describe('catalog/precompiled helpers', () => {
       version: 's1',
       hash: HASH_A,
       kind: 'wide',
+      ext: 'bin',
       key: `catalog/precompiled/s1/${HASH_A}.wide.bin`,
       etag: `"s1-${HASH_A}-wide"`,
+    });
+    expect(parsePrecompiledArtifactPath(`s2/${HASH_A}.compact.br`)).toEqual({
+      version: 's2',
+      hash: HASH_A,
+      kind: 'compact',
+      ext: 'br',
+      key: `catalog/precompiled/s2/${HASH_A}.compact.br`,
+      etag: `"s2-${HASH_A}-compact-br"`,
     });
     expect(parsePrecompiledArtifactPath(`v1234567/${HASH_B}.playback.bin`)).toEqual({
       version: 'v1234567',
       hash: HASH_B,
       kind: 'playback',
+      ext: 'bin',
       key: `catalog/precompiled/v1234567/${HASH_B}.playback.bin`,
       etag: `"v1234567-${HASH_B}-playback"`,
     });
+    expect(parsePrecompiledArtifactPath(`p1/${HASH_B}.playback.br`)).toBeNull();
     expect(parsePrecompiledArtifactPath(`1s/${HASH_A}.wide.bin`)).toBeNull();
     expect(parsePrecompiledArtifactPath(`v12345678/${HASH_A}.wide.bin`)).toBeNull();
     expect(parsePrecompiledArtifactPath(`s1/${HASH_A}.other.bin`)).toBeNull();
+    expect(parsePrecompiledArtifactPath(`s2/${HASH_A}.wide.gz`)).toBeNull();
   });
 });
 
@@ -419,6 +442,152 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(secondB.status).toBe(200);
     expect((await secondB.arrayBuffer()).byteLength).toBe(2_000_001);
     expect(getSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('serves s2/*.br MusicXML Brotli JSON with Content-Encoding: br, Vary: Accept-Encoding, 304, HEAD, and 406 when client omits br', async () => {
+    const db = createCatalogD1();
+    const r2 = createMemoryR2();
+    const env = { CATALOG: db, BIG_FILES: r2 };
+    const ctx = createExecutionContext();
+
+    const xmlJson = JSON.stringify({
+      v: 's2',
+      hash: HASH_A,
+      kind: 'wide',
+      format: 'xml',
+      pages: ['<svg viewBox="0 0 210 297"><path d="M10 10l5 5"/></svg>'],
+      layout: { pages: [{ box: [0, 0, 210, 297] }], rows: [{ page: 0 }], measures: [{ row: 0 }] },
+    });
+    const xmlBr = brotliCompressSync(Buffer.from(xmlJson, 'utf8'));
+    await r2.put(precompiledXmlSheetKey(HASH_A, 'wide'), xmlBr);
+
+    const url = `https://opuslin.uk${precompiledXmlSheetUrl(HASH_A, 'wide')}`;
+    const expectedEtag = `"s2-${HASH_A}-wide-br"`;
+    const getSpy = vi.spyOn(r2, 'get');
+    const headSpy = vi.spyOn(r2, 'head');
+
+    // Clients without Accept-Encoding: br get 406 no-store BEFORE touching caches.default or R2
+    for (const badEncoding of [null, '', 'gzip, deflate', 'gzip, br;q=0']) {
+      const headers = badEncoding === null ? undefined : { 'Accept-Encoding': badEncoding };
+      const res406 = await catalogApi(new Request(url, { headers }), env, ctx);
+      expect(res406.status, String(badEncoding)).toBe(406);
+      expect(res406.headers.get('cache-control')).toBe('no-store');
+      expect(res406.headers.get('cdn-cache-control')).toBe('no-store');
+      expect(res406.headers.get('vary')).toBe('Accept-Encoding');
+      expect(res406.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(res406.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    }
+    const head406 = await catalogApi(new Request(url, { method: 'HEAD' }), env, ctx);
+    expect(head406.status).toBe(406);
+    expect(head406.body).toBeNull();
+    expect(head406.headers.get('vary')).toBe('Accept-Encoding');
+    expect(getSpy).not.toHaveBeenCalled();
+    expect(headSpy).not.toHaveBeenCalled();
+
+    // Cold If-None-Match with br -> 304 via R2 head() with Vary: Accept-Encoding
+    const cold304 = await catalogApi(
+      new Request(url, {
+        headers: { 'Accept-Encoding': 'gzip, deflate, br', 'If-None-Match': expectedEtag },
+      }),
+      env,
+      ctx,
+    );
+    expect(cold304.status).toBe(304);
+    expect(cold304.body).toBeNull();
+    expect(cold304.headers.get('etag')).toBe(expectedEtag);
+    expect(cold304.headers.get('vary')).toBe('Accept-Encoding');
+    expect(cold304.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(headSpy).toHaveBeenCalledTimes(1);
+    expect(getSpy).toHaveBeenCalledTimes(0);
+
+    // Cold GET with br -> 200 with exact Brotli bytes, headers, and edge cache population
+    const res200 = await catalogApi(
+      new Request(url, { headers: { 'Accept-Encoding': 'gzip, br, zstd' } }),
+      env,
+      ctx,
+    );
+    expect(res200.status).toBe(200);
+    expect(res200.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    expect(res200.headers.get('content-encoding')).toBe('br');
+    expect(res200.headers.get('content-length')).toBe(String(xmlBr.byteLength));
+    expect(res200.headers.get('vary')).toBe('Accept-Encoding');
+    expect(res200.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(res200.headers.get('content-security-policy')).toBe("sandbox; default-src 'none'");
+    expect(res200.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res200.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    expect(res200.headers.get('etag')).toBe(expectedEtag);
+    const bodyBytes = Buffer.from(await res200.arrayBuffer());
+    expect(bodyBytes.equals(xmlBr)).toBe(true);
+    expect(brotliDecompressSync(bodyBytes).toString('utf8')).toBe(xmlJson);
+    await ctx.flush();
+    expect(getSpy).toHaveBeenCalledTimes(1);
+
+    // Warm edge cache hit for br client (0 R2 calls)
+    const warm200 = await catalogApi(
+      new Request(url, { headers: { 'Accept-Encoding': 'br' } }),
+      env,
+      ctx,
+    );
+    expect(warm200.status).toBe(200);
+    expect(warm200.headers.get('content-encoding')).toBe('br');
+    expect(Buffer.from(await warm200.arrayBuffer()).equals(xmlBr)).toBe(true);
+    expect(getSpy).toHaveBeenCalledTimes(1);
+
+    // Even when caches.default is warm, a client WITHOUT br STILL receives 406!
+    const afterWarm406 = await catalogApi(
+      new Request(url, { headers: { 'Accept-Encoding': 'gzip' } }),
+      env,
+      ctx,
+    );
+    expect(afterWarm406.status).toBe(406);
+    expect(afterWarm406.headers.get('vary')).toBe('Accept-Encoding');
+
+    // Warm If-None-Match -> 304 with 0 R2 calls and Vary: Accept-Encoding
+    headSpy.mockClear();
+    const warm304 = await catalogApi(
+      new Request(url, { headers: { 'Accept-Encoding': 'br', 'If-None-Match': expectedEtag } }),
+      env,
+      ctx,
+    );
+    expect(warm304.status).toBe(304);
+    expect(warm304.headers.get('vary')).toBe('Accept-Encoding');
+    expect(warm304.headers.get('etag')).toBe(expectedEtag);
+    expect(headSpy).toHaveBeenCalledTimes(0);
+
+    // Warm HEAD -> 200 with null body and matching headers
+    const warmHead = await catalogApi(
+      new Request(url, { method: 'HEAD', headers: { 'Accept-Encoding': 'br' } }),
+      env,
+      ctx,
+    );
+    expect(warmHead.status).toBe(200);
+    expect(warmHead.body).toBeNull();
+    expect(warmHead.headers.get('content-encoding')).toBe('br');
+    expect(warmHead.headers.get('content-type')).toBe('application/json; charset=utf-8');
+
+    // Even when Cloudflare edge normalizes request.headers['accept-encoding'] to 'br, gzip',
+    // request.cf.clientAcceptEncoding reflects the real client and must enforce 406 when br is absent.
+    const cfNonBrReq = new Request(url, { headers: { 'Accept-Encoding': 'br, gzip' } });
+    Object.defineProperty(cfNonBrReq, 'cf', {
+      value: { clientAcceptEncoding: 'gzip, deflate' },
+      configurable: true,
+    });
+    const cf406 = await catalogApi(cfNonBrReq, env, ctx);
+    expect(cf406.status).toBe(406);
+    expect(cf406.headers.get('cache-control')).toBe('no-store');
+    expect(cf406.headers.get('vary')).toBe('Accept-Encoding');
+
+    // Missing .br artifact returns uncached 404 no-store
+    const missBr = await catalogApi(
+      new Request(`https://opuslin.uk${precompiledXmlSheetUrl(HASH_B, 'compact')}`, {
+        headers: { 'Accept-Encoding': 'br' },
+      }),
+      env,
+      ctx,
+    );
+    expect(missBr.status).toBe(404);
+    expect(missBr.headers.get('cache-control')).toBe('no-store');
+    expect(missBr.headers.get('cdn-cache-control')).toBe('no-store');
   });
 });
 

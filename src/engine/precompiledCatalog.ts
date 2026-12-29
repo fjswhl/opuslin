@@ -2,9 +2,11 @@ import {
   PRECOMPILED_PLAYBACK_VERSION,
   PRECOMPILED_ROUTE_PREFIX,
   PRECOMPILED_SHEET_VERSION,
+  PRECOMPILED_XML_SHEET_VERSION,
   parseCatalogFileUrl,
   precompiledPlaybackUrl,
   precompiledSheetUrl,
+  precompiledXmlSheetUrl,
   type PrecompiledSheetKind,
 } from '../../catalog/precompiled.mjs';
 import type { RawArpeggioAnnotation } from './arpeggio';
@@ -16,8 +18,10 @@ export {
   PRECOMPILED_PLAYBACK_VERSION,
   PRECOMPILED_ROUTE_PREFIX,
   PRECOMPILED_SHEET_VERSION,
+  PRECOMPILED_XML_SHEET_VERSION,
   precompiledPlaybackUrl,
   precompiledSheetUrl,
+  precompiledXmlSheetUrl,
   type PrecompiledSheetKind,
 };
 
@@ -28,7 +32,7 @@ export interface CatalogFileInfo {
 }
 
 export interface PrecompiledSheetPack {
-  v: typeof PRECOMPILED_SHEET_VERSION;
+  v: typeof PRECOMPILED_SHEET_VERSION | typeof PRECOMPILED_XML_SHEET_VERSION;
   hash: string;
   kind: PrecompiledSheetKind;
   format: 'ly' | 'xml';
@@ -146,6 +150,11 @@ async function readGzipJson(response: Response): Promise<unknown> {
   return new Response(stream).json();
 }
 
+async function readNativeJson(response: Response): Promise<unknown> {
+  if ((response.headers.get('content-type') ?? '').includes('text/html')) return undefined;
+  return response.json();
+}
+
 function isValidFollowScore(layout: unknown, pageCount: number): layout is FollowScore {
   if (!layout || typeof layout !== 'object') return false;
   const candidate = layout as Partial<FollowScore>;
@@ -184,9 +193,14 @@ function validateSheetPack(
 ): string[] | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const pack = raw as Partial<PrecompiledSheetPack>;
-  if (pack.v !== PRECOMPILED_SHEET_VERSION || pack.hash !== hash) return undefined;
-  if (pack.kind !== undefined && pack.kind !== kind) return undefined;
-  if (pack.format !== undefined && pack.format !== format) return undefined;
+  const expectedVersion = format === 'xml' ? PRECOMPILED_XML_SHEET_VERSION : PRECOMPILED_SHEET_VERSION;
+  if (pack.v !== expectedVersion || pack.hash !== hash) return undefined;
+  if (format === 'xml') {
+    if (pack.kind !== kind || pack.format !== 'xml') return undefined;
+  } else {
+    if (pack.kind !== undefined && pack.kind !== kind) return undefined;
+    if (pack.format !== undefined && pack.format !== format) return undefined;
+  }
   const pages = pack.pages;
   if (!Array.isArray(pages) || pages.length === 0) return undefined;
   if (!pages.every((page) => typeof page === 'string' && page.includes('</svg>'))) return undefined;
@@ -228,6 +242,7 @@ function fetchCachedPack<T>(
   cache: PackCache<T>,
   cacheKey: string,
   endpoint: string,
+  readBody: (response: Response) => Promise<unknown>,
   validate: (raw: unknown) => T | undefined,
   signal?: AbortSignal,
 ): Promise<T | undefined> {
@@ -240,12 +255,12 @@ function fetchCachedPack<T>(
     job = (async (): Promise<T | undefined> => {
       try {
         const response = await fetch(endpoint);
-        if (response.status === 404 || response.status === 410) {
+        if (response.status === 404 || response.status === 406 || response.status === 410) {
           rememberMissing(cache.missing, cacheKey);
           return undefined;
         }
         if (!response.ok) return undefined;
-        const parsed = validate(await readGzipJson(response));
+        const parsed = validate(await readBody(response));
         if (!parsed) return undefined;
         setLru(cache.lru, cacheKey, parsed, cache.maxLru);
         return parsed;
@@ -267,15 +282,31 @@ export function fetchPrecompiledSheet(
 ): Promise<string[] | undefined> {
   if (signal?.aborted) return Promise.reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
   const file = extractCatalogFile(url);
-  if (!file || typeof DecompressionStream === 'undefined' || typeof fetch === 'undefined') {
+  if (!file || typeof fetch === 'undefined') {
     return Promise.resolve(undefined);
   }
   const kind: PrecompiledSheetKind = compact ? 'compact' : 'wide';
+  if (file.format === 'xml') {
+    // MusicXML s2/*.br is served with Content-Encoding: br + application/json;
+    // the browser decodes Brotli natively in C++ without DecompressionStream.
+    return fetchCachedPack(
+      sheetCache,
+      `${file.hash}:${kind}`,
+      precompiledXmlSheetUrl(file.hash, kind),
+      readNativeJson,
+      (raw) => validateSheetPack(raw, file.hash, kind, 'xml'),
+      signal,
+    );
+  }
+  if (typeof DecompressionStream === 'undefined') {
+    return Promise.resolve(undefined);
+  }
   return fetchCachedPack(
     sheetCache,
     `${file.hash}:${kind}`,
     precompiledSheetUrl(file.hash, kind),
-    (raw) => validateSheetPack(raw, file.hash, kind, file.format),
+    readGzipJson,
+    (raw) => validateSheetPack(raw, file.hash, kind, 'ly'),
     signal,
   );
 }
@@ -297,6 +328,7 @@ export function fetchPrecompiledPlayback(
     playbackCache,
     file.hash,
     precompiledPlaybackUrl(file.hash),
+    readGzipJson,
     (raw) => validatePlaybackPack(raw, file.hash),
     signal,
   );

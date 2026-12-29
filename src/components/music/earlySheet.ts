@@ -2,15 +2,17 @@ import digests from '../../assets/score-playback/index.json';
 import { readFollowScore, type FollowScore } from '../../engine/followScore';
 import {
   PRECOMPILED_SHEET_VERSION,
+  PRECOMPILED_XML_SHEET_VERSION,
   clearPrecompiledCatalogCache,
   extractCatalogFile,
   fetchPrecompiledSheet,
   peekPrecompiledSheet,
   precompiledSheetUrl as enginePrecompiledSheetUrl,
+  precompiledXmlSheetUrl as enginePrecompiledXmlSheetUrl,
 } from '../../engine/precompiledCatalog';
 import type { SheetLoader } from '../../engine/sheetLayout';
 
-export { PRECOMPILED_SHEET_VERSION, extractCatalogFile };
+export { PRECOMPILED_SHEET_VERSION, PRECOMPILED_XML_SHEET_VERSION, extractCatalogFile };
 
 const MAX_SHEET_CACHE_ENTRIES = 6;
 const digestMap = digests as Record<string, string>;
@@ -72,8 +74,15 @@ function raceAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   });
 }
 
-export function precompiledSheetUrl(hash: string, compact: boolean): string {
-  return enginePrecompiledSheetUrl(hash, compact ? 'compact' : 'wide');
+export function precompiledSheetUrl(
+  hash: string,
+  compact: boolean,
+  format: 'ly' | 'xml' = 'ly',
+): string {
+  const kind = compact ? 'compact' : 'wide';
+  return format === 'xml'
+    ? enginePrecompiledXmlSheetUrl(hash, kind)
+    : enginePrecompiledSheetUrl(hash, kind);
 }
 
 export function hasBundledSheet(scoreId?: string): boolean {
