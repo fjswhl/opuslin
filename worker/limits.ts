@@ -1,3 +1,5 @@
+import { PRECOMPILED_ROUTE_PREFIX } from '../catalog/precompiled.mjs';
+
 // Each Cloudflare rate limit is per edge location. Use D1 for durable account
 // quotas. Keep different request patterns separate, especially media ranges.
 export interface Protection {
@@ -18,7 +20,7 @@ export function limited(retry = 60) {
 export async function publicLimit(req:Request, path:string, env:Protection) {
   const group = path === '/api/playback' ? 'playback'
     : path.startsWith('/api/pulse/') ? 'pulse'
-    : path.startsWith('/api/catalog/files/') ? 'scores'
+    : path.startsWith('/api/catalog/files/') || path.startsWith(PRECOMPILED_ROUTE_PREFIX) ? 'scores'
     : path.startsWith('/presets/') ? 'redirects'
     : path.startsWith('/api/catalog/') ? 'catalog'
     : path.startsWith('/p/') ? 'shared'

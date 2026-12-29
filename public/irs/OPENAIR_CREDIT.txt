@@ -1,24 +1,34 @@
-True-Stereo 4-Channel Concert Hall Impulse Response (public/irs/musikverein_hall.wav)
-====================================================================================
+True-Stereo 4-Channel Concert Hall Impulse Responses (Opuslin Acoustic Engine 4.0)
+==================================================================================
 
-Derived from real B-format acoustic measurements of the Sir Jack Lyons Concert Hall
-at the University of York, distributed by the OpenAIR (Open Acoustic Impulse Response)
-Library (AudioLab, University of York):
+All four Opuslin hall impulse responses are derived exclusively from real 4-channel
+B-format acoustic measurements distributed by the OpenAIR (Open Acoustic Impulse
+Response) Library (AudioLab, University of York) under Creative Commons Attribution
+4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 
-  Source files:
-    - rir_jack_lyons_lp4_96k.wav (Stage Left, Seat D32, 10 m, Soundfield ST450, 96 kHz)
-    - rir_jack_lyons_lp3_96k.wav (Stage Right, Seat D5, 10 m, Soundfield ST450, 96 kHz)
-  URL: https://webfiles.york.ac.uk/OPENAIR/IRs/jack-lyons-concert-hall-university-york/
-  License: Creative Commons Attribution 4.0 International (CC BY 4.0)
-           https://creativecommons.org/licenses/by/4.0/
+1. musikverein_hall.wav (Concert Hall — RT60 ~1.83 s, BR = 1.17, 2.60 s, 896 KB)
+   - Space: Sir Jack Lyons Concert Hall, University of York
+   - Source files: rir_jack_lyons_lp4_96k.wav (Stage Left) & rir_jack_lyons_lp3_96k.wav (Stage Right)
+   - URL: https://webfiles.york.ac.uk/OPENAIR/IRs/jack-lyons-concert-hall-university-york/
+
+2. french_salon.wav (Intimate Chamber Salon — RT60 ~1.08 s, BR = 1.03, 1.75 s, 603 KB)
+   - Space: Dixon Studio Theatre, University of York
+   - Source files: r1_rir_bformat.wav & r2_rir_bformat.wav (96 kHz Soundfield B-format)
+   - URL: https://webfiles.york.ac.uk/OPENAIR/IRs/dixon-studio-theatre-university-york/
+
+3. la_scala_opera.wav (Opera / Recital Hall — RT60 ~1.48 s, BR = 1.10, 2.30 s, 793 KB)
+   - Space: St. Margaret's Church — National Centre for Early Music (NCEM), York
+   - Source files: r10_1st_configuration.wav & r11_1st_configuration.wav (96 kHz Soundfield SPS422B B-format)
+   - URL: https://webfiles.york.ac.uk/OPENAIR/IRs/st-margarets-church-national-centre-early-music/
+
+4. st_nicolaes_church.wav (Cathedral / Resonant Nave — RT60 ~2.44 s, BR = 1.12, 3.80 s, 1.28 MiB)
+   - Space: Lady Chapel, St Albans Cathedral
+   - Source files: stalbans_a_wxyz.wav & stalbans_b_wxyz.wav (44.1 kHz Soundfield SPS422B B-format)
+   - URL: https://webfiles.york.ac.uk/OPENAIR/IRs/lady-chapel-st-albans-cathedral/
 
 Modifications:
-  Decoded B-format (W, X, Y) via coincident concert-hall wide-cardioid virtual stereo
-  pair into 4-channel W3C True-Stereo layout (ch0=LL, ch1=LR, ch2=RL, ch3=RR), direct
-  speaker impulse trimmed with 15 ms concert-hall pre-delay, polyphase resampled to
-  44.1 kHz 16-bit PCM (2.55 s, 879 KB), and gently calibrated for golden-hall tonal
-  balance (BR ≈ 1.20, IACC_L ≈ 0.14).
-
-Note: public/irs/french_salon.wav, public/irs/la_scala_opera.wav, and
-public/irs/st_nicolaes_church.wav remain unaltered Voxengo impulse responses subject
-to public/irs/license.txt.
+  Decoded B-format (W, X, Y) via coincident virtual wide-cardioid stereo pairs into
+  W3C 4-channel True-Stereo layout (ch0=LL, ch1=LR, ch2=RL, ch3=RR), direct impulse
+  trimmed with venue-calibrated pre-delay, polyphase resampled to 44.1 kHz 16-bit PCM,
+  mirror-balanced (0.00 dB L/R), and gently calibrated for warm piano tonal balance
+  (BR 1.03–1.17, hi/mid -7.4..-10.8 dB, diffuse IACC_L 0.05–0.10, zero HF hiss).
