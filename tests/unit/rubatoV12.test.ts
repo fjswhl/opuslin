@@ -785,6 +785,91 @@ print(json.dumps(out))
     expect(perf.notes[5].d).toBeGreaterThanOrEqual(0.39);
   });
 
+  it('rolls lush multi-note notated arpeggios (Debussy Clair de lune style) across 260-380 ms, supports downward arpeggios, and honors written con sordina CC67', () => {
+    const spq = 0.9;
+    const mkNote = (p: number, q: number, len: number, extra?: Partial<InputNote>): InputNote => ({
+      p,
+      s: q * spq,
+      d: len * spq,
+      v: 58,
+      quarter: q,
+      length: len,
+      voice: p >= 77 ? 1 : 2,
+      divisions: 480,
+      bar: Math.floor(q / 4.5),
+      barStart: Math.floor(q / 4.5) * 4.5,
+      numerator: 9,
+      denominator: 8,
+      bpm: 66,
+      tempoStart: 0,
+      notation: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      slurBeam: [0, 0, 0, 0, 0, 0],
+      dynamic: -0.4,
+      dynamicStart: 0,
+      ...extra,
+    });
+    // 8-note upward Debussy harp chord at q=0 (like Clair de lune Bar 25.3, next chord at q=3.0)
+    // followed by a 4-note downward arpeggio at q=3.0 (`notation[5] = -1`) and final note at q=6.0
+    const pitchesUp = [64, 68, 70, 73, 76, 80, 85, 92];
+    const pitchesDown = [60, 65, 70, 77];
+    const notes: InputNote[] = [
+      ...pitchesUp.map((p) => mkNote(p, 0, 3.0, { arpeggio: true })),
+      ...pitchesDown.map((p) => mkNote(p, 3.0, 3.0, { notation: [0, 0, 0, 0, 0, -1, 0, 0, 0] })),
+      mkNote(61, 6.0, 3.0),
+    ];
+    const score: ModelScore = {
+      notes,
+      pedals: [{ time: 0, value: 127, number: 67 }], // explicit `con sordina`
+      composer: 'Claude Debussy',
+      hasMetronome: false,
+    };
+    const ext = extractOpuslinV12Features(score);
+    // `arpeggio: true` (without notation[5]) MUST populate col 68 (+1), and downward notation[5]=-1 MUST set col 68 (-1)!
+    expect(ext.features[0 * OPUSLIN_V12_FEATURE_DIM + 68]).toBe(1);
+    expect(ext.features[8 * OPUSLIN_V12_FEATURE_DIM + 68]).toBe(-1);
+
+    const pred12 = new Float32Array(notes.length * 12);
+    // Simulate weak V12 neural roll (`±0.4` -> only ~40 ms raw!) and low neural una corda (`0.20`)
+    for (let i = 0; i < 8; i++) {
+      pred12[i * 12 + 0] = -0.25; // soft ~56 vel
+      pred12[i * 12 + 3] = -0.4 + (i / 7) * 0.8;
+      pred12[i * 12 + 10] = 0.2;
+    }
+    for (let i = 8; i < 12; i++) {
+      pred12[i * 12 + 0] = -0.25;
+      pred12[i * 12 + 10] = 0.2;
+    }
+
+    const { performance: perf } = decodeOpuslinV12Performance(
+      score,
+      pred12,
+      ext.spans,
+      ext.features,
+      0,
+      ext.barFeatures,
+      ext.nBars,
+      12,
+      undefined,
+      ext.noteBarIdx,
+    );
+
+    // 1. 8-note upward Debussy arpeggio MUST roll lushly bottom-to-top across >= 260 ms (never 115 ms block chord!)
+    const upNotes = perf.notes.slice(0, 8);
+    const upSpan = upNotes[7].s - upNotes[0].s;
+    expect(upSpan).toBeGreaterThanOrEqual(0.26);
+    expect(upSpan).toBeLessThanOrEqual(0.46);
+    for (let j = 1; j < 8; j++) {
+      expect(upNotes[j].s - upNotes[j - 1].s).toBeGreaterThanOrEqual(0.02);
+    }
+    // 2. 4-note downward arpeggio MUST roll strictly top-to-bottom (`p=77` before `p=60`) across >= 110 ms!
+    const downNotes = perf.notes.slice(8, 12);
+    expect(downNotes[3].s).toBeLessThan(downNotes[0].s);
+    expect(downNotes[0].s - downNotes[3].s).toBeGreaterThanOrEqual(0.11);
+    // 3. Explicit written CC67 (`con sordina`) MUST engage una corda in output pedals!
+    const ucEvents = perf.pedals.filter((p) => p.number === 67 && p.value >= 58);
+    expect(ucEvents.length).toBeGreaterThanOrEqual(1);
+  });
+
   it.skipIf(!HAS_SMOKE_FIXTURES)(
     'validates pack-v12-r2.mjs splitting & lossless stride-4 round-trip on smoke_rubato_v12_wg.bin',
     async () => {

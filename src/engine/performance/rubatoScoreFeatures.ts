@@ -513,11 +513,16 @@ function extractOpuslinV2Features(score: ModelScore): {
         ? 1.0
         : 0.0;
 
-    // Propagate arpeggio mark across simultaneous chord notes
+    // Propagate arpeggio mark (and direction: +1 up, -1 down) across simultaneous chord notes
     let chordArp = 0;
     if (hasMarks && sz >= 2) {
       for (let i = s; i < e; i++) {
-        if (notes[i].notation[5]) {
+        const n5 = notes[i].notation[5] ?? 0;
+        if (n5 !== 0) {
+          chordArp = n5 < 0 ? -1 : 1;
+          break;
+        }
+        if (notes[i].arpeggio) {
           chordArp = 1;
           break;
         }
@@ -1172,7 +1177,7 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
       if (nt.p > maxP) maxP = nt.p;
       if (
         nt.arpeggio ||
-        (nt.notation[5] ?? 0) > 0 ||
+        (nt.notation[5] ?? 0) !== 0 ||
         Math.abs(f80[i * OPUSLIN_V4_FEATURE_DIM + 68]) > 0.5
       ) {
         isArp = true;

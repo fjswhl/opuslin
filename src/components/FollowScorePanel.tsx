@@ -31,6 +31,7 @@ import {
 } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
+import { forgetResolvedSheet, peekResolvedSheet, rememberResolvedSheet } from './music/earlySheet';
 
 type HarmonyProps = {
   harmony?: Harmony;
@@ -204,12 +205,18 @@ function ScoreWindow({
   score,
   sources,
   fail,
+  instantHandoff = false,
   harmony,
   degrees = false,
   onTimeline,
   recording,
   playing,
-}: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
+}: {
+  score: FollowScore;
+  sources: string[];
+  fail: () => void;
+  instantHandoff?: boolean;
+} & HarmonyProps) {
   const book = !!(recording || onTimeline);
   const labels = useHarmonyLayout(score, harmony);
   const isPlaying = useStudioStore((s) => playing ?? s.isPlaying);
@@ -656,11 +663,12 @@ function ScoreWindow({
         className="follow-systems"
         data-playing={isPlaying}
         data-rows={singleRow ? 1 : 2}
-        style={
-          slotHeight
+        style={{
+          ...(slotHeight
             ? { minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))` }
-            : undefined
-        }
+            : {}),
+          ...(instantHandoff ? { animation: 'none' } : {}),
+        }}
       >
         {layouts.map(
           ({
@@ -819,27 +827,48 @@ export function FollowScorePanel(props: HarmonyProps) {
   const narrow = useSyncExternalStore(watchScoreWidth, compactScore);
   const book = !!(props.recording || props.onTimeline);
   const compact = book && narrow;
-  const [loaded, setLoaded] = useState<{
-    score: FollowScore;
-    sources: string[];
-    load: typeof load;
-    compact: boolean;
-  }>();
+  const [loaded, setLoaded] = useState<
+    | {
+        score: FollowScore;
+        sources: string[];
+        load: typeof load;
+        compact: boolean;
+        previewed?: boolean;
+      }
+    | undefined
+  >(() => {
+    const hit = peekResolvedSheet(load, compact);
+    return hit && load ? { ...hit, load } : undefined;
+  });
   const [attempt, retry] = useState(0);
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => {
+    forgetResolvedSheet(load, compact);
     setLoaded(undefined);
     setFailed(true);
-  }, []);
+  }, [load, compact]);
   // Keep the previous layout usable during rotation until the next one is ready.
   useEffect(() => {
     void attempt;
     if (!load) return;
+    const hit = peekResolvedSheet(load, compact);
+    if (hit) {
+      setFailed(false);
+      setLoaded((prev) =>
+        prev && prev.load === load && prev.compact === compact && prev.sources === hit.sources
+          ? prev
+          : { ...hit, load },
+      );
+      return;
+    }
     let mounted = true;
     setFailed(false);
     load(compact)
       .then((sources) => {
-        if (mounted) setLoaded({ sources, score: readFollowScore(sources), load, compact });
+        if (!mounted) return;
+        const score = readFollowScore(sources);
+        rememberResolvedSheet(load, compact, sources, score, false);
+        setLoaded({ sources, score, load, compact, previewed: false });
       })
       .catch(() => {
         if (mounted) fail();
@@ -849,10 +878,29 @@ export function FollowScorePanel(props: HarmonyProps) {
     };
   }, [load, attempt, compact, fail]);
   if (!load) return null;
+  const syncHit = !failed ? peekResolvedSheet(load, compact) : undefined;
+  const activeLoaded =
+    loaded && loaded.load === load && loaded.compact === compact
+      ? loaded
+      : syncHit
+        ? { ...syncHit, load }
+        : loaded?.load === load
+          ? loaded
+          : undefined;
   return (
-    <fieldset className="follow-score" data-compact={loaded?.compact} aria-label={t('随奏谱')}>
-      {loaded?.load === load ? (
-        <ScoreWindow key={`${takeId}/${track}`} fail={fail} {...loaded} {...props} />
+    <fieldset
+      className="follow-score"
+      data-compact={activeLoaded?.compact}
+      aria-label={t('随奏谱')}
+    >
+      {activeLoaded ? (
+        <ScoreWindow
+          key={`${takeId}/${track}`}
+          fail={fail}
+          instantHandoff={Boolean(activeLoaded.previewed)}
+          {...activeLoaded}
+          {...props}
+        />
       ) : failed ? (
         <Alert variant="destructive">
           <AlertCircle aria-hidden />

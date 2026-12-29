@@ -20,6 +20,11 @@ import {
 } from './playlists';
 import formats from '../catalog/formats.json';
 import { storageKey } from '../catalog/objects.mjs';
+import {
+  PRECOMPILED_ROUTE_PREFIX,
+  parsePrecompiledArtifactPath,
+  type ParsedPrecompiledArtifactPath,
+} from '../catalog/precompiled.mjs';
 
 interface CatalogEnv {
   CATALOG: D1Database;
@@ -39,6 +44,9 @@ const EDITORIAL_ISOLATE_CACHE_TTL_MS = 30 * 1000;
 const ISOLATE_CACHE_MAX_ENTRIES = 128;
 const ISOLATE_CACHE_MAX_BYTES = 4 * 1024 * 1024;
 const ISOLATE_CACHE_MAX_ENTRY_BYTES = 512 * 1024;
+const PRECOMPILED_CACHE_CONTROL = 'public, max-age=31536000, immutable, no-transform';
+const PRECOMPILED_EDGE_CACHE_MAX_BYTES = 2_000_000;
+const PRECOMPILED_BR_CACHE_QUERY = '?_br=1';
 const BINARY_SCORE_EXTENSIONS = new Set(['mxl', 'mid', 'midi', 'pdf', 'mscz']);
 
 const editorialRevision = (() => {
@@ -179,6 +187,34 @@ const errorHeaders = {
 };
 const missing = () => new Response('Not found', { status: 404, headers: errorHeaders });
 const invalid = () => new Response('Invalid catalog query', { status: 400, headers: errorHeaders });
+const notAcceptable = (headOnly = false) =>
+  new Response(headOnly ? null : 'Brotli encoding required', {
+    status: 406,
+    headers: {
+      ...errorHeaders,
+      vary: 'Accept-Encoding',
+    },
+  });
+
+function clientAcceptEncoding(request: Request): string | null {
+  const cf = (request as Request & { cf?: { clientAcceptEncoding?: unknown } }).cf;
+  if (cf && typeof cf === 'object' && 'clientAcceptEncoding' in cf) {
+    return typeof cf.clientAcceptEncoding === 'string' ? cf.clientAcceptEncoding : null;
+  }
+  return request.headers.get('accept-encoding');
+}
+
+function acceptsBrotli(headerValue: string | null): boolean {
+  if (!headerValue || !/\bbr\b/i.test(headerValue)) return false;
+  for (const part of headerValue.split(',')) {
+    const match = /^\s*br(?:\s*;\s*q\s*=\s*([0-9.]+))?\s*$/i.exec(part);
+    if (!match) continue;
+    if (match[1] === undefined) return true;
+    const q = Number(match[1]);
+    if (Number.isFinite(q) && q > 0) return true;
+  }
+  return false;
+}
 
 function makeJsonHeaders(isEditorial: boolean, etag: string, ageSec?: number): Headers {
   const headers = new Headers({
@@ -203,6 +239,7 @@ function notModifiedHeaders(source: Headers): Headers {
     'cdn-cache-control',
     'vary',
     'age',
+    'cf-cache-status',
     'x-content-type-options',
     'cross-origin-resource-policy',
   ]) {
@@ -210,6 +247,26 @@ function notModifiedHeaders(source: Headers): Headers {
     if (value !== null) out.set(name, value);
   }
   return out;
+}
+
+function buildPrecompiledBrotliHeaders(etag: string, source: Headers): Headers {
+  const headers = new Headers({
+    'content-type': 'application/json; charset=utf-8',
+    'content-encoding': 'br',
+    vary: 'Accept-Encoding',
+    etag,
+    'cache-control': PRECOMPILED_CACHE_CONTROL,
+    'content-security-policy': "sandbox; default-src 'none'",
+    'x-content-type-options': 'nosniff',
+    'cross-origin-resource-policy': 'same-origin',
+  });
+  const contentLength = source.get('content-length');
+  if (contentLength !== null) headers.set('content-length', contentLength);
+  const age = source.get('age');
+  if (age !== null) headers.set('age', age);
+  const cfCacheStatus = source.get('cf-cache-status');
+  if (cfCacheStatus !== null) headers.set('cf-cache-status', cfCacheStatus);
+  return headers;
 }
 
 const json = (body: unknown, isEditorial = false) => {
@@ -288,6 +345,60 @@ async function catalogFile(
   );
   // Cache API tees the response stream. Bound buffered data on slow clients.
   const cacheable = object.size <= (compressed ? 32_768 : 2_000_000);
+  return { response, cacheable };
+}
+
+async function precompiledFile(
+  parsed: ParsedPrecompiledArtifactPath,
+  bucket: R2Bucket,
+  ifNoneMatch: string | null,
+): Promise<{ response: Response; cacheable: boolean }> {
+  const { key, etag, ext } = parsed;
+  const isBrotli = ext === 'br';
+  if (matchesIfNoneMatch(ifNoneMatch, etag)) {
+    const head = await bucket.head(key);
+    if (!head) return { response: missing(), cacheable: false };
+    const headers: Record<string, string> = {
+      etag,
+      'cache-control': PRECOMPILED_CACHE_CONTROL,
+      'x-content-type-options': 'nosniff',
+      'cross-origin-resource-policy': 'same-origin',
+    };
+    if (isBrotli) headers.vary = 'Accept-Encoding';
+    return {
+      response: new Response(null, { status: 304, headers }),
+      cacheable: false,
+    };
+  }
+  const object = await bucket.get(key);
+  if (!object) return { response: missing(), cacheable: false };
+  // Store .br payloads in caches.default as neutral octet-stream without
+  // Content-Encoding so Cloudflare Edge Cache never strips `br` or weakens ETag
+  // on warm hits; client-facing .br headers and `encodeBody: 'manual'` are
+  // applied explicitly on every outgoing 200/304 response in `catalogApi`.
+  const response = isBrotli
+    ? new Response(object.body, {
+        status: 200,
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-length': String(object.size),
+          etag,
+          'cache-control': PRECOMPILED_CACHE_CONTROL,
+        },
+      })
+    : new Response(object.body, {
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-length': String(object.size),
+          'content-security-policy': "sandbox; default-src 'none'",
+          'x-content-type-options': 'nosniff',
+          'cross-origin-resource-policy': 'same-origin',
+          etag,
+          'cache-control': PRECOMPILED_CACHE_CONTROL,
+        },
+      });
+  // Cache API tees the response stream. Bound buffered data on slow clients.
+  const cacheable = object.size <= PRECOMPILED_EDGE_CACHE_MAX_BYTES;
   return { response, cacheable };
 }
 
@@ -581,8 +692,24 @@ export async function catalogApi(request: Request, env: CatalogEnv, ctx: Executi
     edgeUrl.hostname = 'opuslin.uk';
   }
   const cacheUrl = edgeUrl.toString();
+  const isPrecompiled = url.pathname.startsWith(PRECOMPILED_ROUTE_PREFIX);
+  const precompiledArtifact = isPrecompiled
+    ? parsePrecompiledArtifactPath(url.pathname.slice(PRECOMPILED_ROUTE_PREFIX.length))
+    : null;
+  if (isPrecompiled) {
+    if (!precompiledArtifact) {
+      return request.method === 'HEAD'
+        ? new Response(null, { status: 404, headers: errorHeaders })
+        : missing();
+    }
+    if (precompiledArtifact.ext === 'br' && !acceptsBrotli(clientAcceptEncoding(request))) {
+      return notAcceptable(request.method === 'HEAD');
+    }
+  }
   const isJsonEndpoint =
-    url.pathname.startsWith('/api/catalog/') && !url.pathname.startsWith(filesRoute);
+    url.pathname.startsWith('/api/catalog/') &&
+    !url.pathname.startsWith(filesRoute) &&
+    !isPrecompiled;
   const ifNoneMatch = request.headers.get('if-none-match');
   if (isJsonEndpoint) {
     const memHit = readIsolateCache(env.CATALOG, isolateKey);
@@ -598,7 +725,10 @@ export async function catalogApi(request: Request, env: CatalogEnv, ctx: Executi
       });
     }
   }
-  const key = new Request(cacheUrl);
+  const isPrecompiledBrotli = precompiledArtifact?.ext === 'br';
+  const key = isPrecompiledBrotli
+    ? new Request(`${cacheUrl}${PRECOMPILED_BR_CACHE_QUERY}`)
+    : new Request(cacheUrl);
   let response = await caches.default.match(key);
   if (!response) {
     let cacheable = true;
@@ -610,6 +740,10 @@ export async function catalogApi(request: Request, env: CatalogEnv, ctx: Executi
       );
       response = file.response;
       cacheable = file.cacheable;
+    } else if (precompiledArtifact) {
+      const artifact = await precompiledFile(precompiledArtifact, env.BIG_FILES, ifNoneMatch);
+      response = artifact.response;
+      cacheable = artifact.cacheable;
     } else {
       response = await readCatalog(url, env);
     }
@@ -648,6 +782,25 @@ export async function catalogApi(request: Request, env: CatalogEnv, ctx: Executi
   }
   if (response.status === 304) {
     return response;
+  }
+  if (isPrecompiledBrotli && response.status === 200) {
+    const headers = buildPrecompiledBrotliHeaders(precompiledArtifact.etag, response.headers);
+    if (matchesIfNoneMatch(ifNoneMatch, precompiledArtifact.etag)) {
+      await response.body?.cancel();
+      return new Response(null, { status: 304, headers: notModifiedHeaders(headers) });
+    }
+    if (request.method === 'HEAD') {
+      await response.body?.cancel();
+      return new Response(null, {
+        status: 200,
+        headers,
+      });
+    }
+    return new Response(response.body, {
+      status: 200,
+      headers,
+      encodeBody: 'manual',
+    } as ResponseInit);
   }
   const etag = response.headers.get('etag');
   if (matchesIfNoneMatch(ifNoneMatch, etag)) {

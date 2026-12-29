@@ -8,8 +8,8 @@ import {
   type MarkedAttack,
   type WrittenRest,
 } from './expression';
-import type { PerformanceMarks, ScoreMark } from './types';
-import { indexHolds, metronomeMidi } from './holds';
+import type { Pedal, PerformanceMarks, ScoreMark } from './types';
+import { indexHolds, metronomeMidi, writtenPedalsByScore } from './holds';
 
 interface EventNote {
   tick: number;
@@ -74,6 +74,8 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
   const lastRest = new Map<number, WrittenRest>();
   const written = new Map<number, EventNote[]>();
   const previous = new Map<string, EventNote>();
+  const markupPedals: Pedal[] = [];
+  const markupFermataTicks = new Set<number>();
   const key = (tick: number, pitch: number) => tick * 128 + pitch;
   for (const row of text.split('\n')) {
     const [moment, staff, voice, kind, value, flags] = row.split('\t');
@@ -83,7 +85,27 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
     if (kind === 'entry') events.push({ at, entry: Number(value) });
     if (kind === 'd') events.push({ at, staff: scope, dynamic: value });
     if (kind === 'w') events.push({ at, staff: scope, wedge: Number(value) });
-    if (kind === 't' && value) addWords(events, at, value, scope);
+    if (kind === 't' && value) {
+      const lowVal = value.toLowerCase();
+      if (/pedal\.ped\b/.test(lowVal)) {
+        markupPedals.push({ time: midi.header.ticksToSeconds(tick), value: 127, number: 64 });
+      } else if (/pedal\.\*/.test(lowVal)) {
+        markupPedals.push({ time: midi.header.ticksToSeconds(tick), value: 0, number: 64 });
+      }
+      if (/\buna\s+corda\b|\bcon\s+sordin[oa]\b|\bavec\s+sourdine\b/.test(lowVal)) {
+        markupPedals.push({ time: midi.header.ticksToSeconds(tick), value: 127, number: 67 });
+      } else if (
+        /\btre\s+corde\b|\btutte\s+le\s+corde\b|\bsenza\s+sordin[oa]\b|\bsans\s+sourdine\b/.test(
+          lowVal,
+        )
+      ) {
+        markupPedals.push({ time: midi.header.ticksToSeconds(tick), value: 0, number: 67 });
+      }
+      if (/scripts\.[ud]?(?:short|long|verylong)?fermata\b/.test(lowVal)) {
+        markupFermataTicks.add(tick);
+      }
+      addWords(events, at, value, scope);
+    }
     if (kind === 'r') {
       const rest = { at, voice: Number(voice), length: Number(value) * 4 };
       lastRest.set(rest.voice, rest);
@@ -141,6 +163,10 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
       // Mark short untied grace attacks in notation[8] so OpuslinRubato v6's grace-slur cleaner
       // and legato guard match MusicXML; exclude tied/held bass graces (e.g. Träumerei) and long appoggiaturas.
       const shortGrace = isGrace && !tied && note.durationTicks <= Math.round(ppq * 0.25) ? 1 : 0;
+      const hasMarkupFermata =
+        markupFermataTicks.has(note.ticks) ||
+        markupFermataTicks.has(note.ticks + 1) ||
+        markupFermataTicks.has(note.ticks - 1);
       const mark: ScoreMark = {
         tied,
         voice: Number(voice),
@@ -149,11 +175,22 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
         dynamicStart: at,
         slurBeam: [has('s', 'p'), 0, has('S', 'P'), has('b'), 0, has('B')],
         notation: [
-          has('trill'),
-          has('tenuto'),
+          has(
+            'trill',
+            'turn',
+            'reverseturn',
+            'mordent',
+            'prall',
+            'prallmordent',
+            'prallprall',
+            'prallup',
+            'downprall',
+          ),
+          has('tenuto', 'portato'),
           has('accent'),
           has('staccato', 'staccatissimo'),
-          has('fermata', 'shortfermata', 'longfermata', 'verylongfermata'),
+          has('fermata', 'shortfermata', 'longfermata', 'verylongfermata') ||
+            Number(hasMarkupFermata),
           has('arpeggio'),
           has('marcato'),
           0,
@@ -214,5 +251,9 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
   applyDirections(attacks, events, heading, estimateTempo);
   completePhrases(attacks, rests);
   indexHolds(midi, marks);
+  if (markupPedals.length) {
+    markupPedals.sort((a, b) => a.time - b.time);
+    writtenPedalsByScore.set(midi, markupPedals);
+  }
   return marks;
 }
