@@ -688,28 +688,11 @@ function renderOneSegment(): void {
       }
       if (offCount > 0) pendingOffs.splice(0, offCount);
 
-      // 2. Continuous sustain-pedal depth events (half-pedaling, re-pedaling, damper-drop & OREL v2 pedalD/U clips)
+      // 2. Continuous sustain-pedal depth events (half-pedaling, re-pedaling & sympathetic open-harp bloom;
+      //    mechanical foot/damper-rail thump clips intentionally muted for clean concert-hall listening).
       while (nextPedalIdx < pedalEvents.length && pedalEvents[nextPedalIdx].time <= blockEnd) {
         const pev = pedalEvents[nextPedalIdx++];
         const nextDepth = pev.depth ?? (pev.down ? 1 : 0);
-        const prevDepth = symp?.currentPedalDepth ?? 0;
-        if (!activeMultiChannel && releasePlayer?.ready && symp) {
-          const dampedKeys = symp.collectPedalReleaseKeys(nextDepth, 2);
-          let dampedE = 0;
-          for (let k = 0; k < dampedKeys.length; k++) {
-            const dk = dampedKeys[k];
-            dampedE += dk.energy;
-            releasePlayer.triggerKeyOff(dk.midi, dk.energy, dk.freshness, dk.openness, true);
-          }
-          if (releasePlayer.hasPedalClips) {
-            const delta = nextDepth - prevDepth;
-            if (delta >= 0.42 && prevDepth < 0.25) {
-              releasePlayer.triggerPedalAction(true, delta, 0);
-            } else if (delta <= -0.42 && prevDepth >= 0.48 && nextDepth < 0.20) {
-              releasePlayer.triggerPedalAction(false, -delta, dampedE);
-            }
-          }
-        }
         symp?.setPedalDepth(nextDepth);
         feltShaper?.setPedalDepth(nextDepth);
         hallSend.setPedalDepth(nextDepth);
@@ -853,6 +836,8 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     // pops on dense, pedaled virtuoso passages (idle voice slots cost zero CPU).
     synth.setSystemParameter('voiceCap', compactDevice ? 224 : 384);
     symp = new SympatheticResonanceEngine(sr);
+    // Keep synthetic pedal mechanical noise permanently off for clean concert-hall listening
+    symp.setExternalPedalClipsActive(true);
     releasePlayer = new KeyOffReleaseBankPlayer(sr);
     feltShaper = new FastFilmNewtShaper(sr);
     hallConv = new WorkerHallConvolver(sr);
@@ -880,7 +865,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       gain: msg.gain,
     });
     symp?.setExternalReleaseBankActive(releasePlayer.ready);
-    symp?.setExternalPedalClipsActive(releasePlayer.hasPedalClips);
+    symp?.setExternalPedalClipsActive(true);
     return;
   }
 

@@ -270,11 +270,11 @@ export class KeyOffReleaseBankPlayer {
       (0.38 + 0.62 * Math.max(0, Math.min(1, freshness))) *
       (1.0 - Math.max(0, Math.min(1, damperOpenness)));
     const polyScale = 1.0 / Math.sqrt(1.0 + this.activeCount * 0.48);
-    // Calibrated for concert-hall listening distance: subtle dry damper touch (-29..-34 dB rel dry)
-    // and whisper-soft pedal-lift damping so quiet Nocturnes/Träumerei never get distracting thumps.
-    const baseGain = isPedalRelease ? 0.022 : 0.042;
+    // Calibrated for clean concert-hall listening distance: ultra-subtle dry felt release
+    // (-38..-42 dB rel dry) with zero distracting wooden key-clacks or pedal thumps.
+    const baseGain = isPedalRelease ? 0.008 : 0.014;
     const zoneGain = zone.gain !== undefined && Number.isFinite(zone.gain) ? zone.gain : 1.0;
-    const gain = Math.min(0.14, baseGain * contact * zoneGain * this.masterGain * polyScale);
+    const gain = Math.min(0.06, baseGain * contact * zoneGain * this.masterGain * polyScale);
     if (gain <= 1e-4) return false;
 
     const slot = this.allocateVoiceSlot();
