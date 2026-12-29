@@ -15,6 +15,14 @@ import {
   type ScoreOrnament,
 } from '../ornaments';
 import {
+  HL_ORNAMENT_TAG_DIM,
+  hlOrnamentKindIdFromName,
+  populateOrnamentNeighborCtx,
+  populateOrnamentNeighborCtxFromPitches,
+  predictHlOrnament,
+  type HlOrnamentPrediction,
+} from './hlOrnaments';
+import {
   clamp,
   decodeF16ToF32,
   decodeMicroGestureHeadV12,
@@ -149,21 +157,16 @@ function buildOrnamentCtxV11(
   ctx[20] = host.p >= 60 ? 1.0 : -1.0;
   ctx[21] = clamp(span / beatSec, 0, 6) / 3;
   if (isGrace) {
-    ctx[22] = next && next.p > host.p ? 1.0 : 0.0;
-    ctx[23] = next && next.p < host.p ? 1.0 : 0.0;
+    populateOrnamentNeighborCtxFromPitches(ctx, host.p, next ? [next.p] : []);
   } else if (mark.kind === 'tremolo') {
-    ctx[22] = mark.upper > host.p ? 1.0 : 0.0;
-    ctx[23] = mark.lower < host.p ? 1.0 : 0.0;
+    populateOrnamentNeighborCtx(ctx, Math.max(0, mark.upper - host.p), Math.max(0, host.p - mark.lower));
+  } else if (mark.kind === 'mordent') {
+    populateOrnamentNeighborCtx(ctx, 0, Math.max(0, host.p - mark.lower));
+  } else if (mark.kind === 'trill' || mark.kind === 'prall') {
+    const usesLower = Boolean(hasNachschlag || mark.ending || mark.departure !== undefined);
+    populateOrnamentNeighborCtx(ctx, Math.max(0, mark.upper - host.p), usesLower ? Math.max(0, host.p - mark.lower) : 0);
   } else {
-    ctx[22] = 1.0;
-    ctx[23] =
-      mark.kind === 'turn' ||
-      mark.kind === 'reverseturn' ||
-      mark.kind === 'mordent' ||
-      mark.kind === 'prallmordent' ||
-      hasNachschlag
-        ? 1.0
-        : 0.0;
+    populateOrnamentNeighborCtx(ctx, Math.max(0, mark.upper - host.p), Math.max(0, host.p - mark.lower));
   }
 
   if (jointCtx) {
@@ -209,6 +212,90 @@ function buildOrnamentCtxV11(
     ctx[43] = hasNachschlag ? 1.0 : 0.0;
   }
   return ctx;
+}
+
+/**
+ * Build the exact 32-D `tag32` vector for `hlOrnaments.ts` (`predictHlOrnament`)
+ * with real score neighbor intervals wired into `tag[22..23]` via `populateOrnamentNeighborCtx`.
+ */
+export function buildHlOrnamentTag32(
+  host: SimpleNote,
+  mark: ScoreOrnament,
+  prev: SimpleNote | undefined,
+  next: SimpleNote | undefined,
+  span: number,
+  beatSec: number,
+  hasNachschlag: boolean,
+  jointCtx?: OrnamentContextTuple,
+  neighborPitches?: readonly number[],
+): Float32Array {
+  const era = PERIOD_TO_ERA[mark.period ?? ''] ?? 2;
+  const tag = new Float32Array(HL_ORNAMENT_TAG_DIM);
+  const isGrace = mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura';
+  if (mark.kind === 'tremolo') {
+    tag[0] = 0.5;
+  } else if (isGrace) {
+    tag[3] = 0.5;
+  } else {
+    const kd = KIND_TO_ID[mark.kind] ?? 1;
+    tag[kd - 1] = 1.0;
+  }
+  tag[5 + era] = 1.0;
+  tag[10] = clamp(Math.log2(Math.max(0.05, span)), -3.5, 2.5);
+  tag[11] = clamp(Math.log2(Math.max(0.15, beatSec)), -2.5, 1.5);
+  tag[12] = clamp(
+    Math.log2(Math.max(0.02, mark.writtenDuration / Math.max(0.1, mark.quarterSeconds)) + 0.05) / 2.5,
+    -1.5,
+    2.0,
+  );
+  tag[13] = (host.p - 60) / 24;
+  tag[14] = clamp((prev ? host.p - prev.p : 0) / 12, -2, 2);
+  tag[15] = clamp((next ? next.p - host.p : 0) / 12, -2, 2);
+  tag[16] = (host.v - 64) / 32;
+  tag[17] = ((next?.v ?? host.v) - 64) / 32;
+  tag[18] = clamp(((next?.v ?? host.v) - host.v) / 32, -1.5, 1.5);
+  tag[19] = 1.0;
+  tag[20] = host.p >= 60 ? 1.0 : -1.0;
+  tag[21] = clamp(span / Math.max(0.15, beatSec), 0, 6) / 3;
+
+  if (isGrace) {
+    const np = neighborPitches && neighborPitches.length > 0 ? neighborPitches : next ? [next.p] : [];
+    populateOrnamentNeighborCtxFromPitches(tag, host.p, np);
+  } else if (mark.kind === 'tremolo') {
+    populateOrnamentNeighborCtx(tag, Math.max(0, mark.upper - host.p), Math.max(0, host.p - mark.lower));
+  } else if (mark.kind === 'mordent') {
+    populateOrnamentNeighborCtx(tag, 0, Math.max(0, host.p - mark.lower));
+  } else if (mark.kind === 'trill' || mark.kind === 'prall') {
+    const usesLower = Boolean(hasNachschlag || mark.ending || mark.departure !== undefined);
+    populateOrnamentNeighborCtx(tag, Math.max(0, mark.upper - host.p), usesLower ? Math.max(0, host.p - mark.lower) : 0);
+  } else {
+    populateOrnamentNeighborCtx(tag, Math.max(0, mark.upper - host.p), Math.max(0, host.p - mark.lower));
+  }
+
+  if (jointCtx) {
+    tag[24] = clamp(jointCtx[0], -1.0, 1.0);
+    tag[25] = clamp(jointCtx[1], 0.0, 1.0);
+    tag[26] = clamp(jointCtx[2], 0.0, 1.0);
+    tag[27] = clamp(jointCtx[3], -1.45, 1.45);
+  } else {
+    tag[25] = 0.5;
+  }
+
+  tag[28] = mark.kind === 'tremolo' ? 1.0 : 0.0;
+  tag[29] = mark.kind === 'acciaccatura' ? 1.0 : 0.0;
+  tag[30] = mark.kind === 'appoggiatura' ? 1.0 : 0.0;
+  tag[31] = hasNachschlag ? 1.0 : 0.0;
+  return tag;
+}
+
+function mergeNeuralLegatoContext(
+  hlPred: HlOrnamentPrediction,
+  microGestureRaw?: readonly number[],
+): HlOrnamentPrediction {
+  if (!microGestureRaw || microGestureRaw.length < 44) return hlPred;
+  const mg = decodeMicroGestureHeadV12(microGestureRaw);
+  const blendedLegato = clamp(0.55 * hlPred.legato + 0.45 * clamp(mg.legato, 0.72, 1.35), 0.35, 2.0);
+  return { ...hlPred, legato: blendedLegato };
 }
 
 function isMicroGesturePred(
@@ -456,7 +543,7 @@ export function realizeOrnamentFromPred(
       : clamp(neuralRate, 9.0, 16.6);
     const maxFeasible = Math.max(
       3,
-      Math.floor(span / (isLongTrill ? 0.046 : isRomantic ? 0.060 : 0.050)),
+      Math.floor(span / (isLongTrill ? 0.048 : isRomantic ? 0.060 : 0.050)),
     );
     let targetK = mark.beats
       ? Math.round(mark.beats)
@@ -627,6 +714,39 @@ export function realizeOrnamentFromPred(
     }
   }
 
+  // Physical <48 ms no-rush guard across BOTH HL and neural ornament predictions:
+  // When the rhythmic slot has room (`span >= k * 0.048`), guarantee no melodic sub-note
+  // rushes below 48 ms while preserving expressive relative proportions above the floor.
+  if (mark.second === undefined && mark.last === undefined && !mark.beats && k >= 2) {
+    const tailFloor = isLongTrill ? Math.min(0.048, span / (k * 1.15)) : Math.min(0.048, span / k);
+    const minIoi = span >= k * 0.048 ? 0.048 : Math.max(0.024, (span / k) * 0.88);
+    let violated = span - onsets[k - 1] < tailFloor - 1e-4;
+    if (!violated) {
+      for (let i = 1; i < k; i++) {
+        if (onsets[i] - onsets[i - 1] < minIoi - 1e-4) {
+          violated = true;
+          break;
+        }
+      }
+    }
+    if (violated) {
+      const targetEnd = Math.max(minIoi * (k - 1), Math.min(onsets[k - 1], span - tailFloor));
+      const budget = Math.max(0, targetEnd - minIoi * (k - 1));
+      const deltas = new Float64Array(k - 1);
+      let dSum = 0;
+      for (let i = 0; i < k - 1; i++) {
+        const d = Math.max(0, onsets[i + 1] - onsets[i] - minIoi);
+        deltas[i] = d;
+        dSum += d;
+      }
+      onsets[0] = 0;
+      for (let i = 1; i < k; i++) {
+        const extra = dSum > 1e-6 ? (deltas[i - 1] / dSum) * budget : budget / (k - 1);
+        onsets[i] = onsets[i - 1] + minIoi + extra;
+      }
+    }
+  }
+
   // Loudness-matched double-escapement dynamic contour for sustained trills:
   // Keeps body strikes inside the warm felt range while giving healthy neural `vel16` 55% shaping authority!
   const regTrim = p >= 92 ? -10 : p >= 84 ? -8 : p < 62 ? -6 : -7;
@@ -735,6 +855,58 @@ export function realizeOrnamentMicroGestureV12(
   if (raw44.length < 44) return null;
   const pred = decodeMicroGestureHeadV12(raw44);
   return realizeOrnamentFromPred(host, mark, prev, next, () => pred, flourish);
+}
+
+/**
+ * Pure-TS Track 2 (`hlOrnaments.ts`) single-ornament & single-grace realizer.
+ * Feeds real score neighbor intervals via `populateOrnamentNeighborCtx` and optionally
+ * blends `MicroGestureHeadV12`'s phrase-conditioned legato context when available.
+ */
+export function realizeOrnamentHl(
+  host: SimpleNote,
+  mark: ScoreOrnament,
+  prev: SimpleNote | undefined,
+  next: SimpleNote | undefined,
+  flourish = 0,
+  jointCtx?: OrnamentContextTuple,
+  microGestureRaw?: readonly number[],
+): SimpleNote[] | null {
+  const kindId = hlOrnamentKindIdFromName(mark.kind);
+  return realizeOrnamentFromPred(
+    host,
+    mark,
+    prev,
+    next,
+    (span, beatSec, hasNachschlag) => {
+      const tag = buildHlOrnamentTag32(host, mark, prev, next, span, beatSec, hasNachschlag, jointCtx);
+      const hlPred = predictHlOrnament(tag, { kindId, spanSec: span });
+      return mergeNeuralLegatoContext(hlPred, microGestureRaw);
+    },
+    flourish,
+  );
+}
+
+/**
+ * Certified ORV12 Hybrid Ornament Realizer:
+ * - `trill` with GPU `MicroGestureHeadV12` raw44 -> neural `MicroGestureHeadV12` (neural edge 1.410 vs 1.488)
+ *   with strict `<48 ms` no-rush guard.
+ * - `turn`, `reverseturn`, `mordent`, `prall`, `prallmordent`, `upprall`, `downprall`,
+ *   `acciaccatura`, `appoggiatura`, `tremolo`, and fallback when `microGestureRaw` is absent ->
+ *   `hlOrnaments.ts` (`predictHlOrnament`) preserving neural legato context when `microGestureRaw` is present.
+ */
+export function realizeOrnamentHybridV12(
+  host: SimpleNote,
+  mark: ScoreOrnament,
+  prev: SimpleNote | undefined,
+  next: SimpleNote | undefined,
+  flourish = 0,
+  jointCtx?: OrnamentContextTuple,
+  microGestureRaw?: readonly number[],
+): SimpleNote[] | null {
+  if (mark.kind === 'trill' && microGestureRaw && microGestureRaw.length >= 44) {
+    return realizeOrnamentMicroGestureV12(host, mark, prev, next, microGestureRaw, flourish);
+  }
+  return realizeOrnamentHl(host, mark, prev, next, flourish, jointCtx, microGestureRaw);
 }
 
 function realizeGraceGroupFromPred(
@@ -850,6 +1022,38 @@ export function realizeGraceGroupMicroGestureV12(
   return realizeGraceGroupFromPred(notes, marks, prev, principal, () => pred);
 }
 
+/**
+ * Pure-TS Track 2 (`hlOrnaments.ts`) multi-note grace group realizer, populating
+ * `tag[22..23]` from all sibling grace notes + principal pitch via `populateOrnamentNeighborCtxFromPitches`.
+ */
+export function realizeGraceGroupHl(
+  notes: SimpleNote[],
+  marks: ScoreOrnament[],
+  prev: SimpleNote | undefined,
+  principal: SimpleNote | undefined,
+  jointCtx?: OrnamentContextTuple,
+  microGestureRaw?: readonly number[],
+): SimpleNote[] | null {
+  const neighborPitches: number[] = [];
+  for (let i = 1; i < notes.length; i++) neighborPitches.push(notes[i].p);
+  if (principal) neighborPitches.push(principal.p);
+  return realizeGraceGroupFromPred(notes, marks, prev, principal, (leadNote, leadMark, gestureSpan, beatSec) => {
+    const kindId = hlOrnamentKindIdFromName(leadMark.kind);
+    const tag = buildHlOrnamentTag32(
+      leadNote,
+      leadMark,
+      prev,
+      principal,
+      gestureSpan,
+      beatSec,
+      false,
+      jointCtx,
+      neighborPitches,
+    );
+    return mergeNeuralLegatoContext(predictHlOrnament(tag, { kindId, spanSec: gestureSpan }), microGestureRaw);
+  });
+}
+
 function realizeChordTremoloFromPred(
   count: number,
   spans: readonly [number, number],
@@ -931,20 +1135,51 @@ export function realizeChordTremoloMicroGestureV12(
   return realizeChordTremoloFromPred(count, spans, start, middle, () => pred);
 }
 
+/**
+ * Pure-TS Track 2 (`hlOrnaments.ts`) alternating two-chord tremolo realizer.
+ */
+export function realizeChordTremoloHl(
+  leadA: SimpleNote,
+  leadB: SimpleNote,
+  markA: ScoreOrnament,
+  count: number,
+  spans: readonly [number, number],
+  start: number,
+  middle: number,
+  prev: SimpleNote | undefined,
+  next: SimpleNote | undefined,
+  jointCtx?: OrnamentContextTuple,
+  microGestureRaw?: readonly number[],
+): { onsets: number[]; durs: number[]; velShifts: number[]; softRepeat: boolean } | null {
+  const beatSec = Math.max(0.15, markA.quarterSeconds);
+  const kindId = hlOrnamentKindIdFromName(markA.kind);
+  return realizeChordTremoloFromPred(count, spans, start, middle, (totalSpan) => {
+    const tag = buildHlOrnamentTag32(leadA, markA, prev, next ?? leadB, totalSpan, beatSec, false, jointCtx);
+    return mergeNeuralLegatoContext(predictHlOrnament(tag, { kindId, spanSec: totalSpan }), microGestureRaw);
+  });
+}
+
 let loadedEngineV6: NeuralOrnamentEngineV6 | null = null;
 let loadingPromiseV6: Promise<NeuralOrnamentEngineV6 | null> | null = null;
 let embeddedMicroGestureV12Active = false;
+let hlOrnamentFallbackActive = false;
 
 function syncOrnamentRealizers(): void {
   const engine = loadedEngineV6;
-  const active = embeddedMicroGestureV12Active || engine !== null;
+  const active = embeddedMicroGestureV12Active || engine !== null || hlOrnamentFallbackActive;
   registerNeuralOrnamentRealizer(
     active
       ? (host, mark, prev, next, styleId, flourish, jointCtx, microGestureRaw) => {
+          if (embeddedMicroGestureV12Active) {
+            return realizeOrnamentHybridV12(host, mark, prev, next, flourish, jointCtx, microGestureRaw);
+          }
           if (microGestureRaw && microGestureRaw.length >= 44) {
             return realizeOrnamentMicroGestureV12(host, mark, prev, next, microGestureRaw, flourish);
           }
-          return engine ? realizeOrnamentNeuralV6(host, mark, prev, next, engine, styleId, flourish, jointCtx) : null;
+          if (engine) {
+            return realizeOrnamentNeuralV6(host, mark, prev, next, engine, styleId, flourish, jointCtx);
+          }
+          return realizeOrnamentHl(host, mark, prev, next, flourish, jointCtx);
         }
       : null,
   );
@@ -952,36 +1187,71 @@ function syncOrnamentRealizers(): void {
     active
       ? {
           graceGroup: (notes, marks, prev, princ, styleId, flourish, jointCtx, microGestureRaw) => {
+            if (embeddedMicroGestureV12Active) {
+              return realizeGraceGroupHl(notes, marks, prev, princ, jointCtx, microGestureRaw);
+            }
             if (microGestureRaw && microGestureRaw.length >= 44) {
               return realizeGraceGroupMicroGestureV12(notes, marks, prev, princ, microGestureRaw);
             }
-            return engine ? realizeGraceGroupNeuralV6(notes, marks, prev, princ, engine, styleId, flourish, jointCtx) : null;
+            if (engine) {
+              return realizeGraceGroupNeuralV6(notes, marks, prev, princ, engine, styleId, flourish, jointCtx);
+            }
+            return realizeGraceGroupHl(notes, marks, prev, princ, jointCtx);
           },
           chordTremolo: (leadA, leadB, markA, count, spans, start, middle, prev, next, styleId, flourish, jointCtx, microGestureRaw) => {
+            if (embeddedMicroGestureV12Active) {
+              return realizeChordTremoloHl(
+                leadA,
+                leadB,
+                markA,
+                count,
+                spans,
+                start,
+                middle,
+                prev,
+                next,
+                jointCtx,
+                microGestureRaw,
+              );
+            }
             if (microGestureRaw && microGestureRaw.length >= 44) {
               return realizeChordTremoloMicroGestureV12(count, spans, start, middle, microGestureRaw);
             }
-            return engine
-              ? realizeChordTremoloNeuralV6(
-                  leadA,
-                  leadB,
-                  markA,
-                  count,
-                  spans,
-                  start,
-                  middle,
-                  prev,
-                  next,
-                  engine,
-                  styleId,
-                  flourish,
-                  jointCtx,
-                )
-              : null;
+            if (engine) {
+              return realizeChordTremoloNeuralV6(
+                leadA,
+                leadB,
+                markA,
+                count,
+                spans,
+                start,
+                middle,
+                prev,
+                next,
+                engine,
+                styleId,
+                flourish,
+                jointCtx,
+              );
+            }
+            return realizeChordTremoloHl(leadA, leadB, markA, count, spans, start, middle, prev, next, jointCtx);
           },
         }
       : null,
   );
+}
+
+export function isHlOrnamentFallbackActive(): boolean {
+  return hlOrnamentFallbackActive;
+}
+
+/**
+ * Activate standalone zero-weight Pure-HL ornament & grace realization (`hlOrnaments.ts`)
+ * for non-ORV12 / CPU-only playback without fetching external ornament weights.
+ */
+export function activateHlOrnamentFallback(active: boolean): void {
+  hlOrnamentFallbackActive = active;
+  syncOrnamentRealizers();
 }
 
 export function isEmbeddedMicroGestureV12Active(): boolean {
@@ -1019,13 +1289,17 @@ export function ensureOrnamentNetV6(read = unpackAsset): Promise<NeuralOrnamentE
           { size: number; chunkSize: number; stride: number; parts: string[]; revision: string; version?: number }
         >
       )['rubato_ornaments'];
-      if (!pack) return null;
+      if (!pack) {
+        activateHlOrnamentFallback(true);
+        return null;
+      }
       return read({ path: '/performance-packs/rubato_ornaments', pack }).then((bytes) => {
         const json = JSON.parse(new TextDecoder().decode(bytes)) as OrnamentNetV6Json;
         if (
           (json.version !== 6 && json.version !== 9 && json.version !== 10 && json.version !== 11) ||
           !json.weights
         ) {
+          activateHlOrnamentFallback(true);
           return null;
         }
         const engine = new NeuralOrnamentEngineV6(json);
@@ -1035,6 +1309,7 @@ export function ensureOrnamentNetV6(read = unpackAsset): Promise<NeuralOrnamentE
     })
     .catch(() => {
       loadingPromiseV6 = null;
+      activateHlOrnamentFallback(true);
       return null;
     });
   return loadingPromiseV6;

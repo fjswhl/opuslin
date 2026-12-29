@@ -14,11 +14,24 @@
  *      `TempoCalibratorV3` blended cleanly with Campaign A4 guards, and embedded `44-D` `MicroGestureHeadV12`.
  */
 
+import { scoreCandidatesHlCritic } from './hlCritic';
+import {
+  buildHlArpeggioInputFromV12Features,
+  populateOrnamentNeighborCtx,
+  populateOrnamentNeighborCtxFromPitches,
+  predictHlArpeggioRoll,
+  predictHlOrnament,
+} from './hlOrnaments';
+import { inferHlPedalEra, refinePedalWithHlHybrid } from './hlPedal';
+import {
+  blendHlWithOrv12Tempo,
+  extractHlTempoBioStats,
+  predictHlTempoFull,
+} from './hlTempoCalibrator';
 import {
   calibrateConcertTempo,
   clampStyledTempoBias,
   extractTempoFingerprint,
-  predictConcertTempoFromFingerprint,
   type TempoCalibrationResult,
 } from './tempoCalibrator';
 import {
@@ -2736,6 +2749,7 @@ export interface OpuslinV12PredictOptions {
 
 export class RubatoCpuEngineV12 {
   readonly cfg: Orv12Config;
+  readonly useLegacyNeuralCritic: boolean;
   readonly styleRouter: StylePriorRouterCpuV12;
   readonly tempoCalibrator: TempoCalibratorV3Cpu;
   readonly microGesture: MicroGestureHeadCpuV12;
@@ -2788,22 +2802,22 @@ export class RubatoCpuEngineV12 {
   private bflFada: CpuLinearW8V12;
   private bflOut: CpuLinearF32V12;
 
-  // 1D BeatCritic
-  private bcCond: Float32Array;
-  private bcLemb: Float32Array;
-  private bcIn0: CpuLinearW8V12;
-  private bcInLn: CpuLayerNormV12;
-  private bcIn1: CpuLinearW8V12;
-  private bcPre: CpuConformerBlockV12[];
-  private bcAg: CpuAnchorGateV12;
-  private bcCore: CpuConformerBlockV12[];
-  private bcCoda: CpuConformerBlockV12[];
-  private bcFln: CpuLayerNormV12;
-  private bcBh0: CpuLinearW8V12;
-  private bcBh1: CpuLinearF32V12;
-  private bcPattn: CpuLinearF32V12;
-  private bcAh0: CpuLinearF32V12;
-  private bcAh1: CpuLinearF32V12;
+  // 1D BeatCritic (optional legacy neural critic; skipped by default in favor of CPU `hlCritic.ts`)
+  private bcCond: Float32Array | null = null;
+  private bcLemb: Float32Array | null = null;
+  private bcIn0: CpuLinearW8V12 | null = null;
+  private bcInLn: CpuLayerNormV12 | null = null;
+  private bcIn1: CpuLinearW8V12 | null = null;
+  private bcPre: CpuConformerBlockV12[] = [];
+  private bcAg: CpuAnchorGateV12 | null = null;
+  private bcCore: CpuConformerBlockV12[] = [];
+  private bcCoda: CpuConformerBlockV12[] = [];
+  private bcFln: CpuLayerNormV12 | null = null;
+  private bcBh0: CpuLinearW8V12 | null = null;
+  private bcBh1: CpuLinearF32V12 | null = null;
+  private bcPattn: CpuLinearF32V12 | null = null;
+  private bcAh0: CpuLinearF32V12 | null = null;
+  private bcAh1: CpuLinearF32V12 | null = null;
 
   // 3A ChordStem
   private stS0: CpuLinearF32V12;
@@ -2869,9 +2883,10 @@ export class RubatoCpuEngineV12 {
   private nfFada: CpuLinearW8V12;
   private nfOut: CpuLinearF32V12;
 
-  constructor(blob: Uint8Array) {
+  constructor(blob: Uint8Array, options?: { useLegacyNeuralCritic?: boolean }) {
     const { header, dataOffset } = parseOrv12Bundle(blob);
     this.cfg = header.config;
+    this.useLegacyNeuralCritic = Boolean(options?.useLegacyNeuralCritic);
     const ld = createOrv12TensorLoader(header, blob, dataOffset);
 
     this.styleRouter = new StylePriorRouterCpuV12(ld);
@@ -2926,22 +2941,24 @@ export class RubatoCpuEngineV12 {
     this.bflFada = ld.linW8('bflow.fada');
     this.bflOut = ld.linF32('bflow.out');
 
-    // 1D
-    this.bcCond = ld.f32('bc.cond');
-    this.bcLemb = ld.f32('bc.lemb');
-    this.bcIn0 = ld.linW8('bc.in0');
-    this.bcInLn = ld.ln('bc.in_ln');
-    this.bcIn1 = ld.linW8('bc.in1');
-    this.bcPre = Array.from({ length: this.cfg.beat_critic_pre_layers }, (_, i) => loadConformerBlock(ld, `bc.pre${i}`, true));
-    this.bcAg = loadAnchorGate(ld, 'bc.ag');
-    this.bcCore = Array.from({ length: this.cfg.beat_critic_core_layers }, (_, i) => loadConformerBlock(ld, `bc.c${i}`, true));
-    this.bcCoda = Array.from({ length: this.cfg.beat_critic_coda_layers }, (_, i) => loadConformerBlock(ld, `bc.cod${i}`, true));
-    this.bcFln = ld.ln('bc.fln');
-    this.bcBh0 = ld.linW8('bc.bh0');
-    this.bcBh1 = ld.linF32('bc.bh1');
-    this.bcPattn = ld.linF32('bc.pattn');
-    this.bcAh0 = ld.linF32('bc.ah0');
-    this.bcAh1 = ld.linF32('bc.ah1');
+    // 1D (only load legacy BeatCriticV12 tensors when explicitly requested)
+    if (this.useLegacyNeuralCritic) {
+      this.bcCond = ld.f32('bc.cond');
+      this.bcLemb = ld.f32('bc.lemb');
+      this.bcIn0 = ld.linW8('bc.in0');
+      this.bcInLn = ld.ln('bc.in_ln');
+      this.bcIn1 = ld.linW8('bc.in1');
+      this.bcPre = Array.from({ length: this.cfg.beat_critic_pre_layers }, (_, i) => loadConformerBlock(ld, `bc.pre${i}`, true));
+      this.bcAg = loadAnchorGate(ld, 'bc.ag');
+      this.bcCore = Array.from({ length: this.cfg.beat_critic_core_layers }, (_, i) => loadConformerBlock(ld, `bc.c${i}`, true));
+      this.bcCoda = Array.from({ length: this.cfg.beat_critic_coda_layers }, (_, i) => loadConformerBlock(ld, `bc.cod${i}`, true));
+      this.bcFln = ld.ln('bc.fln');
+      this.bcBh0 = ld.linW8('bc.bh0');
+      this.bcBh1 = ld.linF32('bc.bh1');
+      this.bcPattn = ld.linF32('bc.pattn');
+      this.bcAh0 = ld.linF32('bc.ah0');
+      this.bcAh1 = ld.linF32('bc.ah1');
+    }
 
     // 3A
     this.stS0 = ld.linF32('stem.s0');
@@ -3197,6 +3214,12 @@ export class RubatoCpuEngineV12 {
     beatAttr: Uint32Array,
     T: number,
   ): number {
+    if (
+      !this.bcCond || !this.bcLemb || !this.bcIn0 || !this.bcInLn || !this.bcIn1 ||
+      !this.bcAg || !this.bcFln || !this.bcBh0 || !this.bcBh1 || !this.bcPattn || !this.bcAh0 || !this.bcAh1
+    ) {
+      throw new Error('Legacy neural BeatCriticV12 weights not loaded; pass { useLegacyNeuralCritic: true }');
+    }
     const D = this.cfg.d_beat_critic;
     const { cos, sin } = this.getBeatRope(T);
     const xIn = buildBeatCriticInputV12(beatFeatures64, beatPlan12, beatFirstOcc, T);
@@ -3667,9 +3690,10 @@ export class RubatoCpuEngineV12 {
     const K = Math.max(1, nCandidates);
     const bScale = this.cfg.beat_residual_scale;
     const criticScores = new Float32Array(K);
+    const candPlans: Float32Array<ArrayBuffer>[] = [];
     let bestIdx = 0;
     let bestScore = -Infinity;
-    let bestPlan = new Float32Array(T * 12);
+    let bestPlan: Float32Array<ArrayBuffer> = new Float32Array(T * 12);
 
     for (let c = 0; c < K; c++) {
       const xb = x0BeatBo.slice(c * T * 12, (c + 1) * T * 12);
@@ -3694,7 +3718,8 @@ export class RubatoCpuEngineV12 {
         const ch = i % 12;
         candPlan[i] = clampBeatChV12(ch, muB[i] + xb[i] / bScale[ch]);
       }
-      if (K > 1) {
+      candPlans.push(candPlan);
+      if (K > 1 && this.useLegacyNeuralCritic) {
         const sc = this.runBeatCritic(beatFeatures64, candPlan, beatFirstOcc, beatAttr, T);
         criticScores[c] = sc;
         if (sc > bestScore) {
@@ -3702,9 +3727,20 @@ export class RubatoCpuEngineV12 {
           bestIdx = c;
           bestPlan = candPlan;
         }
-      } else {
-        bestPlan = candPlan;
       }
+    }
+
+    if (K === 1) {
+      bestPlan = candPlans[0];
+    } else if (!this.useLegacyNeuralCritic) {
+      const bfBarSlice = barFeatures112.subarray(0, M * OPUSLIN_V12_BAR_FEATURE_DIM);
+      const hlRes = scoreCandidatesHlCritic(candPlans, beatFeatures64, beatBarIdx, bfBarSlice, {
+        numCandidates: K,
+        numBeats: T,
+      });
+      criticScores.set(hlRes.scores);
+      bestIdx = hlRes.bestIdx >= 0 ? hlRes.bestIdx : 0;
+      bestPlan = candPlans[bestIdx];
     }
 
     return {
@@ -4333,6 +4369,7 @@ export class RubatoCpuEngineV12 {
           score, partialPred, ext.spans, ext.features, gtbFinal,
           ext.barFeatures, ext.nBars, styleId, streamTempoAnchor, ext.noteBarIdx, barPlanFinal,
           tcPred, mgRawMap,
+          { beatFeatures64: ext.beatFeatures, groupBarIdx: ext.groupBarIdx, groupBeatIdx: ext.groupBeatIdx },
         );
         if (!streamTempoAnchor) {
           streamTempoAnchor = { ...dec.tempoAnchor, lockEndNote: win.nEnd };
@@ -4352,6 +4389,7 @@ export class RubatoCpuEngineV12 {
       score, committedYNote, ext.spans, ext.features, gtbFinal,
       ext.barFeatures, ext.nBars, styleId, streamTempoAnchor, ext.noteBarIdx, barPlanFinal,
       tcPred, mgRawMap,
+      { beatFeatures64: ext.beatFeatures, groupBarIdx: ext.groupBarIdx, groupBeatIdx: ext.groupBeatIdx },
     );
     return {
       ...decoded.performance,
@@ -4476,13 +4514,43 @@ export function buildMicroGestureTag32V12(
   tag[19] = ext.features[fOff + 52] > 0.5 || ext.features[fOff + 53] > 0.5 ? 1.0 : 0.0;
   tag[20] = ext.features[fOff + 76] > 0 ? 1.0 : -1.0;
   tag[21] = clamp(span / beatSec, 0, 6) / 3.0;
-  tag[22] = kd === 7 || kd === 8 ? (next && next.p > nt.p ? 1.0 : 0.0) : 1.0;
-  tag[23] =
-    kd === 7 || kd === 8
-      ? (next && next.p < nt.p ? 1.0 : 0.0)
-      : kd === 2 || kd === 3 || kd === 4 || kd === 5 || hasNachschlag
-        ? 1.0
-        : 0.0;
+  if (kd === 7 || kd === 8) {
+    // Feed real grace cluster & principal chord neighbor pitches into tag[22..23]
+    const neighborPitches: number[] = [];
+    for (let j = Math.max(0, noteIdx - 3); j <= Math.min(notes.length - 1, noteIdx + 6); j++) {
+      if (j === noteIdx) continue;
+      const cand = notes[j];
+      const dq = cand.quarter - nt.quarter;
+      if (dq < -0.15 || dq > 0.35) continue;
+      if (j > noteIdx || Boolean(cand.graceOrder) || (cand.notation?.[8] ?? 0) > 0) {
+        neighborPitches.push(cand.p);
+      }
+    }
+    if (neighborPitches.length === 0 && next) neighborPitches.push(next.p);
+    populateOrnamentNeighborCtxFromPitches(tag, nt.p, neighborPitches);
+  } else if (kd === 6) {
+    // Tremolo: inspect same-onset or adjacent alternating pitches when present
+    const neighborPitches: number[] = [];
+    for (let j = Math.max(0, noteIdx - 2); j <= Math.min(notes.length - 1, noteIdx + 2); j++) {
+      if (j !== noteIdx && Math.abs(notes[j].quarter - nt.quarter) <= Math.max(0.5, nt.length)) {
+        neighborPitches.push(notes[j].p);
+      }
+    }
+    if (neighborPitches.length > 0) {
+      populateOrnamentNeighborCtxFromPitches(tag, nt.p, neighborPitches);
+    } else {
+      populateOrnamentNeighborCtx(tag, 1, 0);
+    }
+  } else if (kd === 4) {
+    // Lower mordent: real lower neighbor only (no upper neighbor)
+    populateOrnamentNeighborCtx(tag, 0, 1);
+  } else if (kd === 1) {
+    // Trill / upper prall: upper neighbor always; lower neighbor only on Nachschlag
+    populateOrnamentNeighborCtx(tag, 1, hasNachschlag ? 1 : 0);
+  } else {
+    // Turn, revturn, prallmordent: both upper & lower neighbors present
+    populateOrnamentNeighborCtx(tag, 1, kd === 2 || kd === 3 || kd === 5 || hasNachschlag ? 1 : 0);
+  }
   tag[24] = clamp(pred12[pOff + 11], -1.0, 1.0);
   tag[25] = clamp(ext.features[fOff + 96], 0.0, 1.0);
   tag[26] = clamp(ext.features[fOff + 99], 0.0, 1.0);
@@ -4541,11 +4609,10 @@ export function calibrateConcertTempoV12(
   const p90Bpm = n ? bpms[Math.floor((n - 1) * 0.9)] : 100;
   const meanTempoAbs = n ? sumTempoAbs / n : 0;
 
-  // Precision-weighted Bayesian mixture of TempoCalibratorV3 (bar-transformer, 1.5x prior)
-  // and Campaign A4 TempoCalibrator (128-D BPM-blind fingerprint MLP): sharpens consensus
-  // when both agree (e.g. Moonlight 3, Clair de Lune, Pathétique III), widens epistemic
-  // sigma when confident models disagree (e.g. Schumann Op.15/1, Op.9/2), and automatically
-  // downweights A4 (to w4 = 0.15) if A4 is OOD/uncertain on a score where V3 is confident.
+  // Certified Track 1 Hybrid fusion (`blendHlWithOrv12Tempo`): inverse-variance blend of
+  // zero-weight Pure HL (`hlTempoCalibrator.ts` full biomechanical mode) and ORV12 `TempoCalibratorV3`
+  // (`eval40 med 11.33% -> 8.61%`, `heldout_all 14.00% -> 13.18%`, bias `+5.5% -> +0.2%`),
+  // enforcing HL's biomechanical finger-speed ceiling and epistemic disagreement uncertainty.
   let muLog2 = tempoCalV3.muLog2;
   let sigmaOct = tempoCalV3.sigmaOct;
   if (n >= 64 && nBars >= 8) {
@@ -4553,21 +4620,13 @@ export function calibrateConcertTempoV12(
     for (let i = 0; i < n; i++) f80.set(features176.subarray(i * F, i * F + 80), i * 80);
     const bf36 = new Float32Array(nBars * 36);
     for (let m = 0; m < nBars; m++) bf36.set(barFeatures112.subarray(m * B, m * B + 36), m * 36);
-    const a4 = predictConcertTempoFromFingerprint(extractTempoFingerprint(f80, n, bf36, nBars));
-    if (Number.isFinite(a4.muLog2) && Number.isFinite(a4.sigmaOct)) {
-      const v3Var = Math.max(0.04, tempoCalV3.sigmaOct * tempoCalV3.sigmaOct);
-      const a4Var = Math.max(0.04, a4.sigmaOct * a4.sigmaOct);
-      const p3 = 1.5 / v3Var;
-      const p4 = 1.0 / a4Var;
-      const w3 = clamp(p3 / (p3 + p4), 0.55, 0.85);
-      const w4 = 1.0 - w3;
-      const dMu = tempoCalV3.muLog2 - a4.muLog2;
-      muLog2 = w3 * tempoCalV3.muLog2 + w4 * a4.muLog2;
-      sigmaOct = Math.sqrt(
-        w3 * tempoCalV3.sigmaOct * tempoCalV3.sigmaOct +
-          w4 * a4.sigmaOct * a4.sigmaOct +
-          w3 * w4 * dMu * dMu,
-      );
+    const fp128 = extractTempoFingerprint(f80, n, bf36, nBars);
+    const bio = extractHlTempoBioStats(features176, n, barFeatures112, nBars, F, B);
+    const hlPred = predictHlTempoFull(fp128, null, bio);
+    const fused = blendHlWithOrv12Tempo(hlPred, tempoCalV3);
+    if (Number.isFinite(fused.muLog2) && Number.isFinite(fused.sigmaOct)) {
+      muLog2 = fused.muLog2;
+      sigmaOct = fused.sigmaOct;
     }
   }
   const predBpm = 100 * Math.pow(2.0, muLog2);
@@ -4659,6 +4718,11 @@ export function decodeOpuslinV12Performance(
   barPlan?: Float32Array | null,
   tempoCalV3?: { muLog2: number; sigmaOct: number; predBpm: number } | null,
   microGesturePreds?: Record<number, number[]>,
+  hlPedalContext?: {
+    beatFeatures64?: Float32Array;
+    groupBarIdx?: ArrayLike<number>;
+    groupBeatIdx?: ArrayLike<number>;
+  },
 ): { performance: Performance; writtenDurArr: Float64Array; tempoAnchor: StreamingTempoAnchor } {
   const notes = score.notes;
   const n = notes.length;
@@ -4744,6 +4808,48 @@ export function decodeOpuslinV12Performance(
   const isClassical = era === 1;
   const isRomantic = era === 2 || era === 3;
 
+  // Certified Track 3 HybridHL Acoustic-Clarity Pedal Controller (`refinePedalWithHlHybrid`, Mode B
+  // over ORV12 neural sustain: mud -43%, bass clash -63%, Eval36/vienna4x22 improved) PLUS
+  // Mode A Pure-HL Una Corda (`groupPureUnaCorda`, zero neural weight, CC67 F1 0.003 -> 0.331).
+  if (gCount >= 4 && n > 0) {
+    const pedalEra = era >= 0 ? era : inferHlPedalEra(features176);
+    const scoreQuarter = new Float32Array(n);
+    for (let i = 0; i < n; i++) scoreQuarter[i] = notes[i].quarter;
+    let groupBarIdx = hlPedalContext?.groupBarIdx;
+    if (!groupBarIdx || groupBarIdx.length < gCount) {
+      const derivedBars = new Int16Array(gCount);
+      for (let g = 0; g < gCount; g++) {
+        const s = spans[g][0];
+        derivedBars[g] =
+          noteBarIdx && s < noteBarIdx.length ? noteBarIdx[s] : Math.max(0, Math.trunc(notes[s].bar || 0));
+      }
+      groupBarIdx = derivedBars;
+    }
+    const beatFeatures64 = hlPedalContext?.beatFeatures64 ?? new Float32Array(0);
+    const groupBeatIdx =
+      hlPedalContext?.groupBeatIdx && hlPedalContext.groupBeatIdx.length >= gCount
+        ? hlPedalContext.groupBeatIdx
+        : new Int16Array(gCount);
+    const hlPedal = refinePedalWithHlHybrid(pred12, {
+      nNotes: n,
+      features176,
+      barFeatures112: barFeatures112 ?? new Float32Array(0),
+      beatFeatures64,
+      scoreQuarter,
+      spans,
+      groupBarIdx,
+      groupBeatIdx,
+      era: pedalEra,
+    });
+    for (let g = 0; g < gCount; g++) {
+      gPedDepth[g] = hlPedal.groupDepth[g];
+      gPedLift[g] = hlPedal.groupLift[g];
+      gPedTrough[g] = hlPedal.groupTrough[g];
+      gPedCatch[g] = hlPedal.groupCatch[g];
+      gUnaCorda[g] = hlPedal.groupPureUnaCorda[g];
+    }
+  }
+
   const medLt = streamTempoAnchor
     ? streamTempoAnchor.medLt
     : gCount > 0
@@ -4806,9 +4912,17 @@ export function decodeOpuslinV12Performance(
           if (need > bestNeed) bestNeed = need;
         }
         const rawMg = microGesturePreds?.[i];
-        if (rawMg && rawMg.length >= 35) {
-          const hs = 0.25 * Math.tanh(rawMg[34]);
-          // Allow neural agogic breadth on ornaments, never rushing compression on short ornaments
+        let hs = Number.NaN;
+        if (ornK === 1 && rawMg && rawMg.length >= 35) {
+          // Keep MicroGestureHeadV12 agogic stretch on trills where neural holds a slight edge
+          hs = 0.25 * Math.tanh(rawMg[34]);
+        } else {
+          // Use zero-weight Pure-HL `hlOrnaments` agogic poise on turns/mordents/prallmordents & fallback
+          const tag = buildMicroGestureTag32V12(score, { features: features176, spans }, pred12, i);
+          hs = predictHlOrnament(tag, { kindId: ornK, spanSec: slotSec }).hostStretch;
+        }
+        if (Number.isFinite(hs)) {
+          // Allow agogic breadth on ornaments, never rushing compression on short ornaments
           const mul = Math.pow(2, clamp(hs, isShortHost ? -0.02 : -0.06, 0.22) * 0.65);
           if (mul > bestNeuralMul) bestNeuralMul = mul;
         }
@@ -5050,7 +5164,7 @@ export function decodeOpuslinV12Performance(
         Boolean((nt.slurBeam?.[0] || nt.slurBeam?.[1]) && !nt.slurBeam?.[2]) &&
         !nt.notation?.[3] &&
         !nt.notation?.[8];
-      const predPed = clamp(pred12[off + 5], 0, 1);
+      const predPed = clamp(gPedDepth[g], 0, 1);
       if (isSlurLegato && predPed < 0.20 && nt.length >= 0.125) {
         artFactor = Math.max(artFactor, nt.length >= 0.5 ? 0.92 : 0.90);
       }
@@ -5112,77 +5226,68 @@ export function decodeOpuslinV12Performance(
     }
 
     if (isArpChord && e - s >= 2) {
-      const dir = features176[s * F + 68] < 0 ? -1 : 1;
-      const order = Array.from({ length: e - s }, (_, k) => s + k).sort((a, b) => dir * (notes[a].p - notes[b].p));
-      const kLen = order.length;
-      for (let k = 1; k < kLen; k++) {
-        if (outNotes[order[k]].s < outNotes[order[k - 1]].s + 0.012) {
-          outNotes[order[k]].s = outNotes[order[k - 1]].s + 0.012;
-        }
-      }
-
-      // Concert-pianist harp breadth guard on explicit notated `\arpeggio` chords:
-      // Preserves neural roll direction & internal contour while ensuring lush multi-note
-      // arpeggios (e.g. Debussy Clair de lune 7-8 note harp chords) never collapse to ~115 ms
-      // block-chord-like snaps when rhythmic space permits a liquid roll!
-      const topVel = outNotes[topIdxInChord].v;
-      const idealStep = isRomantic
-        ? clamp(0.032 + 0.015 * localSpq, 0.036, 0.054)
-        : isClassical
-          ? clamp(0.024 + 0.010 * localSpq, 0.026, 0.038)
-          : isBaroque
-            ? clamp(0.028 + 0.012 * localSpq, 0.030, 0.044)
-            : clamp(0.030 + 0.013 * localSpq, 0.032, 0.048);
-      const bloom = (g === gCount - 1 || nextGap >= 2.0) && topVel <= 66 ? 1.14 : 1.0;
+      // Certified Track 2 Notated Arpeggio Physics (`predictHlArpeggioRoll`, 34.89 ms vs 37.24 ms ORV12):
+      // Preserves lush concert-grand harp rolls (e.g. Debussy Clair de lune Bar 25-26 & Bar 72),
+      // handles upward & downward arpeggios, two-hand splits, and safe inter-chord clearance.
+      const dir: 1 | -1 = features176[s * F + 68] < 0 ? -1 : 1;
+      const kLen = e - s;
+      const arpInput = buildHlArpeggioInputFromV12Features({
+        features176,
+        startIdx: s,
+        endIdx: e,
+        nextGapQ: g + 1 < gCount ? Math.max(0.05, gQ[g + 1] - gQ[g]) : undefined,
+        era: era >= 0 ? era : undefined,
+        bpm: clamp(60 / Math.max(0.15, localSpq), 30, 260),
+        direction: dir,
+      });
+      const hlArp = predictHlArpeggioRoll(arpInput, { strictMonotonic: true, minStepMs: 14 });
+      const order = hlArp.pitchOrder;
+      const rawFirstOff = hlArp.offsetsSec[order[0]];
+      const rawLastOff = hlArp.offsetsSec[order[kLen - 1]];
+      const rawSpan = Math.max(0.012 * (kLen - 1), rawLastOff - rawFirstOff);
       const maxSafeRoll =
         g === gCount - 1
           ? 0.50
-          : Math.min(0.46, Math.max(0.06, nextGap * 0.65));
-      const minSpan = Math.min(maxSafeRoll, (kLen - 1) * idealStep * bloom);
-      const rawStart = outNotes[order[0]].s;
-      const rawEnd = outNotes[order[kLen - 1]].s;
-      const curSpan = rawEnd - rawStart;
-
-      if (curSpan < minSpan - 0.012 && minSpan >= 0.04) {
-        const earliestSafe = prevGroupMaxStart >= 0 ? prevGroupMaxStart + 0.035 : 0;
-        const preShift = Math.min(0.11, minSpan * 0.35);
-        let rollStart = Math.max(0, Math.max(earliestSafe, baseT - preShift));
-        let effSpan = minSpan;
-        if (g + 1 < gCount) {
-          const nextAnchor = gTimeNat[g + 1];
-          const maxEnd = nextAnchor - 0.045;
-          if (rollStart + effSpan > maxEnd) {
-            rollStart = Math.max(earliestSafe, maxEnd - effSpan);
-            effSpan = Math.max(0.04, Math.min(effSpan, maxEnd - rollStart));
-          }
+          : Math.min(0.46, Math.max(0.05, nextGap * 0.72));
+      const targetSpan = Math.min(rawSpan, maxSafeRoll);
+      const earliestSafe = prevGroupMaxStart >= 0 ? prevGroupMaxStart + 0.035 : 0;
+      const preShift = Math.min(
+        0.11,
+        Math.max(0, -rawFirstOff) * (targetSpan / Math.max(1e-4, rawSpan)),
+        targetSpan * 0.42,
+      );
+      let rollStart = Math.max(0, Math.max(earliestSafe, baseT - preShift));
+      let effSpan = targetSpan;
+      if (g + 1 < gCount) {
+        const nextAnchor = gTimeNat[g + 1];
+        const maxEnd = nextAnchor - 0.045;
+        if (rollStart + effSpan > maxEnd) {
+          rollStart = Math.max(earliestSafe, maxEnd - effSpan);
+          effSpan = Math.max(0.03, Math.min(effSpan, maxEnd - rollStart));
         }
-        const origEnds = order.map((idx) => outNotes[idx].s + outNotes[idx].d);
-        const minStep = Math.min(0.022, (effSpan / (kLen - 1)) * 0.72);
-        const newStarts = new Float64Array(kLen);
-        for (let j = 0; j < kLen; j++) {
-          const u = j / (kLen - 1);
-          const uNeural = curSpan >= 0.02 ? clamp((outNotes[order[j]].s - rawStart) / curSpan, 0, 1) : u;
-          const uEase = 0.72 * u + 0.28 * Math.pow(u, 1.45);
-          const uBlend = 0.38 * uNeural + 0.62 * uEase;
-          let tRoll = rollStart + effSpan * uBlend;
-          if (j > 0 && tRoll < newStarts[j - 1] + minStep) tRoll = newStarts[j - 1] + minStep;
-          newStarts[j] = tRoll;
-        }
-        // Renormalize gently if step-floor pushed the final note slightly past `rollStart + effSpan`
-        const actualSpan = newStarts[kLen - 1] - newStarts[0];
-        if (actualSpan > effSpan + 0.004 && actualSpan > 0) {
-          const sc = effSpan / actualSpan;
-          for (let j = 1; j < kLen; j++) newStarts[j] = newStarts[0] + (newStarts[j] - newStarts[0]) * sc;
-        }
-        const arrivalT = newStarts[kLen - 1];
-        for (let j = 0; j < kLen; j++) {
-          const idx = order[j];
-          const ns = newStarts[j];
-          const minHoldEnd = arrivalT + Math.min(0.24, Math.max(0.08, writtenDurArr[idx] * 0.35));
-          const targetEnd = Math.max(origEnds[j], minHoldEnd);
-          outNotes[idx].s = ns;
-          outNotes[idx].d = clamp(targetEnd - ns, 0.04, Math.max(0.12, writtenDurArr[idx] * 2.4 + effSpan));
-        }
+      }
+      const origEnds = Array.from({ length: kLen }, (_, j) => outNotes[s + order[j]].s + outNotes[s + order[j]].d);
+      const scale = rawSpan > 1e-4 ? effSpan / rawSpan : 1.0;
+      const newStarts = new Float64Array(kLen);
+      for (let j = 0; j < kLen; j++) {
+        const idxLocal = order[j];
+        let ns = rollStart + (hlArp.offsetsSec[idxLocal] - rawFirstOff) * scale;
+        if (j > 0 && ns < newStarts[j - 1] + 0.012) ns = newStarts[j - 1] + 0.012;
+        newStarts[j] = ns;
+      }
+      const actualSpan = newStarts[kLen - 1] - newStarts[0];
+      if (actualSpan > effSpan + 0.004 && actualSpan > 0) {
+        const sc = effSpan / actualSpan;
+        for (let j = 1; j < kLen; j++) newStarts[j] = newStarts[0] + (newStarts[j] - newStarts[0]) * sc;
+      }
+      const arrivalT = newStarts[kLen - 1];
+      for (let j = 0; j < kLen; j++) {
+        const idx = s + order[j];
+        const ns = newStarts[j];
+        const minHoldEnd = arrivalT + Math.min(0.24, Math.max(0.08, writtenDurArr[idx] * 0.35));
+        const targetEnd = Math.max(origEnds[j], minHoldEnd);
+        outNotes[idx].s = ns;
+        outNotes[idx].d = clamp(targetEnd - ns, 0.04, Math.max(0.12, writtenDurArr[idx] * 2.4 + effSpan));
       }
     }
 
@@ -5387,12 +5492,13 @@ export function decodeOpuslinV12Performance(
     lastUcT = t;
   };
 
-  // Honor explicit written soft-pedal marks (`una corda` / `con sordina` -> score CC67)
-  // alongside the neural una corda channel (`gUnaCorda`) so scores like Debussy's
-  // Clair de lune (`con sordina`) keep their muted velvet opening color.
+  // Honor explicit written soft-pedal marks (`una corda` / `con sordina` -> score CC67 >= 64,
+  // and `tre corde` -> score CC67 === 0) alongside Mode A Pure-HL Una Corda (`gUnaCorda`) so
+  // scores like Debussy's Clair de lune (`con sordina`) keep their muted velvet opening color
+  // while explicit `tre corde` cleanly releases the soft pedal.
   const scoreCc67 = (score.pedals ?? []).filter((p) => p.number === 67).sort((a, b) => a.time - b.time);
   let scoreCc67Idx = 0;
-  let scoreUcDown = false;
+  let scoreUcState: 'none' | 'una_corda' | 'tre_corde' = 'none';
 
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
@@ -5408,11 +5514,16 @@ export function decodeOpuslinV12Performance(
     if (scoreCc67.length > 0) {
       const scoreT = notes[s].s + 0.03;
       while (scoreCc67Idx < scoreCc67.length && scoreCc67[scoreCc67Idx].time <= scoreT) {
-        scoreUcDown = scoreCc67[scoreCc67Idx].value >= 64;
+        scoreUcState = scoreCc67[scoreCc67Idx].value >= 64 ? 'una_corda' : 'tre_corde';
         scoreCc67Idx++;
       }
     }
-    const ucPred = scoreUcDown && maxVel < 86 ? Math.max(gUnaCorda[g], 0.62) : gUnaCorda[g];
+    const ucPred =
+      scoreUcState === 'una_corda'
+        ? (maxVel < 86 ? Math.max(gUnaCorda[g], 0.62) : gUnaCorda[g])
+        : scoreUcState === 'tre_corde'
+          ? 0
+          : gUnaCorda[g];
     if (maxVel >= 84 || ucPred < 0.28) {
       if (curUc > 0) emitUnaCorda(earliestStrike - 0.012, 0);
     } else if (ucPred >= 0.46) {
