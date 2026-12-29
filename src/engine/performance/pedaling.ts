@@ -1,5 +1,20 @@
 import { scoreToPerformanceTime } from '../performanceClock';
+import {
+  inferHlPedalEra,
+  predictHlPedalPure,
+  refinePedalWithHlHybrid,
+  type HlPedalInput,
+  type HlPedalOutput,
+} from './hlPedal';
 import type { ModelScore, Pedal, Performance } from './types';
+
+export {
+  inferHlPedalEra,
+  predictHlPedalPure,
+  refinePedalWithHlHybrid,
+  type HlPedalInput,
+  type HlPedalOutput,
+};
 
 type Stroke = { start: number; end: number; changes: Pedal[] };
 const damper = (time: number, value: number): Pedal => ({ time, value, number: 64 });
@@ -68,4 +83,138 @@ export function applyWrittenPedals(score: ModelScore, take: Performance): Pedal[
     }
   }
   return result.sort((a, b) => a.time - b.time);
+}
+
+const clampPedal = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
+
+/**
+ * Standalone Mode A Pure-HL sustain (CC64) + Una Corda (CC67) synthesizer for
+ * non-ORV12 / CPU-only playback. Respects explicit written damper (`CC64`) marks via
+ * `applyWrittenPedals` and explicit written `una corda` / `tre corde` (`CC67`) marks.
+ */
+export function synthesizePureHlPedals(
+  score: ModelScore,
+  take: Performance,
+  hlInput: HlPedalInput,
+): { pedals: Pedal[]; prediction: HlPedalOutput } {
+  const prediction = predictHlPedalPure(hlInput);
+  const gCount = prediction.groupDepth.length;
+  const spans = hlInput.spans;
+  const gStarts = hlInput.groupNoteStart;
+  const gLens = hlInput.groupNoteLen;
+  const notes = take.notes;
+
+  const pedals: Pedal[] = [];
+  let curPedal = 0;
+  let lastRefreshT = -10;
+  let lastEmitT = -1;
+  const emitPedal = (time: number, value: number) => {
+    const t = Math.max(lastEmitT + 0.002, Math.max(0, time));
+    const v = clampPedal(Math.round(value), 0, 127);
+    if (curPedal === v && pedals.length > 0) return;
+    pedals.push({ time: t, value: v, number: 64 });
+    curPedal = v;
+    lastEmitT = t;
+  };
+  let curUc = 0;
+  let lastUcT = -1;
+  const emitUnaCorda = (time: number, value: number) => {
+    const t = Math.max(lastUcT + 0.01, Math.max(0, time));
+    const v = clampPedal(Math.round(value), 0, 127);
+    if (Math.abs(v - curUc) < 18 && !(v === 0 && curUc > 0)) return;
+    pedals.push({ time: t, value: v, number: 67 });
+    curUc = v;
+    lastUcT = t;
+  };
+
+  const era = hlInput.era ?? inferHlPedalEra(hlInput.features176);
+  const isDryEra = era === 0 || era === 1;
+  const scoreCc67 = (score.pedals ?? [])
+    .filter((p) => p.number === 67)
+    .sort((a, b) => a.time - b.time);
+  let scoreCc67Idx = 0;
+  let scoreUcState: 'none' | 'una_corda' | 'tre_corde' = 'none';
+
+  for (let g = 0; g < gCount; g++) {
+    const s = spans ? spans[g][0] : (gStarts?.[g] ?? 0);
+    const e = spans ? spans[g][1] : s + (gLens?.[g] ?? 0);
+    if (s >= notes.length || e <= s) continue;
+    let earliestStrike = notes[s].s;
+    let maxVel = notes[s].v;
+    for (let i = s + 1; i < Math.min(e, notes.length); i++) {
+      if (notes[i].s < earliestStrike) earliestStrike = notes[i].s;
+      if (notes[i].v > maxVel) maxVel = notes[i].v;
+    }
+    const nextStart =
+      g + 1 < gCount
+        ? (notes[Math.min(notes.length - 1, spans ? spans[g + 1][0] : (gStarts?.[g + 1] ?? s))]
+            ?.s ?? earliestStrike + 1)
+        : earliestStrike + 1;
+    const nextGap = Math.max(0.03, nextStart - earliestStrike);
+
+    if (scoreCc67.length > 0 && s < score.notes.length) {
+      const scoreT = score.notes[s].s + 0.03;
+      while (scoreCc67Idx < scoreCc67.length && scoreCc67[scoreCc67Idx].time <= scoreT) {
+        scoreUcState = scoreCc67[scoreCc67Idx].value >= 64 ? 'una_corda' : 'tre_corde';
+        scoreCc67Idx++;
+      }
+    }
+    const ucBase = prediction.groupPureUnaCorda[g];
+    const ucPred =
+      scoreUcState === 'una_corda'
+        ? maxVel < 86
+          ? Math.max(ucBase, 0.62)
+          : ucBase
+        : scoreUcState === 'tre_corde'
+          ? 0
+          : ucBase;
+    if (maxVel >= 84 || ucPred < 0.28) {
+      if (curUc > 0) emitUnaCorda(earliestStrike - 0.012, 0);
+    } else if (ucPred >= 0.46) {
+      emitUnaCorda(earliestStrike - 0.01, clampPedal(Math.round(ucPred * 127), 58, 127));
+    }
+
+    const depth = prediction.groupDepth[g];
+    const lift = prediction.groupLift[g];
+    const trough = prediction.groupTrough[g];
+    const catchDelay = clampPedal(
+      prediction.groupCatch[g] * 0.1,
+      0.016,
+      Math.min(0.095, nextGap * 0.58),
+    );
+    const minPedalDepth = 0.18;
+    const targetCC =
+      depth >= minPedalDepth
+        ? Math.round(24 + ((depth - minPedalDepth) / (1.0 - minPedalDepth)) * (127 - 24))
+        : 0;
+    const heldTooLong = curPedal > 0 && earliestStrike - lastRefreshT >= 3.8;
+
+    if (targetCC === 0) {
+      if (curPedal > 0) emitPedal(earliestStrike - 0.006, 0);
+    } else if (curPedal === 0) {
+      emitPedal(earliestStrike + Math.min(0.028, catchDelay * 0.6), targetCC);
+      lastRefreshT = earliestStrike;
+    } else if (lift >= 0.44 || heldTooLong) {
+      const liftT = earliestStrike + 0.005;
+      if (!isDryEra && !heldTooLong && trough >= 0.18 && targetCC >= 82) {
+        const troughCC = clampPedal(Math.round(24 + trough * 68), 30, Math.min(72, targetCC - 22));
+        emitPedal(liftT, troughCC);
+        emitPedal(Math.max(liftT + 0.018, earliestStrike + catchDelay), targetCC);
+      } else {
+        emitPedal(liftT, 0);
+        emitPedal(Math.max(liftT + 0.014, earliestStrike + catchDelay), targetCC);
+      }
+      lastRefreshT = earliestStrike;
+    } else if (Math.abs(targetCC - curPedal) >= 4) {
+      emitPedal(earliestStrike + 0.02, targetCC);
+    }
+  }
+
+  const pieceEnd = notes.reduce((m, nt) => Math.max(m, nt.s + nt.d), 0);
+  if (curPedal > 0) emitPedal(pieceEnd + 0.08, 0);
+  if (curUc > 0) emitUnaCorda(pieceEnd + 0.08, 0);
+  pedals.sort((a, b) => a.time - b.time);
+
+  const merged = applyWrittenPedals(score, { ...take, pedals });
+  return { pedals: merged, prediction };
 }

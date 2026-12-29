@@ -22,6 +22,7 @@
  *   - Zero per-piece `GPUBuffer` allocations -> zero GPU memory leaks across repeated piece switches.
  */
 
+import { scoreCandidatesHlCritic } from './hlCritic';
 import {
   build1DRoPEV12,
   buildBeatOverlapWindowsV12,
@@ -1942,7 +1943,9 @@ export class RubatoWebGpuEngineV12 {
   readonly cfg: Orv12Config;
   private tensors: Record<string, Orv12TensorDesc>;
   readonly useF16: boolean;
+  readonly useLegacyNeuralCritic: boolean;
   readonly weightsBytes: number;
+  readonly skippedBeatCriticBytes: number;
   readonly arenaBytes: number;
   readonly readBytes: number;
 
@@ -2025,30 +2028,35 @@ export class RubatoWebGpuEngineV12 {
     blob: Uint8Array,
     dataOffset: number,
     useF16: boolean,
+    useLegacyNeuralCritic: boolean,
+    gpuWeights: Uint8Array,
+    gpuTensors: Record<string, Orv12TensorDesc>,
+    skippedBeatCriticBytes: number,
     bgl: GPUBindGroupLayout,
   ) {
     this.device = device;
     this.cfg = header.config;
-    this.tensors = header.tensors;
+    this.tensors = gpuTensors;
     this.useF16 = useF16;
+    this.useLegacyNeuralCritic = useLegacyNeuralCritic;
+    this.skippedBeatCriticBytes = skippedBeatCriticBytes;
 
-    const rawWeights = blob.subarray(dataOffset);
-    this.weightsBytes = (rawWeights.byteLength + 15) & ~15;
+    this.weightsBytes = (gpuWeights.byteLength + 15) & ~15;
     this.weightsBuf = device.createBuffer({
       size: this.weightsBytes,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
-    if (this.weightsBytes === rawWeights.byteLength) {
+    if (this.weightsBytes === gpuWeights.byteLength) {
       device.queue.writeBuffer(
         this.weightsBuf,
         0,
-        rawWeights.buffer,
-        rawWeights.byteOffset,
-        rawWeights.byteLength,
+        gpuWeights.buffer as ArrayBuffer,
+        gpuWeights.byteOffset,
+        gpuWeights.byteLength,
       );
     } else {
       const padded = new Uint8Array(this.weightsBytes);
-      padded.set(rawWeights);
+      padded.set(gpuWeights);
       device.queue.writeBuffer(this.weightsBuf, 0, padded);
     }
 
@@ -2177,28 +2185,30 @@ export class RubatoWebGpuEngineV12 {
     for (let i = 0; i < 5; i++) resScales[32 + i] = this.cfg.note_delta_residual_scale[i];
     this.writeActF32(OFF_RES_SCALES, resScales);
 
-    // Upload BeatCriticV12 FiLM table ONCE
-    const bcCond = ld.f32('bc.cond');
-    const bcLemb = ld.f32('bc.lemb');
-    const bcPre = Array.from({ length: this.cfg.beat_critic_pre_layers }, (_, i) =>
-      ld.linW8(`bc.pre${i}.film`),
-    );
-    const bcCore = Array.from({ length: this.cfg.beat_critic_core_layers }, (_, i) =>
-      ld.linW8(`bc.c${i}.film`),
-    );
-    const bcCoda = Array.from({ length: this.cfg.beat_critic_coda_layers }, (_, i) =>
-      ld.linW8(`bc.cod${i}.film`),
-    );
-    const bcFilm = buildLoopedFilmTableV12(
-      bcCond,
-      bcLemb,
-      bcPre,
-      bcCore,
-      bcCoda,
-      this.cfg.beat_critic_max_loops,
-      D_BCRIT,
-    );
-    this.writeActF32(OFF_FILM_BC, bcFilm);
+    // Upload BeatCriticV12 FiLM table ONLY if explicitly running legacy neural critic
+    if (useLegacyNeuralCritic) {
+      const bcCond = ld.f32('bc.cond');
+      const bcLemb = ld.f32('bc.lemb');
+      const bcPre = Array.from({ length: this.cfg.beat_critic_pre_layers }, (_, i) =>
+        ld.linW8(`bc.pre${i}.film`),
+      );
+      const bcCore = Array.from({ length: this.cfg.beat_critic_core_layers }, (_, i) =>
+        ld.linW8(`bc.c${i}.film`),
+      );
+      const bcCoda = Array.from({ length: this.cfg.beat_critic_coda_layers }, (_, i) =>
+        ld.linW8(`bc.cod${i}.film`),
+      );
+      const bcFilm = buildLoopedFilmTableV12(
+        bcCond,
+        bcLemb,
+        bcPre,
+        bcCore,
+        bcCoda,
+        this.cfg.beat_critic_max_loops,
+        D_BCRIT,
+      );
+      this.writeActF32(OFF_FILM_BC, bcFilm);
+    }
 
     // Upload unconditional (z_style=0, z_arc=0) FiLM + StyleBias tables ONCE
     this.bfCondZero = this.uploadStyleTables(
@@ -2208,10 +2218,53 @@ export class RubatoWebGpuEngineV12 {
     );
   }
 
+  private static packGpuWeights(
+    header: Orv12Header,
+    blob: Uint8Array,
+    dataOffset: number,
+    useLegacyNeuralCritic: boolean,
+  ): {
+    gpuWeights: Uint8Array;
+    gpuTensors: Record<string, Orv12TensorDesc>;
+    skippedBeatCriticBytes: number;
+  } {
+    const raw = blob.subarray(dataOffset);
+    if (useLegacyNeuralCritic) {
+      return { gpuWeights: raw, gpuTensors: header.tensors, skippedBeatCriticBytes: 0 };
+    }
+    // Compact GPU weight buffer skipping all `bc.*` BeatCriticV12 tensors (~1.21 MiB VRAM saved!)
+    // while keeping 100% backward compatibility with existing R2 `.bin` weight bundles.
+    const entries = Object.entries(header.tensors);
+    let totalBytes = 0;
+    let skippedBytes = 0;
+    for (const [name, desc] of entries) {
+      const alignedLen = (desc.len + 15) & ~15;
+      if (name.startsWith('bc.')) {
+        skippedBytes += alignedLen;
+        continue;
+      }
+      totalBytes += alignedLen;
+    }
+    const gpuWeights = new Uint8Array(Math.max(16, totalBytes));
+    const gpuTensors: Record<string, Orv12TensorDesc> = {};
+    let cursor = 0;
+    for (const [name, desc] of entries) {
+      if (name.startsWith('bc.')) continue;
+      gpuWeights.set(raw.subarray(desc.off, desc.off + desc.len), cursor);
+      gpuTensors[name] = { ...desc, off: cursor };
+      cursor += (desc.len + 15) & ~15;
+    }
+    return { gpuWeights, gpuTensors, skippedBeatCriticBytes: skippedBytes };
+  }
+
   static async create(
     blob: Uint8Array,
     onDeviceLost?: () => void,
-    options?: { forceF32?: boolean; maxWorkgroupStorageBytes?: number },
+    options?: {
+      forceF32?: boolean;
+      maxWorkgroupStorageBytes?: number;
+      useLegacyNeuralCritic?: boolean;
+    },
   ): Promise<RubatoWebGpuEngineV12> {
     if (typeof navigator === 'undefined' || !('gpu' in navigator) || !navigator.gpu) {
       throw new Error('WebGPU unavailable');
@@ -2225,8 +2278,15 @@ export class RubatoWebGpuEngineV12 {
     const { header, dataOffset } = parseOrv12Bundle(blob);
     const limits = adapter.limits;
     const useF16 = !options?.forceF32 && adapter.features.has('shader-f16');
+    const useLegacyNeuralCritic = Boolean(options?.useLegacyNeuralCritic);
+    const { gpuWeights, gpuTensors, skippedBeatCriticBytes } = RubatoWebGpuEngineV12.packGpuWeights(
+      header,
+      blob,
+      dataOffset,
+      useLegacyNeuralCritic,
+    );
 
-    const weightsBytes = (blob.byteLength - dataOffset + 15) & ~15;
+    const weightsBytes = (gpuWeights.byteLength + 15) & ~15;
     const actBytes = ACT_TOTAL_F32_V12 * 4;
     const minStorageNeed = Math.max(weightsBytes, actBytes);
     if (
@@ -2305,7 +2365,18 @@ export class RubatoWebGpuEngineV12 {
       ]);
       pipesPromise.catch(() => {});
 
-      engine = new RubatoWebGpuEngineV12(device, header, blob, dataOffset, useF16, bgl);
+      engine = new RubatoWebGpuEngineV12(
+        device,
+        header,
+        blob,
+        dataOffset,
+        useF16,
+        useLegacyNeuralCritic,
+        gpuWeights,
+        gpuTensors,
+        skippedBeatCriticBytes,
+        bgl,
+      );
       const [pW8, pF32, pLN, pAttnBar3, pAttnBeat4, pAttnGroup8, pAttnLocal, pDw, pUtil] =
         await pipesPromise;
       engine.pW8 = pW8;
@@ -2344,8 +2415,10 @@ export class RubatoWebGpuEngineV12 {
     return {
       arenaBytes: this.arenaBytes,
       weightsBytes: this.weightsBytes,
+      skippedBeatCriticBytes: this.skippedBeatCriticBytes,
       readBytes: this.readBytes,
       useF16: this.useF16,
+      useLegacyNeuralCritic: this.useLegacyNeuralCritic,
     };
   }
 
@@ -3601,6 +3674,7 @@ export class RubatoWebGpuEngineV12 {
   private async runBeatSpineAndBoGpu(params: {
     M: number;
     T: number;
+    barFeatures112: Float32Array;
     beatFeatures64: Float32Array;
     beatBarIdx: ArrayLike<number>;
     beatPhraseId: ArrayLike<number>;
@@ -3618,6 +3692,7 @@ export class RubatoWebGpuEngineV12 {
     const {
       M,
       T,
+      barFeatures112,
       beatFeatures64,
       beatBarIdx,
       beatPhraseId,
@@ -3804,7 +3879,7 @@ export class RubatoWebGpuEngineV12 {
           planChunkOff,
           OFF_RES_SCALES,
         );
-        if (K > 1) {
+        if (K > 1 && this.useLegacyNeuralCritic) {
           this.encodeBeatCriticPass(pass, T, B, planChunkOff, c0);
         }
       });
@@ -3812,24 +3887,39 @@ export class RubatoWebGpuEngineV12 {
 
     let bestIdx = 0;
     let criticScores: Float32Array = new Float32Array(K);
+    let hlBestPlan: Float32Array | null = null;
     if (K > 1) {
-      const [scores] = await this.submitAndReadF32(() => {}, [
-        { srcOffF32: OFF_A_BC_SCORES, lenF32: K },
-      ]);
-      criticScores = scores;
-      let bestVal = -Infinity;
-      for (let c = 0; c < K; c++) {
-        if (criticScores[c] > bestVal) {
-          bestVal = criticScores[c];
-          bestIdx = c;
+      if (this.useLegacyNeuralCritic) {
+        const [scores] = await this.submitAndReadF32(() => {}, [
+          { srcOffF32: OFF_A_BC_SCORES, lenF32: K },
+        ]);
+        criticScores = scores;
+        let bestVal = -Infinity;
+        for (let c = 0; c < K; c++) {
+          if (criticScores[c] > bestVal) {
+            bestVal = criticScores[c];
+            bestIdx = c;
+          }
         }
+      } else {
+        // Pure-TS CPU Programmatic Musical Critic (`hlCritic.ts`, <0.9 ms/piece, 0 BeatCritic GPU passes!)
+        const [candPlans] = await this.submitAndReadF32(() => {}, [
+          { srcOffF32: OFF_A_BF_CAND_PLAN, lenF32: K * T * 12 },
+        ]);
+        const bfBarSlice = barFeatures112.subarray(0, M * OPUSLIN_V12_BAR_FEATURE_DIM);
+        const hlRes = scoreCandidatesHlCritic(candPlans, beatFeatures64, beatBarIdx, bfBarSlice, {
+          numCandidates: K,
+          numBeats: T,
+        });
+        criticScores = hlRes.scores;
+        bestIdx = hlRes.bestIdx >= 0 ? hlRes.bestIdx : 0;
+        hlBestPlan = candPlans.subarray(bestIdx * T * 12, (bestIdx + 1) * T * 12).slice();
       }
     }
 
     const bestPlanOff = OFF_A_BF_CAND_PLAN + bestIdx * T * 12;
-    const copies: Array<{ srcOffF32: number; lenF32: number }> = [
-      { srcOffF32: OFF_BEAT_PLAN, lenF32: T * 12 },
-    ];
+    const copies: Array<{ srcOffF32: number; lenF32: number }> = [];
+    if (!hlBestPlan) copies.push({ srcOffF32: OFF_BEAT_PLAN, lenF32: T * 12 });
     if (readBackFullBeatTensors) {
       copies.push({ srcOffF32: OFF_BEAT_CTX_C, lenF32: T * D_BEAT });
       copies.push({ srcOffF32: OFF_BEAT_CTX_U, lenF32: T * D_BEAT });
@@ -3838,10 +3928,12 @@ export class RubatoWebGpuEngineV12 {
       (pass) => this.dispUtil(pass, T * 12, 15, T * 12, bestPlanOff, OFF_BEAT_PLAN),
       copies,
     );
+    const beatPlan = hlBestPlan ?? readOut[0];
+    const ctxIdx = hlBestPlan ? 0 : 1;
     return {
-      beatPlan: readOut[0],
-      beatCtxC: readBackFullBeatTensors ? readOut[1] : null,
-      beatCtxU: readBackFullBeatTensors ? readOut[2] : null,
+      beatPlan,
+      beatCtxC: readBackFullBeatTensors ? readOut[ctxIdx] : null,
+      beatCtxU: readBackFullBeatTensors ? readOut[ctxIdx + 1] : null,
       criticScores,
       bestIdx,
       useCfg,
@@ -4408,6 +4500,7 @@ export class RubatoWebGpuEngineV12 {
     const sp = await this.runBeatSpineAndBoGpu({
       M: inp.M,
       T: inp.T,
+      barFeatures112: inp.barFeatures112,
       beatFeatures64: inp.beatFeatures64,
       beatBarIdx: inp.beatBarIdx,
       beatPhraseId: inp.beatPhraseId,
@@ -4660,6 +4753,7 @@ export class RubatoWebGpuEngineV12 {
       const sp = await this.runBeatSpineAndBoGpu({
         M,
         T,
+        barFeatures112: ext.barFeatures,
         beatFeatures64: ext.beatFeatures,
         beatBarIdx: ext.beatBarIdx,
         beatPhraseId: ext.beatPhraseId,
@@ -4699,6 +4793,7 @@ export class RubatoWebGpuEngineV12 {
         const sp = await this.runBeatSpineAndBoGpu({
           M,
           T,
+          barFeatures112: ext.barFeatures,
           beatFeatures64: ext.beatFeatures.subarray(tStart * 64, tEnd * 64),
           beatBarIdx: ext.beatBarIdx.subarray(tStart, tEnd),
           beatPhraseId: ext.beatPhraseId.subarray(tStart, tEnd),
@@ -4919,6 +5014,11 @@ export class RubatoWebGpuEngineV12 {
           bf.barPlanC,
           tcPred,
           mgRawMap,
+          {
+            beatFeatures64: ext.beatFeatures,
+            groupBarIdx: ext.groupBarIdx,
+            groupBeatIdx: ext.groupBeatIdx,
+          },
         );
         if (!streamTempoAnchor) {
           streamTempoAnchor = { ...dec.tempoAnchor, lockEndNote: win.nEnd };
@@ -4946,6 +5046,11 @@ export class RubatoWebGpuEngineV12 {
       bf.barPlanC,
       tcPred,
       mgRawMap,
+      {
+        beatFeatures64: ext.beatFeatures,
+        groupBarIdx: ext.groupBarIdx,
+        groupBeatIdx: ext.groupBeatIdx,
+      },
     );
     return {
       ...decoded.performance,

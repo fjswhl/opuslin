@@ -317,7 +317,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     void import('../engine/performance/ornamentNetV6')
       .then((m) => m.ensureOrnamentNetV6())
       .then((eng) => {
-        if (!eng) return;
+        if (!eng && !hasNeuralOrnamentRealizer()) return;
         const cur = get();
         if (!cur.scoreMidi || cur.ornaments.length === 0) return;
         const upgradedIds = new Set<string>();

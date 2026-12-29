@@ -929,7 +929,7 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
     'matches TS CPU W8 reference engine bit-tightly (<= 1e-4) across all 13 OR12 outputs and runs end-to-end predict()',
     async () => {
       const { blob, input, refW8 } = loadSmokeParityFixture();
-      const engine = new RubatoCpuEngineV12(blob);
+      const engine = new RubatoCpuEngineV12(blob, { useLegacyNeuralCritic: true });
       const t0 = performance.now();
       const out = engine.runRawParity(input);
       const cpuMs = performance.now() - t0;
@@ -941,9 +941,12 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
         diffs,
       );
 
+      // Default engine uses zero-weight CPU HL Critic (`useLegacyNeuralCritic === false`)
+      const hlEngine = new RubatoCpuEngineV12(blob);
+      expect(hlEngine.useLegacyNeuralCritic).toBe(false);
       // End-to-end predict() smoke on a real 8-bar score with ornaments, graces, chords & pedals
       const score = makeRichScoreV12(8, 'Frédéric Chopin', 112, true);
-      const perf = await engine.predict(score, makeSeededNormal(), () => {}, {
+      const perf = await hlEngine.predict(score, makeSeededNormal(), () => {}, {
         styleId: 0,
         beatBestOf: 2,
         encLoops: 2,
@@ -1142,7 +1145,7 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
             hasF16: Boolean(adapter?.features.has('shader-f16')),
           };
 
-          // 1. WebGPU f32 mode (strict mobile 16 KiB LDS path too!)
+          // 1. WebGPU f32 mode (strict mobile 16 KiB LDS path too! Legacy critic ONLY for frozen PyTorch parity)
           let lostF32 = false;
           const engF32 = await v12.RubatoWebGpuEngineV12.create(
             blob,
@@ -1152,6 +1155,7 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
             {
               forceF32: true,
               maxWorkgroupStorageBytes: 16384,
+              useLegacyNeuralCritic: true,
             },
           );
           const t0 = performance.now();
@@ -1161,17 +1165,32 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
           const f32Stats = engF32.getStats();
           engF32.dispose();
 
-          // 2. WebGPU shader-f16 mode + 3 consecutive piece switches (zero GPU leaks / errors!)
+          // 2. WebGPU shader-f16 mode (legacy critic ONLY for frozen PyTorch parity)
           let lostF16 = false;
-          const engF16 = await v12.RubatoWebGpuEngineV12.create(blob, () => {
-            lostF16 = true;
-          });
+          const engF16Legacy = await v12.RubatoWebGpuEngineV12.create(
+            blob,
+            () => {
+              lostF16 = true;
+            },
+            {
+              useLegacyNeuralCritic: true,
+            },
+          );
           const t1 = performance.now();
-          const outF16 = await engF16.runRawParity(parityInput);
+          const outF16 = await engF16Legacy.runRawParity(parityInput);
           const f16Ms = performance.now() - t1;
           const f16DiffsVsW8 = diffObj(outF16, j.w8);
           const f16DiffsVsSim = diffObj(outF16, j.w8_f16_sim);
+          const f16LegacyStats = engF16Legacy.getStats();
+          engF16Legacy.dispose();
+
+          // 3. Default production WebGPU engine (HL Critic on CPU, skips bc.* VRAM upload + 16x 6L Conformer passes!)
+          const engF16 = await v12.RubatoWebGpuEngineV12.create(blob, () => {
+            lostF16 = true;
+          });
           const f16Stats = engF16.getStats();
+          const outHlGpu = await engF16.runRawParity(parityInput);
+          const hlCriticScoresGpu = Array.from(outHlGpu.beatCriticScores16);
 
           const pieceSwitchResults: Array<{
             notes: number;
@@ -1243,6 +1262,8 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
             f32Diffs,
             f16Ms,
             f16Stats,
+            f16LegacyStats,
+            hlCriticScoresGpu,
             f16DiffsVsW8,
             f16DiffsVsSim,
             pieceSwitchResults,
@@ -1258,6 +1279,13 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
         expect(gpuReport.f32Stats.arenaBytes).toBeLessThanOrEqual(50 * 1024 * 1024);
         expect(gpuReport.f32Stats.useF16).toBe(false);
         expect(gpuReport.f16Stats.arenaBytes).toBeLessThanOrEqual(50 * 1024 * 1024);
+        expect(gpuReport.f16Stats.useLegacyNeuralCritic).toBe(false);
+        expect(gpuReport.f16Stats.skippedBeatCriticBytes).toBeGreaterThanOrEqual(1_000_000);
+        expect(gpuReport.f16Stats.weightsBytes).toBeLessThan(
+          gpuReport.f16LegacyStats.weightsBytes - 1_000_000,
+        );
+        expect(gpuReport.hlCriticScoresGpu).toHaveLength(16);
+        expect(gpuReport.hlCriticScoresGpu.every(Number.isFinite)).toBe(true);
 
         const f32Worst = Math.max(...Object.values(gpuReport.f32Diffs));
         const f16WorstW8 = Math.max(...Object.values(gpuReport.f16DiffsVsW8));

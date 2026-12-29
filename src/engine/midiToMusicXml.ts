@@ -16,6 +16,8 @@
 
 import { Midi } from '@tonejs/midi';
 import { keyNames } from './harmony';
+import { medianOf, roundHalfToEven, splitPianoHandsHl } from './hlMidiHandSplit';
+import { quantizeExpressiveMidiHl } from './hlMidiQuantizer';
 
 export interface MidiToMusicXmlOptions {
   title?: string;
@@ -26,12 +28,23 @@ export interface MidiToMusicXmlOptions {
   divisions?: number;
   /** Force a single piano grand staff even if pitch range is narrow. Default: true for piano programs. */
   preferPianoGrandStaff?: boolean;
+  /**
+   * Rhythm quantization mode:
+   * - 'auto' (default): uses HL expressive tempo-tracking & rhythm quantization when raw MIDI
+   *   note timings are unquantized/expressive, and preserves exact MIDI tick grid when notes
+   *   already align cleanly to a score grid.
+   * - 'expressive': always run HL expressive tempo-tracking & rhythm quantization.
+   * - 'grid': always quantize directly from MIDI header ticks / PPQ.
+   */
+  quantizationMode?: 'auto' | 'expressive' | 'grid';
 }
 
 interface RawNote {
   pitch: number;
   ticks: number;
   durationTicks: number;
+  timeSec: number;
+  durationSec: number;
   velocity: number;
   /** Optional preset staff (1 = RH, 2 = LH) when MIDI already separates hands into two tracks. */
   presetStaff?: 1 | 2;
@@ -292,12 +305,23 @@ function buildPartsFromMidi(
     if (muteChannels.has(ch)) continue;
     if (!track.notes || track.notes.length === 0) continue;
     const program = track.instrument?.number ?? 0;
-    const notes: RawNote[] = track.notes.map((n) => ({
-      pitch: n.midi,
-      ticks: Math.max(0, Math.round(n.ticks)),
-      durationTicks: Math.max(1, Math.round(n.durationTicks)),
-      velocity: n.velocity ?? 0.7,
-    }));
+    const notes: RawNote[] = track.notes.map((n) => {
+      const ticks = Math.max(0, Math.round(n.ticks));
+      const durationTicks = Math.max(1, Math.round(n.durationTicks));
+      const timeSec = Number.isFinite(n.time) ? n.time : midi.header.ticksToSeconds(ticks);
+      const durationSec =
+        Number.isFinite(n.duration) && n.duration > 0
+          ? n.duration
+          : Math.max(0.015, midi.header.ticksToSeconds(ticks + durationTicks) - timeSec);
+      return {
+        pitch: n.midi,
+        ticks,
+        durationTicks,
+        timeSec,
+        durationSec,
+        velocity: n.velocity ?? 0.7,
+      };
+    });
     const sortedP = notes.map((n) => n.pitch).sort((a, b) => a - b);
     const medianPitch = sortedP[Math.floor(sortedP.length / 2)];
     buckets.push({
@@ -398,187 +422,108 @@ function buildPartsFromMidi(
 }
 
 /**
+ * Detect whether a MIDI file's note onsets already lie on a clean score-quantized grid
+ * (e.g., DAW/engraver/MusicXML/LilyPond exports) vs. unquantized expressive performance
+ * or audio transcription timings.
+ */
+function isAlreadyScoreQuantized(allNotes: RawNote[], ppq: number): boolean {
+  const n = allNotes.length;
+  if (n < 6 || ppq <= 0) return true;
+  let on16 = 0;
+  let on24 = 0;
+  for (let i = 0; i < n; i++) {
+    const q = allNotes[i].ticks / ppq;
+    const err16 = Math.abs(q * 4 - Math.round(q * 4)) / 4;
+    if (err16 <= 0.015) on16++;
+    const err12 = Math.abs(q * 12 - Math.round(q * 12)) / 12;
+    const err24 = Math.abs(q * 24 - Math.round(q * 24)) / 24;
+    if (Math.min(err16, err12, err24) <= 0.008) on24++;
+  }
+  return on16 / n >= 0.9 || on24 / n >= 0.94;
+}
+
+/**
  * Assign quantized piano notes to Staff 1 (RH, Treble) or Staff 2 (LH, Bass).
  *
- * Respects hard comfort bounds (G4+ always Treble, E3- always Bass) so notes never stack
- * absurd ledger lines on the wrong clef, while smoothly keeping left-hand accompaniment chords
- * (e.g. G3 + Bb3 + Eb4) and right-hand inner voices cohesive around Middle C (60).
+ * Uses explicit preset track separation when present; otherwise delegates to the
+ * 2-pass non-causal EM-Viterbi HL piano hand splitter (`splitPianoHandsHl`) with
+ * biomechanical 14-semitone hand-span and adaptive register tracking.
  */
-function splitPianoHands(rawNotes: RawNote[], ppq: number, divisions: number): QuantizedNote[] {
-  const result: QuantizedNote[] = [];
-  if (rawNotes.length === 0) return result;
+function splitPianoHands(
+  rawNotes: RawNote[],
+  ppq: number,
+  divisions: number,
+  preQuantized?: Array<{ startDiv: number; endDiv: number }>,
+  preHands?: Int8Array,
+): QuantizedNote[] {
+  const n = rawNotes.length;
+  if (n === 0) return [];
 
-  // Quantize to divisions grid first
-  const quantized = rawNotes.map((n) => {
-    const startDiv = Math.max(0, Math.round((n.ticks * divisions) / ppq));
-    const rawDurDiv = Math.round((n.durationTicks * divisions) / ppq);
-    const durDiv = Math.max(1, rawDurDiv);
+  const quantized = rawNotes.map((note, idx) => {
+    if (preQuantized) {
+      return {
+        pitch: note.pitch,
+        startDiv: preQuantized[idx].startDiv,
+        endDiv: preQuantized[idx].endDiv,
+        presetStaff: note.presetStaff,
+      };
+    }
+    const startDiv = Math.max(0, Math.round((note.ticks * divisions) / ppq));
+    const durDiv = Math.max(1, Math.round((note.durationTicks * divisions) / ppq));
     return {
-      pitch: n.pitch,
+      pitch: note.pitch,
       startDiv,
       endDiv: startDiv + durDiv,
-      presetStaff: n.presetStaff,
+      presetStaff: note.presetStaff,
     };
   });
 
-  // If the MIDI already had explicit RH/LH track separation, respect it while guarding extreme outliers
-  const allPreset = quantized.every((n) => n.presetStaff !== undefined);
+  // If the MIDI already had explicit RH/LH track separation, respect it cleanly
+  const allPreset = quantized.every((q) => q.presetStaff !== undefined);
   if (allPreset) {
-    return quantized.map((n) => ({
-      pitch: n.pitch,
-      startDiv: n.startDiv,
-      endDiv: n.endDiv,
-      staff: n.presetStaff!,
+    return quantized.map((q) => ({
+      pitch: q.pitch,
+      startDiv: q.startDiv,
+      endDiv: q.endDiv,
+      staff: q.presetStaff!,
     }));
   }
 
-  // Group by startDiv (simultaneous onset slices)
-  const sliceMap = new Map<number, typeof quantized>();
-  for (const n of quantized) {
-    let arr = sliceMap.get(n.startDiv);
-    if (!arr) {
-      arr = [];
-      sliceMap.set(n.startDiv, arr);
+  let hands = preHands;
+  if (!hands) {
+    const onsetSec = new Float64Array(n);
+    const offsetSec = new Float64Array(n);
+    const pitch = new Int32Array(n);
+    const velocity = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const rn = rawNotes[i];
+      onsetSec[i] = rn.timeSec;
+      offsetSec[i] = rn.timeSec + rn.durationSec;
+      pitch[i] = rn.pitch;
+      velocity[i] = rn.velocity <= 1 ? rn.velocity * 127 : rn.velocity;
     }
-    arr.push(n);
-  }
-  const sortedStarts = [...sliceMap.keys()].sort((a, b) => a - b);
-
-  // Hard comfort bounds:
-  // >= 67 (G4): always Treble (would be 3+ ledger lines above Bass clef)
-  // <= 52 (E3): always Bass (would be 4+ ledger lines below Treble clef)
-  const HARD_RH = 67;
-  const HARD_LH = 52;
-
-  let rhCenter = 69; // A4
-  let lhCenter = 48; // C3
-  let rhHoldEnd = -1;
-  let lhHoldEnd = -1;
-
-  for (const startDiv of sortedStarts) {
-    const slice = sliceMap.get(startDiv)!.sort((a, b) => a.pitch - b.pitch);
-    const rhNotes: typeof slice = [];
-    const lhNotes: typeof slice = [];
-    const midNotes: typeof slice = [];
-
-    for (const n of slice) {
-      if (n.pitch >= HARD_RH) {
-        rhNotes.push(n);
-      } else if (n.pitch <= HARD_LH) {
-        lhNotes.push(n);
-      } else {
-        midNotes.push(n);
-      }
-    }
-
-    const rhHolding = startDiv < rhHoldEnd;
-    const lhHolding = startDiv < lhHoldEnd;
-
-    if (midNotes.length > 0) {
-      if (rhNotes.length > 0 && lhNotes.length > 0) {
-        // Both hands already have notes at this onset: assign each middle note to whichever hand can reach it comfortably
-        const rhMax = rhNotes[rhNotes.length - 1].pitch;
-        const lhMin = lhNotes[0].pitch;
-        for (const n of midNotes) {
-          const rhSpan = rhMax - n.pitch;
-          const lhSpan = n.pitch - lhMin;
-          if (rhSpan <= 12 && lhSpan > 12) {
-            rhNotes.push(n);
-          } else if (lhSpan <= 12 && rhSpan > 12) {
-            lhNotes.push(n);
-          } else {
-            // Tie-break around Middle C (60)
-            if (n.pitch >= 60) rhNotes.push(n);
-            else lhNotes.push(n);
-          }
-        }
-      } else if (rhNotes.length > 0) {
-        // RH is active at this onset, LH has no hard-bass note:
-        // Notes within an octave of RH top and >= 60 join RH; lower notes go to LH.
-        const rhTop = rhNotes[rhNotes.length - 1].pitch;
-        for (const n of midNotes) {
-          if (n.pitch >= 60 && rhTop - n.pitch <= 12) {
-            rhNotes.push(n);
-          } else if (n.pitch < 60) {
-            lhNotes.push(n);
-          } else {
-            // 60..66 but more than an octave below RH top -> LH (unless LH would be too high)
-            if (n.pitch <= 64) lhNotes.push(n);
-            else rhNotes.push(n);
-          }
-        }
-      } else if (lhNotes.length > 0) {
-        // LH is active at this onset, RH has no hard-treble note:
-        const lhBot = lhNotes[0].pitch;
-        for (const n of midNotes) {
-          if (n.pitch <= 62 && n.pitch - lhBot <= 12) {
-            lhNotes.push(n);
-          } else if (n.pitch >= 60) {
-            rhNotes.push(n);
-          } else {
-            lhNotes.push(n);
-          }
-        }
-      } else {
-        // Entire onset lies in the middle zone (53..66):
-        // Check if it forms a compact single-hand chord (span <= 11 semitones)
-        const minMid = midNotes[0].pitch;
-        const maxMid = midNotes[midNotes.length - 1].pitch;
-        const avgMid = midNotes.reduce((s, n) => s + n.pitch, 0) / midNotes.length;
-
-        if (maxMid - minMid <= 11 && maxMid <= 64 && minMid >= 53) {
-          // Compact chord in middle zone (like Chopin LH chord G3+Bb3+Eb4):
-          // Decide whole chord as one hand using pitch center + held-hand awareness
-          const rhScore =
-            Math.abs(avgMid - rhCenter) * 0.35 +
-            Math.max(0, 60 - avgMid) * 1.4 +
-            (rhHolding && !lhHolding ? 6 : 0);
-          const lhScore =
-            Math.abs(avgMid - lhCenter) * 0.35 +
-            Math.max(0, avgMid - 59.5) * 1.4 +
-            (lhHolding && !rhHolding ? 6 : 0);
-          if (lhScore < rhScore) {
-            lhNotes.push(...midNotes);
-          } else {
-            rhNotes.push(...midNotes);
-          }
-        } else {
-          // Wide or high middle-zone chord: split cleanly at Middle C (60)
-          for (const n of midNotes) {
-            if (n.pitch >= 60) rhNotes.push(n);
-            else lhNotes.push(n);
-          }
-        }
-      }
-    }
-
-    // Emit assigned notes & update running hand centers / hold windows
-    if (rhNotes.length > 0) {
-      let sum = 0;
-      for (const n of rhNotes) {
-        sum += n.pitch;
-        if (n.endDiv > rhHoldEnd) rhHoldEnd = n.endDiv;
-        result.push({ pitch: n.pitch, startDiv: n.startDiv, endDiv: n.endDiv, staff: 1 });
-      }
-      const avg = sum / rhNotes.length;
-      rhCenter = Math.max(62, Math.min(78, rhCenter * 0.78 + avg * 0.22));
-    }
-    if (lhNotes.length > 0) {
-      let sum = 0;
-      for (const n of lhNotes) {
-        sum += n.pitch;
-        if (n.endDiv > lhHoldEnd) lhHoldEnd = n.endDiv;
-        result.push({ pitch: n.pitch, startDiv: n.startDiv, endDiv: n.endDiv, staff: 2 });
-      }
-      const avg = sum / lhNotes.length;
-      lhCenter = Math.max(38, Math.min(56, lhCenter * 0.78 + avg * 0.22));
-    }
+    hands = splitPianoHandsHl(onsetSec, offsetSec, pitch, velocity);
   }
 
+  const result: QuantizedNote[] = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const q = quantized[i];
+    result[i] = {
+      pitch: q.pitch,
+      startDiv: q.startDiv,
+      endDiv: q.endDiv,
+      staff: hands[i] === 1 ? 1 : 2,
+    };
+  }
   return result;
 }
 
 const CLEAN_DURS = new Set([1, 2, 3, 4, 6, 8, 12, 16]);
+
+function isCleanDur(dur: number, divisions: number): boolean {
+  if (divisions === 4) return CLEAN_DURS.has(dur);
+  return dur <= divisions * 4 && durationToTypeAndDots(dur, divisions) !== null;
+}
 
 /**
  * Turn a single staff's quantized notes into a clean, non-overlapping monophonic-chord timeline:
@@ -587,7 +532,11 @@ const CLEAN_DURS = new Set([1, 2, 3, 4, 6, 8, 12, 16]);
  *    guaranteeing strict non-overlap and exact measure-duration compliance.
  * 3. Smooth distracting 1/16 micro-gaps between sustained chords when extending yields a clean note value.
  */
-function buildCleanStaffTimeline(notes: QuantizedNote[], barDivStarts: Set<number>): ChordEvent[] {
+function buildCleanStaffTimeline(
+  notes: QuantizedNote[],
+  barDivStarts: Set<number>,
+  divisions = 4,
+): ChordEvent[] {
   if (notes.length === 0) return [];
 
   // Group by startDiv
@@ -604,6 +553,7 @@ function buildCleanStaffTimeline(notes: QuantizedNote[], barDivStarts: Set<numbe
 
   const starts = [...byStart.keys()].sort((a, b) => a - b);
   const events: ChordEvent[] = [];
+  const sixteenthDiv = Math.max(1, Math.round(divisions / 4));
 
   for (let i = 0; i < starts.length; i++) {
     const startDiv = starts[i];
@@ -624,7 +574,12 @@ function buildCleanStaffTimeline(notes: QuantizedNote[], barDivStarts: Set<numbe
         const curDur = endDiv - startDiv;
         // Close tiny 1/16 micro-rests between legato chords if it doesn't cross a barline
         // and yields a cleaner standard notation value (matching MuseScore SimplifyDurations)
-        if (gap === 1 && curDur >= 2 && !barDivStarts.has(endDiv) && CLEAN_DURS.has(curDur + 1)) {
+        if (
+          gap === sixteenthDiv &&
+          curDur >= sixteenthDiv * 2 &&
+          !barDivStarts.has(endDiv) &&
+          isCleanDur(curDur + sixteenthDiv, divisions)
+        ) {
           endDiv = nextStart;
         }
       }
@@ -632,15 +587,22 @@ function buildCleanStaffTimeline(notes: QuantizedNote[], barDivStarts: Set<numbe
 
     // Simplify awkward non-standard durations followed by rest (e.g. 5 -> 4, 7 -> 6)
     const dur = endDiv - startDiv;
-    if (!CLEAN_DURS.has(dur) && dur > 4 && dur < 16) {
+    if (!isCleanDur(dur, divisions) && dur > divisions && dur < divisions * 4) {
       const nextStart = i + 1 < starts.length ? starts[i + 1] : Infinity;
-      // Prefer snapping UP by 1 if it fits before nextStart & doesn't cross a barline
-      if (CLEAN_DURS.has(dur + 1) && startDiv + dur + 1 <= nextStart && !barDivStarts.has(endDiv)) {
-        endDiv = startDiv + dur + 1;
-      } else if (CLEAN_DURS.has(dur - 1) && dur - 1 >= 2) {
+      // Prefer snapping UP by 1/16 if it fits before nextStart & doesn't cross a barline
+      if (
+        isCleanDur(dur + sixteenthDiv, divisions) &&
+        startDiv + dur + sixteenthDiv <= nextStart &&
+        !barDivStarts.has(endDiv)
+      ) {
+        endDiv = startDiv + dur + sixteenthDiv;
+      } else if (
+        isCleanDur(dur - sixteenthDiv, divisions) &&
+        dur - sixteenthDiv >= sixteenthDiv * 2
+      ) {
         // Otherwise only shorten if the tail is free (followed by silence, not legato into next note)
         if (nextStart > endDiv) {
-          endDiv = startDiv + dur - 1;
+          endDiv = startDiv + dur - sixteenthDiv;
         }
       }
     }
@@ -729,7 +691,9 @@ function splitIntervalIntoPieces(
     divisions,
     Math.round(divisions * 0.75),
     Math.round(divisions * 0.5),
+    Math.round(divisions * 0.375),
     Math.round(divisions * 0.25),
+    Math.round(divisions * 0.125),
     1,
   ].filter(
     (d, idx, arr) =>
@@ -758,10 +722,11 @@ function splitIntervalIntoPieces(
     const modBeat = pos % beatDivs;
     if (modBeat !== 0) {
       const toNextBeat = beatDivs - modBeat;
+      const eighthDiv = Math.max(2, Math.round(divisions / 2));
       if (isRest && limit > toNextBeat) {
         limit = toNextBeat;
-      } else if (!isRest && modBeat % 2 === 1 && limit > toNextBeat) {
-        // Off-sixteenth syncopation: split at beat boundary for clean readability
+      } else if (!isRest && modBeat % eighthDiv !== 0 && limit > toNextBeat) {
+        // Off-sixteenth/off-32nd syncopation: split at beat boundary for clean readability
         limit = toNextBeat;
       }
     }
@@ -871,6 +836,23 @@ function computeBeams(
           }
         }
         s = e;
+      }
+      // Tertiary beam (number="3") for consecutive 32nd notes within the same beam group
+      let t32 = i;
+      while (t32 < j) {
+        if (pieces[t32].type !== '32nd') {
+          t32++;
+          continue;
+        }
+        let e32 = t32 + 1;
+        while (e32 < j && pieces[e32].type === '32nd') e32++;
+        if (e32 - t32 >= 2) {
+          for (let k = t32; k < e32; k++) {
+            const val = k === t32 ? 'begin' : k === e32 - 1 ? 'end' : 'continue';
+            out[k].push({ num: 3, value: val });
+          }
+        }
+        t32 = e32;
       }
     }
     i = j;
@@ -1064,7 +1046,7 @@ export function convertMidiToMusicXml(
   const bytes = midiInput instanceof Uint8Array ? midiInput : new Uint8Array(midiInput);
   const midi = new Midi(bytes);
   const ppq = midi.header.ppq || 480;
-  const divisions = options.divisions ?? 4;
+  let divisions = options.divisions ?? 4;
   const muteChannels = new Set(options.muteChannels ?? [9]);
   const preferPianoGrandStaff = options.preferPianoGrandStaff ?? true;
 
@@ -1087,10 +1069,123 @@ export function convertMidiToMusicXml(
   const allNotes = parts.flatMap((p) => p.notes);
   const initialFifths = estimateKeyFifths(allNotes, midi);
 
+  const qMode = options.quantizationMode ?? 'auto';
+  const useExpressiveHl =
+    allNotes.length > 0 &&
+    (qMode === 'expressive' || (qMode === 'auto' && !isAlreadyScoreQuantized(allNotes, ppq)));
+
+  let expressiveDivs: Array<Array<{ startDiv: number; endDiv: number }>> | null = null;
+  let expressiveSoloHands: Int8Array | null = null;
+  let expressiveInitialBpm: number | null = null;
+  let expressiveMeasureBpms: Map<number, number> | null = null;
+  let mapTicksToDiv = (ticks: number): number => Math.max(0, Math.round((ticks * divisions) / ppq));
+
+  if (useExpressiveHl) {
+    const totalN = allNotes.length;
+    const onsetSec = new Float64Array(totalN);
+    const offsetSec = new Float64Array(totalN);
+    const pitch = new Int32Array(totalN);
+    const velocity = new Float64Array(totalN);
+    for (let i = 0; i < totalN; i++) {
+      const rn = allNotes[i];
+      onsetSec[i] = rn.timeSec;
+      offsetSec[i] = rn.timeSec + rn.durationSec;
+      pitch[i] = rn.pitch;
+      velocity[i] = rn.velocity <= 1 ? rn.velocity * 127 : rn.velocity;
+    }
+
+    const hlq = quantizeExpressiveMidiHl(onsetSec, offsetSec, pitch, velocity);
+    if (parts.length === 1) expressiveSoloHands = hlq.hands;
+
+    // Auto-upgrade divisions to 8 (32nd-note grid) when caller didn't pin divisions and HL detected 32nd runs
+    if (options.divisions === undefined) {
+      for (let i = 0; i < totalN; i++) {
+        const q4 = hlq.onsetQuarter[i] * 4;
+        const d4 = hlq.durationQuarter[i] * 4;
+        if (
+          (Math.abs(q4 - Math.round(q4)) > 0.2 && Math.abs(q4 * 2 - Math.round(q4 * 2)) < 0.05) ||
+          (Math.abs(d4 - Math.round(d4)) > 0.2 && Math.abs(d4 * 2 - Math.round(d4 * 2)) < 0.05)
+        ) {
+          divisions = 8;
+          break;
+        }
+      }
+    }
+
+    expressiveDivs = [];
+    let offset = 0;
+    for (const part of parts) {
+      const partArr: Array<{ startDiv: number; endDiv: number }> = new Array(part.notes.length);
+      for (let i = 0; i < part.notes.length; i++) {
+        const gIdx = offset + i;
+        const startDiv = Math.max(0, roundHalfToEven(hlq.onsetQuarter[gIdx] * divisions));
+        const durDiv = Math.max(1, roundHalfToEven(hlq.durationQuarter[gIdx] * divisions));
+        partArr[i] = { startDiv, endDiv: startDiv + durDiv };
+      }
+      expressiveDivs.push(partArr);
+      offset += part.notes.length;
+    }
+
+    // Build chronological (sec -> quarter) map for opening BPM, mid-piece markers, and per-measure tempos
+    const order = new Int32Array(totalN);
+    for (let i = 0; i < totalN; i++) order[i] = i;
+    order.sort((a, b) => onsetSec[a] - onsetSec[b]);
+
+    const openCount = Math.min(32, totalN);
+    const openBpms = new Float64Array(openCount);
+    for (let i = 0; i < openCount; i++) openBpms[i] = hlq.localBpm[order[i]];
+    expressiveInitialBpm = Math.max(30, Math.min(300, Math.round(medianOf(openBpms))));
+
+    const sortedSec = new Float64Array(totalN);
+    const sortedQ = new Float64Array(totalN);
+    for (let i = 0; i < totalN; i++) {
+      const idx = order[i];
+      sortedSec[i] = onsetSec[idx];
+      sortedQ[i] = hlq.onsetQuarter[idx];
+    }
+
+    mapTicksToDiv = (ticks: number): number => {
+      if (ticks <= 0) return 0;
+      const sec = midi.header.ticksToSeconds(ticks);
+      if (sec <= sortedSec[0]) return Math.max(0, roundHalfToEven(sortedQ[0] * divisions));
+      if (sec >= sortedSec[totalN - 1])
+        return Math.max(0, roundHalfToEven(sortedQ[totalN - 1] * divisions));
+      let lo = 0;
+      let hi = totalN - 1;
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (sortedSec[mid] <= sec) lo = mid;
+        else hi = mid;
+      }
+      const dx = sortedSec[hi] - sortedSec[lo];
+      const q =
+        dx > 1e-9
+          ? sortedQ[lo] + ((sec - sortedSec[lo]) / dx) * (sortedQ[hi] - sortedQ[lo])
+          : sortedQ[lo];
+      return Math.max(0, roundHalfToEven(q * divisions));
+    };
+
+    // Collect local BPM samples per division bucket for clean bare <sound tempo="..."/> updates
+    expressiveMeasureBpms = new Map<number, number>();
+    const bpmByDiv = new Map<number, number[]>();
+    for (let i = 0; i < totalN; i++) {
+      const d = Math.max(0, roundHalfToEven(hlq.onsetQuarter[i] * divisions));
+      let arr = bpmByDiv.get(d);
+      if (!arr) {
+        arr = [];
+        bpmByDiv.set(d, arr);
+      }
+      arr.push(hlq.localBpm[i]);
+    }
+    for (const [d, arr] of bpmByDiv) {
+      expressiveMeasureBpms.set(d, medianOf(arr));
+    }
+  }
+
   // Build time-signature timeline in quantized division units
   const rawSigs = (midi.header.timeSignatures || [])
     .map((ts) => ({
-      startDiv: Math.max(0, Math.round((ts.ticks * divisions) / ppq)),
+      startDiv: mapTicksToDiv(ts.ticks),
       beats: ts.timeSignature?.[0] || 4,
       beatType: ts.timeSignature?.[1] || 4,
     }))
@@ -1101,9 +1196,17 @@ export function convertMidiToMusicXml(
 
   // Determine total end division across all notes
   let maxEndDiv = Math.round((initialBeats * 4 * divisions) / initialBeatType);
-  for (const n of allNotes) {
-    const endDiv = Math.max(1, Math.round(((n.ticks + n.durationTicks) * divisions) / ppq));
-    if (endDiv > maxEndDiv) maxEndDiv = endDiv;
+  if (expressiveDivs) {
+    for (const partArr of expressiveDivs) {
+      for (const q of partArr) {
+        if (q.endDiv > maxEndDiv) maxEndDiv = q.endDiv;
+      }
+    }
+  } else {
+    for (const n of allNotes) {
+      const endDiv = Math.max(1, Math.round(((n.ticks + n.durationTicks) * divisions) / ppq));
+      if (endDiv > maxEndDiv) maxEndDiv = endDiv;
+    }
   }
 
   // Construct exact measure grid
@@ -1114,6 +1217,7 @@ export function convertMidiToMusicXml(
     beats: number;
     beatType: number;
     timeSigChanged: boolean;
+    soundTempo?: number;
   }> = [];
   const barDivStarts = new Set<number>();
 
@@ -1150,28 +1254,67 @@ export function convertMidiToMusicXml(
   barDivStarts.add(curDiv);
 
   // Initial tempo (BPM)
-  const initialBpm = Math.max(30, Math.min(300, Math.round(midi.header.tempos?.[0]?.bpm ?? 100)));
+  const initialBpm =
+    expressiveInitialBpm ??
+    Math.max(30, Math.min(300, Math.round(midi.header.tempos?.[0]?.bpm ?? 100)));
+
+  // For expressive MIDI, attach bare <sound tempo="..."/> updates when local tempo shifts noticeably
+  if (expressiveMeasureBpms && measures.length > 1) {
+    let lastBpm = initialBpm;
+    const divKeys = [...expressiveMeasureBpms.keys()].sort((a, b) => a - b);
+    let dkIdx = 0;
+    for (const m of measures) {
+      const mEnd = m.startDiv + m.measureDivs;
+      while (dkIdx < divKeys.length && divKeys[dkIdx] < m.startDiv) dkIdx++;
+      const samples: number[] = [];
+      let scan = dkIdx;
+      while (scan < divKeys.length && divKeys[scan] < mEnd) {
+        samples.push(expressiveMeasureBpms.get(divKeys[scan])!);
+        scan++;
+      }
+      dkIdx = scan;
+      if (m.number > 1 && samples.length > 0) {
+        const mBpm = Math.max(30, Math.min(300, Math.round(medianOf(samples))));
+        if (Math.abs(mBpm - lastBpm) >= Math.max(4, lastBpm * 0.05)) {
+          m.soundTempo = mBpm;
+          lastBpm = mBpm;
+        }
+      }
+    }
+  }
 
   // Prepare per-part timelines
-  const preparedParts = parts.map((part) => {
+  const preparedParts = parts.map((part, pIdx) => {
+    const preQ = expressiveDivs ? expressiveDivs[pIdx] : undefined;
     if (part.staves === 2) {
-      const split = splitPianoHands(part.notes, ppq, divisions);
+      const preH = pIdx === 0 && expressiveSoloHands ? expressiveSoloHands : undefined;
+      const split = splitPianoHands(part.notes, ppq, divisions, preQ, preH);
       const rh = buildCleanStaffTimeline(
         split.filter((n) => n.staff === 1),
         barDivStarts,
+        divisions,
       );
       const lh = buildCleanStaffTimeline(
         split.filter((n) => n.staff === 2),
         barDivStarts,
+        divisions,
       );
       return { part, stavesEvents: [rh, lh] };
     } else {
-      const qNotes: QuantizedNote[] = part.notes.map((n) => {
+      const qNotes: QuantizedNote[] = part.notes.map((n, idx) => {
+        if (preQ) {
+          return {
+            pitch: n.pitch,
+            startDiv: preQ[idx].startDiv,
+            endDiv: preQ[idx].endDiv,
+            staff: 1,
+          };
+        }
         const startDiv = Math.max(0, Math.round((n.ticks * divisions) / ppq));
         const durDiv = Math.max(1, Math.round((n.durationTicks * divisions) / ppq));
         return { pitch: n.pitch, startDiv, endDiv: startDiv + durDiv, staff: 1 };
       });
-      return { part, stavesEvents: [buildCleanStaffTimeline(qNotes, barDivStarts)] };
+      return { part, stavesEvents: [buildCleanStaffTimeline(qNotes, barDivStarts, divisions)] };
     }
   });
 
@@ -1219,7 +1362,7 @@ export function convertMidiToMusicXml(
   // Precompute sorted key-signature timeline in quantized division units
   const keyChanges = (midi.header.keySignatures || [])
     .map((k, order) => ({
-      startDiv: Math.round((k.ticks * divisions) / ppq),
+      startDiv: mapTicksToDiv(k.ticks),
       key: k.key,
       scale: k.scale,
       order,
@@ -1289,7 +1432,7 @@ export function convertMidiToMusicXml(
         xml += '      </attributes>\n';
       }
 
-      // Emit metronome tempo on first part, measure 1
+      // Emit metronome tempo on first part, measure 1 (and bare <sound tempo="..."/> on expressive tempo shifts)
       if (pIdx === 0 && m.number === 1) {
         xml += '      <direction placement="above">\n';
         xml += '        <direction-type>\n';
@@ -1300,6 +1443,8 @@ export function convertMidiToMusicXml(
         xml += '        </direction-type>\n';
         xml += `        <sound tempo="${initialBpm}"/>\n`;
         xml += '      </direction>\n';
+      } else if (pIdx === 0 && m.soundTempo !== undefined) {
+        xml += `      <sound tempo="${m.soundTempo}"/>\n`;
       }
 
       if (part.staves === 2) {
