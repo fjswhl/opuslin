@@ -40,6 +40,17 @@ export interface OrnamentHeadPrediction {
   turnLinger?: number;
 }
 
+export interface MicroGestureHeadPrediction extends OrnamentHeadPrediction {
+  graceOnBeatProb: number;
+  graceDurLog: number;
+  stealRatio: number;
+  graceVelDelta: number;
+  unnotatedRollProb: number;
+  unnotatedRollDir: number;
+  unnotatedRollSpan: number;
+  unnotatedRollAccel: number;
+}
+
 export const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 
 export function base64ToBytes(b64: string): Uint8Array {
@@ -193,4 +204,21 @@ export function decodeOrnamentHead(raw: Float32Array): OrnamentHeadPrediction {
   const hostStretch = raw.length >= 35 ? 0.25 * Math.tanh(raw[34]) : undefined;
   const turnLinger = raw.length >= 36 ? 1 / (1 + Math.exp(-raw[35])) : undefined;
   return { kPred, landing, timing16, vel16, legato, hostStretch, turnLinger };
+}
+
+export function decodeMicroGestureHeadV12(raw: ArrayLike<number>): MicroGestureHeadPrediction {
+  const f = raw instanceof Float32Array ? raw : Float32Array.from(raw);
+  const classic = decodeOrnamentHead(f.subarray(0, 36));
+  const sig = (x: number) => 1 / (1 + Math.exp(-x));
+  return {
+    ...classic,
+    graceOnBeatProb: sig(f[36] ?? 0),
+    graceDurLog: -5.5 + 4.5 * sig(f[37] ?? 0),
+    stealRatio: sig(f[38] ?? 0),
+    graceVelDelta: 1.5 * Math.tanh((f[39] ?? 0) * 0.7),
+    unnotatedRollProb: sig(f[40] ?? 0),
+    unnotatedRollDir: Math.tanh(f[41] ?? 0),
+    unnotatedRollSpan: 0.015 + 0.165 * sig(f[42] ?? 0),
+    unnotatedRollAccel: Math.tanh(f[43] ?? 0),
+  };
 }

@@ -19,6 +19,7 @@ export function restorePerformance(
   nativeArpeggios = false,
   styleId = 0,
   ornamentContext?: Performance['ornamentContext'],
+  microGesturePreds?: Performance['microGesturePreds'],
 ) {
   const indexed = ornaments.length
     ? principals.map((n, scoreIndex) => ({ ...n, scoreIndex }))
@@ -42,6 +43,7 @@ export function restorePerformance(
     undefined,
     styleId,
     ornamentContext,
+    microGesturePreds,
   );
   return {
     notes,
@@ -67,6 +69,7 @@ export function renderPerformance(
   const flourish = (style?.ornaments ?? 0) / 100;
   const styleId = original.styleId ?? 0;
   const ornamentContext = original.ornamentContext;
+  const microGesturePreds = original.microGesturePreds;
   const warp = timeChange(original.tempo, style);
   const nativeOnly = Boolean(original.nativeArpeggios) && sweep === defaultArpeggioMs;
   let notes: SimpleNote[];
@@ -84,12 +87,22 @@ export function renderPerformance(
       true,
       styleId,
       ornamentContext,
+      microGesturePreds,
     );
     restored = retimeNotes(fixed.notes, warp);
     notes = restored;
   } else {
     notes = retimeNotes(
-      playOrnaments(principals, ornaments, seed, flourish, undefined, styleId, ornamentContext),
+      playOrnaments(
+        principals,
+        ornaments,
+        seed,
+        flourish,
+        undefined,
+        styleId,
+        ornamentContext,
+        microGesturePreds,
+      ),
       warp,
     );
     fixed = restorePerformance(
@@ -103,6 +116,7 @@ export function renderPerformance(
       false,
       styleId,
       ornamentContext,
+      microGesturePreds,
     );
     restored = retimeNotes(fixed.notes, warp);
   }

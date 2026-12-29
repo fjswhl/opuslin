@@ -28,17 +28,18 @@
     "revision": "40ceecea9d39b4efa87b4201a62ac5f1"
   },
   "rubato_wg": {
-    "size": 39390692,
+    "version": 12,
+    "size": 39713736,
     "chunkSize": 8388608,
     "stride": 4,
     "parts": [
-      "2ed3308ef554bea0eb2ac02d20c43826e3a7f1f31cd0c7bbc7c66e4f2ccef50f",
-      "c5e7a3f7ed1bc33f84cd6b2034bc13f9ec6c30e670427ab27960d908a934e91b",
-      "db80b836d80c2decc7151d38445b0012e255ecf2cf0e4536adaa6fe401e4bb6a",
-      "9372c324d2f9a376307e97f02e6808368edc8c43a40609f068b7ddbccdf20605",
-      "de9c850d2479e52a605abf6c39096655a71fef9162f6ffbac19bcbf470f52856"
+      "91c6b5a8ea0319954ff37f1d694fa65e4f7413c6b7ee5fa91d5046ca4cd27ba1",
+      "c4cd91db1990e02a9709ccbe51c50c04a9990db911fd495ef68b47a2f19f6e02",
+      "83005a64610fb0e417be5d895cea052037537000eef2b4161204c16f1669822a",
+      "dbfa4ad4733cb8e3698852b3214abc9a8428175f068638fa6506608c7fd7bb67",
+      "af5c5e670ad9b75eb85cd5917c48a9e7ef926568e821abdde720ee1d72aeeb49"
     ],
-    "revision": "60835638c5832e341491c9fac3d0e88f"
+    "revision": "83a7d03c640f07319c922517bd1fe15b"
   },
   "rubato_ornaments": {
     "size": 2198200,

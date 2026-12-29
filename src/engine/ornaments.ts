@@ -32,6 +32,7 @@ export type NeuralOrnamentRealizer = (
   styleId: number,
   flourish: number,
   jointCtx?: OrnamentJointContext,
+  microGestureRaw?: readonly number[],
 ) => SimpleNote[] | null;
 
 export type NeuralGraceGroupRealizer = (
@@ -42,6 +43,7 @@ export type NeuralGraceGroupRealizer = (
   styleId: number,
   flourish: number,
   jointCtx?: OrnamentJointContext,
+  microGestureRaw?: readonly number[],
 ) => SimpleNote[] | null;
 
 export type NeuralChordTremoloRealizer = (
@@ -57,6 +59,7 @@ export type NeuralChordTremoloRealizer = (
   styleId: number,
   flourish: number,
   jointCtx?: OrnamentJointContext,
+  microGestureRaw?: readonly number[],
 ) => { onsets: number[]; durs: number[]; velShifts: number[]; softRepeat: boolean } | null;
 
 let activeNeuralRealizer: NeuralOrnamentRealizer | null = null;
@@ -256,9 +259,19 @@ function performMark(
   flourish: number,
   styleId = 0,
   jointCtx?: OrnamentJointContext,
+  microGestureRaw?: readonly number[],
 ): SimpleNote[] {
   if (activeNeuralRealizer && !mark.chordTremolo) {
-    const realized = activeNeuralRealizer(n, mark, previous, next, styleId, flourish, jointCtx);
+    const realized = activeNeuralRealizer(
+      n,
+      mark,
+      previous,
+      next,
+      styleId,
+      flourish,
+      jointCtx,
+      microGestureRaw,
+    );
     if (realized) return realized;
   }
   if (mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura') {
@@ -429,9 +442,19 @@ export function playOrnaments(
   inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void,
   styleId = 0,
   ornamentContext?: Record<number, OrnamentJointContext>,
+  microGesturePreds?: Record<number, readonly number[]>,
 ): SimpleNote[] {
   if (!plan.length) return notes;
-  const expanded = ornamentAttacks(notes, plan, seed, flourish, inspect, styleId, ornamentContext);
+  const expanded = ornamentAttacks(
+    notes,
+    plan,
+    seed,
+    flourish,
+    inspect,
+    styleId,
+    ornamentContext,
+    microGesturePreds,
+  );
   return notes.flatMap((n) => expanded.get(n) ?? [n]).sort((a, b) => a.s - b.s || a.p - b.p);
 }
 
@@ -445,6 +468,7 @@ export function ornamentAttacks(
   inspect?: (mark: ScoreOrnament, attacks: SimpleNote[]) => void,
   styleId = 0,
   ornamentContext?: Record<number, OrnamentJointContext>,
+  microGesturePreds?: Record<number, readonly number[]>,
 ) {
   const byIndex = new Map(notes.map((n, i) => [n.scoreIndex ?? i, n]));
   const expanded = new Map<SimpleNote, SimpleNote[]>();
@@ -498,6 +522,7 @@ export function ornamentAttacks(
           flourish,
           styleId,
           ornamentContext?.[mark.index],
+          microGesturePreds?.[mark.index],
         )
       : [];
     if (mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura') {
@@ -522,6 +547,7 @@ export function ornamentAttacks(
       flourish,
       styleId,
       ornamentContext?.[lead.mark.index],
+      microGesturePreds?.[lead.mark.index],
     );
     inspect?.(lead.mark, leadAttacks);
     expanded.set(lead.note, leadAttacks);
@@ -557,6 +583,7 @@ export function ornamentAttacks(
         styleId,
         flourish,
         ornamentContext?.[first.mark.index],
+        microGesturePreds?.[first.mark.index],
       );
     }
     for (let i = 0; i < grp.length; i++) {
@@ -572,6 +599,7 @@ export function ornamentAttacks(
             flourish,
             styleId,
             ornamentContext?.[mark.index],
+            microGesturePreds?.[mark.index],
           );
       const nextRef = i + 1 < grp.length ? grp[i + 1].note : princ;
       inspect?.(mark, nextRef && out.length ? [...out, nextRef] : out);
@@ -606,6 +634,7 @@ export function ornamentAttacks(
           styleId,
           flourish,
           ornamentContext?.[first.mark.index],
+          microGesturePreds?.[first.mark.index],
         )
       : null;
     for (const [side, chord] of chords.entries()) {
