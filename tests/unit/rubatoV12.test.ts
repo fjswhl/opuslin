@@ -659,6 +659,66 @@ print(json.dumps(out))
     expect(liftsNearRoll.length).toBeLessThanOrEqual(1);
   });
 
+  it('prevents amateur beat rushing on ornamented host notes and wires ornamentKind into feature col 59', () => {
+    const spq = 60 / 66; // Chopin Op. 9 No. 2 eighth = 132 (quarter = 66, 1 eighth = 454.5 ms)
+    const notes: InputNote[] = [];
+    for (let k = 0; k < 12; k++) {
+      const q = k * 0.5;
+      notes.push({
+        p: k === 5 ? 72 : 70 + (k % 5),
+        s: q * spq,
+        d: 0.5 * spq,
+        v: 70,
+        quarter: q,
+        length: 0.5,
+        voice: 1,
+        divisions: 480,
+        bar: Math.floor(q / 6),
+        barStart: Math.floor(q / 6) * 6,
+        numerator: 12,
+        denominator: 8,
+        bpm: 66,
+        tempoStart: 0,
+        notation: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        slurBeam: [0, 0, 0, 0, 0, 0],
+        dynamic: 0,
+        dynamicStart: 0,
+        ...(k === 5 ? { ornamentKind: 2 } : {}), // turn on beat 5 (without notation[0]!)
+      });
+    }
+    const score: ModelScore = { notes, pedals: [], composer: 'Frédéric Chopin', hasMetronome: false };
+    const ext = extractOpuslinV12Features(score);
+    // LilyPond turn (`ornamentKind === 2` with `notation[0] === 0`) MUST populate feature col 59!
+    expect(ext.features[5 * OPUSLIN_V12_FEATURE_DIM + 59]).toBe(1);
+
+    const pred12 = new Float32Array(notes.length * 12);
+    // Simulate Rubato rushing right into beat 4..6 (+0.38 log2 tempo = ~30% too fast) & short pedaled duration (-1.2)
+    for (let k = 0; k < notes.length; k++) {
+      pred12[k * 12 + 1] = k >= 4 && k <= 6 ? 0.38 : 0.0;
+      pred12[k * 12 + 4] = -1.2;
+      pred12[k * 12 + 5] = 0.85;
+    }
+    const { performance: perf } = decodeOpuslinV12Performance(
+      score,
+      pred12,
+      ext.spans,
+      ext.features,
+      0,
+      ext.barFeatures,
+      ext.nBars,
+      12,
+      undefined,
+      ext.noteBarIdx,
+    );
+    const turnBeatDur = perf.notes[6].s - perf.notes[5].s;
+    const prevBeatDur = perf.notes[5].s - perf.notes[4].s;
+    // Turn beat must NOT rush down to 350 ms; must keep lyrical poise >= 430 ms and breathe smoothly from prev beat!
+    expect(turnBeatDur).toBeGreaterThanOrEqual(0.43);
+    expect(prevBeatDur).toBeGreaterThanOrEqual(0.38);
+    // Non-staccato melodic ornament host duration must NOT be chopped by pedaled artFactor = -1.2!
+    expect(perf.notes[5].d).toBeGreaterThanOrEqual(0.39);
+  });
+
   it.skipIf(!HAS_SMOKE_FIXTURES)('validates pack-v12-r2.mjs splitting & lossless stride-4 round-trip on smoke_rubato_v12_wg.bin', async () => {
     const packModUrl = pathToFileURL(resolve('scripts/pack-v12-r2.mjs')).href;
     const { packOrv12Binary, validateOrv12Binary } = (await import(/* @vite-ignore */ packModUrl)) as {
