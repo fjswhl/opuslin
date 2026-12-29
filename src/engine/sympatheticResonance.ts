@@ -116,6 +116,7 @@ export class SympatheticResonanceEngine {
   private readonly ucTransientDecay: number;
   private readonly wetAtkCoeff: number;
   private readonly wetRelCoeff: number;
+  private readonly scaleSmoothCoeff: number;
   private readonly refPickupRate: number;
   private readonly keyOpenTau = new Float32Array(128);
   private readonly keyDampTau = new Float32Array(128);
@@ -184,8 +185,11 @@ export class SympatheticResonanceEngine {
   private bodyHp2R = 0;
   private bodyLoopMean = 0;
 
-  // Linear wet-bus envelope follower (zero fuzz on dense fortissimo climaxes)
+  // Linear wet-bus envelope follower (zero fuzz on dense fortissimo climaxes) + smooth gain ramps
   private wetEnv = 0;
+  private curResScale = 0.52;
+  private curBodyPolyNorm = 1.0;
+  private scaleInitialized = false;
 
   // Smooth continuity tail when re-strike-damping a ringing string (zero 1-sample clicks)
   private stealTailL = 0;
@@ -282,6 +286,7 @@ export class SympatheticResonanceEngine {
 
     this.wetAtkCoeff = 1.0 - Math.exp(-1.0 / (0.008 * this.sr));
     this.wetRelCoeff = 1.0 - Math.exp(-1.0 / (0.140 * this.sr));
+    this.scaleSmoothCoeff = 1.0 - Math.exp(-1.0 / (0.012 * this.sr));
     // Physical bridge admittance rate (reference tau = 0.36 s -> responsive pickup on short strikes!)
     this.refPickupRate = 1.0 - Math.exp(-1.0 / (0.36 * this.sr));
 
@@ -394,6 +399,9 @@ export class SympatheticResonanceEngine {
     this.bodyHp2R = 0;
     this.bodyLoopMean = 0;
     this.wetEnv = 0;
+    this.curResScale = 0.52;
+    this.curBodyPolyNorm = 1.0;
+    this.scaleInitialized = false;
     this.stealTailL = 0;
     this.stealTailR = 0;
     this.feltEnv = 0;
@@ -1434,10 +1442,18 @@ export class SympatheticResonanceEngine {
     const bLpTreb = this.bodyLpAlphaTreble;
     const wAtk = this.wetAtkCoeff;
     const wRel = this.wetRelCoeff;
-    const bodyPolyNorm = 1.0 / Math.sqrt(1.0 + Math.max(0, this.undampedCount - 6) * 0.055);
+    const targetBodyPolyNorm = 1.0 / Math.sqrt(1.0 + Math.max(0, this.undampedCount - 6) * 0.055);
     // Count actively coupled open modes (exclude silent rest modes from normalization denominator)
     const normCount = Math.min(28, activeCount);
-    const resScale = 0.52 / Math.sqrt(1.0 + normCount * 0.065);
+    const targetResScale = 0.52 / Math.sqrt(1.0 + normCount * 0.065);
+    if (!this.scaleInitialized) {
+      this.curBodyPolyNorm = targetBodyPolyNorm;
+      this.curResScale = targetResScale;
+      this.scaleInitialized = true;
+    }
+    const scAlpha = this.scaleSmoothCoeff;
+    let curBodyPolyNorm = this.curBodyPolyNorm;
+    let curResScale = this.curResScale;
 
     let bloomEnv = this.bloomEnv;
     let stL = this.stealTailL;
@@ -1502,12 +1518,14 @@ export class SympatheticResonanceEngine {
       if (++b2Idx >= b2Len) b2Idx = 0;
       if (++b3Idx >= b3Len) b3Idx = 0;
 
-      const bodyGain = 0.122 * bloomEnv * bodyPolyNorm * (1.0 - 0.12 * ucE);
+      curBodyPolyNorm += scAlpha * (targetBodyPolyNorm - curBodyPolyNorm);
+      curResScale += scAlpha * (targetResScale - curResScale);
+      const bodyGain = 0.122 * bloomEnv * curBodyPolyNorm * (1.0 - 0.12 * ucE);
       const bodyL = (b0Lp + b1Lp - 0.72 * b3Lp) * bodyGain;
       const bodyR = (b2Lp + b3Lp - 0.72 * b1Lp) * bodyGain;
 
-      const rawWetL = rL * resScale + bodyL;
-      const rawWetR = rR * resScale + bodyR;
+      const rawWetL = rL * curResScale + bodyL;
+      const rawWetR = rR * curResScale + bodyR;
       const aWL = rawWetL < 0 ? -rawWetL : rawWetL;
       const aWR = rawWetR < 0 ? -rawWetR : rawWetR;
       const wPeak = aWL > aWR ? aWL : aWR;
@@ -1535,6 +1553,8 @@ export class SympatheticResonanceEngine {
     this.bodyHp2R = bHp2R;
     this.bodyLoopMean = bLoopMean;
     this.wetEnv = wEnv;
+    this.curResScale = curResScale;
+    this.curBodyPolyNorm = curBodyPolyNorm;
   }
 }
 
@@ -1553,6 +1573,7 @@ export interface OfflineSympatheticResonanceOptions {
   blockSize?: number;
   yieldEveryBlocks?: number;
   onYield?: () => Promise<void>;
+  muteMechanicalNoise?: boolean;
 }
 
 const OFFLINE_EVENT_ORDER: Record<OfflineResonanceEvent['type'], number> = {
@@ -1629,12 +1650,17 @@ export async function applyOfflineSympatheticResonance(
     blockSize = 128,
     yieldEveryBlocks = 512,
     onYield = defaultYieldToEventLoop,
+    muteMechanicalNoise = false,
   } = options;
 
   if (resonanceAmount <= 0.001 || totalSamples <= 0) return;
 
   const events = buildOfflineResonanceEvents(notes, pedalEvents, sampleRate, leadInSec);
   const engine = new SympatheticResonanceEngine(sampleRate, maxSlots);
+  if (muteMechanicalNoise) {
+    engine.setExternalPedalClipsActive(true);
+    engine.setExternalReleaseBankActive(true);
+  }
   const step = Math.max(1, Math.round(blockSize));
   const yieldInterval = Math.max(0, Math.round(yieldEveryBlocks));
 

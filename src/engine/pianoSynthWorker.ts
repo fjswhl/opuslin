@@ -674,11 +674,6 @@ function renderOneSegment(): void {
           if (!activeMultiChannel && ev.pedalRelease > 0.02) {
             applyHalfPedalReleaseOverride(ev.pitch, ev.ch, ev.pedalRelease, ev.rrVoices);
           }
-          if (!activeMultiChannel && ev.symp && releasePlayer?.ready && symp) {
-            // `getKeyReleaseInfo` returns pedal-only openness (0.0 on dry releases!) -> >90% dry triggers!
-            const info = symp.getKeyReleaseInfo(ev.pitch);
-            releasePlayer.triggerKeyOff(ev.pitch, info.energy, info.freshness, info.openness, false);
-          }
           releaseEventVoices(ev);
           if (ev.symp) symp?.noteOff(ev.pitch, ev.unaCorda);
           if (!activeMultiChannel && activePianoOff[ev.pitch] === ev) {
@@ -836,8 +831,9 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     // pops on dense, pedaled virtuoso passages (idle voice slots cost zero CPU).
     synth.setSystemParameter('voiceCap', compactDevice ? 224 : 384);
     symp = new SympatheticResonanceEngine(sr);
-    // Keep synthetic pedal mechanical noise permanently off for clean concert-hall listening
+    // Keep synthetic mechanical pedal & key-off damper noise permanently off for clean concert-hall listening
     symp.setExternalPedalClipsActive(true);
+    symp.setExternalReleaseBankActive(true);
     releasePlayer = new KeyOffReleaseBankPlayer(sr);
     feltShaper = new FastFilmNewtShaper(sr);
     hallConv = new WorkerHallConvolver(sr);
@@ -864,7 +860,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
       pedalUp: msg.pedalUp,
       gain: msg.gain,
     });
-    symp?.setExternalReleaseBankActive(releasePlayer.ready);
+    symp?.setExternalReleaseBankActive(true);
     symp?.setExternalPedalClipsActive(true);
     return;
   }

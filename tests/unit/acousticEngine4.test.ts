@@ -491,6 +491,44 @@ describe('Acoustic Engine 4.0 — Fast-FiLM-NEWT 4-Band Hammer-Felt Shaper', () 
     const sbHi = bandEnergyDb(imdL.subarray(4096), SR, 2580, 2640);
     expect(Math.max(sbLo, sbHi) - carrierDb).toBeLessThan(-50);
   });
+
+  it('remains strictly click-free across abrupt pedal depth toggles (zero 128-sample block-boundary step clicks)', () => {
+    const sh = new FastFilmNewtShaper(SR);
+    const N = SR * 2;
+    const L = new Float32Array(N);
+    const R = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const t = i / SR;
+      const s = 0.25 * Math.sin(2 * Math.PI * 207.65 * t) + 0.20 * Math.sin(2 * Math.PI * 415.3 * t) + 0.15 * Math.sin(2 * Math.PI * 622.25 * t);
+      L[i] = s;
+      R[i] = s;
+    }
+    sh.setPedalDepth(1.0);
+    for (const m of [44, 56, 63, 68, 72, 75, 80]) sh.noteOn(m, 110, 0);
+
+    for (let pos = 0; pos + 128 <= N; pos += 128) {
+      const t = pos / SR;
+      if (Math.abs(t - 0.5) < 0.002) sh.setPedalDepth(0.0);
+      if (Math.abs(t - 0.6) < 0.002) {
+        sh.setPedalDepth(1.0);
+        for (const m of [39, 51, 58, 63, 67, 73]) sh.noteOn(m, 110, 0);
+      }
+      if (Math.abs(t - 1.1) < 0.002) sh.setPedalDepth(0.0);
+      sh.processInPlace(L.subarray(pos, pos + 128), R.subarray(pos, pos + 128), 128);
+    }
+
+    for (const tc of [0.5, 0.6, 1.1]) {
+      const s0 = Math.floor((tc - 0.005) * SR);
+      const s1 = Math.floor((tc + 0.015) * SR);
+      let maxD2 = 0;
+      for (let i = s0; i < s1; i++) {
+        const d2 = Math.abs(L[i + 1] - 2 * L[i] + L[i - 1]);
+        if (d2 > maxD2) maxD2 = d2;
+      }
+      // Baseline pure-chord curvature is ~0.0016 (-56 dB); pre-fix block step hit ~0.010 (-40 dB)
+      expect(maxD2).toBeLessThan(0.003);
+    }
+  });
 });
 
 describe('Acoustic Engine 4.0 — Dynamic Early/Diffuse Hall Send & DG Mastering Calibration', () => {
