@@ -291,11 +291,11 @@ describe('Acoustic Engine 4.0 — Dry Key-Off Ordering Fix & OREL v2 Damper/Peda
       player.mixInto(pedOutL.subarray(pos, pos + 128), pedOutR.subarray(pos, pos + 128), 128);
     }
     const pedRms = rmsDb(pedOutL, pedOutR);
-    expect(pedRms).toBeGreaterThan(-55);
-    expect(pedRms).toBeLessThan(-18);
+    expect(pedRms).toBeGreaterThan(-72);
+    expect(pedRms).toBeLessThan(-46);
 
-    // Advance beyond 180 ms rate-limit and trigger pedalUp
-    for (let b = 0; b < 80; b++) {
+    // Advance beyond 280 ms rate-limit and trigger pedalUp
+    for (let b = 0; b < 115; b++) {
       L.fill(0);
       R.fill(0);
       player.mixInto(L, R, 128);

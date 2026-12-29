@@ -91,7 +91,7 @@ export class KeyOffReleaseBankPlayer {
     this.fadeInSamples = Math.max(16, Math.round(0.003 * this.sr)); // 3 ms click-free onset
     this.stealDecay = Math.exp(-1.0 / (0.002 * this.sr)); // 2 ms smooth steal tail
     this.minKeyGapSamples = Math.round(0.028 * this.sr); // 28 ms per-key rate limit
-    this.minPedalGapSamples = Math.round(0.115 * this.sr); // 115 ms per-direction pedal clip rate limit
+    this.minPedalGapSamples = Math.round(0.280 * this.sr); // 280 ms per-direction pedal clip rate limit (prevents rapid re-pedal thumping)
     for (let i = 0; i < MAX_RELEASE_VOICES; i++) {
       this.voices.push({
         active: false,
@@ -270,11 +270,11 @@ export class KeyOffReleaseBankPlayer {
       (0.38 + 0.62 * Math.max(0, Math.min(1, freshness))) *
       (1.0 - Math.max(0, Math.min(1, damperOpenness)));
     const polyScale = 1.0 / Math.sqrt(1.0 + this.activeCount * 0.48);
-    // Calibrated so real Salamander damper clips sit cleanly at -23..-26 dB rel dry
-    // on dry Bach/Mozart/Beethoven releases across all mastered SF3 banks without harshness!
-    const baseGain = isPedalRelease ? 0.064 : 0.078;
+    // Calibrated for concert-hall listening distance: subtle dry damper touch (-29..-34 dB rel dry)
+    // and whisper-soft pedal-lift damping so quiet Nocturnes/Träumerei never get distracting thumps.
+    const baseGain = isPedalRelease ? 0.022 : 0.042;
     const zoneGain = zone.gain !== undefined && Number.isFinite(zone.gain) ? zone.gain : 1.0;
-    const gain = Math.min(0.20, baseGain * contact * zoneGain * this.masterGain * polyScale);
+    const gain = Math.min(0.14, baseGain * contact * zoneGain * this.masterGain * polyScale);
     if (gain <= 1e-4) return false;
 
     const slot = this.allocateVoiceSlot();
@@ -332,11 +332,11 @@ export class KeyOffReleaseBankPlayer {
     const clip = clips[idx];
     const clipGain = clip.gain !== undefined && Number.isFinite(clip.gain) ? clip.gain : 1.0;
 
-    // Subtle organic mechanical presence (~-34..-38 dB rel dry): felt-rail lift breath on pedal down,
-    // soft damper-rail settle (slightly boosted when damping ringing strings) on pedal up.
-    const energyBoost = down ? 1.0 : 0.85 + 0.35 * Math.min(1.0, activeStringEnergy);
-    const baseGain = (down ? 0.062 : 0.078) * (0.45 + 0.55 * delta) * energyBoost;
-    const gain = Math.min(0.16, baseGain * clipGain * this.masterGain);
+    // Whisper-subtle concert-hall mechanical realism (~-52..-58 dBFS mastered, felt rather than stomping):
+    // quiet felt-rail lift breath on full pedal down, soft damper-rail settle on full pedal up.
+    const energyBoost = down ? 0.9 : 0.75 + 0.30 * Math.min(1.0, activeStringEnergy);
+    const baseGain = (down ? 0.013 : 0.016) * (0.35 + 0.65 * delta) * energyBoost;
+    const gain = Math.min(0.045, baseGain * clipGain * this.masterGain);
     if (gain <= 1e-4) return false;
 
     const slot = this.allocateVoiceSlot();
