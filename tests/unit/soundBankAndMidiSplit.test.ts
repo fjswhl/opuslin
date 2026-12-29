@@ -170,6 +170,71 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
     }
   });
 
+  it('applies idempotent zero-clipping float headroom makeup (+18 cB R1..10, +70 cB R11) and warm Abbey voicing to AbbeyV7_1..11 without double-applying AB5_RANGE_REPAIR', () => {
+    const makeInst = (instName: string) => {
+      const makeZone = (sampleName: string, minV: number, maxV: number, pan: number) => {
+        const mods: Modulator[] = [];
+        return {
+          sample: { name: sampleName },
+          keyRange: { min: 0, max: 127 },
+          velRange: { min: minV, max: maxV },
+          generators: [
+            new Generator(GeneratorTypes.pan, pan),
+            new Generator(GeneratorTypes.initialFilterFc, 13200),
+          ],
+          get modulators() {
+            return mods;
+          },
+          setModulators(next: readonly Modulator[]) {
+            mods.length = 0;
+            mods.push(...next);
+          },
+          addModulators(...added: Modulator[]) {
+            mods.push(...added);
+          },
+        };
+      };
+      return {
+        name: instName,
+        globalZone: { generators: [] as Generator[] },
+        zones: [
+          makeZone('AB7-pL', 35, 58, -500),
+          makeZone('AB7-pR', 35, 58, 500),
+          makeZone('AB7-mfL', 77, 95, -500),
+          makeZone('AB7-mfR', 77, 95, 500),
+        ],
+      };
+    };
+
+    const inst7 = makeInst('AbbeyV7_7');
+    const inst11 = makeInst('AbbeyV7_11');
+    const bank = {
+      presets: [
+        {
+          bankMSB: 0,
+          program: 0,
+          zones: [
+            { keyRange: { min: 69, max: 75 }, instrument: inst7 },
+            { keyRange: { min: 97, max: 108 }, instrument: inst11 },
+          ],
+        },
+      ],
+    } as unknown as BasicSoundBank;
+
+    smoothPianoSoundBank(bank);
+    // Strictly idempotent on repeated calls
+    smoothPianoSoundBank(bank);
+
+    // Uniform L/R float makeup (+18 cB on R7, +70 cB on R11) — preserves SF2 initialAttenuation pan untouched!
+    for (const z of inst7.zones) {
+      expect(z.generators.find((g) => g.type === GeneratorTypes.gain)?.value).toBe(18);
+      expect(z.modulators.find((m) => m.destination === GeneratorTypes.attackVolEnv)?.transformAmount).toBe(1200);
+    }
+    for (const z of inst11.zones) {
+      expect(z.generators.find((g) => g.type === GeneratorTypes.gain)?.value).toBe(70);
+    }
+  });
+
   it.skipIf(!existsSync('public/soundfonts/abbey_steinway_d_v3.sf3'))(
     'attaches soft-felt hammer attack modulators, preserves per-register releaseVolEnv damper tails, and maintains strictly monotonic loudness across all 4 boundaries on the real 5-layer Abbey Steinway D SF3',
     async () => {

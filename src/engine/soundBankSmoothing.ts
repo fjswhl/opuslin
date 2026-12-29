@@ -43,6 +43,7 @@ const lazyDeclickWrappedSamples = new WeakSet<object>();
 const abbey5BrightnessInsts = new WeakSet<object>();
 const abbey5AttackInsts = new WeakSet<object>();
 const abbey5RepairedInsts = new WeakSet<object>();
+const abbey7MakeupInsts = new WeakSet<object>();
 const physicsAppliedZones = new WeakSet<object>();
 
 // Measured per-register key-tracked layer-bottom filter cutoffs (SF2 cents) for 5-layer Abbey Steinway D
@@ -319,12 +320,33 @@ function getAbbey5RangeIndex(name: string): number {
     name.startsWith('AB5range') ||
     name.startsWith('AbbeyV4_') ||
     name.startsWith('AbbeyV5_') ||
-    name.startsWith('AbbeyV6_')
+    name.startsWith('AbbeyV6_') ||
+    name.startsWith('AbbeyV7_')
   ) {
     const idx = Number(name.slice(8)) - 1;
     return idx >= 0 && idx < AB5_BRIGHTNESS_CAL.length ? idx : -1;
   }
   return -1;
+}
+
+/**
+ * Zero-clipping 32-bit-float headroom makeup for Abbey Steinway D v7 (`AbbeyV7_1..AbbeyV7_11`):
+ * v7 stores all 110 PCM channels strictly unclipped (`peak = 0.880`, zero `tanh` clipping) and
+ * executes all pan/boundary regulation via SF2 `initialAttenuation >= 0`; applying clean float
+ * makeup here lifts `R1..R10` (`+1.8 dB`) and `R11` (`+7.0 dB`) onto the concert-grand loudness
+ * target (`~-29.5 dBFS @ C4 v84`, matching live v6 `-21.5 dBFS` playback loudness with generous
+ * `fff` headroom and max adjacent register jump <= 0.8 dB).
+ */
+function applyAbbey7FloatHeadroomMakeup(inst: { name: string; zones: SmoothableZone[] }) {
+  if (!inst.name.startsWith('AbbeyV7_') || abbey7MakeupInsts.has(inst)) return;
+  const idx = Number(inst.name.slice(8)) - 1;
+  if (idx < 0 || idx >= AB5_BRIGHTNESS_CAL.length) return;
+  abbey7MakeupInsts.add(inst);
+  const makeupCb = idx === 10 ? 70 : 18;
+  for (const iz of inst.zones) {
+    if (!iz.sample) continue;
+    addGainCb(iz.generators, makeupCb);
+  }
 }
 
 function applyAbbey5VelBrightness(
@@ -824,6 +846,7 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
       applyAbbey5SoftFeltAttack(inst);
       applyAbbey5VelBrightness(inst, pz.keyRange.max);
       applyAbbey5LevelAndPanRepair(inst);
+      applyAbbey7FloatHeadroomMakeup(inst);
 
       // Group instrument zones sharing the exact same sample & keyRange
       const groups = new Map<string, typeof inst.zones>();
