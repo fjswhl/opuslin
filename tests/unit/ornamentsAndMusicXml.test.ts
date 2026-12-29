@@ -773,4 +773,162 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
     // Tied held bass F3~ (#13) must NOT be tagged as an untied grace ornament (keeps its full dotted-half hold!)
     expect(orns.find((o) => o.index === 13)).toBeUndefined();
   });
+
+  it('keeps Romantic turns, pralls, and short trills lyrical without pedaled-duration rushing or dead freezes, and preserves long Nachschlag trill flow', async () => {
+    const { realizeOrnamentMicroGestureV12 } = await import(
+      '../../src/engine/performance/ornamentNetV6'
+    );
+    setOrnamentNetV6(null);
+
+    // 1. Chopin Op. 9 No. 2 Bar 2 / Bar 26 style turn on an eighth note (`writtenGap=0.45s`)
+    //    even when sustain pedal shortens `host.d` to `0.18s` and neural `raw44` predicts extreme landing!
+    const turnHost: SimpleNote = { p: 72, s: 7.4, d: 0.18, v: 66, scoreTime: 6.818, scoreIndex: 0 };
+    const turnNext: SimpleNote = {
+      p: 84,
+      s: 7.85,
+      d: 0.65,
+      v: 78,
+      scoreTime: 7.273,
+      scoreIndex: 1,
+    };
+    const turnMark: ScoreOrnament = {
+      kind: 'turn',
+      index: 0,
+      pitch: 72,
+      upper: 73,
+      lower: 71,
+      next: 1,
+      writtenDuration: 0.45,
+      writtenGap: 0.45,
+      quarterSeconds: 0.9,
+      period: 'romantic',
+    };
+    // Test BOTH extreme-low landing (-1.2) and extreme-high landing (+2.0) + spiky timing16
+    for (const landLogit of [-1.2, 2.0]) {
+      const raw44 = new Array<number>(44).fill(0);
+      raw44[0] = Math.log2(6);
+      raw44[1] = landLogit;
+      for (let i = 0; i < 15; i++) raw44[2 + i] = i % 2 === 0 ? 1.4 : -1.2;
+      const out = realizeOrnamentMicroGestureV12(
+        turnHost,
+        turnMark,
+        undefined,
+        turnNext,
+        raw44,
+        0,
+      )!;
+      expect(out).toHaveLength(4);
+      const iois = [out[1].s - out[0].s, out[2].s - out[1].s, out[3].s - out[2].s];
+      const tail = turnNext.s - out[3].s;
+      for (const dt of iois) expect(dt).toBeGreaterThanOrEqual(0.085);
+      // Smooth adjacent-note flow (no jerky beginner stumble) and balanced arrival into C6 (no freeze or last-note hurry)
+      expect(Math.max(...iois) / Math.min(...iois)).toBeLessThanOrEqual(1.38);
+      expect(tail).toBeGreaterThanOrEqual(0.095);
+      expect(tail).toBeLessThanOrEqual(0.155);
+    }
+
+    // Rule fallback (`playOrnaments` with no neural engine) must also be smooth & unhurried
+    const fallbackTurn = playOrnaments([turnHost, turnNext], [turnMark], 42, 0).filter(
+      (n) => n.scoreTime === 6.818,
+    );
+    expect(fallbackTurn).toHaveLength(4);
+    const fbIois = [
+      fallbackTurn[1].s - fallbackTurn[0].s,
+      fallbackTurn[2].s - fallbackTurn[1].s,
+      fallbackTurn[3].s - fallbackTurn[2].s,
+    ];
+    expect(Math.min(...fbIois)).toBeGreaterThanOrEqual(0.09);
+    expect(turnNext.s - fallbackTurn[3].s).toBeLessThanOrEqual(0.145);
+
+    // 2. Sixteenth-note Romantic prall with pedaled short `host.d=0.07s` inside `0.22s` slot:
+    //    must NEVER collapse to 21-26 ms machine-gun twitches!
+    const prallHost: SimpleNote = {
+      p: 75,
+      s: 20.0,
+      d: 0.07,
+      v: 68,
+      scoreTime: 20.0,
+      scoreIndex: 0,
+    };
+    const prallNext: SimpleNote = {
+      p: 74,
+      s: 20.22,
+      d: 0.22,
+      v: 66,
+      scoreTime: 20.22,
+      scoreIndex: 1,
+    };
+    const prallMark: ScoreOrnament = {
+      kind: 'prall',
+      index: 0,
+      pitch: 75,
+      upper: 77,
+      lower: 74,
+      next: 1,
+      writtenDuration: 0.22,
+      writtenGap: 0.22,
+      quarterSeconds: 0.9,
+      period: 'romantic',
+    };
+    const rawPrall = new Array<number>(44).fill(0);
+    rawPrall[1] = -1.5; // would have produced 21 ms twitches before fix!
+    const prallOut = realizeOrnamentMicroGestureV12(
+      prallHost,
+      prallMark,
+      undefined,
+      prallNext,
+      rawPrall,
+      0,
+    )!;
+    expect(prallOut).toHaveLength(3);
+    expect(prallOut[1].s - prallOut[0].s).toBeGreaterThanOrEqual(0.058);
+    expect(prallOut[2].s - prallOut[1].s).toBeGreaterThanOrEqual(0.058);
+    expect(prallNext.s - prallOut[2].s).toBeGreaterThanOrEqual(0.06);
+
+    // 3. Long Nachschlag trill with negative neural `hostStretch` (-0.20):
+    //    must NOT shrink below `baseSpan` or leave a >120 ms dead pause before the closing grace notes!
+    const trillHost: SimpleNote = {
+      p: 77,
+      s: 30.0,
+      d: 0.85,
+      v: 67,
+      scoreTime: 30.0,
+      scoreIndex: 0,
+    };
+    const trillGrace: SimpleNote = {
+      p: 76,
+      s: 31.0,
+      d: 0.07,
+      v: 66,
+      scoreTime: 31.0,
+      scoreIndex: 1,
+    };
+    const trillMark: ScoreOrnament = {
+      kind: 'trill',
+      index: 0,
+      pitch: 77,
+      upper: 79,
+      lower: 75,
+      next: 1,
+      writtenDuration: 1.0,
+      writtenGap: 1.0,
+      quarterSeconds: 0.9,
+      period: 'romantic',
+      nachschlag: true,
+    };
+    const rawTrill = new Array<number>(44).fill(0);
+    rawTrill[0] = Math.log2(16);
+    rawTrill[1] = 2.4;
+    rawTrill[34] = -1.8; // negative hostStretch ~ -0.24
+    const trillOut = realizeOrnamentMicroGestureV12(
+      trillHost,
+      trillMark,
+      undefined,
+      trillGrace,
+      rawTrill,
+      0,
+    )!;
+    expect(trillOut.length).toBeGreaterThanOrEqual(12);
+    expect(trillGrace.s - trillOut[trillOut.length - 1].s).toBeLessThanOrEqual(0.11);
+  });
 });

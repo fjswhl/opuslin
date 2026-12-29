@@ -5458,6 +5458,11 @@ export function decodeOpuslinV12Performance(
     gUnaCorda[g] = ucSum / cnt;
   }
 
+  const era = inferEraV12(score.composer || '');
+  const isBaroque = era === 0;
+  const isClassical = era === 1;
+  const isRomantic = era === 2 || era === 3;
+
   const medLt = streamTempoAnchor
     ? streamTempoAnchor.medLt
     : gCount > 0
@@ -5474,6 +5479,106 @@ export function decodeOpuslinV12Performance(
     } else {
       const lim = gDirected[g] ? 1.75 : 1.65;
       gStretch[g] = Math.pow(2, -(lim * Math.tanh(lt / lim)));
+    }
+  }
+
+  // Concert-pianist agogic poise on ornamented host beats:
+  // Prevent amateur rushing right into/through turns, pralls, mordents, and short trills,
+  // integrating MicroGestureHeadV12's neural `hostStretch` directly into the shared LH/RH
+  // beat grid (with smooth feathering on neighboring beats so both hands breathe together!).
+  if (gCount >= 2) {
+    const baseStretch = Float64Array.from(gStretch);
+    const maxYield = isRomantic ? 1.24 : isClassical ? 1.14 : isBaroque ? 1.08 : 1.18;
+    const turnComfort = isRomantic ? 0.48 : isClassical ? 0.35 : isBaroque ? 0.3 : 0.42;
+    const shortOrnComfort = isRomantic ? 0.24 : isClassical ? 0.195 : isBaroque ? 0.175 : 0.215;
+    const featherAdd = new Float64Array(gCount);
+    const featherCap = new Float64Array(gCount);
+
+    for (let g = 0; g < gCount - 1; g++) {
+      if (gHold[g]) continue;
+      const [s, e] = spans[g];
+      let bestNeed = 0;
+      let hasMelodicOrn = false;
+      let isShortHost = false;
+      let bestNeuralMul = 1.0;
+
+      for (let i = s; i < e; i++) {
+        const nt = notes[i];
+        const fOff = i * F;
+        if (nt.notation?.[3] || nt.graceOrder || (nt.notation?.[8] ?? 0) > 0) continue;
+        const ornK =
+          nt.ornamentKind ?? ((nt.notation?.[0] ?? 0) > 0 || features176[fOff + 59] > 0.5 ? 1 : 0);
+        if (ornK < 1 || ornK > 5) continue;
+        hasMelodicOrn = true;
+        const slotSec = Math.max(0.04, nt.length * gRefSpq[g]);
+        let comfort = 0;
+        if (ornK === 2 || ornK === 3) {
+          isShortHost = true;
+          comfort = turnComfort;
+        } else if (nt.length <= 0.65) {
+          isShortHost = true;
+          comfort = shortOrnComfort;
+        }
+        if (comfort > 0) {
+          const need = comfort / slotSec;
+          if (need > bestNeed) bestNeed = need;
+        }
+        const rawMg = microGesturePreds?.[i];
+        if (rawMg && rawMg.length >= 35) {
+          const hs = 0.25 * Math.tanh(rawMg[34]);
+          // Allow neural agogic breadth on ornaments, never rushing compression on short ornaments
+          const mul = Math.pow(2, clamp(hs, isShortHost ? -0.02 : -0.06, 0.22) * 0.65);
+          if (mul > bestNeuralMul) bestNeuralMul = mul;
+        }
+      }
+      if (!hasMelodicOrn) continue;
+
+      // Local melodic pulse around g (median of neighboring non-hold beats)
+      const lo = Math.max(0, g - 6);
+      const hi = Math.min(gCount - 1, g + 6);
+      const win: number[] = [];
+      for (let k = lo; k <= hi; k++) {
+        if (!gHold[k]) win.push(baseStretch[k]);
+      }
+      win.sort((a, b) => a - b);
+      const localPulse = win.length > 0 ? win[win.length >> 1] : 1.0;
+
+      const noRushFloor = isShortHost
+        ? Math.max(localPulse * 1.02, 0.98)
+        : Math.max(localPulse * 0.97, 0.92);
+      const maxStretch = Math.max(localPulse, 1.0) * maxYield;
+      const comfortTarget = bestNeed > 0 ? Math.min(bestNeed, maxStretch) : 0;
+      const desired = Math.min(
+        maxStretch,
+        Math.max(baseStretch[g] * bestNeuralMul, noRushFloor, comfortTarget),
+      );
+      const delta = desired - gStretch[g];
+      if (delta > 0.015) {
+        gStretch[g] = desired;
+        if (desired > gExpressiveStretch[g]) {
+          gExpressiveStretch[g] = Math.min(2.85, gExpressiveStretch[g] + delta * 0.85);
+        }
+        // Feather poise smoothly into preceding beat (prevents lunging into the ornament)
+        // and gently onto the landing beat (allows natural arrival & pulse resumption).
+        if (g > 0 && !gHold[g - 1] && gQ[g] - gQ[g - 1] <= 1.05) {
+          featherAdd[g - 1] = Math.max(featherAdd[g - 1], delta * 0.5);
+          featherCap[g - 1] = Math.max(featherCap[g - 1], desired * 0.98);
+        }
+        if (g + 1 < gCount && !gHold[g + 1] && gQ[g + 1] - gQ[g] <= 1.05) {
+          featherAdd[g + 1] = Math.max(featherAdd[g + 1], delta * 0.25);
+          featherCap[g + 1] = Math.max(featherCap[g + 1], desired * 0.96);
+        }
+      }
+    }
+    for (let g = 0; g < gCount; g++) {
+      if (featherAdd[g] > 0) {
+        const nextS = Math.min(featherCap[g], gStretch[g] + featherAdd[g]);
+        const d = nextS - gStretch[g];
+        if (d > 0) {
+          gStretch[g] = nextS;
+          gExpressiveStretch[g] = Math.min(2.85, gExpressiveStretch[g] + d * 0.85);
+        }
+      }
     }
   }
 
@@ -5629,10 +5734,6 @@ export function decodeOpuslinV12Performance(
     else if (nextOk) gVelShift[g] = 0.08 * (gTopVel[g + 1] - gTopVel[g]);
   }
 
-  const era = inferEraV12(score.composer || '');
-  const isBaroque = era === 0;
-  const isClassical = era === 1;
-
   const outNotes = new Array<Performance['notes'][number]>(n);
   const writtenDurArr = new Float64Array(n);
   let ornamentContext: Record<number, OrnamentContextTuple> | undefined;
@@ -5688,10 +5789,11 @@ export function decodeOpuslinV12Performance(
       const writtenDurSec = Math.max(0.025, nt.length * localSpq);
       writtenDurArr[i] = writtenDurSec;
       let artFactor = Math.pow(2, clamp(pred12[off + 4], -2.2, 1.4));
-      const isUnfoldedTrillHost =
-        (nt.ornamentKind === 1 || (nt.ornamentKind === undefined && (nt.notation?.[0] ?? 0) > 0)) &&
-        nt.length >= 0.5;
-      if (isUnfoldedTrillHost) artFactor = Math.max(artFactor, 0.9);
+      const isUnfoldedOrnHost =
+        (((nt.ornamentKind ?? 0) >= 1 && (nt.ornamentKind ?? 0) <= 5) ||
+          (nt.ornamentKind === undefined && (nt.notation?.[0] ?? 0) > 0)) &&
+        !nt.notation?.[3];
+      if (isUnfoldedOrnHost) artFactor = Math.max(artFactor, 0.92);
       const isSlurLegato =
         Boolean((nt.slurBeam?.[0] || nt.slurBeam?.[1]) && !nt.slurBeam?.[2]) &&
         !nt.notation?.[3] &&

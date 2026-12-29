@@ -276,11 +276,21 @@ export function realizeOrnamentFromPred(
   const stretch = next && mark.writtenGap > 0 ? clamp(gap / mark.writtenGap, 0.4, 2.5) : 1.0;
   const writtenSpan = Math.min(gap, mark.writtenDuration * stretch);
   const measured = mark.second !== undefined || mark.last !== undefined;
+  // Melodic ornaments (turns, pralls, mordents, trills, tremolos) live inside their written
+  // rhythmic slot (`writtenSpan = min(gap, writtenDuration * stretch)`), NEVER crushed into a
+  // short pedaled single-note finger-lift duration `host.d`!
   const carry =
     measured ||
     mark.tailTurn ||
     mark.kind === 'tremolo' ||
-    (mark.kind === 'trill' && mark.writtenDuration >= mark.quarterSeconds);
+    mark.kind === 'turn' ||
+    mark.kind === 'reverseturn' ||
+    mark.kind === 'prall' ||
+    mark.kind === 'mordent' ||
+    mark.kind === 'prallmordent' ||
+    mark.kind === 'upprall' ||
+    mark.kind === 'downprall' ||
+    mark.kind === 'trill';
   const baseSpan = carry && next ? writtenSpan : Math.min(Math.max(0.045, host.d), writtenSpan);
   if (baseSpan < 0.045) return null;
 
@@ -347,12 +357,16 @@ export function realizeOrnamentFromPred(
 
   // Safely apply neural `pred.hostStretch` within available slack without ever shifting `host.s` or `next.s`
   // (keeps `FollowScorePanel` timeline & cross-hand chord synchronization 100% intact!).
+  // Never shrink a long trill or Nachschlag trill below `baseSpan` — shrinking leaves an unnatural
+  // dead gap before the closing turn / resolution!
   const hostStretchOct = clamp(pred.hostStretch ?? 0, -0.22, 0.22);
-  const stretchMul = Math.pow(2, hostStretchOct * 0.55); // [0.90, 1.12]
+  const rawStretchMul = Math.pow(2, hostStretchOct * 0.55); // [0.90, 1.12]
+  const protectFullSpan = mark.kind === 'trill' && (baseSpan >= 0.55 || hasNachschlag);
+  const stretchMul = protectFullSpan ? Math.max(1.0, rawStretchMul) : rawStretchMul;
   const maxSafeSpan = next ? Math.max(baseSpan, gap - 0.01) : baseSpan * 1.12;
   const span = clamp(
     baseSpan * stretchMul,
-    Math.max(0.045, baseSpan * 0.9),
+    Math.max(0.045, protectFullSpan ? baseSpan : baseSpan * 0.9),
     Math.min(maxSafeSpan, baseSpan * 1.12),
   );
   const rateStretch = Math.pow(2, -hostStretchOct * 0.28);
@@ -475,7 +489,10 @@ export function realizeOrnamentFromPred(
           p < 62 ? 13.8 : 16.6,
         )
       : clamp(neuralRate, 9.0, 16.6);
-    const maxFeasible = Math.max(3, Math.floor(span / 0.046));
+    const maxFeasible = Math.max(
+      3,
+      Math.floor(span / (isLongTrill ? 0.046 : isRomantic ? 0.06 : 0.05)),
+    );
     let targetK = mark.beats
       ? Math.round(mark.beats)
       : clamp(
@@ -502,24 +519,76 @@ export function realizeOrnamentFromPred(
     return null;
 
   const k = pitches.length;
+  const isTurn = kind === 'turn' || kind === 'reverseturn';
   const isShortWave = kind === 'prall' || kind === 'mordent';
   const isPrepared =
     kind === 'prallmordent' || kind === 'downprall' || kind === 'upprall' || pitches[0] === upper;
-  const defaultNeuralLanding =
-    kind === 'trill'
-      ? clamp(
-          Math.max(pred.landing, (k - 1) / (k + (isLongTrill ? 0.06 : 0.15))),
-          0.6,
-          isLongTrill ? 0.978 : 0.965,
-        )
-      : isShortWave
-        ? clamp(Math.min(pred.landing, ((k - 1) * 0.075) / Math.max(0.05, span)), 0.25, 0.68)
-        : clamp(pred.landing, isPrepared ? 0.42 : 0.3, 0.88);
+  let defaultNeuralLanding: number;
+  if (kind === 'trill') {
+    if (isLongTrill) {
+      defaultNeuralLanding = clamp(Math.max(pred.landing, (k - 1) / (k + 0.06)), 0.6, 0.978);
+    } else {
+      // Short trills (k = 3..6): flow evenly into `next` so the last trill note never rushes
+      // (nor stalls) before the resolution.
+      const flowLanding = (k - 1) / (k + 0.08);
+      defaultNeuralLanding = clamp(
+        pred.landing,
+        Math.max(0.58, flowLanding - 0.04),
+        Math.min(0.84, (k - 1) / k + 0.015),
+      );
+    }
+  } else if (isTurn) {
+    // Era- and tempo-calibrated singing turn pace: flows seamlessly into `next` on short/medium
+    // host beats (landing capped near `(k-1)/k` so neither the body nor the final note hurries!),
+    // and settles calmly on long held notes.
+    const idealStepSec = isRomantic
+      ? clamp(0.068 + 0.048 * beatSec, 0.082, 0.128)
+      : era === 1
+        ? clamp(0.056 + 0.036 * beatSec, 0.068, 0.108)
+        : clamp(0.052 + 0.032 * beatSec, 0.062, 0.098);
+    if (span <= k * idealStepSec * 1.25) {
+      const flowLanding = (k - 1) / (k + 0.08);
+      defaultNeuralLanding = clamp(
+        pred.landing,
+        flowLanding - 0.03,
+        Math.min(0.83, (k - 1) / k + 0.01),
+      );
+    } else {
+      const nominal = clamp(((k - 1) * idealStepSec) / span, 0.24, 0.76);
+      defaultNeuralLanding = clamp(pred.landing, nominal * 0.82, Math.min(0.8, nominal * 1.32));
+    }
+  } else if (isShortWave) {
+    // Physically playable concert-grand prall/mordent pace: never crushes into <50 ms twitches!
+    const idealStepSec = isRomantic
+      ? clamp(0.056 + 0.026 * beatSec, 0.064, 0.088)
+      : clamp(0.048 + 0.02 * beatSec, 0.052, 0.072);
+    if (span <= k * idealStepSec * 1.18) {
+      const flowLanding = (k - 1) / (k + 0.12);
+      defaultNeuralLanding = clamp(
+        pred.landing,
+        flowLanding - 0.04,
+        Math.min(0.7, (k - 1) / k + 0.015),
+      );
+    } else {
+      const nominal = clamp(((k - 1) * idealStepSec) / span, 0.18, 0.66);
+      defaultNeuralLanding = clamp(pred.landing, nominal * 0.82, Math.min(0.7, nominal * 1.26));
+    }
+  } else {
+    const idealStepSec = isRomantic
+      ? clamp(0.06 + 0.032 * beatSec, 0.068, 0.1)
+      : clamp(0.05 + 0.024 * beatSec, 0.056, 0.082);
+    const nominal = clamp(((k - 1) * idealStepSec) / Math.max(0.05, span), 0.34, 0.82);
+    defaultNeuralLanding = clamp(
+      pred.landing,
+      Math.max(0.36, nominal * 0.82),
+      Math.min(0.86, nominal * 1.25),
+    );
+  }
   const inferredLanding =
     mark.second === undefined
       ? defaultNeuralLanding
       : mark.second + (1 - mark.second) * ((k - 2) / Math.max(1, k - 1));
-  const landing = clamp(mark.last ?? inferredLanding, 0.2, 0.98);
+  const landing = clamp(mark.last ?? inferredLanding, 0.18, 0.98);
 
   const onsets: number[] = [];
   if (mark.second !== undefined && k > 2) {
@@ -589,11 +658,29 @@ export function realizeOrnamentFromPred(
       onsets.push(acc);
     }
   } else {
-    const splineStrength = 0.88;
-    for (let i = 0; i < k; i++) {
-      const u = i / (k - 1);
-      const nu = u * (1 - splineStrength) + interp16(pred.timing16, u) * splineStrength;
-      onsets.push(nu * landing * span);
+    // Smooth weighted intervals: preserves neural `timing16` expressive shaping (graceful entry
+    // & vocal taper) while forbidding <48 ms machine-gun twitches or jerky adjacent speed spikes.
+    const weights = new Float64Array(k - 1);
+    for (let i = 0; i < k - 1; i++) {
+      const nLo = interp16(pred.timing16, i / (k - 1));
+      const nHi = interp16(pred.timing16, (i + 1) / (k - 1));
+      const neuralW = clamp((nHi - nLo) * (k - 1), 0.74, 1.34);
+      const baseW = i === 0 ? (isPrepared ? 1.08 : 1.04) : i === k - 2 ? 1.02 : 0.96;
+      weights[i] = 0.45 * baseW + 0.55 * neuralW;
+    }
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 1; i < k - 1; i++) {
+        if (weights[i] > weights[i - 1] * 1.3) weights[i] = weights[i - 1] * 1.3;
+        else if (weights[i] < weights[i - 1] / 1.3) weights[i] = weights[i - 1] / 1.3;
+      }
+    }
+    let wTotal = 0;
+    for (let i = 0; i < k - 1; i++) wTotal += weights[i];
+    onsets.push(0);
+    let acc = 0;
+    for (let i = 1; i < k; i++) {
+      acc += (weights[i - 1] / wTotal) * landing * span;
+      onsets.push(acc);
     }
   }
 

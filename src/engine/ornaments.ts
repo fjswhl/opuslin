@@ -281,15 +281,21 @@ function performMark(
   // A pedal tail or legato overlap is not extra time in which to insert attacks.
   const stretch = next && mark.writtenGap > 0 ? clamp(gap / mark.writtenGap, 0.4, 2.5) : 1;
   const writtenSpan = Math.min(gap, mark.writtenDuration * stretch);
-  // A long trill carries the phrase into its written resolution, even when a
-  // model predicts a short key release for the single unornamented host.
+  // Melodic ornaments occupy their written rhythmic slot (`writtenSpan`), never crushed
+  // down to a pedaled single-note finger-lift duration `n.d`.
   const measured = mark.second !== undefined || mark.last !== undefined;
   const carry =
     measured ||
     mark.tailTurn ||
     mark.kind === 'tremolo' ||
-    (mark.kind === 'trill' && mark.writtenDuration >= mark.quarterSeconds);
-  // Allow a clipped key a short flourish if there is room before the next onset.
+    mark.kind === 'turn' ||
+    mark.kind === 'reverseturn' ||
+    mark.kind === 'prall' ||
+    mark.kind === 'mordent' ||
+    mark.kind === 'prallmordent' ||
+    mark.kind === 'upprall' ||
+    mark.kind === 'downprall' ||
+    mark.kind === 'trill';
   const span = carry && next ? writtenSpan : Math.min(Math.max(0.045, n.d), writtenSpan);
   if (span < 0.018 || n.p !== mark.pitch) return [n];
   if (mark.kind === 'tremolo' && mark.beats) {
@@ -366,10 +372,36 @@ function performMark(
   const last = pitches.length - 1;
   const prepared = mark.kind === 'prallmordent' || pitches[0] === mark.upper;
   const full = mark.kind === 'trill';
-  // Short waves brush past the principal, whereas a trill occupies its host.
-  const defaultLanding = full
-    ? last / (last + 0.35)
-    : Math.min(prepared ? 0.78 : 0.54, ((last * interval) / span) * (prepared ? 1.12 : 0.78));
+  const isTurn = mark.kind === 'turn' || mark.kind === 'reverseturn';
+  const isShortWave = mark.kind === 'prall' || mark.kind === 'mordent';
+  const isRomantic = mark.period === 'romantic' || !mark.period;
+  // Smooth concert-pianist landing discipline (aligned with OrnamentNetV6 / MicroGestureHeadV12):
+  // short/medium turns & pralls flow smoothly into `next` instead of rushing then stalling.
+  let defaultLanding: number;
+  if (full) {
+    defaultLanding = last / (last + 0.35);
+  } else if (isTurn) {
+    const idealStep = isRomantic
+      ? clamp(0.068 + 0.048 * beat, 0.082, 0.128)
+      : clamp(0.054 + 0.034 * beat, 0.064, 0.104);
+    defaultLanding =
+      span <= pitches.length * idealStep * 1.25
+        ? last / (pitches.length + 0.08)
+        : clamp((last * idealStep) / span, 0.24, 0.78);
+  } else if (isShortWave) {
+    const idealStep = isRomantic
+      ? clamp(0.056 + 0.026 * beat, 0.064, 0.088)
+      : clamp(0.048 + 0.02 * beat, 0.052, 0.072);
+    defaultLanding =
+      span <= pitches.length * idealStep * 1.18
+        ? last / (pitches.length + 0.12)
+        : clamp((last * idealStep) / span, 0.18, 0.66);
+  } else {
+    defaultLanding = Math.min(
+      prepared ? 0.78 : 0.62,
+      ((last * interval) / span) * (prepared ? 1.12 : 0.92),
+    );
+  }
   // When only the second attack is written, fit the unwritten attacks after it.
   const inferredLanding =
     mark.second === undefined
@@ -377,7 +409,12 @@ function performMark(
       : mark.second + ((1 - mark.second) * (last - 1)) / last;
   const landing = clamp(mark.last ?? inferredLanding, 0.002, 0.999);
   const risingIntoMark = previous && previous.p < n.p;
-  const leadWeight = prepared ? 1.45 + 0.35 * character + (risingIntoMark ? 0.35 : 0) : 1.12;
+  const leadWeight =
+    isTurn || isShortWave
+      ? (prepared ? 1.1 : 1.06) + 0.06 * character + (risingIntoMark ? 0.04 : 0)
+      : prepared
+        ? 1.24 + 0.16 * character + (risingIntoMark ? 0.12 : 0)
+        : 1.08;
   const accelerate =
     mark.accelerate ??
     (full && last > 4 && last <= 12 && mark.period !== 'classical' && mark.period !== 'baroque');

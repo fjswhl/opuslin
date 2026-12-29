@@ -141,4 +141,50 @@ describe('listening defaults, no-cache AI generation, and random seeds', () => {
     expect(typeof catalog.hasCachedPages).toBe('function');
     vi.unstubAllGlobals();
   });
+
+  it('forwards edition ornaments and arpeggios into modelScore so Rubato v12 sees turns, pralls, and trills during listening', async () => {
+    const midi = makeSimplePianoMidi();
+    let capturedRequest: RenderRequest | undefined;
+    renderLocalMock.mockImplementation(async (request: RenderRequest) => {
+      capturedRequest = request;
+      return {
+        notes: request.score.notes.map((n) => ({ p: n.p, s: n.s, d: n.d, v: n.v, scoreTime: n.s })),
+        pedals: [],
+        tempo: [[0, 0, 0] as [number, number, number]],
+        backend: 'WASM' as const,
+      };
+    });
+
+    const controller = new AbortController();
+    await performForListening(
+      midi,
+      '\\header { composer = "Frédéric Chopin" } \\score { { c4 e4 g4 } }',
+      null,
+      () => {},
+      controller.signal,
+      undefined,
+      {
+        ornaments: [
+          {
+            kind: 'turn',
+            index: 1,
+            pitch: 64,
+            upper: 65,
+            lower: 63,
+            previous: 0,
+            next: 2,
+            writtenGap: 0.5,
+            writtenDuration: 0.5,
+            quarterSeconds: 0.5,
+            period: 'romantic',
+          },
+        ],
+        rawAnnotations: [{ bar: 1, num: 0, den: 4 }],
+      },
+    );
+
+    expect(capturedRequest).toBeDefined();
+    expect(capturedRequest!.score.notes[1].ornamentKind).toBe(2);
+    expect(capturedRequest!.score.notes[0].arpeggio).toBe(true);
+  });
 });
