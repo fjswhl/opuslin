@@ -10,7 +10,8 @@ export const defaultArpeggioMs = 240;
 
 export function restorePerformance(score: Midi, principals: SimpleNote[], annotations: RawArpeggioAnnotation[],
   sweep: number, ornaments: ScoreOrnament[], seed: number, flourish = 0, nativeArpeggios = false, styleId = 0,
-  ornamentContext?: Performance['ornamentContext']) {
+  ornamentContext?: Performance['ornamentContext'],
+  microGesturePreds?: Performance['microGesturePreds']) {
   const indexed = ornaments.length ? principals.map((n,scoreIndex) => ({...n,scoreIndex})) : principals;
   // OpuslinRubato v5/v6 synthesizes cross-hand neural arpeggio rolls natively inside the Flow model;
   // keep its organic rolls unless the user explicitly overrides the arpeggio sweep slider.
@@ -22,7 +23,7 @@ export function restorePerformance(score: Midi, principals: SimpleNote[], annota
       }
     : restoreArpeggios(score, indexed, annotations, sweep);
   if (!ornaments.length) return fixed;
-  const notes = playOrnaments(fixed.notes, ornaments, seed, flourish, undefined, styleId, ornamentContext);
+  const notes = playOrnaments(fixed.notes, ornaments, seed, flourish, undefined, styleId, ornamentContext, microGesturePreds);
   return {notes, arpeggios:fixed.arpeggios, duration:notes.reduce((end,n) => Math.max(end,n.s+n.d),0)};
 }
 
@@ -36,6 +37,7 @@ export function renderPerformance(original: Performance, seed: number, score: Mi
   const flourish = (style?.ornaments ?? 0)/100;
   const styleId = original.styleId ?? 0;
   const ornamentContext = original.ornamentContext;
+  const microGesturePreds = original.microGesturePreds;
   const warp = timeChange(original.tempo, style);
   const nativeOnly = Boolean(original.nativeArpeggios) && sweep === defaultArpeggioMs;
   let notes: SimpleNote[];
@@ -43,14 +45,17 @@ export function renderPerformance(original: Performance, seed: number, score: Mi
   let restored: SimpleNote[];
   if (nativeOnly) {
     fixed = restorePerformance(
-      score, principals, annotations, sweep, ornaments, seed, flourish, true, styleId, ornamentContext,
+      score, principals, annotations, sweep, ornaments, seed, flourish, true, styleId, ornamentContext, microGesturePreds,
     );
     restored = retimeNotes(fixed.notes, warp);
     notes = restored;
   } else {
-    notes = retimeNotes(playOrnaments(principals, ornaments, seed, flourish, undefined, styleId, ornamentContext), warp);
+    notes = retimeNotes(
+      playOrnaments(principals, ornaments, seed, flourish, undefined, styleId, ornamentContext, microGesturePreds),
+      warp,
+    );
     fixed = restorePerformance(
-      score, principals, annotations, sweep, ornaments, seed, flourish, false, styleId, ornamentContext,
+      score, principals, annotations, sweep, ornaments, seed, flourish, false, styleId, ornamentContext, microGesturePreds,
     );
     restored = retimeNotes(fixed.notes, warp);
   }

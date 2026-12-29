@@ -21,7 +21,8 @@ import { StandLink } from '../music/StandLink';
 import { albumArt, albumHref, albumSize, albumTitle, useAlbumIndex, type Album } from './albumIndex';
 import { cycles, eras, genres, inCycleOrder, leads, pieceHref, piecesFor, searchCatalogue, type Catalogue, type Piece } from './browseIndex';
 import { canonicalComposer } from './composerNames';
-import { BrowseBack, useBrowseReturn } from './browseReturn';
+import { useBrowseReturn } from './browseReturn';
+import { CatalogPageHeader } from './CatalogPageHeader';
 import {
   curatedSetsHeading,
   guideHref,
@@ -899,7 +900,13 @@ function Browser({data, pathname, openScore}: {data: Catalogue; pathname: string
       options={[['name',t('按曲名')],['composer',t('按作曲家')]]}/>}
   </div>;
   return <div onClickCapture={remember}>
-    {!home && <><BrowseBack/><h1>{title}</h1></>}
+    {!home && (
+      <CatalogPageHeader
+        back
+        kicker={genre ? t('按体裁') : period ? t('按时期') : t('曲库')}
+        title={title}
+      />
+    )}
     {home ? <Home data={data} openScore={openScore}/> :
       path === 'genres' ? <Genres data={data}/> :
       path === 'periods' ? <Eras data={data}/> :

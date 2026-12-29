@@ -48,6 +48,14 @@ const FFT_N = 4096;
 const FFT_HALF = FFT_N / 2 + 1; // 2049
 const FFT_PLAN = getRadix2FftPlan(FFT_N);
 
+// Reusable scratch buffers across computeTranskunMelChunk calls (single-threaded worker)
+const scratchRe = new Float32Array(FFT_N);
+const scratchIm = new Float32Array(FFT_N);
+const scratchPowerA = new Float32Array(FFT_HALF);
+const scratchPowerB = new Float32Array(FFT_HALF);
+let scratchPadded: Float32Array | null = null;
+let scratchFrameBuf: Float32Array | null = null;
+
 function decodeBase64Float32(b64: string): Float32Array {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
@@ -95,18 +103,21 @@ export function buildTranskunDspTables(raw: TranskunDspJson): TranskunDspTables 
 }
 
 /**
- * In-place radix-2 complex FFT of length 4096 (input is real in `re`, `im` zeroed).
+ * In-place radix-2 complex FFT of length 4096 (single real windowed channel in `re`, `im` zeroed).
  * Writes ortho-normalized power spectrum `(|X[k]|^2) / 4096` for `k = 0..2048` into `powerOut`.
+ * Used as a fallback when `nChannels` is odd.
  */
 function realFft4096Power(
-  input: Float32Array,
+  frameBuf: Float32Array,
+  wins: Float32Array,
+  wBase: number,
   re: Float32Array,
   im: Float32Array,
   powerOut: Float32Array,
 ): void {
   const { bitRev } = FFT_PLAN;
   for (let i = 0; i < FFT_N; i++) {
-    re[bitRev[i]] = input[i];
+    re[bitRev[i]] = frameBuf[i] * wins[wBase + i];
     im[i] = 0;
   }
 
@@ -121,6 +132,62 @@ function realFft4096Power(
 }
 
 /**
+ * Packs two real windowed channels `a[n] = frameBuf[n] * wins[wBaseA + n]` and
+ * `b[n] = frameBuf[n] * wins[wBaseB + n]` into one complex signal `z[n] = a[n] + j * b[n]`,
+ * runs a single 4096-point radix-2 FFT, and separates both ortho-normalized power spectra
+ * `(|A[k]|^2) / 4096` and `(|B[k]|^2) / 4096` for `k = 0..2048` via Hermitian symmetry.
+ */
+function dualRealFft4096Power(
+  frameBuf: Float32Array,
+  wins: Float32Array,
+  wBaseA: number,
+  wBaseB: number,
+  re: Float32Array,
+  im: Float32Array,
+  powerAOut: Float32Array,
+  powerBOut: Float32Array,
+): void {
+  const { bitRev } = FFT_PLAN;
+  for (let i = 0; i < FFT_N; i++) {
+    const x = frameBuf[i];
+    const bi = bitRev[i];
+    re[bi] = x * wins[wBaseA + i];
+    im[bi] = x * wins[wBaseB + i];
+  }
+
+  FFT_PLAN.transformBitReversed(re, im);
+
+  const invN = 1.0 / FFT_N;
+  const quarterInvN = 0.25 * invN;
+  const nyq = FFT_N >> 1; // 2048
+
+  // DC (k = 0) and Nyquist (k = 2048) bins are purely real for both real inputs
+  const r0 = re[0];
+  const i0 = im[0];
+  powerAOut[0] = r0 * r0 * invN;
+  powerBOut[0] = i0 * i0 * invN;
+
+  const rNyq = re[nyq];
+  const iNyq = im[nyq];
+  powerAOut[nyq] = rNyq * rNyq * invN;
+  powerBOut[nyq] = iNyq * iNyq * invN;
+
+  for (let k = 1; k < nyq; k++) {
+    const m = FFT_N - k;
+    const rk = re[k];
+    const ik = im[k];
+    const rm = re[m];
+    const imM = im[m];
+    const aRe = rk + rm;
+    const aIm = ik - imM;
+    const bRe = ik + imM;
+    const bIm = rm - rk;
+    powerAOut[k] = (aRe * aRe + aIm * aIm) * quarterInvN;
+    powerBOut[k] = (bRe * bRe + bIm * bIm) * quarterInvN;
+  }
+}
+
+/**
  * Computes exact Transkun log-mel input tensor `[1, nFrames, nMels, nChannels]`
  * for a 16-second mono 44.1 kHz audio slice (`length === ceil(16 * 44100) = 705600`).
  */
@@ -131,19 +198,30 @@ export function computeTranskunMelChunk(
   const { hopSize, windowSize, nFrames, nMels, nChannels, wins, eps, logEps, negLogEpsInv } = dsp;
   const lPad = windowSize >> 1; // 2048
   const paddedLen = (nFrames - 1) * hopSize + windowSize;
-  const padded = new Float32Array(paddedLen);
+
+  if (scratchPadded === null || scratchPadded.length !== paddedLen) {
+    scratchPadded = new Float32Array(paddedLen);
+  } else {
+    scratchPadded.fill(0, 0, lPad);
+    scratchPadded.fill(0, lPad + slice44k.length, paddedLen);
+  }
+  const padded = scratchPadded;
   padded.set(slice44k, lPad);
 
-  // Exact PyTorch frame-level mean & unbiased std across all [nFrames, windowSize] elements
+  // Exact PyTorch frame-level mean & unbiased std across all [nFrames, windowSize] elements,
+  // computed in a single pass over `paddedLen` using each sample's frame overlap count.
   const totalElems = nFrames * windowSize;
   let sum = 0;
   let sumSq = 0;
-  for (let f = 0; f < nFrames; f++) {
-    const base = f * hopSize;
-    for (let j = 0; j < windowSize; j++) {
-      const v = padded[base + j];
-      sum += v;
-      sumSq += v * v;
+  const lastFrame = nFrames - 1;
+  for (let i = 0; i < paddedLen; i++) {
+    const fMin = i < windowSize ? 0 : Math.floor((i - windowSize + hopSize) / hopSize);
+    const fMax = Math.min(lastFrame, Math.floor(i / hopSize));
+    const count = fMax - fMin + 1;
+    if (count > 0) {
+      const v = padded[i];
+      sum += v * count;
+      sumSq += v * v * count;
     }
   }
   const mean = sum / totalElems;
@@ -151,11 +229,14 @@ export function computeTranskunMelChunk(
   const invStd = 1.0 / (Math.sqrt(variance) + 1e-8);
 
   const out = new Float32Array(nFrames * nMels * nChannels);
-  const frameBuf = new Float32Array(windowSize);
-  const winBuf = new Float32Array(windowSize);
-  const re = new Float32Array(FFT_N);
-  const im = new Float32Array(FFT_N);
-  const power = new Float32Array(FFT_HALF);
+  if (scratchFrameBuf === null || scratchFrameBuf.length !== windowSize) {
+    scratchFrameBuf = new Float32Array(windowSize);
+  }
+  const frameBuf = scratchFrameBuf;
+  const re = scratchRe;
+  const im = scratchIm;
+  const powerA = scratchPowerA;
+  const powerB = scratchPowerB;
 
   const { melStart, melLen, melOffset, melWeights } = dsp;
 
@@ -166,22 +247,47 @@ export function computeTranskunMelChunk(
     }
     const frameOutBase = f * nMels * nChannels;
 
-    for (let ch = 0; ch < nChannels; ch++) {
-      const wBase = ch * windowSize;
-      for (let j = 0; j < windowSize; j++) {
-        winBuf[j] = frameBuf[j] * wins[wBase + j];
-      }
-      realFft4096Power(winBuf, re, im, power);
+    for (let ch = 0; ch < nChannels; ch += 2) {
+      if (ch + 1 < nChannels) {
+        dualRealFft4096Power(
+          frameBuf,
+          wins,
+          ch * windowSize,
+          (ch + 1) * windowSize,
+          re,
+          im,
+          powerA,
+          powerB,
+        );
 
-      for (let m = 0; m < nMels; m++) {
-        const s0 = melStart[m];
-        const len = melLen[m];
-        const wOff = melOffset[m];
-        let acc = 0;
-        for (let k = 0; k < len; k++) {
-          acc += power[s0 + k] * melWeights[wOff + k];
+        for (let m = 0; m < nMels; m++) {
+          const s0 = melStart[m];
+          const len = melLen[m];
+          const wOff = melOffset[m];
+          let accA = 0;
+          let accB = 0;
+          for (let k = 0; k < len; k++) {
+            const w = melWeights[wOff + k];
+            accA += powerA[s0 + k] * w;
+            accB += powerB[s0 + k] * w;
+          }
+          const outIdx = frameOutBase + m * nChannels + ch;
+          out[outIdx] = (Math.log(accA + eps) - logEps) * negLogEpsInv;
+          out[outIdx + 1] = (Math.log(accB + eps) - logEps) * negLogEpsInv;
         }
-        out[frameOutBase + m * nChannels + ch] = (Math.log(acc + eps) - logEps) * negLogEpsInv;
+      } else {
+        realFft4096Power(frameBuf, wins, ch * windowSize, re, im, powerA);
+
+        for (let m = 0; m < nMels; m++) {
+          const s0 = melStart[m];
+          const len = melLen[m];
+          const wOff = melOffset[m];
+          let acc = 0;
+          for (let k = 0; k < len; k++) {
+            acc += powerA[s0 + k] * melWeights[wOff + k];
+          }
+          out[frameOutBase + m * nChannels + ch] = (Math.log(acc + eps) - logEps) * negLogEpsInv;
+        }
       }
     }
   }

@@ -4,18 +4,24 @@ import { describe, expect, it } from 'vitest';
 import { SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
 import { DEFAULT_TIMBRE_ID, PIANO_PRESETS } from '@/engine/pianoAudio';
 import { smoothPianoSoundBank } from '@/engine/soundBankSmoothing';
+import { Midi } from '@tonejs/midi';
 import {
+  extractPedalDepthEvents,
   pianoChannel,
   UNDAMPED_TREBLE_MIDI,
   withSustain,
 } from '@/engine/performance/playback';
 import { wordTempo } from '@/engine/performance/expression';
+import { metronomeMidi } from '@/engine/performance/holds';
+import { lilyExpression } from '@/engine/performance/lilyExpression';
 import { extractOpuslinV4Features } from '@/engine/performance/rubatoScoreFeatures';
 import {
   calibrateConcertTempo,
+  clampStyledTempoBias,
   extractTempoFingerprint,
   predictConcertTempoFromFingerprint,
 } from '@/engine/performance/tempoCalibrator';
+import { parseDirectScoreFile } from '@/engine/scoreImport';
 import type { InputNote, ModelScore } from '@/engine/performance/types';
 
 function makeWaltzScore(opts: {
@@ -218,17 +224,159 @@ describe('Concert-grand playback physics', () => {
     expect(out[0].d).toBeGreaterThan(1.4); // Bass caught by syncopated pedal!
     expect(out[1].d).toBeCloseTo(0.4, 2); // Treble already damped -> not smeared!
   });
+
+  it('clears prior harmonies cleanly on same-tick written * Ped. changes in both withSustain and extractPedalDepthEvents', () => {
+    const notes = [
+      { p: 44, s: 0.0, d: 0.08, v: 82 }, // Beat 1 bass
+      { p: 68, s: 0.1, d: 0.08, v: 78 }, // Beat 1 arpeggio
+      { p: 39, s: 0.5, d: 0.08, v: 86 }, // Beat 2 new harmony bass
+      { p: 73, s: 0.5, d: 0.08, v: 84 }, // Beat 2 melody
+      { p: 60, s: 1.2, d: 0.1, v: 64 },
+    ];
+    // Same-tick * Ped. (CC64=0 followed immediately by CC64=127 at t=0.50, as emitted by writtenStrokes)
+    const pedals = [
+      { time: 0.0, value: 127, number: 64 as const },
+      { time: 0.5, value: 0, number: 64 as const },
+      { time: 0.5, value: 127, number: 64 as const },
+      { time: 1.0, value: 0, number: 64 as const },
+    ];
+    const out = withSustain(notes, pedals, true);
+    expect(out[0].s + out[0].d).toBeCloseTo(0.5, 2);
+    expect(out[1].s + out[1].d).toBeCloseTo(0.5, 2);
+    expect(out[2].s + out[2].d).toBeCloseTo(1.0, 2);
+    expect(out[3].s + out[3].d).toBeCloseTo(1.0, 2);
+
+    const depthEvents = extractPedalDepthEvents(pedals);
+    const lift = depthEvents.find((e) => Math.abs(e.time - 0.5) < 0.005 && !e.down);
+    const repress = depthEvents.find((e) => e.time > 0.5 && e.time < 0.56 && e.down);
+    expect(lift).toBeDefined();
+    expect(repress).toBeDefined();
+  });
 });
 
 describe('Expression relative tempo grammar', () => {
-  it('treats relative modifiers and Da Capo Valse as non-absolute tempos', () => {
+  it('treats relative modifiers and Da Capo Valse as non-absolute tempos and uses concert-calibrated defaults', () => {
     expect(wordTempo('Più lento')).toBeUndefined();
     expect(wordTempo('Piu lento')).toBeUndefined();
     expect(wordTempo('Meno allegro')).toBeUndefined();
     expect(wordTempo('Da Capo Valse')).toBeUndefined();
     expect(wordTempo('Lento')).toBe(52);
-    expect(wordTempo('Allegro')).toBe(132);
+    expect(wordTempo('Adagio')).toBe(54);
+    expect(wordTempo('Andante')).toBe(70);
+    expect(wordTempo('Moderato')).toBe(96);
+    expect(wordTempo('Allegretto')).toBe(110);
+    expect(wordTempo('Allegro')).toBe(126);
+    expect(wordTempo('Vivace')).toBe(144);
+    expect(wordTempo('Presto')).toBe(162);
+    expect(wordTempo('Presto agitato')).toBe(162);
+    expect(wordTempo('Presto assai')).toBe(176);
+    expect(wordTempo('Prestissimo')).toBe(180);
     expect(wordTempo('Valse')).toBe(168);
+  });
+});
+
+describe('hasMetronome detection hygiene (LilyPond & MusicXML)', () => {
+  it('ignores \\hideTempo, \\set Score.tempoHideNote, \\midi tempo blocks, and tempoWholesPerMinute in LilyPond', () => {
+    const makeMidi = () => {
+      const m = new Midi();
+      m.header.setTempo(90);
+      return m;
+    };
+
+    const mPrinted = makeMidi();
+    lilyExpression(mPrinted, '\\score { \\relative c\' { \\tempo "Andante" 4 = 72 c4 d e f } }', '');
+    expect(metronomeMidi.has(mPrinted)).toBe(true);
+
+    const mHide = makeMidi();
+    lilyExpression(mHide, '\\score { \\relative c\' { \\hideTempo \\tempo 4 = 120 c4 d e f } }', '');
+    expect(metronomeMidi.has(mHide)).toBe(false);
+
+    const mHideProp = makeMidi();
+    lilyExpression(
+      mHideProp,
+      '\\score { \\relative c\' { \\set Score.tempoHideNote = ##t \\tempo "Allegro" 4 = 140 c4 d e f } }',
+      '',
+    );
+    expect(metronomeMidi.has(mHideProp)).toBe(false);
+
+    const mMidiOnly = makeMidi();
+    lilyExpression(
+      mMidiOnly,
+      '\\score { \\relative c\' { \\tempo "Adagio" c4 d e f } \\midi { \\tempo 4 = 54 } }',
+      '',
+    );
+    expect(metronomeMidi.has(mMidiOnly)).toBe(false);
+
+    const mWholes = makeMidi();
+    lilyExpression(
+      mWholes,
+      '\\score { \\relative c\' { c4 d e f } \\midi { \\context { \\Score tempoWholesPerMinute = #(ly:make-moment 120/4) } } }',
+      '',
+    );
+    expect(metronomeMidi.has(mWholes)).toBe(false);
+
+    // Hidden LilyPond MetronomeMark overrides (e.g. Träumerei transparent rit hacks, \omit, \hide, stencil = ##f)
+    for (const hiddenSnippet of [
+      '\\score { \\relative c\' { \\override Score.MetronomeMark.transparent = ##t \\tempo 4 = 56 c4 d e f } }',
+      "\\score { \\relative c' { \\override Score.MetronomeMark #'transparent = ##t \\tempo 4 = 64 c4 d e f } }",
+      '\\score { \\relative c\' { \\omit Score.MetronomeMark \\tempo 4 = 72 c4 d e f } }',
+      '\\score { \\relative c\' { \\hide MetronomeMark \\tempo 4 = 80 c4 d e f } }',
+      '\\score { \\relative c\' { \\override Score.MetronomeMark.stencil = ##f \\tempo 4 = 90 c4 d e f } }',
+    ]) {
+      const mHidden = makeMidi();
+      lilyExpression(mHidden, hiddenSnippet, '');
+      expect(metronomeMidi.has(mHidden), hiddenSnippet).toBe(false);
+    }
+
+    // Pure cosmetic MetronomeMark styling (font-size/padding) still counts as a genuine printed metronome!
+    const mStyledMetro = makeMidi();
+    lilyExpression(
+      mStyledMetro,
+      '\\score { \\relative c\' { \\override Score.MetronomeMark.font-size = 1 \\tempo 4 = 84 c4 d e f } }',
+      '',
+    );
+    expect(metronomeMidi.has(mStyledMetro)).toBe(true);
+  });
+
+  it('ignores hidden <metronome print-object="no"> and mid-piece playback-hack clusters in MusicXML while honoring genuine opening marks', async () => {
+    const makeXml = (measuresBody: string) =>
+      `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">${measuresBody}</part>
+</score-partwise>`;
+
+    const noteXml =
+      '<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note>';
+    const attrXml =
+      '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>';
+    const metDir = (bpm: number, extra = '') =>
+      `<direction${extra}><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`;
+
+    // 1. Genuine opening printed metronome -> hasMetronome = true
+    const openingXml = makeXml(
+      `<measure number="1">${attrXml}${metDir(120)}${noteXml}</measure><measure number="2">${noteXml}</measure>`,
+    );
+    const parsedOpening = await parseDirectScoreFile(new File([openingXml], 'opening.musicxml'));
+    expect(metronomeMidi.has(parsedOpening.midi)).toBe(true);
+
+    // 2. Hidden <direction print-object="no"><metronome> -> hasMetronome = false
+    const hiddenXml = makeXml(
+      `<measure number="1">${attrXml}${metDir(188, ' print-object="no"')}${noteXml}</measure><measure number="2">${noteXml}</measure>`,
+    );
+    const parsedHidden = await parseDirectScoreFile(new File([hiddenXml], 'hidden.musicxml'));
+    expect(metronomeMidi.has(parsedHidden.midi)).toBe(false);
+
+    // 3. MuseScore mid-piece playback-hack cluster (4 visible metronomes across later bars) -> hasMetronome = false
+    const clusterXml = makeXml(
+      `<measure number="1">${attrXml}${metDir(188)}${noteXml}</measure>` +
+        `<measure number="2">${noteXml}</measure>` +
+        `<measure number="3">${metDir(170)}${noteXml}</measure>` +
+        `<measure number="4">${metDir(150)}${noteXml}</measure>` +
+        `<measure number="5">${metDir(188)}${noteXml}</measure>`,
+    );
+    const parsedCluster = await parseDirectScoreFile(new File([clusterXml], 'cluster.musicxml'));
+    expect(metronomeMidi.has(parsedCluster.midi)).toBe(false);
   });
 });
 
@@ -280,17 +428,75 @@ describe('OpuslinTempoCalibrator', () => {
     const sparse = makeWaltzScore({ bpm: 60, sparseSlow: true });
     const f5 = extractOpuslinV4Features(sparse);
     expect(calibrateConcertTempo(sparse, f5.features, f5.barFeatures, f5.nBars).applied).toBe(false);
+
+    // 6. Brief 2-bar Adagio coda (<10% of notes) does NOT trigger p90/p10 multi-tempo guard
+    const withBriefCoda = makeWaltzScore({ bpm: 50, bars: 26 });
+    for (const nt of withBriefCoda.notes) {
+      if (nt.bar >= 24) nt.bpm = 24; // 2/26 bars = 7.7% -> p10 still 50, p90/p10 = 1.0!
+    }
+    const f6 = extractOpuslinV4Features(withBriefCoda);
+    expect(calibrateConcertTempo(withBriefCoda, f6.features, f6.barFeatures, f6.nBars).applied).toBe(true);
+
+    // 7. Subdivision-density anti-half-tempo floor (Op.25/1 sextuplet texture: fp[120] > 0.55 & notesPerBar >= 16)
+    //    Never slashes a dense rapid-subdivision etude below 0.80x even if the BPM-blind MLP predicts half-tempo!
+    const sextupletNotes: InputNote[] = [];
+    const etudeBpm = 104;
+    const etudeSpq = 60 / etudeBpm;
+    for (let b = 0; b < 16; b++) {
+      for (let k = 0; k < 24; k++) {
+        const q = b * 4 + k / 6;
+        sextupletNotes.push({
+          p: 52 + ((k * 5 + b) % 24),
+          s: q * etudeSpq,
+          d: (1 / 6) * etudeSpq,
+          v: 68,
+          quarter: q,
+          length: 1 / 6, // 0.1667q < 0.18q -> fp[120] = 1.0!
+          voice: k % 2 === 0 ? 1 : 2,
+          divisions: 480,
+          bar: b,
+          barStart: b * 4,
+          numerator: 4,
+          denominator: 4,
+          bpm: etudeBpm,
+          tempoStart: 0,
+          dynamic: 0,
+          dynamicStart: 0,
+          slurBeam: [],
+          notation: [],
+        });
+      }
+    }
+    const denseEtude: ModelScore = { notes: sextupletNotes, pedals: [], composer: '' };
+    const f7 = extractOpuslinV4Features(denseEtude);
+    const r7 = calibrateConcertTempo(denseEtude, f7.features, f7.barFeatures, f7.nBars);
+    expect(r7.scale).toBeGreaterThanOrEqual(0.80);
+  });
+
+  it('asymmetric clampStyledTempoBias preserves full ±0.24 below 130 BPM and bounds fast Prestos cleanly', () => {
+    // Below 130 BPM: full expressive range in both directions
+    expect(clampStyledTempoBias(0.24, 0.24, 96)).toBeCloseTo(0.24, 6);
+    expect(clampStyledTempoBias(-0.24, 0.24, 96)).toBeCloseTo(-0.24, 6);
+
+    // Fast Presto (>= 165 BPM): positive ceiling <= +0.11, negative floor >= -0.16
+    expect(clampStyledTempoBias(0.24, 0.24, 165)).toBeCloseTo(0.11, 6);
+    expect(clampStyledTempoBias(-0.24, 0.24, 165)).toBeCloseTo(-0.16, 6);
+
+    // Score already faster than confident neural prediction (eff=165 > pred=145, sig=0.26): extra upward damping!
+    const damped = clampStyledTempoBias(0.14, 0.24, 165, 145, 0.26);
+    expect(damped).toBeLessThan(0.10);
+    expect(damped).toBeGreaterThan(0.05);
   });
 });
 
 describe('NY Steinway Model B Mellow SF3 soundbank', () => {
-  const sfPath = resolve(process.cwd(), 'public/soundfonts/ny_steinway_b_mellow.sf3');
+  const sfPath = resolve(process.cwd(), 'public/soundfonts/ny_steinway_b_v2.sf3');
 
   it('exposes Abbey Steinway D as default and replaces single-layer Nice Steinway with 7-layer NY Steinway Model B Mellow', () => {
     expect(DEFAULT_TIMBRE_ID).toBe('abbey_steinway_d');
     const ny = PIANO_PRESETS.find((p) => p.id === 'ny_steinway_b_mellow');
     expect(ny).toBeDefined();
-    expect(ny?.sf2Url).toContain('/soundfonts/ny_steinway_b_mellow.sf3');
+    expect(ny?.sf2Url).toContain('/soundfonts/ny_steinway_b_v2.sf3');
     expect(PIANO_PRESETS.find((p) => p.id === 'nice_steinway_v38')).toBeUndefined();
   });
 
@@ -300,7 +506,7 @@ describe('NY Steinway Model B Mellow SF3 soundbank', () => {
     const p0 = bank.presets.find((p) => p.program === 0);
     expect(p0?.name).toContain('Mellow');
 
-    const measurePeakDb = async (pitch: number, vel = 62) => {
+    const measureLevel = async (pitch: number, vel = 62) => {
       const rate = 44100;
       const len = Math.round(rate * 0.15);
       const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
@@ -312,13 +518,23 @@ describe('NY Steinway Model B Mellow SF3 soundbank', () => {
       const R = new Float32Array(len);
       for (let i = 0; i < len; i += 128) synth.process(L, R, i, Math.min(128, len - i));
       let pk = 0;
-      for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
-      return 20 * Math.log10(pk + 1e-9);
+      let energy = 0;
+      for (let i = 0; i < len; i++) {
+        pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+        energy += L[i] * L[i] + R[i] * R[i];
+      }
+      return {
+        rmsDb: 10 * Math.log10(energy / (2 * len) + 1e-12),
+        peakDb: 20 * Math.log10(pk + 1e-9),
+      };
     };
 
-    const peaks = await Promise.all([74, 75, 76, 77, 79].map((p) => measurePeakDb(p)));
-    const spread = Math.max(...peaks) - Math.min(...peaks);
-    expect(spread).toBeLessThan(0.6);
+    const levels = await Promise.all([74, 75, 76, 77, 79].map((p) => measureLevel(p)));
+    const rmsVals = levels.map((m) => m.rmsDb);
+    const peakVals = levels.map((m) => m.peakDb);
+    // v2 is stereo phase-aligned & RMS-leveled (0.83 dB RMS spread vs v1's peak-only leveling)
+    expect(Math.max(...rmsVals) - Math.min(...rmsVals)).toBeLessThan(1.2);
+    expect(Math.max(...peakVals) - Math.min(...peakVals)).toBeLessThan(2.5);
   });
 });
 

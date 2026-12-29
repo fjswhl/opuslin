@@ -14,11 +14,70 @@ import { buildFeaturedPicksQueue, getPlaybackTime, usePlaybackStore } from '../.
 import { albums, recordAudio, useRecords } from '../../store/recordPlayer';
 import { loadPresetSource, useScoreStore } from '../../store/useScoreStore';
 import { useStudioStore } from '../../store/useStudioStore';
+import { fetchEarlySheet } from './earlySheet';
 
 export type StandRequest = { mode: StandMode; id: string };
+export type StandBookmark = { id: string; bar: number; label: string };
 type Timeline = ReturnType<typeof followTimeline>;
 type Measure = FollowScore['measures'][number];
 export const positionKey = (id: string) => 'opuslin.stand.measure.' + id;
+export const bookmarksKey = (id: string) => 'opuslin.stand.bookmarks.' + id;
+
+export function clampMeasureNumber(
+  measures: readonly { number: number }[],
+  target: number,
+): number | undefined {
+  if (!measures.length || !Number.isFinite(target)) return undefined;
+  let best = measures[0].number;
+  let bestDist = Math.abs(best - target);
+  for (let i = 1; i < measures.length; i++) {
+    const num = measures[i].number;
+    if (num === target) return num;
+    const dist = Math.abs(num - target);
+    if (dist < bestDist || (dist === bestDist && num < best)) {
+      best = num;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+export function loadStandBookmarks(id: string): StandBookmark[] {
+  if (!id) return [];
+  try {
+    const raw = localStorage.getItem(bookmarksKey(id));
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const items: StandBookmark[] = [];
+    for (const entry of parsed) {
+      if (
+        entry &&
+        typeof entry === 'object' &&
+        typeof (entry as StandBookmark).id === 'string' &&
+        typeof (entry as StandBookmark).bar === 'number' &&
+        Number.isFinite((entry as StandBookmark).bar) &&
+        typeof (entry as StandBookmark).label === 'string'
+      ) {
+        items.push({
+          id: (entry as StandBookmark).id,
+          bar: (entry as StandBookmark).bar,
+          label: (entry as StandBookmark).label,
+        });
+      }
+    }
+    return items.sort((a, b) => a.bar - b.bar);
+  } catch {
+    return [];
+  }
+}
+
+export function saveStandBookmarks(id: string, bookmarks: readonly StandBookmark[]): void {
+  if (!id) return;
+  try {
+    localStorage.setItem(bookmarksKey(id), JSON.stringify(bookmarks));
+  } catch { /* Private browsing may disable storage. */ }
+}
 
 export interface StandPlaybackSnapshot {
   playing: boolean;
@@ -405,12 +464,13 @@ export function resolvePlaybackPageAction(
   return { action: 'none' };
 }
 
-async function openSource({ id, mode }: StandRequest, direct: boolean, signal: AbortSignal) {
+async function openSource({ id, mode }: StandRequest, direct: boolean, compact: boolean, signal: AbortSignal) {
   const album = albums.find(a => a.score === id);
   const pb = usePlaybackStore.getState();
   const useCachedSync = (mode === 'record' && Boolean(album)) ||
     (mode === 'track' && !direct && pb.backend === 'cache' && pb.activePiece?.scoreId === id && hasAudioCache(id));
   if (useCachedSync && album) {
+    const earlyPagesPromise = fetchEarlySheet(album.score, undefined, compact, signal).catch(() => undefined);
     const [{ loadCachedSyncData }, marksMod] = await Promise.all([
       import('../../engine/audioCacheSync'),
       import('../../engine/editionMarks').catch(() => undefined),
@@ -435,6 +495,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
       notes: syncData.notes,
       duration: syncData.duration,
       loadPages: syncData.loadPages,
+      earlyPagesPromise,
       title: t(album.title),
       credit: album.artist + ' · ' + album.opus,
       composer: album.artist as string | undefined,
@@ -475,6 +536,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
       notes: studio.activeTrack === 'score' ? [] : take.scoreClock ?? track.notes,
       performanceNotes,
       duration: track.duration, loadPages: studio.loadSheetPages,
+      earlyPagesPromise: undefined as Promise<string[] | undefined> | undefined,
       at: pianoPlayer.getCurrentTime(), play: studio.playFrom,
       playback,
     };
@@ -482,6 +544,8 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
   if (!id) throw Error('No public score');
   const preset = await getPreset(id, signal);
   signal.throwIfAborted();
+  // Fetch the precompiled / bundled sheet layout in parallel with raw source download & MIDI preparation.
+  const earlyPagesPromise = fetchEarlySheet(preset.id, preset.url, compact, signal).catch(() => undefined);
   const { lyCode, importedScore } = await loadPresetSource(preset, signal);
   signal.throwIfAborted();
   const piece = await preparePiece(id, lyCode.trim(), importedScore, preset.url);
@@ -498,7 +562,9 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
     notes: [] as SimpleNote[],
     performanceNotes: [] as SimpleNote[],
     duration: piece.scoreMidi.duration,
-    loadPages: piece.loadPages, at: undefined,
+    loadPages: piece.loadPages,
+    earlyPagesPromise,
+    at: undefined,
     play(time: number) {
       void playback.play(time);
     },
@@ -509,9 +575,11 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, signal: A
 // Anchor by printed measure, not by page. The same measure may move between
 // systems as the screen changes, or occur twice in the performed timeline.
 export async function openBook(request: StandRequest, direct: boolean, compact: boolean, signal: AbortSignal): Promise<Book> {
-  const source = await openSource(request, direct, signal);
+  const source = await openSource(request, direct, compact, signal);
   signal.throwIfAborted();
-  const pages = await source.loadPages(compact);
+  const earlyPages = source.earlyPagesPromise ? await source.earlyPagesPromise : undefined;
+  signal.throwIfAborted();
+  const pages = earlyPages?.length ? earlyPages : await source.loadPages(compact);
   signal.throwIfAborted();
   const score = readFollowScore(pages);
   if (!score.rows.length || !score.measures.length) throw Error('No readable systems');

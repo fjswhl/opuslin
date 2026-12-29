@@ -1340,7 +1340,8 @@ const OFF_BAR_T1 = OFF_BAR_H + alignF32(OPUSLIN_V10_MAX_BARS * D_MACRO);
 const OFF_BAR_T2 = OFF_BAR_T1 + alignF32(OPUSLIN_V10_MAX_BARS * 4 * D_MACRO);
 const OFF_BAR_PLAN = OFF_BAR_T2 + alignF32(OPUSLIN_V10_MAX_BARS * 2 * D_MACRO);
 const OFF_BAR_POOL = OFF_BAR_PLAN + alignF32(OPUSLIN_V10_MAX_BARS * OPUSLIN_V10_BAR_TARGET_DIM);
-const OFF_BAR_FO = OFF_BAR_POOL + alignF32(D_MACRO);
+const OFF_BAR_POOL_S0 = OFF_BAR_POOL + alignF32(D_MACRO);
+const OFF_BAR_FO = OFF_BAR_POOL_S0 + alignF32(D_MACRO);
 const OFF_BAR_GRAPH_ATTR = OFF_BAR_FO + alignF32(OPUSLIN_V10_MAX_BARS);
 const OFF_BAR_MACRO_S0 = OFF_BAR_GRAPH_ATTR + alignF32(OPUSLIN_V10_MAX_BARS * 4);
 const OFF_BAR_MACRO_SK = OFF_BAR_MACRO_S0 + alignF32(OPUSLIN_V10_MAX_BARS * OPUSLIN_V10_MACRO_RAW_DIM);
@@ -1482,6 +1483,7 @@ interface ScoreWebGpuCacheV10 {
   windows: Array<[number, number]>;
   barMacroS0Ready: boolean;
   uncondMacroPlan: Float32Array | null;
+  uncondTempoBias: number;
   styledKey: string;
   barMacroSkReady: boolean;
   styledMacroPlan: Float32Array | null;
@@ -1687,6 +1689,7 @@ export class RubatoWebGpuEngineV10 {
   private fBada: CpuLinearW8[];
   private fFada: CpuLinearW8;
 
+  private mStyleCondZero: Float32Array;
   private condScratch = new Float32Array(FLOW_COND_STRIDE);
   private scoreCache: ScoreWebGpuCacheV10 | null = null;
   private readonly tightGpu: boolean;
@@ -1735,7 +1738,14 @@ export class RubatoWebGpuEngineV10 {
     });
 
     const maxReadBytes = Math.max(
-      (MAX_BEST_OF * CAND_STRIDE + 16 + 2 * WINDOW_LEN * OPUSLIN_V10_TARGET_DIM + WINDOW_LEN * D_MODEL) * 4,
+      (
+        MAX_BEST_OF * CAND_STRIDE +
+        16 +
+        2 * WINDOW_LEN * OPUSLIN_V10_TARGET_DIM +
+        WINDOW_LEN * D_MODEL +
+        2 * D_MACRO +
+        OPUSLIN_V10_MAX_BARS * OPUSLIN_V10_BAR_TARGET_DIM
+      ) * 4,
       (OPUSLIN_V10_MAX_BARS * OPUSLIN_V10_MACRO_RAW_DIM + D_MACRO + WINDOW_LEN * (D_MODEL + 2 * OPUSLIN_V10_TARGET_DIM) + 16) * 4,
     );
     this.readBuf = device.createBuffer({
@@ -1752,11 +1762,85 @@ export class RubatoWebGpuEngineV10 {
       ],
     });
 
+    // Pack all CPU-side style, FiLM, AdaLN, bias, and critic tensors into one aligned ArrayBuffer
+    // so blob.buffer (39 MiB) can be garbage-collected immediately without per-tensor slice overhead.
+    const cpuOffsets = new Map<string, number>();
+    let cpuBytes = 0;
+    const reserveTensor = (name: string) => {
+      if (cpuOffsets.has(name)) return;
+      const t = this.tensors[name];
+      const off = (cpuBytes + 3) & ~3;
+      cpuOffsets.set(name, off);
+      cpuBytes = off + t.len;
+    };
+    const reserveLinF32 = (prefix: string) => {
+      reserveTensor(`${prefix}.w`);
+      reserveTensor(`${prefix}.b`);
+    };
+    const reserveLinW8 = (prefix: string) => {
+      reserveTensor(`${prefix}.w`);
+      reserveTensor(`${prefix}.s`);
+      reserveTensor(`${prefix}.b`);
+    };
+
+    reserveTensor('style.protos');
+    reserveLinF32('m.s0');
+    reserveLinF32('m.s1');
+    reserveTensor('m.lemb');
+    for (let i = 0; i < this.cfg.macro_pre_layers; i++) reserveLinW8(`m.pre${i}.film`);
+    for (let i = 0; i < this.cfg.macro_core_layers; i++) reserveLinW8(`m.c${i}.film`);
+    for (let i = 0; i < this.cfg.macro_coda_layers; i++) reserveLinW8(`m.cod${i}.film`);
+    reserveLinF32('m.sbias');
+    reserveLinF32('m.tb0');
+    reserveLinF32('m.tb1');
+
+    reserveLinF32('p.s0');
+    reserveLinF32('p.s1');
+    reserveTensor('p.lemb');
+    for (let i = 0; i < this.cfg.phrase_pre_layers; i++) reserveLinW8(`p.pre${i}.film`);
+    for (let i = 0; i < this.cfg.phrase_core_layers; i++) reserveLinW8(`p.c${i}.film`);
+    for (let i = 0; i < this.cfg.phrase_coda_layers; i++) reserveLinW8(`p.cod${i}.film`);
+    reserveLinF32('p.sbias');
+
+    reserveLinF32('e.s0');
+    reserveLinF32('e.s1');
+    reserveTensor('e.lemb');
+    for (let i = 0; i < this.cfg.enc_pre_layers; i++) reserveLinW8(`e.pre${i}.film`);
+    for (let i = 0; i < this.cfg.enc_core_layers; i++) reserveLinW8(`e.c${i}.film`);
+    for (let i = 0; i < this.cfg.enc_coda_layers; i++) reserveLinW8(`e.cod${i}.film`);
+    reserveLinF32('e.sbias');
+
+    reserveTensor('f.tfreqs');
+    reserveLinF32('f.temlp0');
+    reserveLinF32('f.temlp1');
+    reserveLinF32('f.tmlp0');
+    reserveLinF32('f.tmlp1');
+    reserveLinF32('f.smlp0');
+    reserveLinF32('f.smlp1');
+    reserveLinF32('f.cmlp0');
+    reserveLinF32('f.cmlp1');
+    for (let i = 0; i < this.cfg.flow_layers; i++) reserveLinW8(`f.b${i}.ada`);
+    reserveLinW8('f.fada');
+
+    if (this.cfg.has_critic) {
+      reserveTensor('c.cond');
+      reserveTensor('c.lemb');
+      for (let i = 0; i < this.cfg.critic_pre_layers; i++) reserveLinW8(`c.pre${i}.film`);
+      for (let i = 0; i < this.cfg.critic_core_layers; i++) reserveLinW8(`c.c${i}.film`);
+      for (let i = 0; i < this.cfg.critic_coda_layers; i++) reserveLinW8(`c.cod${i}.film`);
+    }
+
+    const cpuBuf = new ArrayBuffer(cpuBytes);
+    const cpuU8 = new Uint8Array(cpuBuf);
+    for (const [name, off] of cpuOffsets) {
+      const t = this.tensors[name];
+      cpuU8.set(rawWeights.subarray(t.off, t.off + t.len), off);
+    }
+
     const viewF32 = (name: string): Float32Array => {
       const t = this.tensors[name];
-      return new Float32Array(
-        rawWeights.buffer.slice(rawWeights.byteOffset + t.off, rawWeights.byteOffset + t.off + t.len),
-      );
+      const off = cpuOffsets.get(name)!;
+      return new Float32Array(cpuBuf, off, t.len >> 2);
     };
     const viewLinF32 = (prefix: string): CpuLinearF32 => {
       const tw = this.tensors[`${prefix}.w`];
@@ -1764,9 +1848,9 @@ export class RubatoWebGpuEngineV10 {
     };
     const viewLinW8 = (prefix: string): CpuLinearW8 => {
       const tw = this.tensors[`${prefix}.w`];
-      const wBytes = rawWeights.buffer.slice(rawWeights.byteOffset + tw.off, rawWeights.byteOffset + tw.off + tw.len);
+      const off = cpuOffsets.get(`${prefix}.w`)!;
       return {
-        w: new Int8Array(wBytes),
+        w: new Int8Array(cpuBuf, off, tw.len),
         s: viewF32(`${prefix}.s`),
         b: viewF32(`${prefix}.b`),
         n: tw.shape[0],
@@ -1826,7 +1910,7 @@ export class RubatoWebGpuEngineV10 {
     }
 
     // Upload unconditional (z = 0) Looped FiLM+Gate tables + direct style biases ONCE forever
-    this.uploadStyleCondTables(
+    this.mStyleCondZero = this.uploadStyleCondTables(
       new Float32Array(OPUSLIN_V10_STYLE_DIM),
       arena.OFF_FILM_M_S0, arena.OFF_FILM_P_S0, arena.OFF_FILM_E_S0,
       arena.OFF_SBIAS_M_S0, arena.OFF_SBIAS_P_S0, arena.OFF_SBIAS_E_S0,
@@ -2272,6 +2356,7 @@ export class RubatoWebGpuEngineV10 {
 
   private encodeMacroPass(
     pass: GPUComputePassEncoder, M: number, filmBaseOff: number, sbiasOff: number, outBarMacroOff: number,
+    poolOutOff = OFF_BAR_POOL,
   ) {
     const D = D_MACRO;
     const cosOff = this.u32Off('rope.bar_cos');
@@ -2313,7 +2398,7 @@ export class RubatoWebGpuEngineV10 {
     this.dispW8(pass, 'm.h0', M, OFF_BAR_H, OFF_BAR_T1, 1);
     this.dispF32(pass, 'm.h1', M, OFF_BAR_T1, OFF_BAR_PLAN, 1, sbiasOff);
     this.dispUtil(pass, M * OPUSLIN_V10_MACRO_RAW_DIM, 1, M, OFF_BAR_H, OFF_BAR_PLAN, outBarMacroOff);
-    this.dispUtil(pass, D, 2, M, OFF_BAR_H, OFF_BAR_POOL);
+    this.dispUtil(pass, D, 2, M, OFF_BAR_H, poolOutOff);
   }
 
   private encodePhraseAndEncoderStem(
@@ -2858,6 +2943,7 @@ export class RubatoWebGpuEngineV10 {
       windows,
       barMacroS0Ready: false,
       uncondMacroPlan: null,
+      uncondTempoBias: 0,
       styledKey,
       barMacroSkReady: false,
       styledMacroPlan: null,
@@ -2942,52 +3028,28 @@ export class RubatoWebGpuEngineV10 {
     }
 
     // 1. Level-1 3-Edge Form-Graph Looped Whole-Piece Macro Planner (1+2x4+1 = 10 eff. layers, cached on GPU)
-    const needMacroS0 = !cache.barMacroS0Ready && (!isStyled || useCfg);
+    // Always evaluate S0 once per piece so styled `globalTempoBias` is strictly zero-centered (`styled - uncond`)!
+    // Submit the macro compute pass without blocking on `readBuf.mapAsync`; OFF_BAR_POOL_S0, OFF_BAR_POOL,
+    // and OFF_BAR_PLAN remain read-only during Window 0 and are piggybacked onto Window 0's readback.
+    const needMacroS0 = !cache.barMacroS0Ready;
     const needMacroSk = isStyled && !cache.barMacroSkReady;
     const needPlanRead = isStyled ? !cache.styledMacroPlan : !cache.uncondMacroPlan;
-    if (needMacroS0 || needMacroSk || needPlanRead) {
+    const macroPoolS0Bytes = needMacroS0 ? D_MACRO * 4 : 0;
+    const macroPoolBytes = needMacroSk ? D_MACRO * 4 : 0;
+    const macroPlanBytes = needPlanRead ? nBars * OPUSLIN_V10_BAR_TARGET_DIM * 4 : 0;
+    let pendingMacroRead = macroPoolS0Bytes > 0 || macroPoolBytes > 0 || macroPlanBytes > 0;
+    if (needMacroS0 || needMacroSk) {
       this.uniSlot = 0;
       const cmd = this.device.createCommandEncoder();
-      if (needMacroS0 || needMacroSk) {
-        const pass = cmd.beginComputePass();
-        if (needMacroS0) this.encodeMacroPass(pass, nBars, OFF_FILM_M_S0, OFF_SBIAS_M_S0, OFF_BAR_MACRO_S0);
-        if (needMacroSk) this.encodeMacroPass(pass, nBars, OFF_FILM_M_SK, OFF_SBIAS_M_SK, OFF_BAR_MACRO_SK);
-        pass.end();
-        this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
-      }
-      let mReadOff = 0;
-      const poolBytes = needMacroSk ? D_MACRO * 4 : 0;
-      const offPoolRead = mReadOff;
-      if (poolBytes) {
-        cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_POOL * 4, this.readBuf, offPoolRead, poolBytes);
-        mReadOff += poolBytes;
-      }
-      const planBytes = needPlanRead ? nBars * OPUSLIN_V10_BAR_TARGET_DIM * 4 : 0;
-      const offPlanRead = mReadOff;
-      if (planBytes) {
-        cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_PLAN * 4, this.readBuf, offPlanRead, planBytes);
-        mReadOff += planBytes;
-      }
+      const pass = cmd.beginComputePass();
+      if (needMacroS0) this.encodeMacroPass(pass, nBars, OFF_FILM_M_S0, OFF_SBIAS_M_S0, OFF_BAR_MACRO_S0, OFF_BAR_POOL_S0);
+      if (needMacroSk) this.encodeMacroPass(pass, nBars, OFF_FILM_M_SK, OFF_SBIAS_M_SK, OFF_BAR_MACRO_SK, OFF_BAR_POOL);
+      pass.end();
+      this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
       this.device.queue.submit([cmd.finish()]);
-      if (needMacroS0) cache.barMacroS0Ready = true;
-      if (mReadOff > 0) {
-        await this.readBuf.mapAsync(GPUMapMode.READ, 0, mReadOff);
-        const mapped = new Float32Array(this.readBuf.getMappedRange(0, mReadOff));
-        if (poolBytes) {
-          const pooled = mapped.subarray(offPoolRead / 4, (offPoolRead + poolBytes) / 4).slice();
-          cache.styledTempoBias = this.computeGlobalTempoBias(pooled, mStyleCond, true);
-          cache.barMacroSkReady = true;
-        }
-        if (planBytes) {
-          const planCopy = mapped.subarray(offPlanRead / 4, (offPlanRead + planBytes) / 4).slice();
-          if (isStyled) cache.styledMacroPlan = planCopy;
-          else cache.uncondMacroPlan = planCopy;
-        }
-        this.readBuf.unmap();
-      }
     }
-    const globalTempoBias = isStyled ? cache.styledTempoBias : 0.0;
-    const activeMacroPlan = isStyled ? cache.styledMacroPlan : cache.uncondMacroPlan;
+    let globalTempoBias = isStyled ? (cache.styledTempoBias - cache.uncondTempoBias) : 0.0;
+    let activeMacroPlan = isStyled ? cache.styledMacroPlan : cache.uncondMacroPlan;
     doneWork++;
     progress(doneWork, totalWork);
 
@@ -3085,6 +3147,9 @@ export class RubatoWebGpuEngineV10 {
       let offMu0Read = 0;
       let offMuKRead = 0;
       let offCtxRead = 0;
+      let offMacroPoolS0Read = 0;
+      let offMacroPoolRead = 0;
+      let offMacroPlanRead = 0;
 
       if (shouldChunkGpu) {
         const getPacing = () =>
@@ -3332,6 +3397,7 @@ export class RubatoWebGpuEngineV10 {
           }
         }
 
+        const readMacroNow = wIdx === 0 && pendingMacroRead;
         const copyCmd = this.device.createCommandEncoder();
         let readOff = 0;
         offYRead = readOff;
@@ -3357,10 +3423,28 @@ export class RubatoWebGpuEngineV10 {
           copyCmd.copyBufferToBuffer(this.actBuf, OFF_FLOW_CTX * 4, this.readBuf, offCtxRead, ctxBytes);
           readOff += ctxBytes;
         }
+        if (readMacroNow) {
+          offMacroPoolS0Read = readOff;
+          if (macroPoolS0Bytes) {
+            copyCmd.copyBufferToBuffer(this.actBuf, OFF_BAR_POOL_S0 * 4, this.readBuf, offMacroPoolS0Read, macroPoolS0Bytes);
+            readOff += macroPoolS0Bytes;
+          }
+          offMacroPoolRead = readOff;
+          if (macroPoolBytes) {
+            copyCmd.copyBufferToBuffer(this.actBuf, OFF_BAR_POOL * 4, this.readBuf, offMacroPoolRead, macroPoolBytes);
+            readOff += macroPoolBytes;
+          }
+          offMacroPlanRead = readOff;
+          if (macroPlanBytes) {
+            copyCmd.copyBufferToBuffer(this.actBuf, OFF_BAR_PLAN * 4, this.readBuf, offMacroPlanRead, macroPlanBytes);
+            readOff += macroPlanBytes;
+          }
+        }
         this.device.queue.submit([copyCmd.finish()]);
         await this.readBuf.mapAsync(GPUMapMode.READ, 0, readOff);
         mapped = new Float32Array(this.readBuf.getMappedRange(0, readOff));
       } else {
+        const readMacroNow = wIdx === 0 && pendingMacroRead;
         this.uniSlot = 0;
         const cmd = this.device.createCommandEncoder();
         const pass = cmd.beginComputePass();
@@ -3414,6 +3498,23 @@ export class RubatoWebGpuEngineV10 {
           cmd.copyBufferToBuffer(this.actBuf, OFF_FLOW_CTX * 4, this.readBuf, offCtxRead, ctxBytes);
           readOff += ctxBytes;
         }
+        if (readMacroNow) {
+          offMacroPoolS0Read = readOff;
+          if (macroPoolS0Bytes) {
+            cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_POOL_S0 * 4, this.readBuf, offMacroPoolS0Read, macroPoolS0Bytes);
+            readOff += macroPoolS0Bytes;
+          }
+          offMacroPoolRead = readOff;
+          if (macroPoolBytes) {
+            cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_POOL * 4, this.readBuf, offMacroPoolRead, macroPoolBytes);
+            readOff += macroPoolBytes;
+          }
+          offMacroPlanRead = readOff;
+          if (macroPlanBytes) {
+            cmd.copyBufferToBuffer(this.actBuf, OFF_BAR_PLAN * 4, this.readBuf, offMacroPlanRead, macroPlanBytes);
+            readOff += macroPlanBytes;
+          }
+        }
         this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
         const tWin0 = performance.now();
         this.device.queue.submit([cmd.finish()]);
@@ -3426,6 +3527,27 @@ export class RubatoWebGpuEngineV10 {
           this.gpuPaceTier = 1;
         }
         mapped = new Float32Array(this.readBuf.getMappedRange(0, readOff));
+      }
+
+      if (wIdx === 0 && pendingMacroRead) {
+        if (macroPoolS0Bytes) {
+          const pooledS0 = mapped.subarray(offMacroPoolS0Read / 4, (offMacroPoolS0Read + macroPoolS0Bytes) / 4).slice();
+          cache.uncondTempoBias = this.computeGlobalTempoBias(pooledS0, this.mStyleCondZero, true);
+          cache.barMacroS0Ready = true;
+        }
+        if (macroPoolBytes) {
+          const pooled = mapped.subarray(offMacroPoolRead / 4, (offMacroPoolRead + macroPoolBytes) / 4).slice();
+          cache.styledTempoBias = this.computeGlobalTempoBias(pooled, mStyleCond, true);
+          cache.barMacroSkReady = true;
+        }
+        if (macroPlanBytes) {
+          const planCopy = mapped.subarray(offMacroPlanRead / 4, (offMacroPlanRead + macroPlanBytes) / 4).slice();
+          if (isStyled) cache.styledMacroPlan = planCopy;
+          else cache.uncondMacroPlan = planCopy;
+        }
+        globalTempoBias = isStyled ? (cache.styledTempoBias - cache.uncondTempoBias) : 0.0;
+        activeMacroPlan = isStyled ? cache.styledMacroPlan : cache.uncondMacroPlan;
+        pendingMacroRead = false;
       }
 
       const yAll = mapped.subarray(offYRead / 4, (offYRead + yBytes) / 4);

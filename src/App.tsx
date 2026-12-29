@@ -2,6 +2,7 @@ import { display, isChineseLocale, t, useLocale, type MessageKey } from './i18n'
 import {
   HOME_PATH,
   editorHref,
+  editorPageId,
   navigate,
   replaceUrl,
   searchHref,
@@ -14,7 +15,6 @@ import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
 import { RouteSkeleton, type RouteSkeletonVariant } from './components/RouteSkeleton';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
 import { Collection, Discover } from './components/records/Collection';
 import { RecordAudio } from './components/records/Listening';
 import { PlayerBar, returnToResults } from './components/PlayerBar';
@@ -43,8 +43,11 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import type { ComposerCatalogue } from './engine/presets';
 import { CLEAR_START, followEditorLink, useScoreStore, type AlbumPlayback, type PlaybackHandoff } from './store/useScoreStore';
 
-const BrowseBack = lazy(() =>
-  import('./components/repertoire/browseReturn').then((m) => ({ default: m.BrowseBack })),
+const CatalogPageHeader = lazy(() =>
+  import('./components/repertoire/CatalogPageHeader').then((m) => ({ default: m.CatalogPageHeader })),
+);
+const CatalogImportButton = lazy(() =>
+  import('./components/repertoire/CatalogPageHeader').then((m) => ({ default: m.CatalogImportButton })),
 );
 
 function useLazyComposers(enabled: boolean): ComposerCatalogue {
@@ -191,8 +194,9 @@ export function App() {
   const detail = !!(albumId || playlistId || workId || composerId);
   const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   const [returnHref, setReturnHref] = useState(HOME_PATH);
+  const [studioDisplayedScoreId, setStudioDisplayedScoreId] = useState<string | null>(null);
   useEffect(() => {
-    if (canSearch || page === 'editor' || page === 'about' || page === 'picks') {
+    if (canSearch || page === 'about' || page === 'picks') {
       setReturnTo(page);
       setReturnHref(url);
     }
@@ -303,12 +307,13 @@ export function App() {
     if (from.stand) {
       const original = beneath.current;
       beneath.current = undefined;
-      if (original?.url === route.url) {
-        const focus = original.focus;
-        if (focus instanceof HTMLElement) requestAnimationFrame(() => focus.focus({ preventScroll: true }));
-        return;
-      }
-      window.scrollTo(0, 0);
+      const same = original?.url === route.url;
+      const focus = same && original.focus instanceof HTMLElement ? original.focus : null;
+      if (!same) window.scrollTo(0, 0);
+      requestAnimationFrame(() =>
+        (focus?.isConnected ? focus : document.getElementById('main-content'))?.focus({ preventScroll: true }),
+      );
+      if (same) return;
     }
     const next = route.page;
     if ((from.page === 'editor' || from.page === 'listen') && next !== 'editor' && next !== 'listen') cancelStart();
@@ -334,6 +339,14 @@ export function App() {
   const compactFooter = canSearch && (Boolean(search) || (page !== 'library' && page !== 'records'));
   const listenMatch = page === 'listen' ? recordRoute(pathname, location.search) : null;
   const listenScoreId = listenMatch && listenMatch.index >= 0 ? albums[listenMatch.index].score : null;
+  const displayedEditorId = page === 'editor' ? (editorPageId(pathname) || selectedPresetId) : '';
+  const playerActiveView = Boolean(
+    activePiece && (
+      (page === 'listen' && Boolean(listenScoreId) && listenScoreId === activePiece.scoreId) ||
+      (page === 'studio' && Boolean(studioDisplayedScoreId) && studioDisplayedScoreId === activePiece.scoreId) ||
+      (page === 'editor' && Boolean(displayedEditorId) && displayedEditorId === activePiece.scoreId)
+    ),
+  );
 
   function openScore(
     id: string,
@@ -485,7 +498,7 @@ export function App() {
         )}
         {page === 'albums' && (
           <Suspense fallback={sk(albumId ? 'detail' : 'catalog')}>
-            <AlbumBrowser search={search} id={albumId} preview={false} changeSearch={setQuery} openScore={openScore} />
+            <AlbumBrowser search={search} id={albumId} routeUrl={url} preview={false} changeSearch={setQuery} openScore={openScore} />
           </Suspense>
         )}
         {page === 'playlists' && (
@@ -512,16 +525,21 @@ export function App() {
         )}
         {scores && (
           <>
-            <Suspense fallback={null}><BrowseBack/></Suspense>
-            <div className="shelf-heading catalog-title">
-              <h1>{t('筛选曲谱')}</h1>
-              <Button variant="ghost" disabled={pipelineBusy} onClick={importScore}
-                aria-label={t('导入乐谱 (.ly / .mid / MusicXML)')}>
-                <Plus />
-                <span className="import-long">{t('导入乐谱 (.ly / .mid / MusicXML)')}</span>
-                <span className="import-short">{t('导入')}</span>
-              </Button>
-            </div>
+            <Suspense fallback={null}>
+              <CatalogPageHeader
+                back
+                kicker={t('乐谱')}
+                title={t('筛选曲谱')}
+                count={
+                  composers.total != null
+                    ? composers.total === 1
+                      ? t('1 部作品')
+                      : t('{0} 部作品', composers.total.toLocaleString(language))
+                    : undefined
+                }
+                actions={<CatalogImportButton disabled={pipelineBusy} onClick={importScore} />}
+              />
+            </Suspense>
             <Suspense fallback={sk('catalog')}>
               <Library search={search} clearSearch={() => setQuery('')} openScore={openScore} composers={composers} />
             </Suspense>
@@ -575,26 +593,17 @@ export function App() {
           </Suspense>
         )}
         {page === 'profile' &&
-          (!online ? (
-            <div className="studio-empty items-center text-center rounded-xl bg-card" role="status">
-              <h1>{t('个人中心')}</h1>
-              <p>{t('联网后即可打开个人曲库。')}</p>
-              <div className="studio-empty-actions">
-                <Button asChild><a href="/records">{t('我的音乐')}</a></Button>
-                <Button asChild variant="outline"><a href="/">{t('发现')}</a></Button>
-              </div>
-            </div>
-          ) : publishableKey ? (
+          (online && publishableKey ? (
             <Suspense fallback={sk('catalog')}>
               <AccountLibrary publishableKey={publishableKey} />
             </Suspense>
-          ) : accountChecked ? (
+          ) : !online || accountChecked ? (
             <div className="studio-empty items-center text-center rounded-xl bg-card" role="status">
-              <h1>{t('账户服务尚未启用')}</h1>
-              <p>{t('本机移调、记住调性和导出乐谱都无需登录。')}</p>
+              <h1>{t(online ? '账户服务尚未启用' : '个人中心')}</h1>
+              <p>{t(online ? '本机移调、记住调性和导出乐谱都无需登录。' : '联网后即可打开个人曲库。')}</p>
               <div className="studio-empty-actions">
                 <Button asChild><a href="/records">{t('我的音乐')}</a></Button>
-                <Button asChild variant="outline"><a href="/browse">{t('浏览曲库')}</a></Button>
+                <Button asChild variant="outline"><a href={online ? '/browse' : '/'}>{t(online ? '浏览曲库' : '发现')}</a></Button>
               </div>
             </div>
           ) : (
@@ -617,6 +626,7 @@ export function App() {
               listenScoreId={listenScoreId ?? undefined}
               shareId={shareId}
               publishableKey={online ? publishableKey : null}
+              onStudioDisplayedScoreChange={setStudioDisplayedScoreId}
             />
           </Suspense>
         )}
@@ -629,7 +639,7 @@ export function App() {
       )}
       {showPlayerBar && (
         <PlayerBar
-          activeView={page === 'editor' || page === 'listen' || page === 'studio'}
+          activeView={playerActiveView}
           returnHref={returnHref}
           onReturn={page === 'listen' ? returnToResults : undefined}
         />

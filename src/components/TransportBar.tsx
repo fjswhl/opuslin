@@ -9,6 +9,7 @@ import {
   Play,
   Pause,
   Square,
+  Loader2,
   LoaderCircle,
   RotateCw,
   FolderOpen,
@@ -545,10 +546,19 @@ export function SoundPanel({
             <span><b>{t("下载 MIDI")}</b><small>{t("含踏板控制")}</small></span>
             <ChevronRight />
           </button>
-          <button id="exportWavBtn" className="row-link" disabled={!hasScore || exportingWav} onClick={() => void exportWav()}>
-            <i><AudioWaveform /></i>
+          <button
+            id="exportWavBtn"
+            type="button"
+            className="row-link"
+            disabled={!hasScore || exportingWav}
+            aria-busy={exportingWav ? 'true' : undefined}
+            onClick={() => void exportWav()}
+          >
+            <i>
+              {exportingWav ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <AudioWaveform aria-hidden />}
+            </i>
             <span><b>{exportingWav ? t("渲染中…") : t("导出 WAV")}</b><small>{t("包含音色与厅堂混响")}</small></span>
-            <ChevronRight />
+            <ChevronRight aria-hidden />
           </button>
         </footer>
       )}

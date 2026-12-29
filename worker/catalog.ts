@@ -1,7 +1,7 @@
 import { dimensions, matchesFacet, type Selections } from '../catalog/discovery';
 import { catalogComposer, editionCredit } from '../catalog/composers';
 import { localizeScore, scoreTitleRevision } from '../catalog/search';
-import { discoverPage, type ScoreRow } from './discovery';
+import { discoverPage, MAX_SEARCH_TERMS, uniqueSearchTerms, type ScoreRow } from './discovery';
 import {
   EDITORIAL_ID_PATTERN,
   editorialSeedRevision,
@@ -20,6 +20,11 @@ import {
 } from './playlists';
 import formats from '../catalog/formats.json';
 import { storageKey } from '../catalog/objects.mjs';
+import {
+  PRECOMPILED_ROUTE_PREFIX,
+  parsePrecompiledArtifactPath,
+  type ParsedPrecompiledArtifactPath,
+} from '../catalog/precompiled.mjs';
 
 interface CatalogEnv {
   CATALOG: D1Database;
@@ -39,6 +44,8 @@ const EDITORIAL_ISOLATE_CACHE_TTL_MS = 30 * 1000;
 const ISOLATE_CACHE_MAX_ENTRIES = 128;
 const ISOLATE_CACHE_MAX_BYTES = 4 * 1024 * 1024;
 const ISOLATE_CACHE_MAX_ENTRY_BYTES = 512 * 1024;
+const PRECOMPILED_CACHE_CONTROL = 'public, max-age=31536000, immutable, no-transform';
+const PRECOMPILED_EDGE_CACHE_MAX_BYTES = 2_000_000;
 const BINARY_SCORE_EXTENSIONS = new Set(['mxl', 'mid', 'midi', 'pdf', 'mscz']);
 
 const editorialRevision = (() => {
@@ -175,6 +182,34 @@ const errorHeaders = {
 };
 const missing = () => new Response('Not found', { status: 404, headers: errorHeaders });
 const invalid = () => new Response('Invalid catalog query', { status: 400, headers: errorHeaders });
+const notAcceptable = (headOnly = false) =>
+  new Response(headOnly ? null : 'Brotli encoding required', {
+    status: 406,
+    headers: {
+      ...errorHeaders,
+      vary: 'Accept-Encoding',
+    },
+  });
+
+function clientAcceptEncoding(request: Request): string | null {
+  const cf = (request as Request & { cf?: { clientAcceptEncoding?: unknown } }).cf;
+  if (cf && typeof cf === 'object' && 'clientAcceptEncoding' in cf) {
+    return typeof cf.clientAcceptEncoding === 'string' ? cf.clientAcceptEncoding : null;
+  }
+  return request.headers.get('accept-encoding');
+}
+
+function acceptsBrotli(headerValue: string | null): boolean {
+  if (!headerValue || !/\bbr\b/i.test(headerValue)) return false;
+  for (const part of headerValue.split(',')) {
+    const match = /^\s*br(?:\s*;\s*q\s*=\s*([0-9.]+))?\s*$/i.exec(part);
+    if (!match) continue;
+    if (match[1] === undefined) return true;
+    const q = Number(match[1]);
+    if (Number.isFinite(q) && q > 0) return true;
+  }
+  return false;
+}
 
 function makeJsonHeaders(isEditorial: boolean, etag: string, ageSec?: number): Headers {
   const headers = new Headers({
@@ -287,6 +322,62 @@ async function catalogFile(
   );
   // Cache API tees the response stream. Bound buffered data on slow clients.
   const cacheable = object.size <= (compressed ? 32_768 : 2_000_000);
+  return { response, cacheable };
+}
+
+async function precompiledFile(
+  parsed: ParsedPrecompiledArtifactPath,
+  bucket: R2Bucket,
+  ifNoneMatch: string | null,
+): Promise<{ response: Response; cacheable: boolean }> {
+  const { key, etag, ext } = parsed;
+  const isBrotli = ext === 'br';
+  if (matchesIfNoneMatch(ifNoneMatch, etag)) {
+    const head = await bucket.head(key);
+    if (!head) return { response: missing(), cacheable: false };
+    const headers: Record<string, string> = {
+      etag,
+      'cache-control': PRECOMPILED_CACHE_CONTROL,
+      'x-content-type-options': 'nosniff',
+      'cross-origin-resource-policy': 'same-origin',
+    };
+    if (isBrotli) headers.vary = 'Accept-Encoding';
+    return {
+      response: new Response(null, { status: 304, headers }),
+      cacheable: false,
+    };
+  }
+  const object = await bucket.get(key);
+  if (!object) return { response: missing(), cacheable: false };
+  const response = isBrotli
+    ? new Response(object.body, {
+        status: 200,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'content-encoding': 'br',
+          'content-length': String(object.size),
+          vary: 'Accept-Encoding',
+          'content-security-policy': "sandbox; default-src 'none'",
+          'x-content-type-options': 'nosniff',
+          'cross-origin-resource-policy': 'same-origin',
+          etag,
+          'cache-control': PRECOMPILED_CACHE_CONTROL,
+        },
+        encodeBody: 'manual',
+      } as ResponseInit)
+    : new Response(object.body, {
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-length': String(object.size),
+          'content-security-policy': "sandbox; default-src 'none'",
+          'x-content-type-options': 'nosniff',
+          'cross-origin-resource-policy': 'same-origin',
+          etag,
+          'cache-control': PRECOMPILED_CACHE_CONTROL,
+        },
+      });
+  // Cache API tees the response stream. Bound buffered data on slow clients.
+  const cacheable = object.size <= PRECOMPILED_EDGE_CACHE_MAX_BYTES;
   return { response, cacheable };
 }
 
@@ -453,7 +544,8 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       selected[dimension] = value;
     }
     const search = url.searchParams.get('q')?.trim() ?? '';
-    if (search.length > 100) return invalid();
+    if (search.length > 100 || (search && uniqueSearchTerms(search).length > MAX_SEARCH_TERMS))
+      return invalid();
     const view = url.searchParams.get('view');
     if (view !== null && view !== 'compare' && view !== 'practice') return invalid();
     if (search || view || Object.keys(selected).length) {
@@ -594,7 +686,27 @@ export async function catalogApi(
     edgeUrl.hostname = 'opuslin.uk';
   }
   const cacheUrl = edgeUrl.toString();
-  const isJsonEndpoint = url.pathname.startsWith('/api/catalog/') && !url.pathname.startsWith(filesRoute);
+  const isPrecompiled = url.pathname.startsWith(PRECOMPILED_ROUTE_PREFIX);
+  const precompiledArtifact = isPrecompiled
+    ? parsePrecompiledArtifactPath(url.pathname.slice(PRECOMPILED_ROUTE_PREFIX.length))
+    : null;
+  if (isPrecompiled) {
+    if (!precompiledArtifact) {
+      return request.method === 'HEAD'
+        ? new Response(null, { status: 404, headers: errorHeaders })
+        : missing();
+    }
+    if (
+      precompiledArtifact.ext === 'br' &&
+      !acceptsBrotli(clientAcceptEncoding(request))
+    ) {
+      return notAcceptable(request.method === 'HEAD');
+    }
+  }
+  const isJsonEndpoint =
+    url.pathname.startsWith('/api/catalog/') &&
+    !url.pathname.startsWith(filesRoute) &&
+    !isPrecompiled;
   const ifNoneMatch = request.headers.get('if-none-match');
   if (isJsonEndpoint) {
     const memHit = readIsolateCache(env.CATALOG, isolateKey);
@@ -610,7 +722,10 @@ export async function catalogApi(
       });
     }
   }
-  const key = new Request(cacheUrl);
+  const key =
+    precompiledArtifact?.ext === 'br'
+      ? new Request(cacheUrl, { headers: { 'accept-encoding': 'br' } })
+      : new Request(cacheUrl);
   let response = await caches.default.match(key);
   if (!response) {
     let cacheable = true;
@@ -622,6 +737,14 @@ export async function catalogApi(
       );
       response = file.response;
       cacheable = file.cacheable;
+    } else if (precompiledArtifact) {
+      const artifact = await precompiledFile(
+        precompiledArtifact,
+        env.BIG_FILES,
+        ifNoneMatch,
+      );
+      response = artifact.response;
+      cacheable = artifact.cacheable;
     } else {
       response = await readCatalog(url, env);
     }
@@ -672,6 +795,19 @@ export async function catalogApi(
       status: response.status,
       headers: response.headers,
     });
+  }
+  // Cache API hits do not preserve Cloudflare Workers' non-standard `encodeBody: 'manual'`
+  // flag, which would otherwise cause workerd to double-compress pre-encoded Brotli streams.
+  if (
+    precompiledArtifact?.ext === 'br' &&
+    response.status === 200 &&
+    response.headers.get('content-encoding') === 'br'
+  ) {
+    return new Response(response.body, {
+      status: response.status,
+      headers: response.headers,
+      encodeBody: 'manual',
+    } as ResponseInit);
   }
   return response;
 }

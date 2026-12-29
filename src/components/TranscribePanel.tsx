@@ -80,6 +80,7 @@ import { Card } from './ui/card';
 import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { LiveStatus } from './ui/live-status';
 import { Progress } from './ui/progress';
 import { Select, SelectOption } from './ui/select';
 import { Slider } from './ui/slider';
@@ -442,6 +443,27 @@ export default function TranscribePanel({
   const [exportingWav, setExportingWav] = useState(false);
   const printFrameRef = useRef<HTMLIFrameElement | null>(null);
 
+  // Screen-reader live region transition tracking (pre-mounted, empty when idle)
+  const runSeqRef = useRef(0);
+  const [completedSessionId, setCompletedSessionId] = useState<string | null>(null);
+  const prevModelRef = useRef<{ variant: TranscriberVariant; phase: TranscriberModelStatus['phase'] }>({
+    variant: modelStatus.variant,
+    phase: modelStatus.phase,
+  });
+  const [modelReadyAnnouncedVariant, setModelReadyAnnouncedVariant] = useState<TranscriberVariant | null>(null);
+  const prevTimbreRef = useRef({ loading: pianoLoading, ready: pianoReady, timbreId: activeTimbreId });
+  const timbreSeqRef = useRef(0);
+  const [timbreLive, setTimbreLive] = useState<{ milestone: string; message: string }>({
+    milestone: 'idle',
+    message: '',
+  });
+  const prevSheetRenderingRef = useRef(false);
+  const sheetCycleRef = useRef(0);
+  const [sheetLive, setSheetLive] = useState<{ milestone: string; message: string }>({
+    milestone: 'idle',
+    message: '',
+  });
+
   // Built-in playback state (Synth / Original / Mix)
   const [isPlaying, setIsPlaying] = useState(false);
   const [playheadChannel] = useState(() => createRefChannel(0));
@@ -490,6 +512,7 @@ export default function TranscribePanel({
   const sheetBusyRef = useRef(false);
   const sheetDirtyRef = useRef(false);
   const sheetTimerRef = useRef<number | null>(null);
+  const previewRafRef = useRef<number | null>(null);
   const sheetCooldownUntilRef = useRef(0);
   const sheetGenRef = useRef(0);
   const lastRenderedCountRef = useRef(activeSession?.sheetPages.length ? activeSession.notes.length : 0);
@@ -517,6 +540,65 @@ export default function TranscribePanel({
   }, [variant]);
 
   useEffect(() => {
+    const prev = prevModelRef.current;
+    if (
+      modelStatus.variant === variant &&
+      modelStatus.phase === 'ready' &&
+      prev.variant === modelStatus.variant &&
+      prev.phase !== 'ready'
+    ) {
+      setModelReadyAnnouncedVariant(modelStatus.variant);
+    } else if (modelStatus.variant !== variant || modelStatus.phase !== 'ready') {
+      setModelReadyAnnouncedVariant(null);
+    }
+    prevModelRef.current = { variant: modelStatus.variant, phase: modelStatus.phase };
+  }, [modelStatus.phase, modelStatus.variant, variant]);
+
+  useEffect(() => {
+    const prev = prevTimbreRef.current;
+    if (!prev.loading && pianoLoading) {
+      timbreSeqRef.current += 1;
+      setTimbreLive({
+        milestone: `loading-${timbreSeqRef.current}`,
+        message: display(pianoStatus) || t('加载音色中...'),
+      });
+    } else if (
+      pianoReady &&
+      (!prev.ready || prev.loading || prev.timbreId !== activeTimbreId)
+    ) {
+      timbreSeqRef.current += 1;
+      setTimbreLive({
+        milestone: `ready-${activeTimbreId}-${timbreSeqRef.current}`,
+        message: display(pianoStatus) || t('{0} 就绪', t('钢琴音色')),
+      });
+    } else if (prev.loading && !pianoLoading && !pianoReady) {
+      setTimbreLive({ milestone: 'idle', message: '' });
+    }
+    prevTimbreRef.current = { loading: pianoLoading, ready: pianoReady, timbreId: activeTimbreId };
+  }, [pianoLoading, pianoReady, pianoStatus, activeTimbreId]);
+
+  useEffect(() => {
+    const prev = prevSheetRenderingRef.current;
+    prevSheetRenderingRef.current = sheetRendering;
+    if (!prev && sheetRendering) {
+      sheetCycleRef.current += 1;
+      setSheetLive({
+        milestone: `engraving-${sheetCycleRef.current}`,
+        message: t('排谱中…'),
+      });
+    } else if (prev && !sheetRendering) {
+      if (liveSheetPages.length > 0) {
+        setSheetLive({
+          milestone: `engraved-${sheetCycleRef.current}`,
+          message: t('{0} 就绪', t('五线谱')),
+        });
+      } else {
+        setSheetLive({ milestone: 'idle', message: '' });
+      }
+    }
+  }, [sheetRendering, liveSheetPages.length]);
+
+  useEffect(() => {
     mountedRef.current = true;
     void useTranscribeStore.getState().hydrateDrafts();
     const unsub = subscribeTranscriberStatus((next) => {
@@ -528,6 +610,10 @@ export default function TranscribePanel({
       if (sheetTimerRef.current !== null) {
         window.clearTimeout(sheetTimerRef.current);
         sheetTimerRef.current = null;
+      }
+      if (previewRafRef.current !== null) {
+        cancelAnimationFrame(previewRafRef.current);
+        previewRafRef.current = null;
       }
       if (printFrameRef.current) {
         printFrameRef.current.remove();
@@ -670,6 +756,23 @@ export default function TranscribePanel({
       ctx.stroke();
     }
   }, []);
+
+  const cancelScheduledPreviewDraw = useCallback(() => {
+    if (previewRafRef.current !== null) {
+      cancelAnimationFrame(previewRafRef.current);
+      previewRafRef.current = null;
+    }
+  }, []);
+
+  const schedulePreviewDraw = useCallback(() => {
+    if (settingsRef.current.previewTab !== 'roll') return;
+    if (previewRafRef.current !== null) return;
+    previewRafRef.current = requestAnimationFrame(() => {
+      previewRafRef.current = null;
+      if (!mountedRef.current || settingsRef.current.previewTab !== 'roll') return;
+      drawPreview();
+    });
+  }, [drawPreview]);
 
   useEffect(() => {
     drawPreview();
@@ -843,12 +946,13 @@ export default function TranscribePanel({
   );
 
   useEffect(() => {
+    cancelScheduledPreviewDraw();
     if (previewTab === 'roll') {
       drawPreview();
     } else if (notesRef.current.length >= 2 && liveSheetPages.length === 0) {
       scheduleLiveSheetRender(true);
     }
-  }, [previewTab, drawPreview, liveSheetPages.length, scheduleLiveSheetRender]);
+  }, [previewTab, cancelScheduledPreviewDraw, drawPreview, liveSheetPages.length, scheduleLiveSheetRender]);
 
   const selectUploadFile = useCallback(
     (f: File) => {
@@ -876,6 +980,7 @@ export default function TranscribePanel({
 
   const resetPreview = () => {
     stopLocalPlayback(true);
+    cancelScheduledPreviewDraw();
     sheetGenRef.current++;
     sheetDirtyRef.current = false;
     sheetCooldownUntilRef.current = 0;
@@ -889,6 +994,8 @@ export default function TranscribePanel({
     frontierRef.current = 0;
     setLiveSheetPages([]);
     setSheetRendering(false);
+    setSheetLive({ milestone: 'idle', message: '' });
+    setCompletedSessionId(null);
     setNoteCountLive(0);
     setErrorMsg(null);
     drawPreview();
@@ -923,9 +1030,9 @@ export default function TranscribePanel({
         setNoteCountLive(notesRef.current.length);
         scheduleLiveSheetRender(false);
       }
-      drawPreview();
+      schedulePreviewDraw();
     },
-    [drawPreview, scheduleLiveSheetRender],
+    [schedulePreviewDraw, scheduleLiveSheetRender],
   );
 
   const parseSettings = () => parseSettingsFrom(bpmInput, timeSig);
@@ -957,7 +1064,8 @@ export default function TranscribePanel({
       const takeLabel = t('{0} 扒谱', TRANSCRIBER_MODELS[res.variant].shortLabel);
       openPerformanceMidi(res.midiBytes, cleanTitle, takeLabel, undefined, {
         autoShowSheet: true,
-        isTranscribed: true,
+        returnOrigin: 'transcribe',
+        suppressMissingOriginal: true,
         musicXmlText: musicXml ?? res.musicXml,
       });
       if (openStand) {
@@ -1055,6 +1163,7 @@ export default function TranscribePanel({
       };
 
       useTranscribeStore.getState().addSession(newSession);
+      setCompletedSessionId(id);
       setPhase('done');
 
       if (autoOpenStudio) {
@@ -1081,6 +1190,7 @@ export default function TranscribePanel({
   const handleStartUploadTranscribe = async () => {
     if (!selectedFile || !trial.allow()) return;
     trackTranscription('started', { tool: 'transcribe', inputType: 'file', model: variant });
+    runSeqRef.current += 1;
     resetPreview();
     setPhase('running');
     setChunkProgress({ completed: 0, total: 1 });
@@ -1111,6 +1221,7 @@ export default function TranscribePanel({
   const handleStartCapture = async (source: CaptureSource) => {
     if (!trial.allow()) return;
     trackTranscription('started', { tool: 'transcribe', inputType: 'mic', model: variant });
+    runSeqRef.current += 1;
     resetPreview();
     setActiveSource(source);
     publishMicLevel(0);
@@ -1182,6 +1293,8 @@ export default function TranscribePanel({
     publishMicLevel(0);
     publishMicElapsed(0);
     setChunkProgress(null);
+    setCompletedSessionId(null);
+    setSheetLive({ milestone: 'idle', message: '' });
   };
 
   const handleClearDrafts = async () => {
@@ -1198,6 +1311,7 @@ export default function TranscribePanel({
     stopLocalPlayback(true);
     setErrorMsg(null);
     setErrorRetry(null);
+    setCompletedSessionId(null);
     useTranscribeStore.getState().selectSession(sess.id);
     setPhase('done');
     notesRef.current = [...sess.notes];
@@ -1505,6 +1619,59 @@ export default function TranscribePanel({
         ? Math.round((chunkProgress.completed / chunkProgress.total) * 100)
         : 0;
 
+  const modelPctBucket = Math.floor(
+    Math.max(0, Math.min(100, Math.round(modelStatus.progress * 100))) / 25,
+  ) * 25;
+  const modelMilestone = selectedModelError
+    ? `error-${variant}-${modelStatus.message}`
+    : modelStatus.phase === 'loading'
+      ? `loading-${modelStatus.variant}-${modelPctBucket}`
+      : selectedModelReady && modelReadyAnnouncedVariant === variant
+        ? `ready-${variant}`
+        : 'idle';
+  const modelAnnouncement = selectedModelError
+    ? modelStatus.message && modelStatus.message !== t('模型加载异常')
+      ? `${t('模型加载异常')}：${modelStatus.message}`
+      : t('模型加载异常')
+    : modelStatus.phase === 'loading'
+      ? `${modelStatus.message} ${modelPctBucket}%`
+      : selectedModelReady && modelReadyAnnouncedVariant === variant
+        ? t('{0} 已就绪', selectedModel.shortLabel)
+        : '';
+
+  let runMilestone = 'idle';
+  let runAnnouncement = '';
+  if (phase === 'done' && activeSession && activeSession.id === completedSessionId) {
+    runMilestone = `done-${activeSession.id}`;
+    runAnnouncement = t(
+      '扒谱完成：{0} 个音符 · 估算速度 {1} BPM',
+      activeSession.result.noteCount,
+      activeSession.result.bpm,
+    );
+  } else if (mode === 'upload' && phase === 'running') {
+    if (chunkProgress && chunkProgress.completed > 0 && chunkProgress.total > 0) {
+      const uploadPct = Math.round((chunkProgress.completed / chunkProgress.total) * 100);
+      const uploadBucket = Math.floor(Math.max(0, Math.min(100, uploadPct)) / 25) * 25;
+      if (uploadBucket >= 25) {
+        runMilestone = `upload-${runSeqRef.current}-${uploadBucket}`;
+        runAnnouncement = `${t('音频扒谱进度')} ${uploadBucket}%`;
+      } else {
+        runMilestone = `upload-${runSeqRef.current}-start`;
+        runAnnouncement = t('正在解码音轨…');
+      }
+    } else {
+      runMilestone = `upload-${runSeqRef.current}-start`;
+      runAnnouncement = t('正在解码音轨…');
+    }
+  } else if (mode === 'mic' && phase === 'running') {
+    runMilestone = `mic-${runSeqRef.current}-running-${activeSource}`;
+    runAnnouncement =
+      activeSource === 'system' ? t('内录桌面 / 标签页声音') : t('实时录音');
+  } else if (mode === 'mic' && phase === 'finishing') {
+    runMilestone = `mic-${runSeqRef.current}-finishing`;
+    runAnnouncement = t('正在完成尾音识别并排版五线谱…');
+  }
+
   return (
     <div className="tx-studio">
       {/* Hidden original audio element for synchronized A/B comparison */}
@@ -1558,7 +1725,7 @@ export default function TranscribePanel({
               type="button"
               size="sm"
               variant="secondary"
-              className="h-7 rounded-full px-3 text-xs"
+              className="h-auto min-h-11 md:min-h-8 rounded-full px-3 text-xs"
               disabled={busy}
               onClick={() => preloadTranscriberModel(variant)}
             >
@@ -1571,6 +1738,14 @@ export default function TranscribePanel({
             </Badge>
           )}
         </div>
+        <LiveStatus
+          srOnly
+          data-tx-live="model"
+          politeness={selectedModelError ? 'assertive' : 'polite'}
+          milestone={modelMilestone}
+        >
+          {modelAnnouncement}
+        </LiveStatus>
       </header>
 
       {errorMsg && (
@@ -1776,6 +1951,11 @@ export default function TranscribePanel({
               </TabsContent>
             </Tabs>
 
+            {/* Pre-mounted polite status region for upload & live recording milestones */}
+            <LiveStatus srOnly data-tx-live="transcription" milestone={runMilestone}>
+              {runAnnouncement}
+            </LiveStatus>
+
             {/* Progress bar during file transcription */}
             {mode === 'upload' && busy && (
               <div className="flex flex-col gap-1.5">
@@ -1793,6 +1973,11 @@ export default function TranscribePanel({
               </div>
             )}
           </Card>
+
+          {/* Pre-mounted polite status region for playback timbre loading/ready */}
+          <LiveStatus srOnly data-tx-live="timbre" milestone={timbreLive.milestone}>
+            {timbreLive.message}
+          </LiveStatus>
 
           {/* 2. Built-in Satin-Graphite Playback & A/B Comparison Dock */}
           {activeSession && phase === 'done' && (
@@ -1929,6 +2114,9 @@ export default function TranscribePanel({
           )}
           {/* 3. Live Engraved Score & Piano Roll Stage */}
           <Card className="tx-card flex flex-col gap-3">
+            <LiveStatus srOnly data-tx-live="sheet" milestone={sheetLive.milestone}>
+              {sheetLive.message}
+            </LiveStatus>
             <Tabs
               value={previewTab}
               onValueChange={(next) => setPreviewTab(next as PreviewTab)}
