@@ -373,22 +373,40 @@ describe('album search alias and ordinal recall', () => {
     expect(matchAlbums(index, 'K. 511', '').map((a) => a.id)).toContain('mozart-2f897aa6109c');
   });
 
-  it('indexes Wave 11A Brahms Op. 5 IV and merges Schumann Op. 26 II before IV in schumann-72050c12eee1', () => {
+  it('indexes Wave 11A/12B Brahms Op. 5 (5/5) and merges Schumann Op. 26 II before IV in schumann-72050c12eee1', () => {
     const index = buildCatalogIndex();
     const brahms = index.byId.get('brahms-47527a31bf97')!;
     expect(brahms.name).toBe('F 小调第三钢琴奏鸣曲 · Op. 5');
     expect(brahms.en).toBe('Piano Sonata No. 3 in F minor, Op. 5');
     expect(brahms.tracks.map((t) => t.scores[0][0])).toEqual([
+      'brahms_op5_1_allegro',
+      'brahms_op5_2_andante',
       'brahms_op5_3_scherzo',
       'brahms_op5_4_intermezzo',
+      'brahms_op5_5_finale',
     ]);
-    expect(brahms.tracks[0].scores[0][1]).toContain('第三乐章 谐谑曲');
-    expect(brahms.tracks[1].scores[0][1]).toContain('第四乐章 间奏曲');
-    expect(brahms.tracks[0].notices?.brahms_op5_3_scherzo).toEqual(['Opuslin', 'Public Domain']);
-    expect(brahms.tracks[1].notices?.brahms_op5_4_intermezzo).toEqual(['Opuslin', 'Public Domain']);
+    expect(brahms.tracks[0].scores[0][1]).toContain('第一乐章 庄严的快板');
+    expect(brahms.tracks[1].scores[0][1]).toContain('第二乐章 富有表情的行板');
+    expect(brahms.tracks[2].scores[0][1]).toContain('第三乐章 谐谑曲');
+    expect(brahms.tracks[3].scores[0][1]).toContain('第四乐章 间奏曲');
+    expect(brahms.tracks[4].scores[0][1]).toContain('第五乐章 终曲');
+    for (const [i, id] of [
+      'brahms_op5_1_allegro',
+      'brahms_op5_2_andante',
+      'brahms_op5_3_scherzo',
+      'brahms_op5_4_intermezzo',
+      'brahms_op5_5_finale',
+    ].entries()) {
+      expect(brahms.tracks[i].notices?.[id]).toEqual(['Opuslin', 'Public Domain']);
+    }
     expect(matchAlbums(index, 'Op. 5', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
+    expect(matchAlbums(index, 'Allegro maestoso', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
+    expect(matchAlbums(index, 'Andante espressivo', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
     expect(matchAlbums(index, 'Rückblick', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
     expect(matchAlbums(index, '谐谑曲', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
+    expect(matchAlbums(index, '庄严的快板', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
+    expect(matchAlbums(index, '富有表情的行板', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
+    expect(matchAlbums(index, '终曲', '').map((a) => a.id)).toContain('brahms-47527a31bf97');
 
     const schumann = index.byId.get('schumann-72050c12eee1')!;
     expect(schumann.name).toBe('维也纳狂欢节 · Op. 26');

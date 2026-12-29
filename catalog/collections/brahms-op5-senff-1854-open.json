@@ -1,19 +1,19 @@
 {
   "scores": [
     {
-      "id": "brahms_op5_4_intermezzo",
+      "id": "brahms_op5_1_allegro",
       "composer": "Brahms",
-      "name": "F 小调第三钢琴奏鸣曲 · Op. 5 · 第四乐章 间奏曲（回顾）",
-      "nameEn": "Piano Sonata No. 3 in F minor, Op. 5 · IV. Intermezzo (Rückblick)",
+      "name": "F 小调第三钢琴奏鸣曲 · Op. 5 · 第一乐章 庄严的快板",
+      "nameEn": "Piano Sonata No. 3 in F minor, Op. 5 · I. Allegro maestoso",
       "collection": "F 小调第三钢琴奏鸣曲 · Op. 5",
-      "file": "brahms-op5-senff-1854-open/brahms_op5_4_intermezzo.ly",
+      "file": "brahms-op5-senff-1854-open/brahms_op5_1_allegro.ly",
       "scoreType": "LilyPond",
       "subtitle": "钢琴独奏 · Bartholf Senff 1854 初版视觉录入",
       "subtitleEn": "Piano solo · Visually transcribed from Bartholf Senff 1854 first edition",
       "art": "romantic",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Piano_Sonata_No.3,_Op.5_(IA_imslp-sonata-no3-op5-brahms-johannes).pdf",
       "originalFile": "https://upload.wikimedia.org/wikipedia/commons/2/27/Piano_Sonata_No.3%2C_Op.5_%28IA_imslp-sonata-no3-op5-brahms-johannes%29.pdf",
-      "edition": "First edition, Bartholf Senff, Leipzig, 1854 (plate 101; Röder'sche Officin), PDF pp. 27–28 (printed pp. 25–26)",
+      "edition": "First edition, Bartholf Senff, Leipzig, 1854 (plate 101; Röder'sche Officin), PDF pp. 5–13 (printed pp. 3–11)",
       "transcriber": "Opuslin (visual transcription)",
       "license": "Public Domain",
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
@@ -24,10 +24,39 @@
         "https://creativecommons.org/publicdomain/mark/1.0/"
       ],
       "sourceSha256": "8ce4c05247d0ba928c2ba0b3305000cd7a43aee8e59837e65b962af2d96ed663",
-      "changes": "Visually transcribed strictly from the Bartholf Senff 1854 first edition (plate 101, PDF pp. 27–28 / printed pp. 25–26; 10 systems, eighth-note pickup + 53 bars, final bar 3/8 completes the pickup) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal, ottava, and clefs. v2 resolves all 9 review items (incl. m. 17 LH 64th figure, mm. 38–39 RH bass clef continuity, m. 43–44 RH octave/2-head voicing) with 0 issues.",
+      "changes": "Visually transcribed strictly from the Bartholf Senff 1854 first edition (plate 101, PDF pp. 5–13 / printed pp. 3–11; 45 systems, 223 written bars / 293 unfolded via repeat volta 2 and 1o/2o endings, 4,586 notes, 4 ornaments) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal, ottava, clefs, cue-sized footnote at p. 10 s4 m. 2, and literal Senff plate notes (incl. m. 33 RH, p. 8 s4 m. 5 LH, p. 8 s5–p. 9 s1 4-tie ottava seam, p. 13 s1 unshifted alignment, and p. 13 s3 m. 3 E diminished 7th). v2 independent sign-off passed with 0 issues.",
       "storage": "r2",
-      "bars": 53,
-      "sha256": "d8e8cb7ce8db4e0c3a378b601150b55a6af9ec6aa6dc85c9a608c42b69d58221"
+      "bars": 223,
+      "sha256": "2c1fd707f827c356bf80f198033b970e7b5e4a54ce60452aa98d8c4b1edd9890"
+    },
+    {
+      "id": "brahms_op5_2_andante",
+      "composer": "Brahms",
+      "name": "F 小调第三钢琴奏鸣曲 · Op. 5 · 第二乐章 富有表情的行板",
+      "nameEn": "Piano Sonata No. 3 in F minor, Op. 5 · II. Andante espressivo",
+      "collection": "F 小调第三钢琴奏鸣曲 · Op. 5",
+      "file": "brahms-op5-senff-1854-open/brahms_op5_2_andante.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Bartholf Senff 1854 初版视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Bartholf Senff 1854 first edition",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Piano_Sonata_No.3,_Op.5_(IA_imslp-sonata-no3-op5-brahms-johannes).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/2/27/Piano_Sonata_No.3%2C_Op.5_%28IA_imslp-sonata-no3-op5-brahms-johannes%29.pdf",
+      "edition": "First edition, Bartholf Senff, Leipzig, 1854 (plate 101; Röder'sche Officin), PDF pp. 14–21 (printed pp. 12–19)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Piano_Sonata_No.3,_Op.5_(IA_imslp-sonata-no3-op5-brahms-johannes).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/2/27/Piano_Sonata_No.3%2C_Op.5_%28IA_imslp-sonata-no3-op5-brahms-johannes%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "8ce4c05247d0ba928c2ba0b3305000cd7a43aee8e59837e65b962af2d96ed663",
+      "changes": "Visually transcribed strictly from the Bartholf Senff 1854 first edition (plate 101, PDF pp. 14–21 / printed pp. 12–19; 40 systems, eighth-note pickup + 192 written bars / 201 unfolded, 3,335 notes, 17 ornaments) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal, ottava, clefs, native ornaments, and Sternau epigraph plate readings (incl. p. 14 s1 m. 3 and s2 m. 3 LH, p. 14 s3 m. 5 and p. 18 s4 m. 1 RH, p. 16 s5 m. 4 literal F2, p. 21 s1 m. 1 tremolo stem realization, and p. 21 s5 final chords). v2 independent sign-off passed with 0 issues.",
+      "storage": "r2",
+      "bars": 192,
+      "sha256": "63a205b55c0ea23d36c9728645683fc0a6dfd2acce797db6e26cd239714bb816"
     },
     {
       "id": "brahms_op5_3_scherzo",
@@ -57,6 +86,64 @@
       "storage": "r2",
       "bars": 216,
       "sha256": "2bace27089f3b76571246306ded5aefa37622c4999507c85f49a7f722f4ade02"
+    },
+    {
+      "id": "brahms_op5_4_intermezzo",
+      "composer": "Brahms",
+      "name": "F 小调第三钢琴奏鸣曲 · Op. 5 · 第四乐章 间奏曲（回顾）",
+      "nameEn": "Piano Sonata No. 3 in F minor, Op. 5 · IV. Intermezzo (Rückblick)",
+      "collection": "F 小调第三钢琴奏鸣曲 · Op. 5",
+      "file": "brahms-op5-senff-1854-open/brahms_op5_4_intermezzo.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Bartholf Senff 1854 初版视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Bartholf Senff 1854 first edition",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Piano_Sonata_No.3,_Op.5_(IA_imslp-sonata-no3-op5-brahms-johannes).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/2/27/Piano_Sonata_No.3%2C_Op.5_%28IA_imslp-sonata-no3-op5-brahms-johannes%29.pdf",
+      "edition": "First edition, Bartholf Senff, Leipzig, 1854 (plate 101; Röder'sche Officin), PDF pp. 27–28 (printed pp. 25–26)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Piano_Sonata_No.3,_Op.5_(IA_imslp-sonata-no3-op5-brahms-johannes).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/2/27/Piano_Sonata_No.3%2C_Op.5_%28IA_imslp-sonata-no3-op5-brahms-johannes%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "8ce4c05247d0ba928c2ba0b3305000cd7a43aee8e59837e65b962af2d96ed663",
+      "changes": "Visually transcribed strictly from the Bartholf Senff 1854 first edition (plate 101, PDF pp. 27–28 / printed pp. 25–26; 10 systems, eighth-note pickup + 53 bars, final bar 3/8 completes the pickup) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal, ottava, and clefs. v2 resolves all 9 review items (incl. m. 17 LH 64th figure, mm. 38–39 RH bass clef continuity, m. 43–44 RH octave/2-head voicing) with 0 issues.",
+      "storage": "r2",
+      "bars": 53,
+      "sha256": "d8e8cb7ce8db4e0c3a378b601150b55a6af9ec6aa6dc85c9a608c42b69d58221"
+    },
+    {
+      "id": "brahms_op5_5_finale",
+      "composer": "Brahms",
+      "name": "F 小调第三钢琴奏鸣曲 · Op. 5 · 第五乐章 终曲（适中的快板，自由速度）",
+      "nameEn": "Piano Sonata No. 3 in F minor, Op. 5 · V. Finale (Allegro moderato ma rubato)",
+      "collection": "F 小调第三钢琴奏鸣曲 · Op. 5",
+      "file": "brahms-op5-senff-1854-open/brahms_op5_5_finale.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · Bartholf Senff 1854 初版视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from Bartholf Senff 1854 first edition",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Piano_Sonata_No.3,_Op.5_(IA_imslp-sonata-no3-op5-brahms-johannes).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/2/27/Piano_Sonata_No.3%2C_Op.5_%28IA_imslp-sonata-no3-op5-brahms-johannes%29.pdf",
+      "edition": "First edition, Bartholf Senff, Leipzig, 1854 (plate 101; Röder'sche Officin), PDF pp. 29–41 (printed pp. 27–39)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Piano_Sonata_No.3,_Op.5_(IA_imslp-sonata-no3-op5-brahms-johannes).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/2/27/Piano_Sonata_No.3%2C_Op.5_%28IA_imslp-sonata-no3-op5-brahms-johannes%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "8ce4c05247d0ba928c2ba0b3305000cd7a43aee8e59837e65b962af2d96ed663",
+      "changes": "Visually transcribed strictly from the Bartholf Senff 1854 first edition (plate 101, PDF pp. 29–41 / printed pp. 27–39; 65 systems, eighth-note pickup + 365 written/unfolded bars, 4,502 notes, 29 ornaments) into self-contained absolute-pitch LilyPond 2.26.0 with tagline = ##f and no editorial fingerings. Preserves printed dynamics, hairpins, slurs, ties, articulations, pedal, ottava, clefs, native ornaments, and Senff plate notes (incl. p. 29 s3 and p. 33 s2 chromatic seconds, p. 35 s1 m. 5 single 8th beam, p. 37 s1–s2 RH accidentals, p. 40 s2 m. 4 appassionata flats, p. 41 s3 m. 4 Tempo primo, and p. 41 s5 m. 3–5 voicings). v2 independent sign-off passed with 0 issues.",
+      "storage": "r2",
+      "bars": 365,
+      "sha256": "8193523cb680cc35056a8be4c9bb2310272675e8736810453657ceb49d77fdcf"
     }
   ]
 }
