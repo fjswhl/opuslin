@@ -2,8 +2,8 @@ import type { Midi } from '@tonejs/midi';
 import type { RawArpeggioAnnotation } from '../arpeggio';
 import type { ScoreOrnament } from '../ornaments';
 import { velocityFeature } from './expression';
-import { metronomeMidi } from './holds';
-import type { Backend, InputNote, ModelScore, Performance, Progress, RenderRequest, PerformanceMarks, Update } from './types';
+import { metronomeMidi, writtenPedalsByScore } from './holds';
+import type { Backend, InputNote, ModelScore, Pedal, Performance, Progress, RenderRequest, PerformanceMarks, Update } from './types';
 
 const ORNAMENT_KIND_ID: Record<string, number> = {
   trill: 1,
@@ -120,24 +120,34 @@ export function modelScore(
     }
   }
   if (!notes.length) throw new Error('Empty piano score');
+  const trackPedals: Pedal[] = midi.tracks.flatMap((tr) => [
+    ...(tr.controlChanges[64] ?? []).map((cc) => ({
+      time: cc.time,
+      value: Math.round(cc.value * 127),
+      number: 64 as const,
+    })),
+    ...(tr.controlChanges[67] ?? []).map((cc) => ({
+      time: cc.time,
+      value: Math.round(cc.value * 127),
+      number: 67 as const,
+    })),
+  ]);
+  const markupPedals = writtenPedalsByScore.get(midi);
+  if (markupPedals?.length) {
+    const hasTrack64 = trackPedals.some((p) => p.number === 64);
+    const hasTrack67 = trackPedals.some((p) => p.number === 67);
+    for (const p of markupPedals) {
+      if ((p.number === 64 && !hasTrack64) || (p.number === 67 && !hasTrack67)) {
+        trackPedals.push(p);
+      }
+    }
+  }
+  trackPedals.sort((a, b) => a.time - b.time);
   return {
     notes,
     composer,
     hasMetronome: metronomeMidi.has(midi),
-    pedals: midi.tracks
-      .flatMap((tr) => [
-        ...(tr.controlChanges[64] ?? []).map((cc) => ({
-          time: cc.time,
-          value: Math.round(cc.value * 127),
-          number: 64 as const,
-        })),
-        ...(tr.controlChanges[67] ?? []).map((cc) => ({
-          time: cc.time,
-          value: Math.round(cc.value * 127),
-          number: 67 as const,
-        })),
-      ])
-      .sort((a, b) => a.time - b.time),
+    pedals: trackPedals,
   };
 }
 

@@ -792,4 +792,66 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
     expect(trillOut.length).toBeGreaterThanOrEqual(12);
     expect(trillGrace.s - trillOut[trillOut.length - 1].s).toBeLessThanOrEqual(0.11);
   });
+
+  it('extracts LilyPond French expression marks, con sordina CC67, markup Ped. CC64, and MusicXML downward arpeggios', async () => {
+    const { modelScore } = await import('../../src/engine/performance/client');
+    const { extractModelScoreXmlExtrasV11, extractOpuslinV11Features } = await import(
+      '../../src/engine/performance/opuslinPerformerV11'
+    );
+
+    // 1. Bundled Debussy Clair de lune: 'Andante très expressif' -> rubatoExpr=1, 'con sordina' -> CC67=127
+    const clairLy = readFileSync(resolve('catalog/seed/files/clair_de_lune.ly'), 'utf8');
+    const clairMidi = new Midi(readFileSync(resolve('src/assets/score-playback/clair_de_lune.mid')));
+    const clairExpr = JSON.parse(
+      readFileSync(resolve('src/assets/score-playback/clair_de_lune.expression.json'), 'utf8'),
+    ) as string;
+    const clairMarks = lilyExpression(clairMidi, clairLy, clairExpr);
+    const clairScore = modelScore(clairMidi, 'Claude Debussy', clairMarks);
+    expect(clairScore.notes[0].rubatoExpr).toBe(1);
+    expect(clairScore.pedals.some((p) => p.number === 67 && p.value === 127)).toBe(true);
+
+    // 2. Bundled Chopin Op. 9 No. 2: 145 markup `pedal.Ped` / `pedal.*` events -> CC64 written pedal features!
+    const op9Ly = readFileSync(resolve('catalog/works/editions/chopin_op9_2.ly'), 'utf8');
+    const op9Midi = new Midi(readFileSync(resolve('src/assets/score-playback/chopin_op9_2.mid')));
+    const op9Expr = JSON.parse(
+      readFileSync(resolve('src/assets/score-playback/chopin_op9_2.expression.json'), 'utf8'),
+    ) as string;
+    const op9Marks = lilyExpression(op9Midi, op9Ly, op9Expr);
+    const op9Score = modelScore(op9Midi, 'Frédéric Chopin', op9Marks);
+    expect(op9Score.pedals.filter((p) => p.number === 64).length).toBeGreaterThanOrEqual(100);
+    const op9Ext = extractOpuslinV11Features(op9Score);
+    const xmlEx = extractModelScoreXmlExtrasV11(op9Score, op9Ext.spans);
+    expect(xmlEx.hasWrittenPedal[0]).toBe(1);
+
+    // 3. MusicXML downward `<arpeggiate direction="down"/>` + `<detached-legato/>` + `con sordina`
+    const prevDom = globalThis.DOMParser;
+    (globalThis as unknown as { DOMParser: typeof DOMParser }).DOMParser = DOMParser;
+    try {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>480</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+      <direction><direction-type><words>con sordina</words></direction-type></direction>
+      <note>
+        <pitch><step>C</step><octave>4</octave></pitch><duration>960</duration><voice>1</voice><type>half</type>
+        <notations><arpeggiate direction="down"/><articulations><detached-legato/></articulations></notations>
+      </note>
+      <note>
+        <chord/><pitch><step>G</step><octave>4</octave></pitch><duration>960</duration><voice>1</voice><type>half</type>
+        <notations><arpeggiate direction="down"/></notations>
+      </note>
+    </measure>
+  </part>
+</score-partwise>`;
+      const parsed = await parseMusicXmlFile(new File([xml], 'down_arp.musicxml'));
+      const mScore = modelScore(parsed.midi, 'Claude Debussy', parsed.performanceMarks, parsed.ornaments, parsed.rawAnnotations);
+      expect(mScore.notes[0].notation[5]).toBe(-1);
+      expect(mScore.notes[0].notation[1]).toBe(1); // detached-legato -> tenuto
+      expect(mScore.pedals.some((p) => p.number === 67 && p.value === 127)).toBe(true);
+    } finally {
+      (globalThis as unknown as { DOMParser: typeof prevDom }).DOMParser = prevDom;
+    }
+  });
 });

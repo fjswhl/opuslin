@@ -4994,6 +4994,7 @@ export function decodeOpuslinV12Performance(
   const outNotes = new Array<Performance['notes'][number]>(n);
   const writtenDurArr = new Float64Array(n);
   let ornamentContext: Record<number, OrnamentContextTuple> | undefined;
+  let prevGroupMaxStart = -1;
 
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
@@ -5113,12 +5114,83 @@ export function decodeOpuslinV12Performance(
     if (isArpChord && e - s >= 2) {
       const dir = features176[s * F + 68] < 0 ? -1 : 1;
       const order = Array.from({ length: e - s }, (_, k) => s + k).sort((a, b) => dir * (notes[a].p - notes[b].p));
-      for (let k = 1; k < order.length; k++) {
-        if (outNotes[order[k]].s < outNotes[order[k - 1]].s + 0.008) {
-          outNotes[order[k]].s = outNotes[order[k - 1]].s + 0.008;
+      const kLen = order.length;
+      for (let k = 1; k < kLen; k++) {
+        if (outNotes[order[k]].s < outNotes[order[k - 1]].s + 0.012) {
+          outNotes[order[k]].s = outNotes[order[k - 1]].s + 0.012;
+        }
+      }
+
+      // Concert-pianist harp breadth guard on explicit notated `\arpeggio` chords:
+      // Preserves neural roll direction & internal contour while ensuring lush multi-note
+      // arpeggios (e.g. Debussy Clair de lune 7-8 note harp chords) never collapse to ~115 ms
+      // block-chord-like snaps when rhythmic space permits a liquid roll!
+      const topVel = outNotes[topIdxInChord].v;
+      const idealStep = isRomantic
+        ? clamp(0.032 + 0.015 * localSpq, 0.036, 0.054)
+        : isClassical
+          ? clamp(0.024 + 0.010 * localSpq, 0.026, 0.038)
+          : isBaroque
+            ? clamp(0.028 + 0.012 * localSpq, 0.030, 0.044)
+            : clamp(0.030 + 0.013 * localSpq, 0.032, 0.048);
+      const bloom = (g === gCount - 1 || nextGap >= 2.0) && topVel <= 66 ? 1.14 : 1.0;
+      const maxSafeRoll =
+        g === gCount - 1
+          ? 0.50
+          : Math.min(0.46, Math.max(0.06, nextGap * 0.65));
+      const minSpan = Math.min(maxSafeRoll, (kLen - 1) * idealStep * bloom);
+      const rawStart = outNotes[order[0]].s;
+      const rawEnd = outNotes[order[kLen - 1]].s;
+      const curSpan = rawEnd - rawStart;
+
+      if (curSpan < minSpan - 0.012 && minSpan >= 0.04) {
+        const earliestSafe = prevGroupMaxStart >= 0 ? prevGroupMaxStart + 0.035 : 0;
+        const preShift = Math.min(0.11, minSpan * 0.35);
+        let rollStart = Math.max(0, Math.max(earliestSafe, baseT - preShift));
+        let effSpan = minSpan;
+        if (g + 1 < gCount) {
+          const nextAnchor = gTimeNat[g + 1];
+          const maxEnd = nextAnchor - 0.045;
+          if (rollStart + effSpan > maxEnd) {
+            rollStart = Math.max(earliestSafe, maxEnd - effSpan);
+            effSpan = Math.max(0.04, Math.min(effSpan, maxEnd - rollStart));
+          }
+        }
+        const origEnds = order.map((idx) => outNotes[idx].s + outNotes[idx].d);
+        const minStep = Math.min(0.022, (effSpan / (kLen - 1)) * 0.72);
+        const newStarts = new Float64Array(kLen);
+        for (let j = 0; j < kLen; j++) {
+          const u = j / (kLen - 1);
+          const uNeural = curSpan >= 0.02 ? clamp((outNotes[order[j]].s - rawStart) / curSpan, 0, 1) : u;
+          const uEase = 0.72 * u + 0.28 * Math.pow(u, 1.45);
+          const uBlend = 0.38 * uNeural + 0.62 * uEase;
+          let tRoll = rollStart + effSpan * uBlend;
+          if (j > 0 && tRoll < newStarts[j - 1] + minStep) tRoll = newStarts[j - 1] + minStep;
+          newStarts[j] = tRoll;
+        }
+        // Renormalize gently if step-floor pushed the final note slightly past `rollStart + effSpan`
+        const actualSpan = newStarts[kLen - 1] - newStarts[0];
+        if (actualSpan > effSpan + 0.004 && actualSpan > 0) {
+          const sc = effSpan / actualSpan;
+          for (let j = 1; j < kLen; j++) newStarts[j] = newStarts[0] + (newStarts[j] - newStarts[0]) * sc;
+        }
+        const arrivalT = newStarts[kLen - 1];
+        for (let j = 0; j < kLen; j++) {
+          const idx = order[j];
+          const ns = newStarts[j];
+          const minHoldEnd = arrivalT + Math.min(0.24, Math.max(0.08, writtenDurArr[idx] * 0.35));
+          const targetEnd = Math.max(origEnds[j], minHoldEnd);
+          outNotes[idx].s = ns;
+          outNotes[idx].d = clamp(targetEnd - ns, 0.04, Math.max(0.12, writtenDurArr[idx] * 2.4 + effSpan));
         }
       }
     }
+
+    let gMaxS = outNotes[s].s;
+    for (let i = s + 1; i < e; i++) {
+      if (outNotes[i].s > gMaxS) gMaxS = outNotes[i].s;
+    }
+    prevGroupMaxStart = gMaxS;
   }
 
   // Identify grace-only and staccato-only onset groups before applying clearance & pedal planning
@@ -5315,6 +5387,13 @@ export function decodeOpuslinV12Performance(
     lastUcT = t;
   };
 
+  // Honor explicit written soft-pedal marks (`una corda` / `con sordina` -> score CC67)
+  // alongside the neural una corda channel (`gUnaCorda`) so scores like Debussy's
+  // Clair de lune (`con sordina`) keep their muted velvet opening color.
+  const scoreCc67 = (score.pedals ?? []).filter((p) => p.number === 67).sort((a, b) => a.time - b.time);
+  let scoreCc67Idx = 0;
+  let scoreUcDown = false;
+
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
     const t = gTimeNat[g];
@@ -5326,7 +5405,14 @@ export function decodeOpuslinV12Performance(
       if ((notes[i].slurBeam?.[0] || notes[i].slurBeam?.[1]) && !notes[i].slurBeam?.[2]) anySlurInterior = true;
     }
 
-    const ucPred = gUnaCorda[g];
+    if (scoreCc67.length > 0) {
+      const scoreT = notes[s].s + 0.03;
+      while (scoreCc67Idx < scoreCc67.length && scoreCc67[scoreCc67Idx].time <= scoreT) {
+        scoreUcDown = scoreCc67[scoreCc67Idx].value >= 64;
+        scoreCc67Idx++;
+      }
+    }
+    const ucPred = scoreUcDown && maxVel < 86 ? Math.max(gUnaCorda[g], 0.62) : gUnaCorda[g];
     if (maxVel >= 84 || ucPred < 0.28) {
       if (curUc > 0) emitUnaCorda(earliestStrike - 0.012, 0);
     } else if (ucPred >= 0.46) {
