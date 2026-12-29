@@ -589,6 +589,209 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(missBr.headers.get('cache-control')).toBe('no-store');
     expect(missBr.headers.get('cdn-cache-control')).toBe('no-store');
   });
+
+  it('stores s2/*.br in caches.default under ?_br=1 as neutral octet-stream without content-encoding, and restores br/manual/strong-etag on every warm HIT', async () => {
+    const db = createCatalogD1();
+    const r2 = createMemoryR2();
+    const env = { CATALOG: db, BIG_FILES: r2 };
+    const ctx = createExecutionContext();
+
+    const xmlJson = JSON.stringify({
+      v: 's2',
+      hash: HASH_A,
+      kind: 'compact',
+      format: 'xml',
+      pages: ['<svg viewBox="0 0 100 100"><path d="M0 0l10 10"/></svg>'],
+      layout: { pages: [{ box: [0, 0, 100, 100] }], rows: [{ page: 0 }], measures: [{ row: 0 }] },
+    });
+    const xmlBr = brotliCompressSync(Buffer.from(xmlJson, 'utf8'));
+    await r2.put(precompiledXmlSheetKey(HASH_A, 'compact'), xmlBr);
+
+    const url = `https://opuslin.uk${precompiledXmlSheetUrl(HASH_A, 'compact')}`;
+    const cacheKeyUrl = `${url}?_br=1`;
+    const expectedEtag = `"s2-${HASH_A}-compact-br"`;
+    const getSpy = vi.spyOn(r2, 'get');
+    const putSpy = vi.spyOn(caches.default, 'put');
+
+    const OriginalResponse = globalThis.Response;
+    const responseInits: Array<{
+      status: number;
+      encodeBody: unknown;
+      contentType: string | null;
+      contentEncoding: string | null;
+    }> = [];
+    vi.spyOn(globalThis, 'Response').mockImplementation(function (
+      body?: BodyInit | null,
+      init?: ResponseInit,
+    ) {
+      const res = new OriginalResponse(body, init);
+      responseInits.push({
+        status: res.status,
+        encodeBody: (init as { encodeBody?: unknown } | undefined)?.encodeBody,
+        contentType: res.headers.get('content-type'),
+        contentEncoding: res.headers.get('content-encoding'),
+      });
+      return res;
+    } as unknown as typeof Response);
+
+    // 1. Cold MISS: client gets br + encodeBody:'manual'; caches.default receives neutral octet-stream under ?_br=1
+    const coldRes = await catalogApi(
+      new Request(url, { headers: { 'Accept-Encoding': 'gzip, br' } }),
+      env,
+      ctx,
+    );
+    expect(coldRes.status).toBe(200);
+    expect(coldRes.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    expect(coldRes.headers.get('content-encoding')).toBe('br');
+    expect(coldRes.headers.get('content-length')).toBe(String(xmlBr.byteLength));
+    expect(coldRes.headers.get('vary')).toBe('Accept-Encoding');
+    expect(coldRes.headers.get('etag')).toBe(expectedEtag);
+    expect(coldRes.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(coldRes.headers.get('content-security-policy')).toBe("sandbox; default-src 'none'");
+    expect(coldRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(coldRes.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    const coldBytes = Buffer.from(await coldRes.arrayBuffer());
+    expect(coldBytes.equals(xmlBr)).toBe(true);
+    expect(brotliDecompressSync(coldBytes).toString('utf8')).toBe(xmlJson);
+    await ctx.flush();
+
+    expect(responseInits.some((entry) => entry.status === 200 && entry.encodeBody === 'manual' && entry.contentEncoding === 'br')).toBe(true);
+    expect(putSpy).toHaveBeenCalledTimes(1);
+    const [putKeyArg, putResArg] = putSpy.mock.calls[0];
+    expect(putKeyArg instanceof Request ? putKeyArg.url : String(putKeyArg)).toBe(cacheKeyUrl);
+    expect(putResArg.status).toBe(200);
+    expect(putResArg.headers.get('content-type')).toBe('application/octet-stream');
+    expect(putResArg.headers.get('content-encoding')).toBeNull();
+    expect(putResArg.headers.get('vary')).toBeNull();
+    expect(putResArg.headers.get('content-length')).toBe(String(xmlBr.byteLength));
+    expect(putResArg.headers.get('etag')).toBe(expectedEtag);
+    expect(putResArg.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+
+    // Confirm raw entry stored in caches.default is at ?_br=1 (NOT bare url) with exact raw Brotli bytes
+    expect(await caches.default.match(new Request(url))).toBeUndefined();
+    const stored = await caches.default.match(new Request(cacheKeyUrl));
+    expect(stored).toBeDefined();
+    expect(stored!.headers.get('content-type')).toBe('application/octet-stream');
+    expect(stored!.headers.get('content-encoding')).toBeNull();
+    expect(Buffer.from(await stored!.arrayBuffer()).equals(xmlBr)).toBe(true);
+
+    // 2. Warm HIT across host/query variants: 0 extra R2 calls, br + encodeBody:'manual' + strong ETag
+    responseInits.length = 0;
+    const warmRes = await catalogApi(
+      new Request(`https://m.opuslin.uk${precompiledXmlSheetUrl(HASH_A, 'compact')}?cb=99`, {
+        headers: { 'Accept-Encoding': 'br' },
+      }),
+      env,
+      ctx,
+    );
+    expect(warmRes.status).toBe(200);
+    expect(warmRes.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    expect(warmRes.headers.get('content-encoding')).toBe('br');
+    expect(warmRes.headers.get('content-length')).toBe(String(xmlBr.byteLength));
+    expect(warmRes.headers.get('vary')).toBe('Accept-Encoding');
+    expect(warmRes.headers.get('etag')).toBe(expectedEtag);
+    expect(warmRes.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(warmRes.headers.get('content-security-policy')).toBe("sandbox; default-src 'none'");
+    expect(warmRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(warmRes.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    expect(Buffer.from(await warmRes.arrayBuffer()).equals(xmlBr)).toBe(true);
+    expect(getSpy).toHaveBeenCalledTimes(1);
+    expect(responseInits.some((entry) => entry.status === 200 && entry.encodeBody === 'manual' && entry.contentEncoding === 'br')).toBe(true);
+
+    // 3. Simulated Cloudflare Edge mangled cache entry (weakened W/ ETag, no content-encoding, no content-length, cf-cache-status: HIT, age: 42)
+    await caches.default.put(
+      new Request(cacheKeyUrl),
+      new OriginalResponse(xmlBr, {
+        status: 200,
+        headers: {
+          'content-type': 'application/octet-stream',
+          etag: `W/${expectedEtag}`,
+          'cache-control': 'public, max-age=31536000, immutable, no-transform',
+          'cf-cache-status': 'HIT',
+          age: '42',
+        },
+      }),
+    );
+
+    responseInits.length = 0;
+    const mangledWarmGet = await catalogApi(
+      new Request(url, { headers: { 'Accept-Encoding': 'gzip, br' } }),
+      env,
+      ctx,
+    );
+    expect(mangledWarmGet.status).toBe(200);
+    expect(mangledWarmGet.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    expect(mangledWarmGet.headers.get('content-encoding')).toBe('br');
+    expect(mangledWarmGet.headers.get('content-length')).toBeNull();
+    expect(mangledWarmGet.headers.get('vary')).toBe('Accept-Encoding');
+    expect(mangledWarmGet.headers.get('etag')).toBe(expectedEtag);
+    expect(mangledWarmGet.headers.get('cf-cache-status')).toBe('HIT');
+    expect(mangledWarmGet.headers.get('age')).toBe('42');
+    expect(mangledWarmGet.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(mangledWarmGet.headers.get('content-security-policy')).toBe("sandbox; default-src 'none'");
+    expect(mangledWarmGet.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(mangledWarmGet.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    const mangledBytes = Buffer.from(await mangledWarmGet.arrayBuffer());
+    expect(mangledBytes.equals(xmlBr)).toBe(true);
+    expect(brotliDecompressSync(mangledBytes).toString('utf8')).toBe(xmlJson);
+    expect(responseInits.some((entry) => entry.status === 200 && entry.encodeBody === 'manual')).toBe(true);
+
+    // Warm 304 on mangled cache entry still returns strong ETag + Vary: Accept-Encoding + cache-control
+    const mangledWarm304 = await catalogApi(
+      new Request(url, {
+        headers: { 'Accept-Encoding': 'br', 'If-None-Match': `W/${expectedEtag}` },
+      }),
+      env,
+      ctx,
+    );
+    expect(mangledWarm304.status).toBe(304);
+    expect(mangledWarm304.body).toBeNull();
+    expect(mangledWarm304.headers.get('etag')).toBe(expectedEtag);
+    expect(mangledWarm304.headers.get('vary')).toBe('Accept-Encoding');
+    expect(mangledWarm304.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(mangledWarm304.headers.get('cf-cache-status')).toBe('HIT');
+    expect(mangledWarm304.headers.get('age')).toBe('42');
+
+    // Warm HEAD on mangled cache entry returns null body with br + strong ETag (and no encodeBody:'manual' needed)
+    const mangledWarmHead = await catalogApi(
+      new Request(url, { method: 'HEAD', headers: { 'Accept-Encoding': 'br' } }),
+      env,
+      ctx,
+    );
+    expect(mangledWarmHead.status).toBe(200);
+    expect(mangledWarmHead.body).toBeNull();
+    expect(mangledWarmHead.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    expect(mangledWarmHead.headers.get('content-encoding')).toBe('br');
+    expect(mangledWarmHead.headers.get('vary')).toBe('Accept-Encoding');
+    expect(mangledWarmHead.headers.get('etag')).toBe(expectedEtag);
+
+    // 4. Cold HEAD populates neutral ?_br=1 cache cleanly so subsequent GET serves full Brotli payload with 0 extra R2 calls
+    clearWorkerCache();
+    getSpy.mockClear();
+    const coldHead = await catalogApi(
+      new Request(url, { method: 'HEAD', headers: { 'Accept-Encoding': 'br' } }),
+      env,
+      ctx,
+    );
+    expect(coldHead.status).toBe(200);
+    expect(coldHead.body).toBeNull();
+    expect(coldHead.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    expect(coldHead.headers.get('content-encoding')).toBe('br');
+    expect(coldHead.headers.get('content-length')).toBe(String(xmlBr.byteLength));
+    expect(coldHead.headers.get('etag')).toBe(expectedEtag);
+    await ctx.flush();
+    expect(getSpy).toHaveBeenCalledTimes(1);
+
+    const getAfterColdHead = await catalogApi(
+      new Request(url, { headers: { 'Accept-Encoding': 'br' } }),
+      env,
+      ctx,
+    );
+    expect(getAfterColdHead.status).toBe(200);
+    expect(getAfterColdHead.headers.get('content-encoding')).toBe('br');
+    expect(getSpy).toHaveBeenCalledTimes(1);
+    expect(Buffer.from(await getAfterColdHead.arrayBuffer()).equals(xmlBr)).toBe(true);
+  });
 });
 
 describe('worker/index & worker/limits routing for /api/catalog/precompiled/*', () => {
