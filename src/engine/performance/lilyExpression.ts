@@ -64,7 +64,10 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
   // estimation, while ONLY a real printed non-hidden `\tempo` locks `metronomeMidi`.
   const hasNumericTempo = /tempoWholesPerMinute|\\tempo\b[^\n]*?\d+\.*\s*=/.test(music);
   const printedMusic = stripLilyMidiBlocks(music);
-  const hidesPrintedTempo = /\\hideTempo\b|\\set\s+(?:Score\.)?tempoHideNote\s*=\s*##t/.test(printedMusic);
+  const hidesPrintedTempo =
+    /\\hideTempo\b|\\set\s+(?:Score\.)?tempoHideNote\s*=\s*##t|\\(?:omit|hide)\s+(?:Score\.)?MetronomeMark\b|\\override\s+(?:Score\.)?MetronomeMark(?:\.|\s+#')(?:transparent\s*=\s*##t|stencil\s*=\s*##f)/.test(
+      printedMusic,
+    );
   const hasPrintedMetronome = !hidesPrintedTempo && /\\tempo\b[^\n]*?\d+\.*\s*=/.test(printedMusic);
   if (hasPrintedMetronome) metronomeMidi.add(midi);
   const estimateTempo = midi.header.tempos.every((t) => t.bpm === 60) && !hasNumericTempo;

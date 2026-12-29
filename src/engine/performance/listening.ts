@@ -1,4 +1,6 @@
 import type { Midi } from '@tonejs/midi';
+import type { RawArpeggioAnnotation } from '../arpeggio';
+import type { ScoreOrnament } from '../ornaments';
 import type { ImportedScoreData } from '../scoreImport';
 import { DEFAULT_RUBATO_CFG, DEFAULT_RUBATO_STYLE_ID } from './rubatoStyles';
 import { defaultModel, modelNames, type LocalModel, type Performance, type Progress, type PerformanceMarks } from './types';
@@ -16,6 +18,8 @@ export function randomListeningSeed(): number {
 
 export interface ListeningTakes {
   hasCachedPages?: (compact?: boolean) => Promise<boolean>;
+  ornaments?: ScoreOrnament[];
+  rawAnnotations?: RawArpeggioAnnotation[];
 }
 
 export interface ListeningOptions {
@@ -35,7 +39,7 @@ export function isKeyboardScore(midi: Midi) {
 
 export async function performForListening(
   midi: Midi, source: string | File, imported: ImportedScoreData | null, progress: Progress, signal: AbortSignal, marks?: PerformanceMarks,
-  _edition?: ListeningTakes, options?: ListeningOptions,
+  edition?: ListeningTakes, options?: ListeningOptions,
 ) {
   const model = options?.model ?? defaultModel;
   const styleId = options?.styleId ?? DEFAULT_RUBATO_STYLE_ID;
@@ -46,7 +50,13 @@ export async function performForListening(
     ? source.match(/composer\s*=\s*"([^"]+)"/)?.[1]
     : imported?.composer;
   const { modelScore, renderLocal } = await import('./client');
-  const score = modelScore(midi, composer, marks ?? imported?.performanceMarks);
+  const score = modelScore(
+    midi,
+    composer,
+    marks ?? imported?.performanceMarks,
+    edition?.ornaments ?? imported?.ornaments,
+    edition?.rawAnnotations ?? imported?.rawAnnotations,
+  );
   const result = await renderLocal({
     model, score, seed, styleId, cfgScale, background: options?.background,
   }, progress, signal, true, options?.onPartial

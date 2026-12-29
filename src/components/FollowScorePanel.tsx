@@ -11,6 +11,7 @@ import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, ensureRowDrawing, followTimeline, readFollowScore, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore } from '../store/useStudioStore';
+import { forgetResolvedSheet, peekResolvedSheet, rememberResolvedSheet } from './music/earlySheet';
 
 type HarmonyProps = { harmony?: Harmony; degrees?: boolean;
   recording?: Recording;
@@ -126,7 +127,7 @@ export const SystemImages = memo(function SystemImages({ row, page, pageBox, boo
   );
 });
 
-function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimeline, recording, playing }: { score: FollowScore; sources: string[]; fail: () => void } & HarmonyProps) {
+function ScoreWindow({ score, sources, fail, instantHandoff = false, harmony, degrees = false, onTimeline, recording, playing }: { score: FollowScore; sources: string[]; fail: () => void; instantHandoff?: boolean } & HarmonyProps) {
   const book = !!(recording || onTimeline);
   const labels = useHarmonyLayout(score, harmony);
   const isPlaying = useStudioStore(s => playing ?? s.isPlaying);
@@ -498,7 +499,10 @@ function ScoreWindow({ score, sources, fail, harmony, degrees = false, onTimelin
     {!book && <p className="follow-measure">{playback.rows.has(active.row) && <small>{t('点击音符可定位播放')}</small>}<span ref={measureNumEl}>{t("第 {0} 小节", active.number)}</span></p>}
     <div className="follow-systems" data-playing={isPlaying}
       data-rows={singleRow ? 1 : 2}
-      style={slotHeight ? { minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))` } : undefined}>
+      style={{
+        ...(slotHeight ? { minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))` } : {}),
+        ...(instantHandoff ? { animation: 'none' } : {}),
+      }}>
       {layouts.map(({ barIndex, rowIndex, row, height, width, frameWidth, harmonyBand, rowMarks, band, ratio }) => {
         const pass = timeline[barIndex].pass;
         const here = active.row === rowIndex && entry.pass === pass;
@@ -551,26 +555,58 @@ export function FollowScorePanel(props: HarmonyProps) {
   const narrow = useSyncExternalStore(watchScoreWidth, compactScore);
   const book = !!(props.recording || props.onTimeline);
   const compact = book && narrow;
-  const [loaded, setLoaded] = useState<{ score: FollowScore; sources: string[]; load: typeof load; compact: boolean }>();
+  const [loaded, setLoaded] = useState<{
+    score: FollowScore;
+    sources: string[];
+    load: typeof load;
+    compact: boolean;
+    previewed?: boolean;
+  } | undefined>(() => {
+    const hit = peekResolvedSheet(load, compact);
+    return hit && load ? { ...hit, load } : undefined;
+  });
   const [attempt, retry] = useState(0);
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => {
+    forgetResolvedSheet(load, compact);
     setLoaded(undefined);
     setFailed(true);
-  }, []);
+  }, [load, compact]);
   // Keep the previous layout usable during rotation until the next one is ready.
   useEffect(() => {
     if (!load) return;
+    const hit = peekResolvedSheet(load, compact);
+    if (hit) {
+      setFailed(false);
+      setLoaded((prev) =>
+        prev && prev.load === load && prev.compact === compact && prev.sources === hit.sources
+          ? prev
+          : { ...hit, load },
+      );
+      return;
+    }
     let mounted = true;
     setFailed(false);
     load(compact).then(sources => {
-      if (mounted) setLoaded({ sources, score: readFollowScore(sources), load, compact });
+      if (!mounted) return;
+      const score = readFollowScore(sources);
+      rememberResolvedSheet(load, compact, sources, score, false);
+      setLoaded({ sources, score, load, compact, previewed: false });
     }).catch(() => { if (mounted) fail(); });
     return () => { mounted = false; };
   }, [load, attempt, compact, fail]);
   if (!load) return null;
-  return <div className="follow-score" role="group" data-compact={loaded?.compact} aria-label={t("随奏谱")}>
-    {loaded?.load === load ? <ScoreWindow key={`${takeId}/${track}`} fail={fail} {...loaded} {...props} /> : failed
+  const syncHit = !failed ? peekResolvedSheet(load, compact) : undefined;
+  const activeLoaded =
+    loaded && loaded.load === load && loaded.compact === compact
+      ? loaded
+      : syncHit
+        ? { ...syncHit, load }
+        : loaded?.load === load
+          ? loaded
+          : undefined;
+  return <div className="follow-score" role="group" data-compact={activeLoaded?.compact} aria-label={t("随奏谱")}>
+    {activeLoaded ? <ScoreWindow key={`${takeId}/${track}`} fail={fail} instantHandoff={Boolean(activeLoaded.previewed)} {...activeLoaded} {...props} /> : failed
       ? (
         <Alert variant="destructive">
           <AlertCircle aria-hidden />

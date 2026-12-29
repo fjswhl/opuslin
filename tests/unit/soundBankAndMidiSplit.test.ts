@@ -93,6 +93,148 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
     expect(modHi!.transformAmount).toBeLessThan(-1000);
   });
 
+  it('applies warm AB5_BRIGHTNESS_CAL, soft-felt attack, and modest 280c sustain drop to AbbeyV4/V5/V6_1..11 without double-applying AB5_RANGE_REPAIR gain/pan', () => {
+    for (const [instName, samplePrefix] of [
+      ['AbbeyV4_7', 'AB4-'],
+      ['AbbeyV5_7', 'AB5V-'],
+      ['AbbeyV6_7', 'AB6V-'],
+    ] as const) {
+      const makeZone = (sampleName: string, minV: number, maxV: number, pan: number) => {
+        const mods: Modulator[] = [];
+        return {
+          sample: { name: sampleName },
+          keyRange: { min: 0, max: 127 },
+          velRange: { min: minV, max: maxV },
+          generators: [
+            new Generator(GeneratorTypes.pan, pan),
+            new Generator(GeneratorTypes.initialFilterFc, 13200),
+          ],
+          get modulators() {
+            return mods;
+          },
+          setModulators(next: readonly Modulator[]) {
+            mods.length = 0;
+            mods.push(...next);
+          },
+          addModulators(...added: Modulator[]) {
+            mods.push(...added);
+          },
+        };
+      };
+      const inst7 = {
+        name: instName,
+        globalZone: { generators: [] as Generator[] },
+        zones: [
+          makeZone(`${samplePrefix}7ppL`, 0, 34, -500),
+          makeZone(`${samplePrefix}7ppR`, 0, 34, 500),
+          makeZone(`${samplePrefix}7mfL`, 77, 95, -500),
+          makeZone(`${samplePrefix}7mfR`, 77, 95, 500),
+          makeZone(`${samplePrefix}7ffL`, 96, 127, -500),
+        ],
+      };
+      const bank = {
+        presets: [
+          {
+            bankMSB: 0,
+            program: 0,
+            zones: [{ keyRange: { min: 69, max: 75 }, instrument: inst7 }],
+          },
+        ],
+      } as unknown as BasicSoundBank;
+
+      smoothPianoSoundBank(bank);
+
+      // Soft-felt attack modulator attached on all zones
+      for (const z of inst7.zones) {
+        const atkMod = z.modulators.find((m) => m.destination === GeneratorTypes.attackVolEnv);
+        expect(atkMod).toBeDefined();
+        expect(atkMod!.transformAmount).toBe(1200);
+        // NEVER double-apply AB5_RANGE_REPAIR (+6.3 dB / pan gain) onto self-contained AbbeyV4/V5/V6!
+        expect(z.generators.find((g) => g.type === GeneratorTypes.gain)).toBeUndefined();
+      }
+      // mf zone (77..95) gets bipolar velocity->filterFc ramp (restoring warm Abbey velvet)
+      const mfZone = inst7.zones[2];
+      const velFcMod = mfZone.modulators.find(
+        (m) =>
+          m.destination === GeneratorTypes.initialFilterFc &&
+          m.primarySource.index === ModulatorControllerSources.noteOnVelocity,
+      );
+      expect(velFcMod).toBeDefined();
+      expect(velFcMod!.primarySource.isBipolar).toBe(true);
+      // Modest Abbey5 sustain drop (~280c) rather than steep wide-open sustain plunge
+      const susMod = mfZone.generators.find((g) => g.type === GeneratorTypes.sustainModEnv)?.value ?? 0;
+      const modFc = mfZone.generators.find((g) => g.type === GeneratorTypes.modEnvToFilterFc)?.value ?? 0;
+      if (modFc > 0) {
+        expect((susMod / 1000) * modFc).toBeLessThanOrEqual(420);
+      }
+    }
+  });
+
+  it('applies idempotent zero-clipping float headroom makeup (+18 cB R1..10, +70/+55 cB R11) and warm Abbey voicing to AbbeyV7/V8_1..11 without double-applying AB5_RANGE_REPAIR', () => {
+    const makeInst = (instName: string) => {
+      const makeZone = (sampleName: string, minV: number, maxV: number, pan: number) => {
+        const mods: Modulator[] = [];
+        return {
+          sample: { name: sampleName },
+          keyRange: { min: 0, max: 127 },
+          velRange: { min: minV, max: maxV },
+          generators: [
+            new Generator(GeneratorTypes.pan, pan),
+            new Generator(GeneratorTypes.initialFilterFc, 13200),
+          ],
+          get modulators() {
+            return mods;
+          },
+          setModulators(next: readonly Modulator[]) {
+            mods.length = 0;
+            mods.push(...next);
+          },
+          addModulators(...added: Modulator[]) {
+            mods.push(...added);
+          },
+        };
+      };
+      return {
+        name: instName,
+        globalZone: { generators: [] as Generator[] },
+        zones: [
+          makeZone('AB8-pL', 35, 58, -500),
+          makeZone('AB8-pR', 35, 58, 500),
+          makeZone('AB8-mfL', 77, 95, -500),
+          makeZone('AB8-mfR', 77, 95, 500),
+        ],
+      };
+    };
+
+    for (const [prefix, r11Cb] of [['AbbeyV7_', 70], ['AbbeyV8_', 55]] as const) {
+      const inst7 = makeInst(`${prefix}7`);
+      const inst11 = makeInst(`${prefix}11`);
+      const bank = {
+        presets: [
+          {
+            bankMSB: 0,
+            program: 0,
+            zones: [
+              { keyRange: { min: 69, max: 75 }, instrument: inst7 },
+              { keyRange: { min: 97, max: 108 }, instrument: inst11 },
+            ],
+          },
+        ],
+      } as unknown as BasicSoundBank;
+
+      smoothPianoSoundBank(bank);
+      smoothPianoSoundBank(bank);
+
+      for (const z of inst7.zones) {
+        expect(z.generators.find((g) => g.type === GeneratorTypes.gain)?.value).toBe(18);
+        expect(z.modulators.find((m) => m.destination === GeneratorTypes.attackVolEnv)?.transformAmount).toBe(1200);
+      }
+      for (const z of inst11.zones) {
+        expect(z.generators.find((g) => g.type === GeneratorTypes.gain)?.value).toBe(r11Cb);
+      }
+    }
+  });
+
   it.skipIf(!existsSync('public/soundfonts/abbey_steinway_d_v3.sf3'))(
     'attaches soft-felt hammer attack modulators, preserves per-register releaseVolEnv damper tails, and maintains strictly monotonic loudness across all 4 boundaries on the real 5-layer Abbey Steinway D SF3',
     async () => {
