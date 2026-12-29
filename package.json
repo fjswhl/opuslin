@@ -16,6 +16,8 @@
     "setup:records": "node scripts/render-records.mjs",
     "setup:sheets": "node scripts/prepare-listening.mjs --sheets-only",
     "verify:sheets": "node scripts/prepare-listening.mjs --verify-sheets",
+    "precompile:sheets": "node scripts/precompile-catalog-sheets.mjs",
+    "verify:precompiled": "node scripts/precompile-catalog-sheets.mjs --verify",
     "setup:packs": "node scripts/prepare-asset-packs.mjs",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",

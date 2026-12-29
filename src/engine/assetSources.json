@@ -50,9 +50,9 @@
                          "release":  "score-id-index-v1"
                      },
     "abbey":  {
-                  "path":  "/soundfonts/abbey_steinway_d_v3.sf3",
-                  "revision":  "465a8bc6fdefd85c72214b2703dfbdfb",
-                  "release":  "piano-sf3-v1"
+                  "path":  "/soundfonts/abbey_steinway_d_v8.sf3",
+                  "revision":  "58e61710b5dc2e862f7b1cadb1ae244e",
+                  "release":  "piano-sf3-v2"
               },
     "g275":  {
                  "path":  "/soundfonts/finalencore_g275.sf3",
@@ -60,9 +60,9 @@
                  "release":  "piano-sf3-v1"
              },
     "nice":  {
-                 "path":  "/soundfonts/ny_steinway_b_mellow.sf3",
-                 "revision":  "a174325b2793ef766841f48feed241db",
-                 "release":  "piano-sf3-v1"
+                 "path":  "/soundfonts/ny_steinway_b_v2.sf3",
+                 "revision":  "d49cf40c985d3dce9fc55f746fd9190a",
+                 "release":  "piano-sf3-v2"
              },
     "chateau":  {
                     "path":  "/soundfonts/chateau_grand_v22.sf3",
@@ -75,8 +75,8 @@
                     "release":  "piano-sf3-v1"
                 },
     "salamander":  {
-                       "path":  "/soundfonts/opuslin_concert_grand_v1.sf3",
-                       "revision":  "c46a8b62804fe755a8c451bc265b45da",
+                       "path":  "/soundfonts/opuslin_concert_grand_v2.sf3",
+                       "revision":  "056cfdc62fe380198a5751e5bb1f2fad",
                        "release":  "piano-sf3-v2"
                    },
     "gm":  {

@@ -17,6 +17,7 @@ import {
   extractOpuslinV10Features,
   finalizeOpuslinV10Pedals,
   getStyleLatentV10,
+  guardUnpedaledLegatoV10,
   isBarCadenceAnchorV10,
   normalizePred12ByWeightSumV10,
   OPUSLIN_V10_BAR_FEATURE_DIM,
@@ -54,7 +55,7 @@ import {
   RubatoWebGpuEngineV10,
 } from '../../src/engine/performance/rubatoWebGpuV10';
 import type { Run, Tensor } from '../../src/engine/performance/runtime';
-import type { InputNote, ModelScore } from '../../src/engine/performance/types';
+import type { InputNote, ModelScore, Performance } from '../../src/engine/performance/types';
 
 interface TrackedTensor {
   type: 'float32' | 'int64';
@@ -642,20 +643,26 @@ describe('OpuslinRubato v10 4-voice decoder, widened style tempo & OrnamentConte
     expect(raw.pedals.length).toBeGreaterThan(0);
   });
 
-  it('applies neural-gated slur hold (only ped < 0.20 && dur >= 0.5q), unfolded-trill-only 0.90 guard, and 3s written-pedal simile gap', () => {
+  it('applies neural-gated slur hold (including fast dry slurs >= 0.125q), unfolded-trill-only 0.90 guard, and 3s written-pedal simile gap', () => {
     const score = makeSmallScoreV10('Wolfgang Amadeus Mozart', 4);
     // Customize note shapes:
     // 0: dry long slur (len=1.0q, ped=0.05) -> SHOULD get >= 0.92 slur floor
     // 1: pedaled long slur (len=1.0q, ped=0.65) -> must NOT be forced to 0.92!
-    // 2: dry short slur (len=0.25q, ped=0.05) -> must NOT be forced to 0.92!
+    // 2: dry fast slur (len=0.25q, ped=0.05) -> SHOULD get >= 0.90 fast slur floor!
     // 3: mordent host (ornamentKind=4, len=1.0q, ped=0.05, no slur) -> must NOT be forced to 0.90!
     // 4: unfolded trill host (ornamentKind=1, len=1.0q, ped=0.05, no slur) -> SHOULD get >= 0.90 floor!
+    // 5: dry short slur-end (len=0.25q, ped=0.05) -> must NOT be smeared!
+    // 6: dry short staccato inside slur (len=0.25q, ped=0.05) -> must NOT be smeared!
+    // 7: dry unslurred short note (len=0.25q, ped=0.05) -> must NOT be forced!
     const notes = score.notes;
     notes[0].length = 1.0; notes[0].slurBeam = [0, 1, 0, 0, 0, 0];
     notes[1].length = 1.0; notes[1].slurBeam = [0, 1, 0, 0, 0, 0];
     notes[2].length = 0.25; notes[2].slurBeam = [0, 1, 0, 0, 0, 0];
     notes[3].length = 1.0; notes[3].slurBeam = [0, 0, 0, 0, 0, 0]; notes[3].ornamentKind = 4; notes[3].notation = [1, 0, 0, 0, 0, 0, 0, 0, 0];
     notes[4].length = 1.0; notes[4].slurBeam = [0, 0, 0, 0, 0, 0]; notes[4].ornamentKind = 1; notes[4].notation = [1, 0, 0, 0, 0, 0, 0, 0, 0];
+    notes[5].length = 0.25; notes[5].slurBeam = [0, 0, 1, 0, 0, 0];
+    notes[6].length = 0.25; notes[6].slurBeam = [0, 1, 0, 0, 0, 0]; notes[6].notation = [0, 0, 0, 1, 0, 0, 0, 0, 0];
+    notes[7].length = 0.25; notes[7].slurBeam = [0, 0, 0, 0, 0, 0];
 
     const ext = extractOpuslinV10Features(score);
     const pred12 = new Float32Array(notes.length * OPUSLIN_V10_TARGET_DIM);
@@ -669,15 +676,22 @@ describe('OpuslinRubato v10 4-voice decoder, widened style tempo & OrnamentConte
     );
     expect(performance.notes[0].d / writtenDurArr[0]).toBeGreaterThanOrEqual(0.91);
     expect(performance.notes[1].d / writtenDurArr[1]).toBeLessThan(0.65);
-    expect(performance.notes[2].d / writtenDurArr[2]).toBeLessThan(0.65);
+    expect(performance.notes[2].d / writtenDurArr[2]).toBeGreaterThanOrEqual(0.89);
     expect(performance.notes[3].d / writtenDurArr[3]).toBeLessThan(0.65);
     expect(performance.notes[4].d / writtenDurArr[4]).toBeGreaterThanOrEqual(0.89);
+    expect(performance.notes[5].d / writtenDurArr[5]).toBeLessThan(0.65);
+    expect(performance.notes[6].d / writtenDurArr[6]).toBeLessThan(0.65);
+    expect(performance.notes[7].d / writtenDurArr[7]).toBeLessThan(0.65);
 
-    // Finalization preserves neural-gated slur hold (no blanket 0.94 override on short/pedaled slurs)
+    // Finalization keeps dry slurs legato while preserving pedaled, slur-end, staccato, and unslurred articulation
     const raw = Object.assign(performance, { _pred12: pred12, _writtenDurArr: writtenDurArr });
     finalizeOpuslinV10Pedals(score, raw, applyWrittenPedals);
     expect(raw.notes[0].d / writtenDurArr[0]).toBeGreaterThanOrEqual(0.91);
-    expect(raw.notes[2].d / writtenDurArr[2]).toBeLessThan(0.65);
+    expect(raw.notes[1].d / writtenDurArr[1]).toBeLessThan(0.65);
+    expect(raw.notes[2].d / writtenDurArr[2]).toBeGreaterThanOrEqual(0.89);
+    expect(raw.notes[5].d / writtenDurArr[5]).toBeLessThan(0.65);
+    expect(raw.notes[6].d / writtenDurArr[6]).toBeLessThan(0.65);
+    expect(raw.notes[7].d / writtenDurArr[7]).toBeLessThan(0.65);
 
     // applyWrittenPedals 3s simile gap: keeps neural pedals in a 4s unmarked gap (> 3s), suppresses inside a 2s gap (<= 3s)
     const simileScore = makeSmallScoreV10('Frédéric Chopin', 8); // 0..15s
@@ -703,6 +717,136 @@ describe('OpuslinRubato v10 4-voice decoder, widened style tempo & OrnamentConte
     const mergedPedals = applyWrittenPedals(simileScore, take);
     expect(mergedPedals.some((cc) => cc.value === 110)).toBe(false); // 2s gap stays dry
     expect(mergedPedals.some((cc) => cc.value === 112)).toBe(true); // 4.5s simile gap preserved!
+  });
+
+  it('protects fast descending slurred sextuplets (Winter Wind wd=0.072s) when written pedal lifts without smearing staccato, slur-end, or pedaled notes', () => {
+    // Winter Wind Allegro con brio: half=69 -> quarter=138 BPM, sextuplet 16th length=1/6, wd≈0.0725s (< 0.08s)
+    const bpm = 138;
+    const spq = 60 / bpm;
+    const lenQ = 1 / 6;
+    const wdNom = lenQ * spq; // ~0.07246s
+    const notes: InputNote[] = [];
+    for (let k = 0; k < 25; k++) {
+      const q = k * lenQ;
+      const bar = Math.floor(q / 4);
+      // Descending E6..E4 sextuplet run, with an intentional same-pitch re-strike at k=19 -> k=20
+      const pitch = k === 20 ? 88 - 19 : 88 - k;
+      const isStaccato = k === 21;
+      const isStaccatissimo = k === 22;
+      const isSlurEnd = k === 23;
+      const isTrailingPedalNote = k === 24;
+      notes.push({
+        p: pitch,
+        s: q * spq,
+        d: wdNom,
+        v: 96,
+        quarter: q,
+        length: lenQ,
+        voice: 0,
+        divisions: 480,
+        bar,
+        barStart: bar * 4,
+        numerator: 4,
+        denominator: 4,
+        bpm,
+        tempoStart: 0,
+        notation: [0, 0, 0, isStaccato ? 1 : 0, 0, 0, 0, 0, isStaccatissimo ? 1 : 0],
+        slurBeam: isTrailingPedalNote
+          ? [1, 0, 0, 0, 0, 0]
+          : isSlurEnd
+            ? [0, 0, 1, 0, 0, 0]
+            : k === 0
+              ? [1, 0, 0, 0, 0, 0]
+              : [0, 1, 0, 0, 0, 0],
+        dynamic: 0.85,
+        dynamicStart: 0,
+      });
+    }
+    // Written pedal DOWN on beats 1-2 [0..2q], LIFTS (*) at beat 3 (2q -> note 12), re-presses at bar 2 (4q)
+    const score: ModelScore = {
+      notes,
+      pedals: [
+        { time: 0, value: 127, number: 64 },
+        { time: 2 * spq, value: 0, number: 64 },
+      ],
+      composer: 'Frédéric Chopin',
+      hasMetronome: true,
+    };
+
+    const ext = extractOpuslinV10Features(score);
+    const pred12 = new Float32Array(notes.length * OPUSLIN_V10_TARGET_DIM);
+    for (let i = 0; i < notes.length; i++) {
+      pred12[i * 12 + 4] = -1.0; // short raw finger hold = 0.50 * wd
+      pred12[i * 12 + 5] = i === 18 ? 0.25 : 0.70; // note 18 exercises 0.20..0.35 predPed band too
+    }
+
+    const { performance, writtenDurArr } = decodeOpuslinV10Performance(
+      score, pred12, ext.spans, ext.features, 0.0, undefined, 0, 0,
+    );
+    expect(writtenDurArr[12]).toBeCloseTo(wdNom, 3);
+    expect(writtenDurArr[12]).toBeLessThan(0.08);
+    const preFinalizeDurs = performance.notes.map((nt) => nt.d);
+    // Before pedal finalization, neural model predicted pedal (0.70) so raw finger holds are ~0.50 * wd
+    expect(preFinalizeDurs[0] / writtenDurArr[0]).toBeCloseTo(0.5, 2);
+    expect(preFinalizeDurs[12] / writtenDurArr[12]).toBeCloseTo(0.5, 2);
+
+    const raw = Object.assign(performance, { _pred12: pred12, _writtenDurArr: writtenDurArr });
+    finalizeOpuslinV10Pedals(score, raw, applyWrittenPedals);
+
+    // Pedaled beats 1-2 (cc64 = 127): keep exact detached finger articulation!
+    for (let k = 0; k <= 11; k++) {
+      expect(raw.notes[k].d, `pedaled sextuplet ${k}`).toBeCloseTo(preFinalizeDurs[k], 6);
+      expect(raw.notes[k].d / writtenDurArr[k]).toBeLessThan(0.55);
+    }
+
+    // Unpedaled beats 3-4 after written `*` (cc64 = 0): slurred sextuplets extended to >= 0.88 * wd (0.90 * wd)!
+    for (let k = 12; k <= 18; k++) {
+      expect(raw.notes[k].d / writtenDurArr[k], `unpedaled slurred sextuplet ${k}`).toBeGreaterThanOrEqual(0.88);
+    }
+
+    // Same-pitch re-strike at k=19 -> k=20: extended for legato yet strictly capped with >= 8ms clearance!
+    expect(raw.notes[19].d / writtenDurArr[19]).toBeGreaterThanOrEqual(0.85);
+    expect(raw.notes[20].s - (raw.notes[19].s + raw.notes[19].d)).toBeGreaterThanOrEqual(0.0079);
+
+    // Staccato (k=21), staccatissimo (k=22), and slur-end (k=23) keep their EXACT raw articulation!
+    expect(raw.notes[21].d).toBeCloseTo(preFinalizeDurs[21], 6);
+    expect(raw.notes[22].d).toBeCloseTo(preFinalizeDurs[22], 6);
+    expect(raw.notes[23].d).toBeCloseTo(preFinalizeDurs[23], 6);
+
+    // Direct guardUnpedaledLegatoV10 boundary checks:
+    // 0: sub-25ms grace fragment (< 0.025s) stays untouched
+    // 1: fast 72ms slurred sextuplet (cc64=0) -> 0.90 * wd
+    // 2: fast 72ms unslurred pedal-dependent note (predPed=0.70, cc64=0) -> 0.88 * wd
+    // 3: fast 72ms unslurred dry note (predPed=0.10, cc64=0) -> stays untouched
+    const microScore: ModelScore = {
+      notes: [
+        { ...notes[12], s: 0, d: 0.020, length: 0.04, slurBeam: [0, 1, 0, 0, 0, 0], notation: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        { ...notes[13], s: 0.1, d: 0.072, length: 1 / 6, slurBeam: [0, 1, 0, 0, 0, 0], notation: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        { ...notes[14], s: 0.2, d: 0.072, length: 1 / 6, slurBeam: [0, 0, 0, 0, 0, 0], notation: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        { ...notes[15], s: 0.3, d: 0.072, length: 1 / 6, slurBeam: [0, 0, 0, 0, 0, 0], notation: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      ],
+      pedals: [],
+      composer: 'Frédéric Chopin',
+    };
+    const microPerf: Performance = {
+      notes: [
+        { p: 76, scoreTime: 0, s: 0, d: 0.010, v: 96 },
+        { p: 75, scoreTime: 0.1, s: 0.1, d: 0.036, v: 96 },
+        { p: 74, scoreTime: 0.2, s: 0.2, d: 0.036, v: 96 },
+        { p: 73, scoreTime: 0.3, s: 0.3, d: 0.036, v: 96 },
+      ],
+      pedals: [],
+    };
+    const microPred12 = new Float32Array(4 * OPUSLIN_V10_TARGET_DIM);
+    microPred12[0 * 12 + 5] = 0.70;
+    microPred12[1 * 12 + 5] = 0.70;
+    microPred12[2 * 12 + 5] = 0.70;
+    microPred12[3 * 12 + 5] = 0.10;
+    guardUnpedaledLegatoV10(microScore, microPerf, microPred12, Float64Array.from([0.020, 0.072, 0.072, 0.072]));
+    expect(microPerf.notes[0].d).toBeCloseTo(0.010, 6); // sub-25ms fragment untouched
+    expect(microPerf.notes[1].d / 0.072).toBeCloseTo(0.90, 4); // 72ms slurred sextuplet protected
+    expect(microPerf.notes[2].d / 0.072).toBeCloseTo(0.88, 4); // 72ms unslurred pedal-guard protected
+    expect(microPerf.notes[3].d).toBeCloseTo(0.036, 6); // 72ms unslurred dry note untouched
   });
 
   it('eliminates streaming clock jumps (0.0 ms drift across W0->W1->Final at lockEndNote=256 and notes[512]) and pins winBestK in WebGPU streaming', async () => {

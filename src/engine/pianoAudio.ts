@@ -38,7 +38,6 @@ function addWorklet(ctx: BaseAudioContext, path: string) {
 const SOFT_CLIP_DRIVE = 4.0;
 const MOBILE_IR_MAX_SEC = 1.4;
 const DESKTOP_IR_MAX_SEC = 2.6;
-const DAMPER_RELEASE_BANK_URL = '/audio/damper_releases.wav';
 const NORMAL_LOOKAHEAD_SEC = 6.0;
 const HIDDEN_LOOKAHEAD_SEC = 18.0;
 const HIDDEN_LOOKAHEAD_COMPACT_SEC = 15.0;
@@ -100,6 +99,12 @@ export interface ReleaseBankZone {
   gain?: number;
 }
 
+export interface ReleaseBankPedalClip {
+  offset: number;
+  length: number;
+  gain?: number;
+}
+
 interface DecodedHallIr {
   sampleRate: number;
   left: Float32Array;
@@ -108,21 +113,17 @@ interface DecodedHallIr {
   rl?: Float32Array;
 }
 
-interface DecodedReleaseBank {
-  sampleRate: number;
-  pcm: Float32Array;
-  zones: ReleaseBankZone[];
-  gain: number;
-}
-
 interface ParsedPcmWav {
   sampleRate: number;
   numChannels: number;
   channels: Float32Array[];
   orelMeta?: {
+    version?: number;
     sampleRate?: number;
     gain?: number;
     zones?: ReleaseBankZone[];
+    pedalDown?: ReleaseBankPedalClip[];
+    pedalUp?: ReleaseBankPedalClip[];
   };
 }
 
@@ -538,14 +539,12 @@ export class StudioGrandPianoPlayer {
   private previewConnected = false;
   private hallConvolver: ConvolverNode | null = null;
   private hallWetGain: GainNode | null = null;
+  private hallConvolverTrueStereo = false;
   private previewInitPromise: Promise<void> | null = null;
 
   // Real Concert Hall IR cache (raw ArrayBuffer for both live & offline contexts)
   private irRawCache = new Map<string, ArrayBuffer>();
   private irDecodedCache = new Map<string, DecodedHallIr>();
-  private releaseBankDecoded: DecodedReleaseBank | null = null;
-  private releaseBankRaw: ArrayBuffer | null = null;
-  private releaseBankFetchFailed = false;
   public activeHallId = DEFAULT_HALL_ID;
 
   // Engine A: Instant Lightweight Preview Key Bank (bundled stereo samples)
@@ -735,6 +734,7 @@ export class StudioGrandPianoPlayer {
     this.previewConnected = false;
     this.hallConvolver = null;
     this.hallWetGain = null;
+    this.hallConvolverTrueStereo = false;
     this.previewInitPromise = null;
   }
 
@@ -1019,7 +1019,7 @@ export class StudioGrandPianoPlayer {
       convolver.normalize = true;
 
       const hallWetGain = ctx.createGain();
-      hallWetGain.gain.value = this.reverbWet;
+      hallWetGain.gain.value = this.effectiveConvolverWetGain(this.reverbWet, this.hallConvolverTrueStereo);
 
       const monitor = ctx.createGain();
       monitor.gain.value = 10 ** (6.0 / 20);
@@ -1136,34 +1136,6 @@ export class StudioGrandPianoPlayer {
     return ctx.decodeAudioData(ab.slice(0));
   }
 
-  private async decodeReleaseBankForWorker(): Promise<DecodedReleaseBank | null> {
-    if (this.releaseBankDecoded) return this.releaseBankDecoded;
-    if (this.releaseBankFetchFailed) return null;
-    try {
-      if (!this.releaseBankRaw) {
-        const resp = await fetch(DAMPER_RELEASE_BANK_URL);
-        if (!resp.ok) {
-          this.releaseBankFetchFailed = true;
-          return null;
-        }
-        this.releaseBankRaw = await resp.arrayBuffer();
-      }
-      const parsed = parsePcmWav(this.releaseBankRaw);
-      if (!parsed || !parsed.channels.length || !parsed.orelMeta?.zones?.length) return null;
-      const gain = typeof parsed.orelMeta.gain === 'number' ? parsed.orelMeta.gain : 1.0;
-      const entry: DecodedReleaseBank = {
-        sampleRate: parsed.sampleRate,
-        pcm: parsed.channels[0].slice(),
-        zones: parsed.orelMeta.zones.map((z) => ({ ...z })),
-        gain,
-      };
-      this.releaseBankDecoded = entry;
-      return entry;
-    } catch {
-      return null;
-    }
-  }
-
   private postHallIrToWorker(worker: Worker, entry: DecodedHallIr): void {
     const leftCopy = entry.left.slice();
     const rightCopy = entry.right.slice();
@@ -1194,20 +1166,6 @@ export class StudioGrandPianoPlayer {
     }
   }
 
-  private postReleaseBankToWorker(worker: Worker, bank: DecodedReleaseBank): void {
-    const pcmCopy = bank.pcm.slice();
-    worker.postMessage(
-      {
-        type: 'setReleaseBank',
-        sampleRate: bank.sampleRate,
-        pcm: pcmCopy,
-        zones: bank.zones,
-        gain: bank.gain,
-      },
-      [pcmCopy.buffer],
-    );
-  }
-
   private async syncHallIrToWorker(ctx: AudioContext, worker: Worker, hallId: string): Promise<void> {
     const entry = await this.decodeHallIrForWorker(ctx, hallId);
     this.postHallIrToWorker(worker, entry);
@@ -1225,9 +1183,25 @@ export class StudioGrandPianoPlayer {
     }, 120));
   }
 
-  private assignConvolverBuffer(ctx: BaseAudioContext, convolver: ConvolverNode, buf: AudioBuffer): void {
+  /**
+   * Compensates Web Audio `ConvolverNode`'s coherent `0.5` matrix scaling on 4-channel
+   * True-Stereo buffers by `Math.SQRT2` (+3.01 dB) so direct 4-ch `ConvolverNode` output
+   * matches `WorkerHallConvolver`'s equal-power `Math.SQRT1_2` diffuse loudness 1:1.
+   * Never applied when a 4-ch buffer was folded to 2-channel stereo or for 2-ch IRs.
+   */
+  private effectiveConvolverWetGain(wet: number, isTrueStereo4Ch: boolean): number {
+    return isTrueStereo4Ch ? wet * Math.SQRT2 : wet;
+  }
+
+  /**
+   * Assigns an IR buffer to a Web Audio `ConvolverNode`, folding 4-ch True-Stereo to 2-ch
+   * if the browser rejects 4-channel convolver buffers.
+   * Returns `true` ONLY when a 4-channel True-Stereo buffer was assigned directly.
+   */
+  private assignConvolverBuffer(ctx: BaseAudioContext, convolver: ConvolverNode, buf: AudioBuffer): boolean {
     try {
       convolver.buffer = buf;
+      return buf.numberOfChannels === 4;
     } catch {
       if (buf.numberOfChannels >= 4) {
         // Fallback for browsers rejecting 4-ch ConvolverNode buffers: fold True-Stereo cleanly to 2-ch
@@ -1245,6 +1219,7 @@ export class StudioGrandPianoPlayer {
           outR[i] = (lr[i] + rr[i]) * norm;
         }
         convolver.buffer = stereo;
+        return false;
       } else {
         throw new Error('Failed to assign impulse response buffer');
       }
@@ -1257,7 +1232,16 @@ export class StudioGrandPianoPlayer {
     if (this.ctx && this.hallConvolver) {
       const decoded = await this.decodeIrBufferForConvolver(this.ctx, ab);
       const buf = isCompactAudioDevice() ? trimIrForMobile(this.ctx, decoded) : decoded;
-      this.assignConvolverBuffer(this.ctx, this.hallConvolver, buf);
+      this.hallConvolverTrueStereo = this.assignConvolverBuffer(this.ctx, this.hallConvolver, buf);
+      if (this.hallWetGain) {
+        const targetWet = this.effectiveConvolverWetGain(this.reverbWet, this.hallConvolverTrueStereo);
+        if (this.isPlaying || this.activeVoices.length > 0) {
+          this.hallWetGain.gain.setTargetAtTime(targetWet, this.ctx.currentTime, 0.02);
+        } else {
+          this.hallWetGain.gain.cancelScheduledValues?.(this.ctx.currentTime);
+          this.hallWetGain.gain.value = targetWet;
+        }
+      }
     }
     if (this.ctx && this.synthWorker) {
       await this.syncHallIrToWorker(this.ctx, this.synthWorker, spec.id);
@@ -1270,7 +1254,11 @@ export class StudioGrandPianoPlayer {
   setReverbWet(v: number) {
     this.reverbWet = Math.max(0, Math.min(0.85, v));
     if (this.hallWetGain && this.ctx) {
-      this.hallWetGain.gain.setTargetAtTime(this.reverbWet, this.ctx.currentTime, 0.02);
+      this.hallWetGain.gain.setTargetAtTime(
+        this.effectiveConvolverWetGain(this.reverbWet, this.hallConvolverTrueStereo),
+        this.ctx.currentTime,
+        0.02,
+      );
     }
     if (this.synthWorker) {
       this.synthWorker.postMessage({ type: 'setReverbWet', wet: this.reverbWet });
@@ -1638,13 +1626,6 @@ export class StudioGrandPianoPlayer {
         this.postHallIrToWorker(worker, irResult);
         this.syncedHallId = this.activeHallId;
       }
-      void this.decodeReleaseBankForWorker()
-        .then((relBank) => {
-          if (relBank && this.synthWorker === worker) {
-            this.postReleaseBankToWorker(worker, relBank);
-          }
-        })
-        .catch(() => {});
 
       this.synthWorker = worker;
       if (this.notes.length > 0) {
@@ -2430,6 +2411,7 @@ export class StudioGrandPianoPlayer {
           pedalEvents: offPedals,
           leadInSec: leadIn,
           resonanceAmount,
+          muteMechanicalNoise: true,
         },
       );
     }
@@ -2457,9 +2439,9 @@ export class StudioGrandPianoPlayer {
       hp.frequency.value = 90;
       const conv = mixCtx.createConvolver();
       conv.normalize = true;
-      this.assignConvolverBuffer(mixCtx, conv, irBuf);
+      const isTrueStereo4Ch = this.assignConvolverBuffer(mixCtx, conv, irBuf);
       const wet = mixCtx.createGain();
-      wet.gain.value = reverbWet;
+      wet.gain.value = this.effectiveConvolverWetGain(reverbWet, isTrueStereo4Ch);
       src.connect(hp);
       hp.connect(conv);
       conv.connect(wet);
