@@ -321,7 +321,8 @@ function getAbbey5RangeIndex(name: string): number {
     name.startsWith('AbbeyV4_') ||
     name.startsWith('AbbeyV5_') ||
     name.startsWith('AbbeyV6_') ||
-    name.startsWith('AbbeyV7_')
+    name.startsWith('AbbeyV7_') ||
+    name.startsWith('AbbeyV8_')
   ) {
     const idx = Number(name.slice(8)) - 1;
     return idx >= 0 && idx < AB5_BRIGHTNESS_CAL.length ? idx : -1;
@@ -330,19 +331,20 @@ function getAbbey5RangeIndex(name: string): number {
 }
 
 /**
- * Zero-clipping 32-bit-float headroom makeup for Abbey Steinway D v7 (`AbbeyV7_1..AbbeyV7_11`):
- * v7 stores all 110 PCM channels strictly unclipped (`peak = 0.880`, zero `tanh` clipping) and
+ * Zero-clipping 32-bit-float headroom makeup for Abbey Steinway D v7/v8 (`AbbeyV7_1..11`, `AbbeyV8_1..11`):
+ * stores all 110 PCM channels strictly unclipped (`peak = 0.880`, zero `tanh` clipping) and
  * executes all pan/boundary regulation via SF2 `initialAttenuation >= 0`; applying clean float
- * makeup here lifts `R1..R10` (`+1.8 dB`) and `R11` (`+7.0 dB`) onto the concert-grand loudness
- * target (`~-29.5 dBFS @ C4 v84`, matching live v6 `-21.5 dBFS` playback loudness with generous
- * `fff` headroom and max adjacent register jump <= 0.8 dB).
+ * makeup here lifts `R1..R10` (`+1.8 dB`) and `R11` (`+5.5 dB` on v8 / `+7.0 dB` on v7) onto
+ * the concert-grand loudness target with generous `fff` headroom and smooth boundary balance.
  */
 function applyAbbey7FloatHeadroomMakeup(inst: { name: string; zones: SmoothableZone[] }) {
-  if (!inst.name.startsWith('AbbeyV7_') || abbey7MakeupInsts.has(inst)) return;
+  const isV7 = inst.name.startsWith('AbbeyV7_');
+  const isV8 = inst.name.startsWith('AbbeyV8_');
+  if ((!isV7 && !isV8) || abbey7MakeupInsts.has(inst)) return;
   const idx = Number(inst.name.slice(8)) - 1;
   if (idx < 0 || idx >= AB5_BRIGHTNESS_CAL.length) return;
   abbey7MakeupInsts.add(inst);
-  const makeupCb = idx === 10 ? 70 : 18;
+  const makeupCb = idx === 10 ? (isV8 ? 55 : 70) : 18;
   for (const iz of inst.zones) {
     if (!iz.sample) continue;
     addGainCb(iz.generators, makeupCb);
