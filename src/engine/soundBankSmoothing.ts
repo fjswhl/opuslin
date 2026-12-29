@@ -43,6 +43,7 @@ const lazyDeclickWrappedSamples = new WeakSet<object>();
 const abbey5BrightnessInsts = new WeakSet<object>();
 const abbey5AttackInsts = new WeakSet<object>();
 const abbey5RepairedInsts = new WeakSet<object>();
+const abbey7MakeupInsts = new WeakSet<object>();
 const physicsAppliedZones = new WeakSet<object>();
 
 // Measured per-register key-tracked layer-bottom filter cutoffs (SF2 cents) for 5-layer Abbey Steinway D
@@ -314,13 +315,48 @@ function setAbbey5VelFilterRamp(iz: SmoothableZone, vStart: number, vEnd: number
   }
 }
 
+function getAbbey5RangeIndex(name: string): number {
+  if (
+    name.startsWith('AB5range') ||
+    name.startsWith('AbbeyV4_') ||
+    name.startsWith('AbbeyV5_') ||
+    name.startsWith('AbbeyV6_') ||
+    name.startsWith('AbbeyV7_') ||
+    name.startsWith('AbbeyV8_')
+  ) {
+    const idx = Number(name.slice(8)) - 1;
+    return idx >= 0 && idx < AB5_BRIGHTNESS_CAL.length ? idx : -1;
+  }
+  return -1;
+}
+
+/**
+ * Zero-clipping 32-bit-float headroom makeup for Abbey Steinway D v7/v8 (`AbbeyV7_1..11`, `AbbeyV8_1..11`):
+ * stores all 110 PCM channels strictly unclipped (`peak = 0.880`, zero `tanh` clipping) and
+ * executes all pan/boundary regulation via SF2 `initialAttenuation >= 0`; applying clean float
+ * makeup here lifts `R1..R10` (`+1.8 dB`) and `R11` (`+5.5 dB` on v8 / `+7.0 dB` on v7) onto
+ * the concert-grand loudness target with generous `fff` headroom and smooth boundary balance.
+ */
+function applyAbbey7FloatHeadroomMakeup(inst: { name: string; zones: SmoothableZone[] }) {
+  const isV7 = inst.name.startsWith('AbbeyV7_');
+  const isV8 = inst.name.startsWith('AbbeyV8_');
+  if ((!isV7 && !isV8) || abbey7MakeupInsts.has(inst)) return;
+  const idx = Number(inst.name.slice(8)) - 1;
+  if (idx < 0 || idx >= AB5_BRIGHTNESS_CAL.length) return;
+  abbey7MakeupInsts.add(inst);
+  const makeupCb = idx === 10 ? (isV8 ? 55 : 70) : 18;
+  for (const iz of inst.zones) {
+    if (!iz.sample) continue;
+    addGainCb(iz.generators, makeupCb);
+  }
+}
+
 function applyAbbey5VelBrightness(
   inst: { name: string; zones: SmoothableZone[] },
   presetTopKey: number,
 ) {
-  if (!inst.name.startsWith('AB5range') || abbey5BrightnessInsts.has(inst)) return;
-  const idx = Number(inst.name.slice(8)) - 1;
-  if (idx < 0 || idx >= AB5_BRIGHTNESS_CAL.length) return;
+  const idx = getAbbey5RangeIndex(inst.name);
+  if (idx < 0 || abbey5BrightnessInsts.has(inst)) return;
   abbey5BrightnessInsts.add(inst);
   const [fcPp, fcP, fcMp, fcMf] = AB5_BRIGHTNESS_CAL[idx];
   const topKey = presetTopKey >= 0 ? presetTopKey : 72;
@@ -354,7 +390,7 @@ function applyAbbey5VelBrightness(
 }
 
 function applyAbbey5SoftFeltAttack(inst: { name: string; zones: SmoothableZone[] }) {
-  if (!inst.name.startsWith('AB5range') || abbey5AttackInsts.has(inst)) return;
+  if (getAbbey5RangeIndex(inst.name) < 0 || abbey5AttackInsts.has(inst)) return;
   abbey5AttackInsts.add(inst);
   for (const iz of inst.zones) {
     if (!iz.sample) continue;
@@ -584,7 +620,7 @@ function applyPerVoiceNonlinearPhysics(
   presetKeyRange: { min: number; max: number },
   presetFcOffset = 0,
 ) {
-  const isAbbey5 = inst.name.startsWith('AB5range');
+  const isAbbey5 = getAbbey5RangeIndex(inst.name) >= 0;
   const globalFc = inst.globalZone.generators.find(
     (g) => g.type === GeneratorTypes.initialFilterFc,
   )?.value;
@@ -657,6 +693,7 @@ function applyPerVoiceNonlinearPhysics(
       iz.modulators.some((m) => m.destination === GeneratorTypes.modEnvToFilterFc);
     if (!hasFilterEnv) {
       const isUndampedTreble = kMin >= UNDAMPED_TREBLE_MIDI;
+      const isNarrowPianoZone = kMax - kMin <= 12;
       // Safe release floor ~2.6x above top-key fundamental f0 (+1650 cents) so fundamental
       // and 2nd harmonic are NEVER attenuated on release, even at the lowest zone velocity!
       const safeFcFloor = clamp(Math.round(kHi * 100 + 1650), 4200, 12200);
@@ -679,16 +716,42 @@ function applyPerVoiceNonlinearPhysics(
           releaseModEnvTc = secToTimecents(2.6);
         }
       } else {
-        // Damped compass (A0..E6): wool felt gently sweeps LP down to >= safeFcFloor (~2.6x f0)
-        // over 150-260 ms on release, keeping fundamental & 2nd harmonic intact across all dynamics.
-        const desiredDFc = clamp(13500 - safeFcFloor, 1300, 7400);
+        // Damped compass (A0..E6): wool felt gently sweeps LP down to >= safeFcFloor on release,
+        // keeping fundamental & 2nd harmonic intact across all dynamics.
+        // Acoustic Engine 4.0 fix: wide-open flagship zones (`initialFilterFc = 13500` / 19.9 kHz)
+        // sweep sustain cutoff cleanly into the musical upper-harmonic region so held notes across
+        // C2..A4..E6 naturally darken `-2.5..-4.5 dB` over 2-4 s while attack at `t = 0` remains
+        // 100% open (`19.9 kHz`) and release keeps clean wool-felt sweep headroom!
+        const desiredDFc = clamp(13500 - safeFcFloor, 1300, 8600);
         dFc = Math.min(desiredDFc, maxSafeDFc);
         if (dFc >= 350) {
-          const targetSustainDrop = isAbbey5 ? 280 : 850;
-          const maxSustainFrac = isAbbey5 ? 350 : 400;
+          let targetSustainDrop: number;
+          let maxSustainFrac: number;
+          if (isAbbey5) {
+            targetSustainDrop = 280;
+            maxSustainFrac = 350;
+          } else if (isNarrowPianoZone) {
+            // Musical sustain cutoff target across multi-sampled piano zones:
+            // C2 ~8850c (1.36 kHz) -> C4 ~9040c (1.51 kHz) -> A4 ~9500c (1.97 kHz) -> C6 ~10380c
+            const sustainFcTarget = clamp(
+              Math.round(8850 + Math.max(0, kMid - 36) * 8 + Math.max(0, kMid - 60) * 44),
+              8850,
+              10800,
+            );
+            const rawDrop = Math.max(850, minAtkFc - sustainFcTarget);
+            // Always preserve >= 850 cents of wool-felt release sweep above safeFcFloor
+            const maxDropForRelease = dFc > 1700 ? dFc - 850 : Math.round(dFc * 0.45);
+            targetSustainDrop = Math.min(rawDrop, Math.max(850, maxDropForRelease));
+            maxSustainFrac = 840;
+          } else {
+            // Wide/single-zone fallback (e.g., synthetic full-compass zone 21..88): preserve >= 1860c release headroom
+            const maxDropForRelease = dFc > 2460 ? dFc - 1860 : Math.round(dFc * 0.40);
+            targetSustainDrop = Math.min(1150, Math.max(850, maxDropForRelease));
+            maxSustainFrac = 650;
+          }
           sustainModEnv = clamp(Math.round((targetSustainDrop / dFc) * 1000), 40, maxSustainFrac);
-          // Actual decay time = tc2Sec(decay + (60 - key)*34) * (sustainModEnv/1000) => ~3.9 s bass -> ~2.1 s C4 -> ~0.95 s E6
-          decayModEnvTc = Math.min(7200, secToTimecents(2.1 / (sustainModEnv / 1000)));
+          // Actual decay time = tc2Sec(decay + (60 - key)*34) * (sustainModEnv/1000) => ~2.6 s bass -> ~1.65 s C4 -> ~0.85 s E6
+          decayModEnvTc = Math.min(7200, secToTimecents(1.65 / (sustainModEnv / 1000)));
           keyToDecay = 34;
           const uDamp = clamp((kMid - 21) / (88 - 21), 0, 1);
           const relModSec = 0.260 * Math.pow(0.58, uDamp); // 260 ms bass -> 189 ms C4 -> 151 ms E6
@@ -756,6 +819,7 @@ function addAttenuation(generators: Generator[], globalAtten: number, db: number
  */
 export function smoothPianoSoundBank(bank: BasicSoundBank): number {
   attachLazySampleDeclick(bank);
+  if (!bank || !Array.isArray(bank.presets)) return 0;
   let mergedGroups = 0;
 
   for (const preset of bank.presets) {
@@ -784,6 +848,7 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
       applyAbbey5SoftFeltAttack(inst);
       applyAbbey5VelBrightness(inst, pz.keyRange.max);
       applyAbbey5LevelAndPanRepair(inst);
+      applyAbbey7FloatHeadroomMakeup(inst);
 
       // Group instrument zones sharing the exact same sample & keyRange
       const groups = new Map<string, typeof inst.zones>();

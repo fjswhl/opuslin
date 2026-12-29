@@ -3,9 +3,10 @@ import { isChunkLoadError, markReleaseStale, recoverFromStaleRelease } from '../
 import { scoreIdentity, rememberedShift } from '../store/scoreKeys';
 import { changedKey, type KeyChoice } from '../engine/modes';
 import type { Edition, Transposition } from '../engine/transpose';
-import { compactScore } from '../engine/sheetLayout';
+import { compactScore, watchScoreWidth } from '../engine/sheetLayout';
+import type { FollowScore } from '../engine/followScore';
 import { t, display, useLocale, showsLocalizedComposer, type MessageKey } from '../i18n';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { composerHref, currentPage, editorHref, isPublicScoreId, navigate } from '../navigation';
 import { preparePiece } from '../engine/piece';
 import { isKeyboardScore, performForListening } from '../engine/performance/listening';
@@ -29,6 +30,15 @@ import {
 import { albums } from '../store/recordPlayer';
 import { albumArt, albumTitle, scoreTitle, useScoreAlbum, useScoreArtwork } from './repertoire/albumLookup';
 import { MusicDesk, PieceHeading } from './music/MusicDesk';
+import { InstantSheetPreview } from './music/InstantSheetPreview';
+import {
+  extractCatalogFile,
+  fetchEarlySheet,
+  hasBundledSheet,
+  parseValidFollowScore,
+  peekEarlySheet,
+  wrapWithResolvedPages,
+} from './music/earlySheet';
 import { keyLabel } from './music/keyLabels';
 import { useAlbumTracks } from './music/useAlbumTracks';
 import type { Recording } from './ScoreNoteSeek';
@@ -60,6 +70,14 @@ const RubatoStylePicker = lazyWithRecovery(() =>
   import('./RubatoStylePicker').then((m) => ({ default: m.RubatoStylePicker })),
 );
 
+let nextLocalFileKey = 1;
+const localFileKeys = new WeakMap<File, number>();
+function getLocalFileKey(file: File): number {
+  let key = localFileKeys.get(file);
+  if (!key) localFileKeys.set(file, (key = nextLocalFileKey++));
+  return key;
+}
+
 function CancelAutoPlayButton() {
   const autoPlay = useScoreStore((s) => s.playOnReady);
   if (!autoPlay) return null;
@@ -89,6 +107,8 @@ export function ScoreSidebar({
   const importedScore = useScoreStore((s) => s.importedScore);
   const originalFile = useScoreStore((s) => s.originalFile);
   const selectedPresetId = useScoreStore((s) => s.selectedPresetId);
+  const requestedShift = useScoreStore((s) => s.requestedShift);
+  const storedTransposition = useScoreStore((s) => s.transposition);
   const startAtPlaybackTime = useScoreStore((s) => s.startAtPlaybackTime);
   const presets = useScores();
   const current = useScoreStore((s) => s.selectedPreset);
@@ -167,7 +187,65 @@ export function ScoreSidebar({
   const [preparing, setPreparing] = useState<{ controller: AbortController; loadingPct?: number }>();
   const [fallback, setFallback] = useState(false);
   const [streamDone, setStreamDone] = useState(false);
+  const narrow = useSyncExternalStore(watchScoreWidth, compactScore);
   const score = current?.id === selectedPresetId ? current : null;
+  const catalogFile = extractCatalogFile(score?.url);
+  const isLocalImport = Boolean(originalFile && !score && !isPublicScoreId(selectedPresetId));
+  const earlyKey = catalogFile
+    ? `catalog:${selectedPresetId}:${catalogFile.hash}`
+    : !isLocalImport && hasBundledSheet(selectedPresetId)
+      ? `bundled:${selectedPresetId}`
+      : isLocalImport && originalFile
+        ? `local:${selectedPresetId}:${getLocalFileKey(originalFile)}`
+        : `score:${selectedPresetId}`;
+  const hasPendingShift = Boolean(
+    (storedTransposition && changedKey(storedTransposition)) ||
+    (requestedShift && changedKey(requestedShift)) ||
+    (!isLocalImport &&
+      selectedPresetId &&
+      isPublicScoreId(selectedPresetId) &&
+      changedKey(rememberedShift('catalog:' + selectedPresetId))),
+  );
+  const [earlySheet, setEarlySheet] = useState<{
+    key: string;
+    compact: boolean;
+    pages: string[];
+    score: FollowScore;
+  } | null>(null);
+  const earlyResolvedRef = useRef<{
+    key: string;
+    byCompact: Map<boolean, { sources: string[]; score: FollowScore; previewed: boolean }>;
+  }>({ key: '', byCompact: new Map() });
+  const recordEarlySheet = useCallback(
+    (key: string, compact: boolean, pages: string[]) => {
+      const parsed = parseValidFollowScore(pages);
+      if (!parsed) return false;
+      if (earlyResolvedRef.current.key !== key) {
+        earlyResolvedRef.current = { key, byCompact: new Map() };
+      }
+      earlyResolvedRef.current.byCompact.set(compact, {
+        sources: pages,
+        score: parsed,
+        previewed: true,
+      });
+      setEarlySheet((prev) =>
+        prev && prev.key === key && prev.compact === compact && prev.pages === pages
+          ? prev
+          : { key, compact, pages, score: parsed },
+      );
+      return true;
+    },
+    [],
+  );
+  const handleEarlySheetError = useCallback(() => {
+    setEarlySheet((prev) => {
+      if (!prev) return null;
+      if (earlyResolvedRef.current.key === prev.key) {
+        earlyResolvedRef.current.byCompact.delete(prev.compact);
+      }
+      return null;
+    });
+  }, []);
   const cover = albums.findIndex((a) => a.score === selectedPresetId);
   const title =
     cover >= 0
@@ -188,6 +266,37 @@ export function ScoreSidebar({
         : importedScore?.composer || lyCode.match(/^\s*composer\s*=\s*"([^"\n]+)"/m)?.[1] || t('本机乐谱');
   const active = useStudioStore((s) => s.takes[0]?.id);
   const ready = !!session && session.id === active && !loading && !error;
+
+  // Fetch precompiled catalog sheets or bundled listening sheets immediately — even while
+  // raw source download/parsing or OpuslinRubato inference is still in progress.
+  const scoreUrl = score?.url;
+  useEffect(() => {
+    if (ready || error || failure || hasPendingShift || isLocalImport) return;
+    if (!catalogFile && !hasBundledSheet(selectedPresetId)) return;
+    const syncPages = peekEarlySheet(selectedPresetId, scoreUrl, narrow);
+    if (syncPages && recordEarlySheet(earlyKey, narrow, syncPages)) return;
+    const controller = new AbortController();
+    void fetchEarlySheet(selectedPresetId, scoreUrl, narrow, controller.signal)
+      .then((pages) => {
+        if (!controller.signal.aborted && pages) {
+          recordEarlySheet(earlyKey, narrow, pages);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [
+    ready,
+    error,
+    failure,
+    hasPendingShift,
+    isLocalImport,
+    catalogFile?.hash,
+    selectedPresetId,
+    scoreUrl,
+    narrow,
+    earlyKey,
+    recordEarlySheet,
+  ]);
   // Use the same sleeve as the originating album while the score and model load.
   // The old preset's LilyPond text may still be in the store during this window.
   const playback = useScoreStore((s) => s.albumPlayback);
@@ -447,6 +556,14 @@ export function ScoreSidebar({
           cacheOpts?: { skipTimbreLoad?: boolean; syncData?: CachedSyncData },
         ) {
           const { piece, performance, source, importedScore, rubatoStyleId: editionStyleId } = current;
+          const baseLoadPages = cacheOpts?.syncData?.loadPages ?? piece.loadPages;
+          const loadPages =
+            !cacheOpts?.syncData &&
+            !changedKey({ semitones, arrangement }) &&
+            earlyResolvedRef.current.key === earlyKey &&
+            earlyResolvedRef.current.byCompact.size > 0
+              ? wrapWithResolvedPages(baseLoadPages, earlyResolvedRef.current.byCompact)
+              : baseLoadPages;
           store().openPerformanceMidi(piece.scoreMidi, title, t('原谱演奏'), undefined, {
             autoShowSheet: true,
             suppressMissingOriginal: true,
@@ -455,7 +572,7 @@ export function ScoreSidebar({
             skipTimbreLoad: cacheOpts?.skipTimbreLoad,
             piece: {
               ...piece,
-              loadPages: cacheOpts?.syncData?.loadPages ?? piece.loadPages,
+              loadPages,
               source,
               id: score?.id,
               midiNotation: importedScore?.kind === 'midi',
@@ -638,8 +755,17 @@ export function ScoreSidebar({
             const pb = usePlaybackStore.getState();
             const sid = score?.id ?? selectedPresetId;
             const adoptingCache = pb.backend === 'cache' && pb.activePiece?.scoreId === sid;
-            install(original, shift, !!sel.openTranspose, undefined, { skipTimbreLoad: true, syncData });
-            setCachedSync(syncData);
+            const effectiveSync =
+              !changedKey(shift) &&
+              earlyResolvedRef.current.key === earlyKey &&
+              earlyResolvedRef.current.byCompact.size > 0
+                ? {
+                    ...syncData,
+                    loadPages: wrapWithResolvedPages(syncData.loadPages, earlyResolvedRef.current.byCompact),
+                  }
+                : syncData;
+            install(original, shift, !!sel.openTranspose, undefined, { skipTimbreLoad: true, syncData: effectiveSync });
+            setCachedSync(effectiveSync);
             const activeDuration = syncData.duration;
             let explicitStart: number | undefined;
             if (sel.startAtPlaybackTime !== undefined) {
@@ -808,13 +934,44 @@ export function ScoreSidebar({
               activateMediaSession: true,
             });
           }
-          // Delay eager sheet rendering slightly so first-window streaming audio
-          // can start promptly without waiting behind main-thread OSMD.
-          const sheetTimer = navigator.hardwareConcurrency >= 4
-            ? window.setTimeout(() => {
-                if (!canceled && !streamOpened) void piece.loadPages(compactScore()).catch(() => {});
-              }, 120)
-            : 0;
+          const currentCompact = compactScore();
+          const alreadyPreviewed =
+            earlyResolvedRef.current.key === earlyKey &&
+            earlyResolvedRef.current.byCompact.has(currentCompact);
+          let sheetTimer = 0;
+          if (!changedKey(shift) && !alreadyPreviewed) {
+            const triggerEarlyPages = () => {
+              if (canceled || streamOpened) return;
+              void piece
+                .loadPages(currentCompact)
+                .then((pages) => {
+                  if (!canceled && !streamOpened && !stale()) {
+                    recordEarlySheet(earlyKey, currentCompact, pages);
+                  }
+                })
+                .catch(() => {});
+            };
+            if (!importedScore) {
+              // Bundled 31 .ly scores and LilyPond worker sheets render immediately without blocking main thread.
+              triggerEarlyPages();
+            } else {
+              void Promise.resolve(piece.hasCachedPages?.(currentCompact))
+                .then((cached) => {
+                  if (canceled || streamOpened) return;
+                  if (cached) {
+                    triggerEarlyPages();
+                  } else {
+                    // Yield briefly so first-window Rubato worker kicks off before main-thread OSMD.
+                    sheetTimer = window.setTimeout(triggerEarlyPages, 120);
+                  }
+                })
+                .catch(() => {
+                  if (!canceled && !streamOpened) {
+                    sheetTimer = window.setTimeout(triggerEarlyPages, 120);
+                  }
+                });
+            }
+          }
           // Give slow downloads and long pieces time as long as they advance.
           const stalled = () => controller.abort();
           let timeout = window.setTimeout(stalled, 45000);
@@ -1286,40 +1443,92 @@ export function ScoreSidebar({
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="music-desk piece-pending" data-album={!!album}>
-          <div className="piece-identity">
-            <PieceHeading artwork={scoreArtwork ?? (album && albumArt(album, selectedPresetId))} cover={cover >= 0 ? cover : 4}
-              artist={byline} title={pieceTitle}>
-              <span role="status">
-                {!preparing
-                  ? compileMsg
-                    ? display(compileMsg)
-                    : t('正在准备乐谱…')
-                  : preparing.loadingPct === undefined
-                    ? t('正在准备表现力演奏…')
-                    : t('正在加载表现力演奏 · {0}%', preparing.loadingPct)}
-              </span>
-            </PieceHeading>
-            {album && <div className="piece-album"><Suspense fallback={null}><AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId}/></Suspense></div>}
-            <div className="preparing-actions">
-              <CancelAutoPlayButton />
-              {preparing && <>
-                <Button variant="outline" onClick={() => preparing.controller.abort('original')}>{t('先听原谱')}</Button>
-                {preparing.loadingPct !== undefined && preparing.loadingPct < 100 && <small>{t('首次下载约 {0} MiB', modelDownloadMiB[defaultModel])}</small>}
-              </>}
-            </div>
-          </div>
-          <div className="desk-reader" data-expanded="false" aria-hidden="true">
-            <div className="score-book">
-              <div className="score-binding" />
-              <div className="score-ribbon" />
-              <div className="score-book-heading">
-                <span className="score-book-title">{score?.title || pieceTitle}</span>
+        (() => {
+          const activeEarlySheet =
+            !hasPendingShift && earlySheet?.key === earlyKey ? earlySheet : null;
+          const previewStatusText =
+            preparing && preparing.loadingPct !== undefined
+              ? t('乐谱已就绪 · 正在加载表现力演奏 · {0}%', preparing.loadingPct)
+              : t('乐谱已就绪 · 正在准备钢琴演奏…');
+          return (
+            <div
+              className="music-desk piece-pending"
+              data-album={!!album}
+              data-sheet-ready={activeEarlySheet ? 'true' : undefined}
+            >
+              <div className="piece-identity">
+                <PieceHeading
+                  artwork={scoreArtwork ?? (album && albumArt(album, selectedPresetId))}
+                  cover={cover >= 0 ? cover : 4}
+                  artist={byline}
+                  title={pieceTitle}
+                >
+                  {activeEarlySheet ? (
+                    <div className="piece-meta">
+                      <span className="whitespace-nowrap">
+                        {t('{0} 小节', activeEarlySheet.score.measures.length)}
+                      </span>
+                    </div>
+                  ) : (
+                    <span role="status">
+                      {!preparing
+                        ? compileMsg
+                          ? display(compileMsg)
+                          : t('正在准备乐谱…')
+                        : preparing.loadingPct === undefined
+                          ? t('正在准备表现力演奏…')
+                          : t('正在加载表现力演奏 · {0}%', preparing.loadingPct)}
+                    </span>
+                  )}
+                </PieceHeading>
+                {album && (
+                  <div className="piece-album">
+                    <Suspense fallback={null}>
+                      <AlbumLinks scores={[selectedPresetId]} albumId={playback?.albumId} />
+                    </Suspense>
+                  </div>
+                )}
+                <div className="preparing-actions">
+                  <CancelAutoPlayButton />
+                  {preparing && (
+                    <>
+                      <Button
+                        variant="outline"
+                        onClick={() => preparing.controller.abort('original')}
+                      >
+                        {t('先听原谱')}
+                      </Button>
+                      {preparing.loadingPct !== undefined && preparing.loadingPct < 100 && (
+                        <small>{t('首次下载约 {0} MiB', modelDownloadMiB[defaultModel])}</small>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
-              <div className="preparing-score" />
+              {activeEarlySheet ? (
+                <InstantSheetPreview
+                  score={activeEarlySheet.score}
+                  pages={activeEarlySheet.pages}
+                  compact={activeEarlySheet.compact}
+                  bookTitle={score?.title || pieceTitle}
+                  statusText={previewStatusText}
+                  onError={handleEarlySheetError}
+                />
+              ) : (
+                <div className="desk-reader" data-expanded="false" aria-hidden="true">
+                  <div className="score-book">
+                    <div className="score-binding" />
+                    <div className="score-ribbon" />
+                    <div className="score-book-heading">
+                      <span className="score-book-title">{score?.title || pieceTitle}</span>
+                    </div>
+                    <div className="preparing-score" />
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        </div>
+          );
+        })()
       )}
       <LiveStatus srOnly milestone={genMilestone}>
         {genAnnouncement}

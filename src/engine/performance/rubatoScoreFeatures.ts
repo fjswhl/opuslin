@@ -210,6 +210,8 @@ function extractOpuslinV2Features(score: ModelScore): {
       nt.rubatoExpr ||
       nt.slurBeam.some((v) => v > 0) ||
       nt.notation.some((v) => v > 0) ||
+      (nt.ornamentKind ?? 0) > 0 ||
+      nt.arpeggio ||
       nt.fermataRest ||
       nt.graceOrder
     ) {
@@ -513,7 +515,8 @@ function extractOpuslinV2Features(score: ModelScore): {
         x[off + 56] = not[1] ? 1 : 0;
         x[off + 57] = not[2] || not[6] ? 1 : 0;
         x[off + 58] = not[4] || nt.fermataRest ? 1 : 0;
-        x[off + 59] = not[0] ? 1 : 0; // pure ornament (trill/turn/mordent)
+        x[off + 59] =
+          not[0] || ((nt.ornamentKind ?? 0) >= 1 && (nt.ornamentKind ?? 0) <= 5) ? 1 : 0; // pure ornament (trill/turn/mordent)
         x[off + 60] = nt.graceOrder || nt.afterGrace ? 1 : 0;
         x[off + 61] = Math.log1p(Math.min(16, Math.max(0, nt.followingRest ?? 0))) / 2.8;
         x[off + 62] = Math.log1p(Math.min(64, Math.max(0, nt.quarter - (nt.dynamicStart ?? nt.quarter)))) / 4.2;

@@ -14,6 +14,7 @@ const ORNAMENT_KIND_ID: Record<string, number> = {
   reverseturn: 3,
   mordent: 4,
   prallmordent: 5,
+  tremolo: 6,
 };
 
 function isTicksSorted(arr: readonly { ticks: number }[]): boolean {
@@ -157,6 +158,7 @@ interface WarmSlot {
 let warmRubato: WarmSlot | null = null;
 let nextRequestId = 1;
 let webGpuDisabled = false;
+let embeddedMicroGestureV12Active = false;
 let playbackActiveFlag = false;
 let playbackActivePredicate: (() => boolean) | null = null;
 
@@ -187,6 +189,7 @@ export function isWebGpuDisabledForSession(): boolean {
 export function resetRubatoClientStateForTests(): void {
   disposeWarmRubato();
   webGpuDisabled = false;
+  embeddedMicroGestureV12Active = false;
   playbackActiveFlag = false;
   playbackActivePredicate = null;
 }
@@ -225,7 +228,12 @@ export async function prewarmRubatoWorker() {
     const hasGpu = !webGpuDisabled && typeof navigator !== 'undefined' && 'gpu' in navigator && !!navigator.gpu;
     if (hasGpu && keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato_wg-'))) {
       targetBackend = 'WebGPU';
-    } else if (keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato-'))) {
+    } else if (
+      keys.some((k) => {
+        const p = new URL(k.url).pathname;
+        return p.startsWith('/performance-packs/rubato-') || p.startsWith('/performance-packs/rubato_wg-');
+      })
+    ) {
       targetBackend = 'WASM';
     }
   } catch {
@@ -388,13 +396,48 @@ function runWorker(
         kill();
         reject(new BackendError(e.message));
       };
+      let v12ActivationChain: Promise<void> = Promise.resolve();
+      const ensureEmbeddedMicroGesture = (perf: Performance): Promise<void> | null => {
+        const isV12 = perf.rubatoVersion === 12 || Boolean(perf.microGesturePreds);
+        if (!isV12 && !embeddedMicroGestureV12Active) return null;
+        embeddedMicroGestureV12Active = isV12;
+        return import('./ornamentNetV6')
+          .then((mod) => {
+            if (typeof mod.activateEmbeddedMicroGestureV12 === 'function') {
+              mod.activateEmbeddedMicroGestureV12(isV12);
+            }
+          })
+          .catch(() => {});
+      };
+
       const onMessage = ({ data }: MessageEvent<Update>) => {
         if (settled || (data.id !== undefined && data.id !== id)) return;
         if (data.status === 'progress') return progress(data.done, data.total, data.loading);
-        if (data.status === 'partial') return onPartial?.(data.output, data.doneWindows, data.totalWindows, data.readyNotes);
+        if (data.status === 'partial') {
+          const act = ensureEmbeddedMicroGesture(data.output);
+          if (act) {
+            v12ActivationChain = v12ActivationChain.then(() => act).then(() => {
+              if (!settled && !signal.aborted) {
+                onPartial?.(data.output, data.doneWindows, data.totalWindows, data.readyNotes);
+              }
+            });
+          } else {
+            onPartial?.(data.output, data.doneWindows, data.totalWindows, data.readyNotes);
+          }
+          return;
+        }
         if (data.status === 'ready') return;
         settled = true;
-        if (data.status === 'result') { finish(); return resolve(data.output); }
+        if (data.status === 'result') {
+          finish();
+          const act = ensureEmbeddedMicroGesture(data.output);
+          if (act) {
+            void v12ActivationChain.then(() => act).then(() => resolve(data.output));
+          } else {
+            resolve(data.output);
+          }
+          return;
+        }
         if (data.status === 'cancelled') { finish(); return reject(new DOMException('Aborted', 'AbortError')); }
         kill();
         reject(data.status === 'backend-error' ? new BackendError(data.message) : new Error(data.message));

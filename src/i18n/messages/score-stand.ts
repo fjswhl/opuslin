@@ -161,6 +161,22 @@ export default defineMessages({
     de: 'Partitur & Quellen',
     fr: 'Partition et crédits',
   },
+  '乐谱已就绪 · 正在准备钢琴演奏…': {
+    en: 'Score ready · preparing piano playback…',
+    'zh-TW': '樂譜已就緒 · 正在準備鋼琴演奏…',
+    ja: '楽譜の準備完了 · ピアノ演奏を準備中…',
+    ko: '악보 준비 완료 · 피아노 연주 준비 중…',
+    de: 'Noten bereit · Klavierwiedergabe wird vorbereitet…',
+    fr: 'Partition prête · préparation de la lecture au piano…',
+  },
+  '乐谱已就绪 · 正在加载表现力演奏 · {0}%': {
+    en: 'Score ready · loading expressive playback · {0}%',
+    'zh-TW': '樂譜已就緒 · 正在載入表現力演奏 · {0}%',
+    ja: '楽譜の準備完了 · 表情豊かな演奏を読み込み中 · {0}%',
+    ko: '악보 준비 완료 · 표현력 연주 불러오는 중 · {0}%',
+    de: 'Noten bereit · Ausdrucksvolles Spiel wird geladen · {0}%',
+    fr: 'Partition prête · chargement de l’interprétation expressive · {0}%',
+  },
   '乐谱移调': {
     en: 'Transpose',
     'zh-TW': '樂譜移調',
