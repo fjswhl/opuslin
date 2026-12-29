@@ -315,8 +315,13 @@ describe('album search alias and ordinal recall', () => {
     ]);
     expect(index.byId.get('schumann-52f1878a32ec')!.tracks.map((t) => t.scores[0][0])).toEqual([
       'pdmx_6371395',
+      'schumann_op12_2_aufschwung',
       'schumann_op12_3_warum',
       'schumann_op12_4_grillen',
+      'schumann_op12_5_in_der_nacht',
+      'schumann_op12_6_fabel',
+      'schumann_op12_7_traumes_wirren',
+      'schumann_op12_8_ende_vom_lied',
     ]);
     expect(index.byId.get('frescobaldi-a3c069bf9258')!.tracks.map((t) => t.scores[0][0])).toEqual([
       'pdmx_5702951',
@@ -408,22 +413,35 @@ describe('album search alias and ordinal recall', () => {
     expect(matchAlbums(index, 'Faschingsschwank', '').map((a) => a.id)).toContain('schumann-72050c12eee1');
   });
 
-  it('merges Wave 11B Schumann Op. 12 Nos. 3–4 into schumann-52f1878a32ec in 1→3→4 order with PD badges', () => {
+  it('completes Wave 12A Schumann Op. 12 in schumann-52f1878a32ec in 1→8 order with PD badges', () => {
     const index = buildCatalogIndex();
     const op12 = index.byId.get('schumann-52f1878a32ec')!;
     expect(op12.name).toBe('幻想曲集 · Fantasiestücke, Op. 12');
     expect(op12.en).toBe('Fantasiestücke, Op. 12');
     expect(op12.tracks.map((t) => t.scores[0][0])).toEqual([
       'pdmx_6371395',
+      'schumann_op12_2_aufschwung',
       'schumann_op12_3_warum',
       'schumann_op12_4_grillen',
+      'schumann_op12_5_in_der_nacht',
+      'schumann_op12_6_fabel',
+      'schumann_op12_7_traumes_wirren',
+      'schumann_op12_8_ende_vom_lied',
     ]);
-    expect(op12.tracks[1].scores[0][1]).toContain('第 3 首 · 为什么？');
-    expect(op12.tracks[2].scores[0][1]).toContain('第 4 首 · 异想天开');
-    expect(op12.tracks[1].notices?.schumann_op12_3_warum).toEqual(['Opuslin', 'Public Domain']);
-    expect(op12.tracks[2].notices?.schumann_op12_4_grillen).toEqual(['Opuslin', 'Public Domain']);
-    expect(matchAlbums(index, '为什么', '').map((a) => a.id)).toContain('schumann-52f1878a32ec');
-    expect(matchAlbums(index, 'Grillen', '').map((a) => a.id)).toContain('schumann-52f1878a32ec');
+    expect(op12.tracks[1].scores[0][1]).toContain('第 2 首 · 飞翔');
+    expect(op12.tracks[2].scores[0][1]).toContain('第 3 首 · 为什么？');
+    expect(op12.tracks[3].scores[0][1]).toContain('第 4 首 · 异想天开');
+    expect(op12.tracks[4].scores[0][1]).toContain('第 5 首 · 夜晚');
+    expect(op12.tracks[5].scores[0][1]).toContain('第 6 首 · 寓言');
+    expect(op12.tracks[6].scores[0][1]).toContain('第 7 首 · 梦幻的纠缠');
+    expect(op12.tracks[7].scores[0][1]).toContain('第 8 首 · 歌的结尾');
+    for (const track of op12.tracks.slice(1)) {
+      const sid = track.scores[0][0];
+      expect(track.notices?.[sid]).toEqual(['Opuslin', 'Public Domain']);
+    }
+    for (const query of ['飞翔', 'Aufschwung', '为什么', 'Grillen', '夜晚', 'In der Nacht', '寓言', 'Fabel', '梦幻的纠缠', 'Traumes Wirren', '歌的结尾', 'Ende vom Lied']) {
+      expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-52f1878a32ec');
+    }
     expect(matchAlbums(index, 'Scherzino', '').map((a) => a.id)).toContain('schumann-72050c12eee1');
   });
 

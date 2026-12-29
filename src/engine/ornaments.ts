@@ -494,20 +494,30 @@ export function ornamentAttacks(notes: SimpleNote[], plan: ScoreOrnament[], seed
     }
     for (let i = 0; i < grp.length; i++) {
       const { mark, note } = grp[i];
+      // Skip simultaneous chord members (same exact onset, distinct pitch) so
+      // nextRef points to the next sequential attack (or principal note).
+      let nextIdx = i + 1;
+      while (
+        nextIdx < grp.length &&
+        grp[nextIdx].note.s === note.s &&
+        grp[nextIdx].note.p !== note.p
+      ) {
+        nextIdx++;
+      }
+      const nextRef = nextIdx < grp.length ? grp[nextIdx].note : princ;
       const out = shaped?.[i]
         ? [shaped[i]]
         : performMark(
             note,
             mark,
             i === 0 ? prev : grp[i - 1].note,
-            i + 1 < grp.length ? grp[i + 1].note : princ,
+            nextRef,
             character,
             flourish,
             styleId,
             ornamentContext?.[mark.index],
             microGesturePreds?.[mark.index],
           );
-      const nextRef = i + 1 < grp.length ? grp[i + 1].note : princ;
       inspect?.(mark, nextRef && out.length ? [...out, nextRef] : out);
       expanded.set(note, out);
     }
