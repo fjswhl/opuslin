@@ -565,4 +565,23 @@ describe('album search alias and ordinal recall', () => {
       expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-96cd5845d330');
     }
   });
+
+  it('indexes Wave 16 Schumann Novelletten Op. 21 Nos. 1-4 (4/8 in order)', () => {
+    const index = buildCatalogIndex();
+    const op21 = index.byId.get('schumann-7638523b7bac')!;
+    expect(op21.name).toBe('新事曲 · Op. 21');
+    expect(op21.tracks.map((t) => t.scores[0][0])).toEqual([
+      'schumann_op21_01_markirt_und_kraeftig',
+      'schumann_op21_02_aeusserst_rasch',
+      'schumann_op21_03_leicht_und_mit_humor',
+      'schumann_op21_04_ballmaessig',
+    ]);
+    for (const track of op21.tracks) {
+      const sid = track.scores[0][0];
+      expect(track.notices?.[sid]).toEqual(['Opuslin', 'Public Domain']);
+    }
+    for (const query of ['新事曲', 'Novelletten', 'Markirt und kräftig', 'Äusserst rasch und mit Bravour', 'Leicht und mit Humor', 'Ballmässig']) {
+      expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-7638523b7bac');
+    }
+  });
 });
