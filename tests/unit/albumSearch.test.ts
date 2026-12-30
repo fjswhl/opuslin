@@ -509,4 +509,27 @@ describe('album search alias and ordinal recall', () => {
     expect(k394.tracks[0].notices?.mozart_k394).toEqual(['Opuslin', 'Public Domain']);
     expect(matchAlbums(index, 'K. 394', '').map((a) => a.id)).toContain('mozart-1f06ca761568');
   });
+
+  it('indexes Wave 14 Schumann Kreisleriana Op. 16 (8/8 complete in order)', () => {
+    const index = buildCatalogIndex();
+    const op16 = index.byId.get('schumann-68fc9d11e69c')!;
+    expect(op16.name).toBe('克莱斯勒偶记 · Op. 16');
+    expect(op16.tracks.map((t) => t.scores[0][0])).toEqual([
+      'schumann_op16_01_aeusserst_bewegt',
+      'schumann_op16_02_sehr_innig',
+      'schumann_op16_03_sehr_aufgeregt',
+      'schumann_op16_04_sehr_langsam',
+      'schumann_op16_05_sehr_lebhaft',
+      'schumann_op16_06_sehr_langsam',
+      'schumann_op16_07_sehr_rasch',
+      'schumann_op16_08_schnell_und_spielend',
+    ]);
+    for (const track of op16.tracks) {
+      const sid = track.scores[0][0];
+      expect(track.notices?.[sid]).toEqual(['Opuslin', 'Public Domain']);
+    }
+    for (const query of ['克莱斯勒偶记', 'Kreisleriana', 'Äusserst bewegt', 'Sehr innig', 'Sehr aufgeregt', 'Sehr langsam', 'Sehr lebhaft', 'Sehr rasch', 'Schnell und spielend']) {
+      expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-68fc9d11e69c');
+    }
+  });
 });
