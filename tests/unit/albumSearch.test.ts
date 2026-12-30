@@ -566,7 +566,7 @@ describe('album search alias and ordinal recall', () => {
     }
   });
 
-  it('indexes Wave 16 Schumann Novelletten Op. 21 Nos. 1-4 (4/8 in order)', () => {
+  it('indexes Wave 16-17A Schumann Novelletten Op. 21 Nos. 1-4, 6-7 (6/8 in order)', () => {
     const index = buildCatalogIndex();
     const op21 = index.byId.get('schumann-7638523b7bac')!;
     expect(op21.name).toBe('新事曲 · Op. 21');
@@ -575,12 +575,23 @@ describe('album search alias and ordinal recall', () => {
       'schumann_op21_02_aeusserst_rasch',
       'schumann_op21_03_leicht_und_mit_humor',
       'schumann_op21_04_ballmaessig',
+      'schumann_op21_06_sehr_lebhaft',
+      'schumann_op21_07_aeusserst_rasch',
     ]);
     for (const track of op21.tracks) {
       const sid = track.scores[0][0];
       expect(track.notices?.[sid]).toEqual(['Opuslin', 'Public Domain']);
     }
-    for (const query of ['新事曲', 'Novelletten', 'Markirt und kräftig', 'Äusserst rasch und mit Bravour', 'Leicht und mit Humor', 'Ballmässig']) {
+    for (const query of [
+      '新事曲',
+      'Novelletten',
+      'Markirt und kräftig',
+      'Äusserst rasch und mit Bravour',
+      'Leicht und mit Humor',
+      'Ballmässig',
+      'Sehr lebhaft, mit vielem Humor',
+      'Äusserst rasch',
+    ]) {
       expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-7638523b7bac');
     }
   });

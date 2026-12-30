@@ -115,6 +115,64 @@
       "storage": "r2",
       "bars": 208,
       "sha256": "ef03b025bc0814470aabe06c75ceab781f22cc7e398d6a2329ba393e4867f7e5"
+    },
+    {
+      "id": "schumann_op21_06_sehr_lebhaft",
+      "composer": "Schumann",
+      "name": "第 6 首 · 极生动·充满幽默 · 新事曲 · Op. 21",
+      "nameEn": "No. 6 · Sehr lebhaft, mit vielem Humor · Novelletten, Op. 21",
+      "collection": "新事曲 · Op. 21",
+      "file": "schumann-op21-peters-1887-open/op21_06_sehr_lebhaft.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · C. F. Peters 1887 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from C. F. Peters 1887 PD scan (ed. Alfred Dörffel)",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_(IA_31761040751125).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/7/71/Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_%28IA_31761040751125%29.pdf",
+      "edition": "Rob. Schumann's Werke für Pianoforte solo, Band II, Edition Peters No. 7003 (plate 7004), C. F. Peters, Leipzig, 1887, rev. Alfred Dörffel (1821–1905), PDF pp. 120–127 (printed pp. 298–305)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_(IA_31761040751125).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/7/71/Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_%28IA_31761040751125%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "afd3b0c982f05313484fdd93b7d554b233ef5890a1a6fef904becaa4a7a920ca",
+      "changes": "Visually transcribed from Edition Peters No. 7003, Band II (plate 7004, Leipzig, 1887, rev. Alfred Dörffel; PDF pp. 120–127 / printed pp. 298–305, 46 systems; 2782 notes, 22 ornaments, 251.43 s) into self-contained absolute-pitch LilyPond 2.26.0 with Richard Schmidt editorial fingerings omitted. Zero repeats, zero ossias. Preserves p. 120 footnote *) (Das Tempo wird im Verlauf des Stückes immer schneller.) in metadata and progressive half-note metronome marks (72 to 76 to 78 to 80 to 82 to 84 to 88, then Immer schneller und schneller and Tempo I. = 72 in MIDI only without printing a metronome number). 342 written 2/4 bars; A major to F major to D♭ major to A major to C major to F major to A♭ major to B major to A major. Preserves authentic printed Pedal./Ped. glyphs in layout with 7 balanced MIDI CC64 sustain pairs (14 events) and zero fake asterisk glyphs. Independent Delta-QA v2 PASS (Wave 17A, #1215).",
+      "storage": "r2",
+      "bars": 342,
+      "sha256": "76afea875776e631b88367395837e86d40b55d0d5107543072a4340da4299c89"
+    },
+    {
+      "id": "schumann_op21_07_aeusserst_rasch",
+      "composer": "Schumann",
+      "name": "第 7 首 · 极急 · 新事曲 · Op. 21",
+      "nameEn": "No. 7 · Äusserst rasch · Novelletten, Op. 21",
+      "collection": "新事曲 · Op. 21",
+      "file": "schumann-op21-peters-1887-open/op21_07_aeusserst_rasch.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · C. F. Peters 1887 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from C. F. Peters 1887 PD scan (ed. Alfred Dörffel)",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_(IA_31761040751125).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/7/71/Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_%28IA_31761040751125%29.pdf",
+      "edition": "Rob. Schumann's Werke für Pianoforte solo, Band II, Edition Peters No. 7003 (plate 7004), C. F. Peters, Leipzig, 1887, rev. Alfred Dörffel (1821–1905), PDF pp. 128–131 (printed pp. 306–309)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_(IA_31761040751125).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/7/71/Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_%28IA_31761040751125%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "afd3b0c982f05313484fdd93b7d554b233ef5890a1a6fef904becaa4a7a920ca",
+      "changes": "Visually transcribed from Edition Peters No. 7003, Band II (plate 7004, Leipzig, 1887, rev. Alfred Dörffel; PDF pp. 128–131 / printed pp. 306–309, 24 systems; 2017 notes, 15 ornaments, 145.73 s) into self-contained absolute-pitch LilyPond 2.26.0 with Richard Schmidt editorial fingerings and thumb brackets omitted. Zero footnotes, zero ossias. 193 written full-bar equivalent 3/4 bars (198 written bar-segments including partials/endings; 272 unfolded 3/4 bars exact); E major (4♯, dotted half = 116) to C major to E major to Etwas langsamer in A major (3♯, dotted half = 100) to Erstes Tempo in E major (4♯, dotted half = 116). Preserves the 7 authentic printed Pedal/Ped. marks and 2 closing asterisks in layout while emitting 22 strictly alternating MIDI CC64 sustain events, plus literal Peters readings at p. 130 s2 m.4 vs s6 m.8 LH and p. 131 s1 m.1 RH. Independent Delta-QA v2 PASS (Wave 17A, #1225).",
+      "storage": "r2",
+      "bars": 193,
+      "sha256": "d725fcb00e5a4ac701cdcd51f46ab327cf21325b1f1c55a36e9f7e93800c6821"
     }
   ]
 }
