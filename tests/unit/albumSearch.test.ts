@@ -566,7 +566,7 @@ describe('album search alias and ordinal recall', () => {
     }
   });
 
-  it('indexes Wave 16-17A Schumann Novelletten Op. 21 Nos. 1-4, 6-7 (6/8 in order)', () => {
+  it('indexes Wave 16-17B Schumann Novelletten Op. 21 Nos. 1-7 (7/8 in order)', () => {
     const index = buildCatalogIndex();
     const op21 = index.byId.get('schumann-7638523b7bac')!;
     expect(op21.name).toBe('新事曲 · Op. 21');
@@ -575,6 +575,7 @@ describe('album search alias and ordinal recall', () => {
       'schumann_op21_02_aeusserst_rasch',
       'schumann_op21_03_leicht_und_mit_humor',
       'schumann_op21_04_ballmaessig',
+      'schumann_op21_05_rauschend_und_festlich',
       'schumann_op21_06_sehr_lebhaft',
       'schumann_op21_07_aeusserst_rasch',
     ]);
@@ -589,6 +590,7 @@ describe('album search alias and ordinal recall', () => {
       'Äusserst rasch und mit Bravour',
       'Leicht und mit Humor',
       'Ballmässig',
+      'Rauschend und festlich',
       'Sehr lebhaft, mit vielem Humor',
       'Äusserst rasch',
     ]) {

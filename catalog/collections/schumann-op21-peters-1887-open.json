@@ -117,6 +117,35 @@
       "sha256": "ef03b025bc0814470aabe06c75ceab781f22cc7e398d6a2329ba393e4867f7e5"
     },
     {
+      "id": "schumann_op21_05_rauschend_und_festlich",
+      "composer": "Schumann",
+      "name": "第 5 首 · 澎湃而隆重 · 新事曲 · Op. 21",
+      "nameEn": "No. 5 · Rauschend und festlich · Novelletten, Op. 21",
+      "collection": "新事曲 · Op. 21",
+      "file": "schumann-op21-peters-1887-open/op21_05_rauschend_und_festlich.ly",
+      "scoreType": "LilyPond",
+      "subtitle": "钢琴独奏 · C. F. Peters 1887 公版谱视觉录入",
+      "subtitleEn": "Piano solo · Visually transcribed from C. F. Peters 1887 PD scan (ed. Alfred Dörffel)",
+      "art": "romantic",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_(IA_31761040751125).pdf",
+      "originalFile": "https://upload.wikimedia.org/wikipedia/commons/7/71/Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_%28IA_31761040751125%29.pdf",
+      "edition": "Rob. Schumann's Werke für Pianoforte solo, Band II, Edition Peters No. 7003 (plate 7004), C. F. Peters, Leipzig, 1887, rev. Alfred Dörffel (1821–1905), PDF pp. 110–119 (printed pp. 288–297)",
+      "transcriber": "Opuslin (visual transcription)",
+      "license": "Public Domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "sourceName": "Opuslin",
+      "sourceUrls": [
+        "https://commons.wikimedia.org/wiki/File:Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_(IA_31761040751125).pdf",
+        "https://upload.wikimedia.org/wikipedia/commons/7/71/Rob._Schumann%27s_Werke_f%C3%BCr_Pianoforte_solo_%28IA_31761040751125%29.pdf",
+        "https://creativecommons.org/publicdomain/mark/1.0/"
+      ],
+      "sourceSha256": "afd3b0c982f05313484fdd93b7d554b233ef5890a1a6fef904becaa4a7a920ca",
+      "changes": "Visually transcribed from Edition Peters No. 7003, Band II (plate 7004, Leipzig, 1887, rev. Alfred Dörffel; PDF pp. 110–119 / printed pp. 288–297, 58 systems; 6132 notes, 28 ornaments, 463.19 s) into self-contained absolute-pitch LilyPond 2.26.0 with Richard Schmidt editorial fingerings and thumb brackets omitted. Zero footnotes, zero ossias. 259 written bars (299 unfolded; 3/8 pickup plus 3/4 bars); D major (2♯, quarter = 116) alternating with B♭ major (2♭), including Etwas langsamer, Sehr lebhaft, Erstes Tempo and Tempo I. (MIDI only, no printed metronome number). Corrects the late printed m.1|2 barline on p. 110 s1 to strict 3/4 matching mm. 21–22 and resolves p. 114 s5–s6 m. 26–27 and m. 30–31 as complete 3/4 bars. Preserves authentic printed Pedal./Ped. marks and asterisks in layout (zero fake asterisk glyphs) with 20 strictly alternating MIDI CC64 sustain events on a single track. Independent Delta-QA v4 PASS (Wave 17B, #1244).",
+      "storage": "r2",
+      "bars": 259,
+      "sha256": "75b8bfa1c0afd76bf773853ce8f9d37039d88d3e2b470393511fa505f7dd20ec"
+    },
+    {
       "id": "schumann_op21_06_sehr_lebhaft",
       "composer": "Schumann",
       "name": "第 6 首 · 极生动·充满幽默 · 新事曲 · Op. 21",
