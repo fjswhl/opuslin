@@ -532,4 +532,37 @@ describe('album search alias and ordinal recall', () => {
       expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-68fc9d11e69c');
     }
   });
+
+  it('indexes Wave 15 Schumann Davidsbündlertänze Op. 6 (18/18 complete in order)', () => {
+    const index = buildCatalogIndex();
+    const op6 = index.byId.get('schumann-96cd5845d330')!;
+    expect(op6.name).toBe('大卫同盟舞曲 · Op. 6');
+    expect(op6.tracks.map((t) => t.scores[0][0])).toEqual([
+      'schumann_op6_01_lebhaft',
+      'schumann_op6_02_innig',
+      'schumann_op6_03_mit_humor',
+      'schumann_op6_04_ungeduldig',
+      'schumann_op6_05_einfach',
+      'schumann_op6_06_sehr_rasch',
+      'schumann_op6_07_nicht_schnell',
+      'schumann_op6_08_frisch',
+      'schumann_op6_09_lebhaft',
+      'schumann_op6_10_balladenmaessig',
+      'schumann_op6_11_einfach',
+      'schumann_op6_12_mit_humor',
+      'schumann_op6_13_wild_und_lustig',
+      'schumann_op6_14_zart_und_singend',
+      'schumann_op6_15_frisch',
+      'schumann_op6_16_mit_gutem_humor',
+      'schumann_op6_17_wie_aus_der_ferne',
+      'schumann_op6_18_nicht_schnell',
+    ]);
+    for (const track of op6.tracks) {
+      const sid = track.scores[0][0];
+      expect(track.notices?.[sid]).toEqual(['Opuslin', 'Public Domain']);
+    }
+    for (const query of ['大卫同盟舞曲', 'Davidsbündlertänze', 'Lebhaft', 'Balladenmässig', 'Wild und lustig', 'Zart und singend', 'Wie aus der Ferne']) {
+      expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-96cd5845d330');
+    }
+  });
 });
