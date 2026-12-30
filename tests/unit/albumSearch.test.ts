@@ -310,8 +310,27 @@ describe('album search alias and ordinal recall', () => {
       'pdmx_5379928',
     ]);
     expect(index.byId.get('schumann-405c5e22017b')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'schumann_op9_01_preambule',
+      'schumann_op9_02_pierrot',
+      'schumann_op9_03_arlequin',
+      'schumann_op9_04_valse_noble',
+      'schumann_op9_05_eusebius',
+      'schumann_op9_06_florestan',
+      'schumann_op9_07_coquette',
+      'schumann_op9_08_replique',
+      'schumann_op9_09_papillons',
+      'schumann_op9_10_lettres_dansantes',
+      'schumann_op9_11_chiarina',
       'pdmx_1116201',
+      'schumann_op9_13_estrella',
+      'schumann_op9_14_reconnaissance',
+      'schumann_op9_15_pantalon_et_colombine',
+      'schumann_op9_16_valse_allemande',
+      'schumann_op9_17_paganini',
+      'schumann_op9_18_aveu',
+      'schumann_op9_19_promenade',
       'pdmx_5461563',
+      'schumann_op9_21_marche',
     ]);
     expect(index.byId.get('schumann-52f1878a32ec')!.tracks.map((t) => t.scores[0][0])).toEqual([
       'pdmx_6371395',
@@ -341,8 +360,15 @@ describe('album search alias and ordinal recall', () => {
     expect(f1214.tracks[0].notices?.pdmx_4712961).toEqual(['PDMX', 'CC0 1.0']);
 
     const carnaval = index.byId.get('schumann-405c5e22017b')!;
-    expect(carnaval.tracks[1].scores[0][1]).toBe('第 20 首 · 休止 · 狂欢节 · Op. 9');
-    expect(carnaval.tracks[1].notices?.pdmx_5461563).toEqual(['PDMX', 'CC0 1.0']);
+    expect(carnaval.tracks[11].scores[0][1]).toBe('第 12 首 · 肖邦 · 狂欢节 · Op. 9');
+    expect(carnaval.tracks[11].notices?.pdmx_1116201).toEqual(['PDMX', 'CC0 1.0']);
+    expect(carnaval.tracks[19].scores[0][1]).toBe('第 20 首 · 休止 · 狂欢节 · Op. 9');
+    expect(carnaval.tracks[19].notices?.pdmx_5461563).toEqual(['PDMX', 'CC0 1.0']);
+    expect(carnaval.tracks[0].notices?.schumann_op9_01_preambule).toEqual(['Opuslin', 'Public Domain']);
+    expect(carnaval.tracks[20].notices?.schumann_op9_21_marche).toEqual(['Opuslin', 'Public Domain']);
+    for (const query of ['前奏', 'Préambule', '欧塞比乌斯', 'Eusebius', '舞动的字母', 'Lettres dansantes', '帕格尼尼', 'Paganini', '大卫同盟进行曲', 'Davidsbündler']) {
+      expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-405c5e22017b');
+    }
 
     const granados = index.byId.get('granados-8d54eb269ea3')!;
     expect(granados.tracks.every((t) => t.notices?.[t.scores[0][0]]?.[0] === 'PDMX')).toBe(true);
