@@ -233,7 +233,10 @@ export interface GuideListQuery {
   q?: string;
 }
 
-function filterSets(summaries: readonly CuratedSetSummary[], query: SetListQuery): CuratedSetSummary[] {
+function filterSets(
+  summaries: readonly CuratedSetSummary[],
+  query: SetListQuery,
+): CuratedSetSummary[] {
   const words = query.q ? tokenizeSearch(query.q) : [];
   return summaries.filter((summary) => {
     if (query.featured && !summary.featured) return false;
@@ -244,7 +247,10 @@ function filterSets(summaries: readonly CuratedSetSummary[], query: SetListQuery
   });
 }
 
-function filterGuides(items: readonly CuratedGuideItem[], query: GuideListQuery): CuratedGuideItem[] {
+function filterGuides(
+  items: readonly CuratedGuideItem[],
+  query: GuideListQuery,
+): CuratedGuideItem[] {
   const words = query.q ? tokenizeSearch(query.q) : [];
   return items.filter((item) => {
     if (query.featured && !item.featured) return false;

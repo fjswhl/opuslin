@@ -27,10 +27,7 @@ import {
   INDEX_CACHE_NAME,
   validateScoreIdIndexBytes,
 } from '@/engine/scoreIdentify/scoreIdentify.worker';
-import {
-  createWebNeuralStepRunner,
-  MODEL_CACHE_NAME,
-} from '@/engine/scoreFollow/neuralRunnerWeb';
+import { createWebNeuralStepRunner, MODEL_CACHE_NAME } from '@/engine/scoreFollow/neuralRunnerWeb';
 import { clearPresetCache, getPreset, rememberPreset } from '@/engine/presets';
 import { listRecords } from '@/store/localRecords';
 import { listGenerations } from '@/store/generationHistory';
@@ -223,10 +220,20 @@ function buildSyntheticOsf2(): Uint8Array<ArrayBuffer> {
     for (const kind of ['ih', 'hh'] as const) {
       const q = new Int8Array(768 * 256);
       for (let i = 0; i < q.length; i++) q[i] = Math.round(rand() * 80);
-      tensors.push({ name: `${prefix}.w_${kind}`, dtype: 1, dims: [768, 256], data: new Uint8Array(q.buffer) });
+      tensors.push({
+        name: `${prefix}.w_${kind}`,
+        dtype: 1,
+        dims: [768, 256],
+        data: new Uint8Array(q.buffer),
+      });
       const s = new Float32Array(768);
       for (let i = 0; i < 768; i++) s[i] = 0.0012 * (0.5 + 0.5 * Math.abs(rand()));
-      tensors.push({ name: `${prefix}.s_${kind}`, dtype: 0, dims: [768], data: new Uint8Array(s.buffer) });
+      tensors.push({
+        name: `${prefix}.s_${kind}`,
+        dtype: 0,
+        dims: [768],
+        data: new Uint8Array(s.buffer),
+      });
     }
     addF32(`${prefix}.b`, [4, 256], 0.1);
   };
@@ -284,8 +291,8 @@ function buildSyntheticOsf2(): Uint8Array<ArrayBuffer> {
   const enc = new TextEncoder();
 
   dv.setUint32(0, 0x3246534f, true); // "OSF2"
-  dv.setUint32(4, 1, true);          // version
-  dv.setUint32(8, 0, true);          // flags
+  dv.setUint32(4, 1, true); // version
+  dv.setUint32(8, 0, true); // flags
   dv.setUint32(12, tensors.length, true);
   dv.setUint32(16, 192, true);
   dv.setUint32(20, 96, true);
@@ -353,7 +360,10 @@ describe('engineCacheHygiene', () => {
 
       const [activePackPath, activePack] = Object.entries(packsManifest)[0];
       const activePackUrl = partUrl(activePackPath, activePack.parts[0]);
-      const activePerfUrl = partUrl('/performance-packs/rubato_wg', graphsManifest.rubato_wg.parts[0]);
+      const activePerfUrl = partUrl(
+        '/performance-packs/rubato_wg',
+        graphsManifest.rubato_wg.parts[0],
+      );
 
       const now = Date.parse('2026-12-28T12:00:00Z');
       const staleDate = new Date(now - 36 * 60 * 60 * 1000).toUTCString();
@@ -367,15 +377,27 @@ describe('engineCacheHygiene', () => {
       const invalidDatePack = '/packs/m2st_step.onnx-baddate05.pack';
       const unrelatedKey = '/other/untouched.bin';
 
-      await cache.put(activePackUrl, new Response(new Uint8Array([1]), { headers: { Date: staleDate } }));
-      await cache.put(activePerfUrl, new Response(new Uint8Array([2]), { headers: { Date: staleDate } }));
+      await cache.put(
+        activePackUrl,
+        new Response(new Uint8Array([1]), { headers: { Date: staleDate } }),
+      );
+      await cache.put(
+        activePerfUrl,
+        new Response(new Uint8Array([2]), { headers: { Date: staleDate } }),
+      );
       await cache.put(oldPack, new Response(new Uint8Array([3]), { headers: { Date: staleDate } }));
-      await cache.put(freshOldPack, new Response(new Uint8Array([4]), { headers: { Date: freshDate } }));
+      await cache.put(
+        freshOldPack,
+        new Response(new Uint8Array([4]), { headers: { Date: freshDate } }),
+      );
       await cache.put(oldPerf, new Response(new Uint8Array([5]), { headers: { Date: staleDate } }));
       // Missing Date header -> Date.parse('') === NaN (used to leak forever!)
       await cache.put(missingDatePerf, new Response(new Uint8Array([6])));
       // Invalid Date header -> Date.parse('invalid') === NaN
-      await cache.put(invalidDatePack, new Response(new Uint8Array([7]), { headers: { Date: 'not-a-date' } }));
+      await cache.put(
+        invalidDatePack,
+        new Response(new Uint8Array([7]), { headers: { Date: 'not-a-date' } }),
+      );
       await cache.put(unrelatedKey, new Response(new Uint8Array([8])));
 
       const deletedGrace = await pruneSupersededAssetPacks({ now });
@@ -429,7 +451,10 @@ describe('engineCacheHygiene', () => {
 
       // Seed an obsolete Rubato pack chunk so quota recovery can reclaim space
       const obsoletePerfUrl = '/performance-packs/rubato_wg-superseded999.pack';
-      cache.entries.set(normalizeCacheUrl(obsoletePerfUrl), new Response(new Uint8Array([1, 2, 3])));
+      cache.entries.set(
+        normalizeCacheUrl(obsoletePerfUrl),
+        new Response(new Uint8Array([1, 2, 3])),
+      );
 
       const url1 = partUrl('/models/test_quota.bin', digest1);
       const url2 = partUrl('/models/test_quota.bin', digest2);
@@ -496,7 +521,9 @@ describe('engineCacheHygiene', () => {
         new Response(new Uint8Array([3]), { headers: { Date: 'Sun, 27 Dec 2026 10:00:00 GMT' } }),
       );
 
-      globalThis.fetch = vi.fn(async () => new Response(gz, { status: 200 })) as unknown as typeof fetch;
+      globalThis.fetch = vi.fn(
+        async () => new Response(gz, { status: 200 }),
+      ) as unknown as typeof fetch;
 
       const out = await unpackAsset({
         path: '/models/quota_oldest.bin',
@@ -522,11 +549,12 @@ describe('engineCacheHygiene', () => {
       const packedUrl = `${ORIGIN}${packedPath}?rev=${packedMeta.revision}`;
 
       // 1. text/html SPA fallback must be rejected
-      globalThis.fetch = vi.fn(async () =>
-        new Response('<!doctype html><html><body>SPA</body></html>', {
-          status: 200,
-          headers: { 'Content-Type': 'text/html; charset=utf-8' },
-        }),
+      globalThis.fetch = vi.fn(
+        async () =>
+          new Response('<!doctype html><html><body>SPA</body></html>', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html; charset=utf-8' },
+          }),
       ) as unknown as typeof fetch;
       await expect(downloadBytes(`${ORIGIN}/models/unpacked.bin?rev=1`)).rejects.toThrow();
 
@@ -667,21 +695,35 @@ describe('engineCacheHygiene', () => {
 
       // Corrupt cached payload self-heals
       await cache.put(`${curPrefix}corrupt.ly/Bach/wide`, new Response('not-gzip-data'));
-      const corruptPiece = catalogListening(`${curPrefix}corrupt.ly/Bach/`, svgLoader('HEALED'), false, {
-        maxEntries: 10,
-        deferSave: false,
-      });
+      const corruptPiece = catalogListening(
+        `${curPrefix}corrupt.ly/Bach/`,
+        svgLoader('HEALED'),
+        false,
+        {
+          maxEntries: 10,
+          deferSave: false,
+        },
+      );
       expect(await corruptPiece.loadPages(false)).toEqual(['<svg>HEALED</svg>']);
       expect(await corruptPiece.hasCachedPages(false)).toBe(true);
 
       // QuotaExceededError prune-and-retry
       const quotaCache = new MemoryCache({ failPutOnceWith: makeQuotaError });
-      quotaCache.entries.set(normalizeCacheUrl(`${oldPrefix}obsolete.ly/Bach/wide`), new Response('old'));
-      quotaCache.entries.set(normalizeCacheUrl(`${curPrefix}existing.ly/Bach/wide`), new Response('cur'));
+      quotaCache.entries.set(
+        normalizeCacheUrl(`${oldPrefix}obsolete.ly/Bach/wide`),
+        new Response('old'),
+      );
+      quotaCache.entries.set(
+        normalizeCacheUrl(`${curPrefix}existing.ly/Bach/wide`),
+        new Response('cur'),
+      );
       storage.buckets.set(LISTENING_CACHE_NAME, quotaCache);
       // Mark as already pruned once so saveNow specifically exercises quota recovery path
       await pruneListeningCache(quotaCache, curPrefix, 40);
-      quotaCache.entries.set(normalizeCacheUrl(`${curPrefix}older.ly/Bach/wide`), new Response('older'));
+      quotaCache.entries.set(
+        normalizeCacheUrl(`${curPrefix}older.ly/Bach/wide`),
+        new Response('older'),
+      );
 
       const pieceQ = catalogListening(`${curPrefix}quota.ly/Bach/`, svgLoader('QUOTA'), false, {
         maxEntries: 40,
@@ -696,17 +738,20 @@ describe('engineCacheHygiene', () => {
     it('validates OPID magic/header before cache.put, self-heals poisoned entries, and prunes superseded ?rev= keys', async () => {
       const validIndex = buildValidScoreIdIndex();
       expect(() => validateScoreIdIndexBytes(validIndex)).not.toThrow();
-      expect(() => validateScoreIdIndexBytes(new TextEncoder().encode('<!doctype html>'))).toThrow(/magic|Truncated/);
+      expect(() => validateScoreIdIndexBytes(new TextEncoder().encode('<!doctype html>'))).toThrow(
+        /magic|Truncated/,
+      );
 
       const cache = storage.bucket(INDEX_CACHE_NAME);
       const badUrl = `${ORIGIN}/models/score_id_index.bin?rev=poisoned`;
 
       // 1. HTML / invalid binary from network MUST reject without calling cache.put
-      globalThis.fetch = vi.fn(async () =>
-        new Response('<!doctype html><html><body>404 SPA</body></html>', {
-          status: 200,
-          headers: { 'Content-Type': 'text/html' },
-        }),
+      globalThis.fetch = vi.fn(
+        async () =>
+          new Response('<!doctype html><html><body>404 SPA</body></html>', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          }),
       ) as unknown as typeof fetch;
 
       await expect(fetchCachedBinary(badUrl)).rejects.toThrow();
@@ -714,11 +759,12 @@ describe('engineCacheHygiene', () => {
       expect(await cache.match(badUrl)).toBeUndefined();
 
       // Also reject non-HTML Content-Type with wrong binary magic before cache.put
-      globalThis.fetch = vi.fn(async () =>
-        new Response(new Uint8Array(64).fill(0x55), {
-          status: 200,
-          headers: { 'Content-Type': 'application/octet-stream' },
-        }),
+      globalThis.fetch = vi.fn(
+        async () =>
+          new Response(new Uint8Array(64).fill(0x55), {
+            status: 200,
+            headers: { 'Content-Type': 'application/octet-stream' },
+          }),
       ) as unknown as typeof fetch;
       await expect(fetchCachedBinary(badUrl)).rejects.toThrow(/magic/);
       expect(cache.putCalls).toBe(0);
@@ -733,15 +779,22 @@ describe('engineCacheHygiene', () => {
 
       quotaCache.entries.set(normalizeCacheUrl(oldRev1), new Response(validIndex));
       quotaCache.entries.set(normalizeCacheUrl(oldRev2), new Response(validIndex));
-      quotaCache.entries.set(normalizeCacheUrl(otherAsset), new Response(new Uint8Array([1, 2, 3])));
+      quotaCache.entries.set(
+        normalizeCacheUrl(otherAsset),
+        new Response(new Uint8Array([1, 2, 3])),
+      );
       // Poison the target key itself with an HTML response
       quotaCache.entries.set(
         normalizeCacheUrl(newRev),
         new Response('<html>bad</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
       );
 
-      globalThis.fetch = vi.fn(async () =>
-        new Response(validIndex, { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }),
+      globalThis.fetch = vi.fn(
+        async () =>
+          new Response(validIndex, {
+            status: 200,
+            headers: { 'Content-Type': 'application/octet-stream' },
+          }),
       ) as unknown as typeof fetch;
 
       const bytes = await fetchCachedBinary(newRev);
@@ -768,11 +821,18 @@ describe('engineCacheHygiene', () => {
       // Seed target URL with a poisoned text/html response
       quotaCache.entries.set(
         normalizeCacheUrl(newRev),
-        new Response('<html>oops</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+        new Response('<html>oops</html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html' },
+        }),
       );
 
-      globalThis.fetch = vi.fn(async () =>
-        new Response(validOsf2, { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }),
+      globalThis.fetch = vi.fn(
+        async () =>
+          new Response(validOsf2, {
+            status: 200,
+            headers: { 'Content-Type': 'application/octet-stream' },
+          }),
       ) as unknown as typeof fetch;
 
       const runner = await createWebNeuralStepRunner(newRev);
@@ -814,7 +874,9 @@ describe('engineCacheHygiene', () => {
 
       // Live fetch populates known AND marks test_piece_1 as warmed
       await getPreset('test_piece_1');
-      const liveFetchCount = fetched.filter((u) => u.includes('/api/catalog/scores/test_piece_1')).length;
+      const liveFetchCount = fetched.filter((u) =>
+        u.includes('/api/catalog/scores/test_piece_1'),
+      ).length;
       expect(liveFetchCount).toBe(1);
 
       // Repeated cache hits must NOT spam redundant SW prewarm fetches

@@ -1,7 +1,7 @@
 import { defineMessages } from '../define';
 
 export default defineMessages({
-  '下载分块失败': {
+  下载分块失败: {
     en: 'Couldn’t download asset chunk.',
     'zh-TW': '下載區塊失敗',
     ja: 'アセットの分割ダウンロードに失敗しました。',
@@ -73,7 +73,7 @@ export default defineMessages({
     de: 'Opuslin installieren',
     fr: 'Installer Opuslin',
   },
-  '应用遇到意外错误': {
+  应用遇到意外错误: {
     en: 'Opuslin ran into an unexpected error',
     'zh-TW': '應用程式遇到意外錯誤',
     ja: '予期しないエラーが発生しました',
@@ -121,7 +121,7 @@ export default defineMessages({
     de: 'Partitur konnte nicht geladen werden. Bitte wähle sie erneut aus.',
     fr: 'Impossible de charger la partition. Sélectionnez-la de nouveau.',
   },
-  '未找到接口': {
+  未找到接口: {
     en: 'Endpoint not found.',
     'zh-TW': '找不到端點',
     ja: 'エンドポイントが見つかりません。',
@@ -193,7 +193,7 @@ export default defineMessages({
     de: 'Die Anfrage konnte nicht abgeschlossen werden. Bitte erneut versuchen.',
     fr: 'La requête n’a pas abouti. Veuillez réessayer.',
   },
-  '请求来源无效': {
+  请求来源无效: {
     en: 'Invalid request origin.',
     'zh-TW': '請求來源無效',
     ja: 'リクエスト元が無効です。',
@@ -209,7 +209,7 @@ export default defineMessages({
     de: 'Laden Sie die Seite neu oder kehren Sie zu Entdecken zurück.',
     fr: 'Rechargez la page ou revenez à Découvrir pour continuer.',
   },
-  '账户服务尚未启用': {
+  账户服务尚未启用: {
     en: 'Account services are unavailable.',
     'zh-TW': '帳戶服務尚未啟用',
     ja: 'アカウントサービスは現在利用できません。',
@@ -225,7 +225,7 @@ export default defineMessages({
     de: 'Download unvollständig. Bitte erneut versuchen.',
     fr: 'Téléchargement incomplet. Veuillez réessayer.',
   },
-  '资源分块校验失败': {
+  资源分块校验失败: {
     en: 'Asset chunk failed verification.',
     'zh-TW': '資源區塊驗證失敗',
     ja: 'アセットの整合性検証に失敗しました。',
@@ -241,7 +241,7 @@ export default defineMessages({
     de: 'Diese Einspielung ist nicht verfügbar.',
     fr: 'Cette interprétation est indisponible.',
   },
-  '重新加载页面': {
+  重新加载页面: {
     en: 'Reload page',
     'zh-TW': '重新載入頁面',
     ja: 'ページを再読み込み',
@@ -257,7 +257,7 @@ export default defineMessages({
     de: 'Dieser Link ist möglicherweise veraltet oder die Seite existiert nicht.',
     fr: 'Ce lien n’est peut-être plus valide ou cette page n’existe pas.',
   },
-  '页面出现意外错误': {
+  页面出现意外错误: {
     en: 'Something went wrong',
     'zh-TW': '頁面發生意外錯誤',
     ja: 'エラーが発生しました',

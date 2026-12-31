@@ -39,37 +39,124 @@ export const OPUSLIN_V6_OVERLAP = OPUSLIN_V6_WINDOW_LEN - OPUSLIN_V6_WINDOW_STRI
 // ── Internal Utilities ──────────────────────────────────────────────────────────────────────
 
 const BAROQUE_COMPOSERS = [
-  'bach', 'handel', 'scarlatti', 'couperin', 'rameau', 'pachelbel', 'vivaldi',
-  'purcell', 'telemann', 'buxtehude', 'frescobaldi', 'byrd', 'zipoli', 'soler',
+  'bach',
+  'handel',
+  'scarlatti',
+  'couperin',
+  'rameau',
+  'pachelbel',
+  'vivaldi',
+  'purcell',
+  'telemann',
+  'buxtehude',
+  'frescobaldi',
+  'byrd',
+  'zipoli',
+  'soler',
 ];
 const CLASSICAL_COMPOSERS = [
-  'mozart', 'haydn', 'beethoven', 'clementi', 'kuhlau', 'dussek', 'czerny',
-  'diabelli', 'hummel', 'reicha', 'boccherini', 'carl philipp emanuel bach',
-  'c.p.e.', 'johann christian bach',
+  'mozart',
+  'haydn',
+  'beethoven',
+  'clementi',
+  'kuhlau',
+  'dussek',
+  'czerny',
+  'diabelli',
+  'hummel',
+  'reicha',
+  'boccherini',
+  'carl philipp emanuel bach',
+  'c.p.e.',
+  'johann christian bach',
 ];
 const ROMANTIC_COMPOSERS = [
-  'chopin', 'schumann', 'schubert', 'liszt', 'brahms', 'mendelssohn', 'tchaikovsky',
-  'rachmaninoff', 'rachmaninov', 'grieg', 'dvorak', 'dvořák', 'burgmuller',
-  'burgmüller', 'heller', 'mussorgsky', 'balakirev', 'glinka', 'borodin',
-  'field', 'albeniz', 'albéniz', 'granados', 'gottschalk', 'macdowell',
-  'henselt', 'alkan', 'saint-saens', 'saint-saëns', 'faure', 'fauré', 'franck',
-  'elgar', 'sibelius', 'ellmenreich', 'lemoine', 'moszkowski', 'paderewski',
-  'rubinstein', 'arensk', 'lyadov', 'liadov', 'medtner', 'glazunov',
+  'chopin',
+  'schumann',
+  'schubert',
+  'liszt',
+  'brahms',
+  'mendelssohn',
+  'tchaikovsky',
+  'rachmaninoff',
+  'rachmaninov',
+  'grieg',
+  'dvorak',
+  'dvořák',
+  'burgmuller',
+  'burgmüller',
+  'heller',
+  'mussorgsky',
+  'balakirev',
+  'glinka',
+  'borodin',
+  'field',
+  'albeniz',
+  'albéniz',
+  'granados',
+  'gottschalk',
+  'macdowell',
+  'henselt',
+  'alkan',
+  'saint-saens',
+  'saint-saëns',
+  'faure',
+  'fauré',
+  'franck',
+  'elgar',
+  'sibelius',
+  'ellmenreich',
+  'lemoine',
+  'moszkowski',
+  'paderewski',
+  'rubinstein',
+  'arensk',
+  'lyadov',
+  'liadov',
+  'medtner',
+  'glazunov',
 ];
 const IMPRESSIONIST_COMPOSERS = [
-  'debussy', 'ravel', 'satie', 'scriabin', 'skryabin', 'mompo', 'mompou',
-  'respighi', 'boulanger', 'chabrier', "d'indy", 'dukas', 'messiaen',
+  'debussy',
+  'ravel',
+  'satie',
+  'scriabin',
+  'skryabin',
+  'mompo',
+  'mompou',
+  'respighi',
+  'boulanger',
+  'chabrier',
+  "d'indy",
+  'dukas',
+  'messiaen',
 ];
 const MODERN_COMPOSERS = [
-  'joplin', 'bartok', 'bartók', 'prokofiev', 'shostakovich', 'stravinsky',
-  'gershwin', 'kapustin', 'khachaturian', 'kabalevsky', 'poulenc', 'milhaud',
-  'price', 'roncal', 'turina', 'villa-lobos', 'ginastera', 'piazzolla',
+  'joplin',
+  'bartok',
+  'bartók',
+  'prokofiev',
+  'shostakovich',
+  'stravinsky',
+  'gershwin',
+  'kapustin',
+  'khachaturian',
+  'kabalevsky',
+  'poulenc',
+  'milhaud',
+  'price',
+  'roncal',
+  'turina',
+  'villa-lobos',
+  'ginastera',
+  'piazzolla',
 ];
 
 function inferEra(composer: string): number {
   if (!composer) return -1;
   const low = composer.toLowerCase().replaceAll('_', ' ');
-  if (low.includes('carl philipp') || low.includes('c.p.e.') || low.includes('johann christian')) return 1;
+  if (low.includes('carl philipp') || low.includes('c.p.e.') || low.includes('johann christian'))
+    return 1;
   if (BAROQUE_COMPOSERS.some((k) => low.includes(k))) return 0;
   if (CLASSICAL_COMPOSERS.some((k) => low.includes(k))) return 1;
   if (IMPRESSIONIST_COMPOSERS.some((k) => low.includes(k))) return 3;
@@ -100,7 +187,10 @@ function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
-function groupOnsets(notes: InputNote[], tol = 1e-3): { gid: Int32Array; spans: Array<[number, number]> } {
+function groupOnsets(
+  notes: InputNote[],
+  tol = 1e-3,
+): { gid: Int32Array; spans: Array<[number, number]> } {
   const n = notes.length;
   const gid = new Int32Array(n);
   const spans: Array<[number, number]> = [];
@@ -244,7 +334,7 @@ function extractOpuslinV2Features(score: ModelScore): {
       const restQ = Math.max(0, qg - soundUntilQ);
       const segSpan = qg - gQ[segStart];
       const isDownbeat = barPhaseArr[s] < 0.02;
-      if (restQ >= 0.50 || (segSpan >= 15.9 && isDownbeat)) {
+      if (restQ >= 0.5 || (segSpan >= 15.9 && isDownbeat)) {
         structSegs.push([segStart, g - 1]);
         segStart = g;
       }
@@ -418,7 +508,10 @@ function extractOpuslinV2Features(score: ModelScore): {
     const union = popcount12(preMask | nxtMask);
     const inter = popcount12(preMask & nxtMask);
     const harmChange = preMask > 0 && union > 0 ? 1.0 - inter / union : 0.0;
-    const bassChg = gMinP[g] <= 55 && gMinP[g] === nxtLo && preLo < 127 && Math.abs(nxtLo - preLo) >= 1.0 ? 1.0 : 0.0;
+    const bassChg =
+      gMinP[g] <= 55 && gMinP[g] === nxtLo && preLo < 127 && Math.abs(nxtLo - preLo) >= 1.0
+        ? 1.0
+        : 0.0;
 
     // Propagate arpeggio mark (and direction: +1 up, -1 down) across simultaneous chord notes
     let chordArp = 0;
@@ -457,8 +550,8 @@ function extractOpuslinV2Features(score: ModelScore): {
       let metricStrength = 0;
       if (beatInBar < 0.05) metricStrength = 1.0;
       else if (Math.abs(barPhase - 0.5) < 0.04) metricStrength = 0.65;
-      else if (isCompound && ((beatInBar + 0.03) % 1.5) < 0.06) metricStrength = 0.55;
-      else if (!isCompound && ((beatInBar + 0.03) % 1.0) < 0.06) metricStrength = 0.40;
+      else if (isCompound && (beatInBar + 0.03) % 1.5 < 0.06) metricStrength = 0.55;
+      else if (!isCompound && (beatInBar + 0.03) % 1.0 < 0.06) metricStrength = 0.4;
 
       // 0..15: Pitch & Register
       x[off + 0] = (p - 60) / 24;
@@ -524,7 +617,8 @@ function extractOpuslinV2Features(score: ModelScore): {
           not[0] || ((nt.ornamentKind ?? 0) >= 1 && (nt.ornamentKind ?? 0) <= 5) ? 1 : 0; // pure ornament (trill/turn/mordent)
         x[off + 60] = nt.graceOrder || nt.afterGrace ? 1 : 0;
         x[off + 61] = Math.log1p(Math.min(16, Math.max(0, nt.followingRest ?? 0))) / 2.8;
-        x[off + 62] = Math.log1p(Math.min(64, Math.max(0, nt.quarter - (nt.dynamicStart ?? nt.quarter)))) / 4.2;
+        x[off + 62] =
+          Math.log1p(Math.min(64, Math.max(0, nt.quarter - (nt.dynamicStart ?? nt.quarter)))) / 4.2;
         x[off + 68] = chordArp;
         x[off + 69] = slurProg[i];
         x[off + 70] = slurArch[i];
@@ -561,7 +655,9 @@ function inferHandAssignment(notes: InputNote[], spans: Array<[number, number]>)
       hand[s] = notes[s].p >= runningSplit ? 1.0 : -1.0;
       continue;
     }
-    const order = Array.from({ length: cnt }, (_, k) => s + k).sort((a, b) => notes[a].p - notes[b].p);
+    const order = Array.from({ length: cnt }, (_, k) => s + k).sort(
+      (a, b) => notes[a].p - notes[b].p,
+    );
     const loP = notes[order[0]].p;
     const hiP = notes[order[cnt - 1]].p;
     if (hiP - loP >= 7.0) {
@@ -595,7 +691,10 @@ function inferHandAssignment(notes: InputNote[], spans: Array<[number, number]>)
 /**
  * Exact 1:1 TypeScript mirror of `features_v3.py:compute_local_harmonic_change`.
  */
-function computeLocalHarmonicChange(notes: InputNote[], spans: Array<[number, number]>): Float32Array {
+function computeLocalHarmonicChange(
+  notes: InputNote[],
+  spans: Array<[number, number]>,
+): Float32Array {
   const n = notes.length;
   const gCount = spans.length;
   const out = new Float32Array(n);
@@ -670,7 +769,10 @@ function computeBarIndicesAndFeatures(
   if (uniq.length <= 1 && notes[n - 1].quarter - notes[0].quarter > 8.0) {
     uniqSet.clear();
     for (let i = 0; i < n; i++) {
-      const bl = Math.max(1.0, ((notes[i].numerator || 4) * 4.0) / Math.max(1.0, notes[i].denominator || 4));
+      const bl = Math.max(
+        1.0,
+        ((notes[i].numerator || 4) * 4.0) / Math.max(1.0, notes[i].denominator || 4),
+      );
       const k = Math.floor(notes[i].quarter / bl);
       rawKeys[i] = k;
       uniqSet.add(k);
@@ -864,7 +966,7 @@ function computeBarIndicesAndFeatures(
             dot12(chromaNorm, (m - 1) * 12, chromaNorm, (bestJ - 1) * 12) +
             dot12(chromaNorm, (m - 2) * 12, chromaNorm, (bestJ - 2) * 12) +
             dot12(chromaNorm, (m - 3) * 12, chromaNorm, (bestJ - 3) * 12));
-        bf[off + 8] = diagSim > 0.85 ? 1.0 : Math.max(0.0, (diagSim - 0.55) / 0.30);
+        bf[off + 8] = diagSim > 0.85 ? 1.0 : Math.max(0.0, (diagSim - 0.55) / 0.3);
       }
     }
 
@@ -988,9 +1090,7 @@ export function extractOpuslinV4Features(score: ModelScore): {
   const n = notes.length;
 
   // Check explicit CC67 soft-pedal marks on the score if present
-  const ucEvents = score.pedals
-    .filter((cc) => cc.number === 67)
-    .sort((a, b) => a.time - b.time);
+  const ucEvents = score.pedals.filter((cc) => cc.number === 67).sort((a, b) => a.time - b.time);
 
   const f80 = new Float32Array(n * OPUSLIN_V4_FEATURE_DIM);
   let ucIdx = 0;
@@ -1019,8 +1119,8 @@ export function extractOpuslinV4Features(score: ModelScore): {
     let uc = curUcMark;
     if (Math.abs(uc) < 0.05 && f78[sOff + 44] > 0.5) {
       const dyn = f78[sOff + 45];
-      if (dyn <= -0.70) uc = 0.50;
-      else if (dyn >= 0.45) uc = -0.50;
+      if (dyn <= -0.7) uc = 0.5;
+      else if (dyn >= 0.45) uc = -0.5;
     }
     f80[dOff + 79] = uc;
   }
@@ -1057,7 +1157,10 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
 
   const f96 = new Float32Array(n * OPUSLIN_V5_FEATURE_DIM);
   for (let i = 0; i < n; i++) {
-    f96.set(f80.subarray(i * OPUSLIN_V4_FEATURE_DIM, (i + 1) * OPUSLIN_V4_FEATURE_DIM), i * OPUSLIN_V5_FEATURE_DIM);
+    f96.set(
+      f80.subarray(i * OPUSLIN_V4_FEATURE_DIM, (i + 1) * OPUSLIN_V4_FEATURE_DIM),
+      i * OPUSLIN_V5_FEATURE_DIM,
+    );
   }
 
   // 1) Native Cross-Hand Arpeggio & Ornament Context (cols 80..83)
@@ -1072,13 +1175,19 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
       const nt = notes[i];
       if (nt.p < minP) minP = nt.p;
       if (nt.p > maxP) maxP = nt.p;
-      if (nt.arpeggio || (nt.notation[5] ?? 0) !== 0 || Math.abs(f80[i * OPUSLIN_V4_FEATURE_DIM + 68]) > 0.5) {
+      if (
+        nt.arpeggio ||
+        (nt.notation[5] ?? 0) !== 0 ||
+        Math.abs(f80[i * OPUSLIN_V4_FEATURE_DIM + 68]) > 0.5
+      ) {
         isArp = true;
       }
     }
     const spanOct = clamp((maxP - minP) / 24.0, 0.0, 2.0);
     if (isArp && sz >= 2) {
-      const order = Array.from({ length: sz }, (_, k) => s + k).sort((a, b) => notes[a].p - notes[b].p);
+      const order = Array.from({ length: sz }, (_, k) => s + k).sort(
+        (a, b) => notes[a].p - notes[b].p,
+      );
       for (let rank = 0; rank < sz; rank++) {
         const idx = order[rank];
         const b = idx * OPUSLIN_V5_FEATURE_DIM;
@@ -1143,7 +1252,10 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
         if (matched) {
           for (let k = mLen - 5; k < mLen; k++) {
             const idx = vList[k];
-            f96[idx * OPUSLIN_V5_FEATURE_DIM + 88] = Math.max(f96[idx * OPUSLIN_V5_FEATURE_DIM + 88], 1.0);
+            f96[idx * OPUSLIN_V5_FEATURE_DIM + 88] = Math.max(
+              f96[idx * OPUSLIN_V5_FEATURE_DIM + 88],
+              1.0,
+            );
           }
         }
         seen.push({ q, v });
@@ -1160,7 +1272,8 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
     while (ptr < i && activeIntervals[ptr].e < q - 0.02) ptr++;
     const activeV = new Set<number>();
     for (let k = ptr; k <= i; k++) {
-      if (activeIntervals[k].s <= q + 0.02 && activeIntervals[k].e >= q - 0.02) activeV.add(activeIntervals[k].v);
+      if (activeIntervals[k].s <= q + 0.02 && activeIntervals[k].e >= q - 0.02)
+        activeV.add(activeIntervals[k].v);
     }
     f96[i * OPUSLIN_V5_FEATURE_DIM + 89] = Math.min(1.0, activeV.size / 4.0);
   }
@@ -1212,7 +1325,13 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
     else if (nextQ > 0.02) run16 = 0;
     f96[b + 94] = Math.min(1.0, run16 / 8.0);
     const isLh = f80[i * OPUSLIN_V4_FEATURE_DIM + 76] < 0;
-    if (isLh && nt.length <= 0.52 && i >= 2 && Math.abs(nt.p - notes[i - 2].p) <= 2 && Math.abs(nt.p - notes[i - 1].p) >= 3) {
+    if (
+      isLh &&
+      nt.length <= 0.52 &&
+      i >= 2 &&
+      Math.abs(nt.p - notes[i - 2].p) <= 2 &&
+      Math.abs(nt.p - notes[i - 1].p) >= 3
+    ) {
       f96[b + 95] = 1.0;
     }
   }
@@ -1270,7 +1389,9 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
       let hits = 0;
       let lastHitJ = -10;
       for (let j = 3; j < m - 3; j++) {
-        const dSim = 0.25 * (barSim(m, j) + barSim(m - 1, j - 1) + barSim(m - 2, j - 2) + barSim(m - 3, j - 3));
+        const dSim =
+          0.25 *
+          (barSim(m, j) + barSim(m - 1, j - 1) + barSim(m - 2, j - 2) + barSim(m - 3, j - 3));
         if (dSim >= 0.76) {
           if (firstJ < 0) firstJ = j;
           if (j - lastHitJ >= 4) {
@@ -1284,9 +1405,14 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
         firstOcc[m] = firstJ;
         occCount[m] = 1 + hits;
         runLen[m] = firstOcc[m - 1] >= 0 ? runLen[m - 1] + 1 : 1;
-        const dReg = bf36[m * OPUSLIN_V4_BAR_FEATURE_DIM + 13] - bf36[firstJ * OPUSLIN_V4_BAR_FEATURE_DIM + 13];
-        const dDens = bf36[m * OPUSLIN_V4_BAR_FEATURE_DIM + 9] - bf36[firstJ * OPUSLIN_V4_BAR_FEATURE_DIM + 9];
-        const dDyn = bf36[m * OPUSLIN_V4_BAR_FEATURE_DIM + 21] - bf36[firstJ * OPUSLIN_V4_BAR_FEATURE_DIM + 21];
+        const dReg =
+          bf36[m * OPUSLIN_V4_BAR_FEATURE_DIM + 13] -
+          bf36[firstJ * OPUSLIN_V4_BAR_FEATURE_DIM + 13];
+        const dDens =
+          bf36[m * OPUSLIN_V4_BAR_FEATURE_DIM + 9] - bf36[firstJ * OPUSLIN_V4_BAR_FEATURE_DIM + 9];
+        const dDyn =
+          bf36[m * OPUSLIN_V4_BAR_FEATURE_DIM + 21] -
+          bf36[firstJ * OPUSLIN_V4_BAR_FEATURE_DIM + 21];
         const isExact = bestDiag >= 0.9 && Math.abs(dReg) < 0.15 && Math.abs(dDens) < 0.18;
         contrastHint[m] = clamp(0.55 * dDyn + 0.45 * dReg + 0.4 * dDens, -1.0, 1.0);
         const mo = m * OPUSLIN_V5_BAR_FEATURE_DIM;
@@ -1322,13 +1448,13 @@ export function extractOpuslinV5Features(score: ModelScore): ExtractedOpuslinV5 
 // ── V6 Features (112-dim note + 64-dim bar) ─────────────────────────────────────────────────
 
 interface ExtractedOpuslinV6 {
-  features: Float32Array;     // [N * 112]
-  barFeatures: Float32Array;  // [nBars * 64]
-  noteBarIdx: Int16Array;     // [N]
-  barFirstOcc: Int16Array;    // [nBars]
-  phraseId: Int16Array;       // [N]
+  features: Float32Array; // [N * 112]
+  barFeatures: Float32Array; // [nBars * 64]
+  noteBarIdx: Int16Array; // [N]
+  barFirstOcc: Int16Array; // [nBars]
+  phraseId: Int16Array; // [N]
   nBars: number;
-  gid: Int32Array;            // [N]
+  gid: Int32Array; // [N]
   spans: Array<[number, number]>;
 }
 
@@ -1371,7 +1497,8 @@ function cleanGraceSlursV6(score: ModelScore): {
     let nextMaxDur = 0;
     if (g + 1 < gCount) {
       const [ns, ne] = spans[g + 1];
-      for (let j = ns; j < ne; j++) nextMaxDur = Math.max(nextMaxDur, Math.max(0.005, notes[j].length));
+      for (let j = ns; j < ne; j++)
+        nextMaxDur = Math.max(nextMaxDur, Math.max(0.005, notes[j].length));
     }
     for (let i = s; i < e; i++) {
       if ((notes[i].notation?.[8] ?? 0) > 0) {
@@ -1388,7 +1515,11 @@ function cleanGraceSlursV6(score: ModelScore): {
   for (let g = 0; g + 1 < gCount; g++) {
     const [s, e] = spans[g];
     let anyG = false;
-    for (let i = s; i < e; i++) if (cleanGrace[i] > 0.5) { anyG = true; break; }
+    for (let i = s; i < e; i++)
+      if (cleanGrace[i] > 0.5) {
+        anyG = true;
+        break;
+      }
     if (!anyG) continue;
     const [ns, ne] = spans[g + 1];
     if (notes[ns].quarter - notes[s].quarter > 0.28) continue;
@@ -1405,14 +1536,19 @@ function cleanGraceSlursV6(score: ModelScore): {
 
   let clonedNotes: ModelScore['notes'] | null = null;
   const ensureClone = () => {
-    if (!clonedNotes) clonedNotes = notes.map((nt) => ({ ...nt, slurBeam: nt.slurBeam ? [...nt.slurBeam] : [] }));
+    if (!clonedNotes)
+      clonedNotes = notes.map((nt) => ({ ...nt, slurBeam: nt.slurBeam ? [...nt.slurBeam] : [] }));
     return clonedNotes;
   };
 
   for (let g = 0; g + 1 < gCount; g++) {
     const [s, e] = spans[g];
     let anyG = false;
-    for (let i = s; i < e; i++) if (cleanGrace[i] > 0.5) { anyG = true; break; }
+    for (let i = s; i < e; i++)
+      if (cleanGrace[i] > 0.5) {
+        anyG = true;
+        break;
+      }
     if (!anyG) continue;
     const [ns, ne] = spans[g + 1];
     if (notes[ns].quarter - notes[s].quarter > 0.28) continue;
@@ -1477,7 +1613,16 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
   }
   const phraseId = new Int16Array(n);
   if (n === 0 || nBars === 0) {
-    return { features: f112, barFeatures: bf64, noteBarIdx, barFirstOcc, phraseId, nBars, gid, spans };
+    return {
+      features: f112,
+      barFeatures: bf64,
+      noteBarIdx,
+      barFirstOcc,
+      phraseId,
+      nBars,
+      gid,
+      spans,
+    };
   }
 
   const gCount = spans.length;
@@ -1531,14 +1676,16 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
         let dp = Math.abs(uniq[a] - uniq[b]);
         dp = Math.min(dp, 12 - dp);
         if (dp === 1) dissScore += 1.0;
-        else if (dp === 6) { dissScore += 0.95; hasTt = 1; }
-        else if (dp === 2) dissScore += 0.45;
+        else if (dp === 6) {
+          dissScore += 0.95;
+          hasTt = 1;
+        } else if (dp === 2) dissScore += 0.45;
         nPairs++;
       }
     }
     gHasTritone[g] = hasTt;
     const chordDiss = nPairs > 0 ? dissScore / nPairs : 0;
-    const tens = clamp(0.50 * chordDiss + 0.35 * (chromSum / sz) + 0.15 * (raritySum / sz), 0, 1);
+    const tens = clamp(0.5 * chordDiss + 0.35 * (chromSum / sz) + 0.15 * (raritySum / sz), 0, 1);
     gTens[g] = tens;
     for (let i = s; i < e; i++) harmTens[i] = tens;
   }
@@ -1550,7 +1697,10 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
       if (lastBassG >= 0) {
         const prevPc = gBassPc[lastBassG];
         const curPc = gBassPc[g];
-        if (((curPc - prevPc + 12) % 12) === 5 && notes[s].quarter - notes[spans[lastBassG][0]].quarter <= 4.5) {
+        if (
+          (curPc - prevPc + 12) % 12 === 5 &&
+          notes[s].quarter - notes[spans[lastBassG][0]].quarter <= 4.5
+        ) {
           let prevTens = 0;
           let prevTt = 0;
           for (let k = lastBassG; k < g; k++) {
@@ -1560,7 +1710,7 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
           const drop = Math.max(0, prevTens - gTens[g]);
           const bOff = s * OPUSLIN_V5_FEATURE_DIM;
           const strW = 0.55 + 0.45 * Math.max(f96[bOff + 24], f96[bOff + 23]);
-          const cad = clamp((0.38 + (prevTt ? 0.30 : 0.0) + 0.55 * drop) * strW, 0, 1);
+          const cad = clamp((0.38 + (prevTt ? 0.3 : 0.0) + 0.55 * drop) * strW, 0, 1);
           if (cad > 0.25) {
             for (let i = s; i < e; i++) cadV2I[i] = cad;
           }
@@ -1632,7 +1782,7 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
         const isLowest = e - s >= 2 && i === s && pi < 52;
         if (durRatio >= 1.35 && !isLowest) {
           let sal = clamp((durRatio - 1.15) / 2.0, 0, 1);
-          if (f96[bOff + 89] > 0.25 || f96[bOff + 87] > 0.30) sal = Math.min(1, sal + 0.25);
+          if (f96[bOff + 89] > 0.25 || f96[bOff + 87] > 0.3) sal = Math.min(1, sal + 0.25);
           innerMel[i] = sal;
         }
       }
@@ -1658,10 +1808,13 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
 
     const gapAll = qg - prevEndQ;
     const gapIoi = qg - notes[ps].quarter;
-    const hasRestBreak = gapAll >= 0.50 || gapIoi >= Math.max(2.25, 0.75 * bl);
+    const hasRestBreak = gapAll >= 0.5 || gapIoi >= Math.max(2.25, 0.75 * bl);
 
-    let prevUpSlurEnd = false, prevAnySlurEnd = false, prevFerm = false;
-    let prevCadMax = 0, prevDurMax = 0;
+    let prevUpSlurEnd = false,
+      prevAnySlurEnd = false,
+      prevFerm = false;
+    let prevCadMax = 0,
+      prevDurMax = 0;
     for (let i = ps; i < pe; i++) {
       const bOff = i * OPUSLIN_V5_FEATURE_DIM;
       if (f96[bOff + 54] > 0.5) {
@@ -1672,7 +1825,8 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
       if (cadV2I[i] > prevCadMax) prevCadMax = cadV2I[i];
       prevDurMax = Math.max(prevDurMax, Math.max(0.02, notes[i].length));
     }
-    let curUpSlurStart = false, curAnySlurStart = false;
+    let curUpSlurStart = false,
+      curAnySlurStart = false;
     for (let i = s; i < e; i++) {
       const bOff = i * OPUSLIN_V5_FEATURE_DIM;
       if (f96[bOff + 52] > 0.5) {
@@ -1680,12 +1834,17 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
         if (f96[bOff + 76] > 0) curUpSlurStart = true;
       }
     }
-    const hasSlurBreak = (prevUpSlurEnd && (curUpSlurStart || gapIoi >= 0.45)) || (prevAnySlurEnd && curAnySlurStart);
+    const hasSlurBreak =
+      (prevUpSlurEnd && (curUpSlurStart || gapIoi >= 0.45)) || (prevAnySlurEnd && curAnySlurStart);
     const isDownbeat = f96[s * OPUSLIN_V5_FEATURE_DIM + 24] > 0.5;
-    const hasCadBreak = prevCadMax >= 0.62 && isDownbeat && phrSpan >= Math.max(3.0, 1.5 * bl) && prevDurMax >= 0.75;
+    const hasCadBreak =
+      prevCadMax >= 0.62 && isDownbeat && phrSpan >= Math.max(3.0, 1.5 * bl) && prevDurMax >= 0.75;
     const hasHyperBreak = (phrSpan >= maxPhrQ - 0.15 && isDownbeat) || phrSpan >= maxPhrQ * 1.5;
 
-    if (phrSpan >= minPhrQ && (hasRestBreak || hasSlurBreak || prevFerm || hasCadBreak || hasHyperBreak)) {
+    if (
+      phrSpan >= minPhrQ &&
+      (hasRestBreak || hasSlurBreak || prevFerm || hasCadBreak || hasHyperBreak)
+    ) {
       curPid++;
       phrStartQ = qg;
     }
@@ -1698,7 +1857,8 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
   let nPhr = curPid + 1;
   if (nPhr > OPUSLIN_V6_MAX_PHRASES) {
     const scaleP = (OPUSLIN_V6_MAX_PHRASES - 1) / Math.max(1, nPhr - 1);
-    for (let g = 0; g < gCount; g++) gPid[g] = clamp(Math.floor(gPid[g] * scaleP), 0, OPUSLIN_V6_MAX_PHRASES - 1);
+    for (let g = 0; g < gCount; g++)
+      gPid[g] = clamp(Math.floor(gPid[g] * scaleP), 0, OPUSLIN_V6_MAX_PHRASES - 1);
     nPhr = OPUSLIN_V6_MAX_PHRASES;
   }
 
@@ -1722,7 +1882,8 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
     const [lastS, lastE] = spans[gs[gs.length - 1]];
     const q1 = notes[lastS].quarter;
     let qEnd = q1;
-    for (let i = lastS; i < lastE; i++) qEnd = Math.max(qEnd, notes[i].quarter + Math.max(0.02, notes[i].length));
+    for (let i = lastS; i < lastE; i++)
+      qEnd = Math.max(qEnd, notes[i].quarter + Math.max(0.02, notes[i].length));
     const spanQ = Math.max(0.25, qEnd - q0);
     const denomQ = Math.max(0.25, q1 - q0);
     const lenLog = clamp(Math.log1p(spanQ) / 3.0, 0, 1.5);
@@ -1733,7 +1894,8 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
       const [s, e] = spans[g];
       for (let i = s; i < e; i++) {
         const uPos = gs.length > 1 ? (notes[i].quarter - q0) / denomQ : 0.5;
-        const scoreP = notes[i].p + 4.0 * f96[i * OPUSLIN_V5_FEATURE_DIM + 35] + 2.0 * Math.sin(Math.PI * uPos);
+        const scoreP =
+          notes[i].p + 4.0 * f96[i * OPUSLIN_V5_FEATURE_DIM + 35] + 2.0 * Math.sin(Math.PI * uPos);
         if (scoreP > bestPeakVal) {
           bestPeakVal = scoreP;
           bestPeakQ = notes[i].quarter;
@@ -1746,7 +1908,7 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
       const qg = notes[s].quarter;
       const uPos = gs.length > 1 ? clamp((qg - q0) / denomQ, 0, 1) : 0.5;
       const pk = Math.exp(-0.5 * Math.pow((qg - bestPeakQ) / sigmaPeak, 2));
-      const cd = idx === gs.length - 1 ? 1.0 : idx === gs.length - 2 && gs.length >= 4 ? 0.40 : 0.0;
+      const cd = idx === gs.length - 1 ? 1.0 : idx === gs.length - 2 && gs.length >= 4 ? 0.4 : 0.0;
       for (let i = s; i < e; i++) {
         posInPhr[i] = uPos;
         phrLenLog[i] = lenLog;
@@ -1775,7 +1937,7 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
     const den = Math.max(1, nt.denominator || 4);
     const barLen = Math.max(0.5, num * (4.0 / den));
     const beatInBar = Math.max(0, nt.quarter - (nt.barStart ?? 0));
-    const barPhase = ((beatInBar / barLen) % 1 + 1) % 1;
+    const barPhase = (((beatInBar / barLen) % 1) + 1) % 1;
     const isTriple = num === 3 || (num === 9 && den === 8) ? 1.0 : 0.0;
     let waltzPos = 0.0;
     if (isTriple > 0.5) {
@@ -1784,8 +1946,8 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
         ph3 < 0.75
           ? 1.0 - 1.35 * (ph3 / 0.75)
           : ph3 < 1.85
-            ? -0.35 - 0.65 * ((ph3 - 0.75) / 1.10)
-            : -1.0 + 1.40 * ((ph3 - 1.85) / 1.15);
+            ? -0.35 - 0.65 * ((ph3 - 0.75) / 1.1)
+            : -1.0 + 1.4 * ((ph3 - 1.85) / 1.15);
       waltzPos = clamp(wVal, -1.0, 1.0);
     }
 
@@ -1811,7 +1973,7 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
     bCnt[b] += 1;
     bTri[b] += isTriple;
     bComp[b] += f96[bOff5 + 26];
-    if (f96[bOff5 + 23] < 0.20 && Math.max(0.02, nt.length) >= 0.65) bSync[b] += 1;
+    if (f96[bOff5 + 23] < 0.2 && Math.max(0.02, nt.length) >= 0.65) bSync[b] += 1;
     bHt[b] += harmTens[i];
     if (cadV2I[i] > bCad[b]) bCad[b] = cadV2I[i];
     if (!diatonic[nt.p % 12]) bChrom[b] += 1;
@@ -1844,5 +2006,14 @@ export function extractOpuslinV6Features(score: ModelScore): ExtractedOpuslinV6 
   for (let i = 0; i < f112.length; i++) if (!Number.isFinite(f112[i])) f112[i] = 0;
   for (let i = 0; i < bf64.length; i++) if (!Number.isFinite(bf64[i])) bf64[i] = 0;
 
-  return { features: f112, barFeatures: bf64, noteBarIdx, barFirstOcc, phraseId, nBars, gid, spans };
+  return {
+    features: f112,
+    barFeatures: bf64,
+    noteBarIdx,
+    barFirstOcc,
+    phraseId,
+    nBars,
+    gid,
+    spans,
+  };
 }

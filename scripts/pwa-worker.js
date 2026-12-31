@@ -8,8 +8,10 @@ const SCORES_LIMIT = 64;
 const CATALOG_TIMEOUT_MS = 3500;
 const DOCUMENT_TIMEOUT_MS = 6000;
 const bundled = new Set(BUILD.assets);
-const editorialApi = /^\/api\/catalog\/(?:playlists(?:\/[a-z0-9-]+)?|sets(?:\/[a-z0-9-]+)?|guides)$/;
-const catalogList = /^\/api\/catalog\/(?:scores(?:\/[a-z0-9_-]+)?|playlists(?:\/[a-z0-9-]+)?|sets(?:\/[a-z0-9-]+)?|guides|composers|collections)$/;
+const editorialApi =
+  /^\/api\/catalog\/(?:playlists(?:\/[a-z0-9-]+)?|sets(?:\/[a-z0-9-]+)?|guides)$/;
+const catalogList =
+  /^\/api\/catalog\/(?:scores(?:\/[a-z0-9_-]+)?|playlists(?:\/[a-z0-9-]+)?|sets(?:\/[a-z0-9-]+)?|guides|composers|collections)$/;
 const scoreFile = /^\/api\/catalog\/files\/[a-f0-9]{64}\.(?:ly|mid|midi|musicxml|xml|mxl)$/;
 
 function staticKey(path) {
@@ -28,93 +30,117 @@ function catalogKey(url) {
 function storable(response) {
   const cc = response.headers.get('cache-control') || '';
   const vary = response.headers.get('vary') || '';
-  return response.status === 200 &&
+  return (
+    response.status === 200 &&
     response.type === 'basic' &&
     !response.redirected &&
     !response.headers.has('content-range') &&
     !response.headers.has('set-cookie') &&
     !/(?:^|,)\s*\*\s*(?:,|$)/.test(vary) &&
     !/\b(?:private|no-store)\b/i.test(cc) &&
-    !/text\/html/i.test(response.headers.get('content-type') || '');
+    !/text\/html/i.test(response.headers.get('content-type') || '')
+  );
 }
 
 function cancelBody(response) {
   try {
     const result = response?.body?.cancel?.();
     if (result && typeof result.catch === 'function') result.catch(() => {});
-  } catch { /* Ignore already-locked or closed response bodies. */ }
+  } catch {
+    /* Ignore already-locked or closed response bodies. */
+  }
 }
 
 function isQuotaError(error) {
-  return Boolean(error && (error.name === 'QuotaExceededError' || error.code === 22 || error.code === 1014));
+  return Boolean(
+    error && (error.name === 'QuotaExceededError' || error.code === 22 || error.code === 1014),
+  );
 }
 
 // Promote only complete releases. The last working offline shell survives a failed install.
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(STATIC);
-    await Promise.all(BUILD.core.map(async path => {
-      const key = staticKey(path);
-      if (await cache.match(key)) return;
-      const response = await fetch(new Request(path, { priority:'low',
-        cache:BUILD.runtime[path] ? 'no-cache' : 'default' }));
-      if (!storable(response)) throw new Error('Incomplete app shell: '+path);
-      await cache.put(key, response);
-    }));
-    await self.skipWaiting();
-  })());
-});
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(STATIC);
-    // Older workers served embedded HTML even on reload. Upgrade their already
-    // controlled windows once; subsequent releases load directly on navigation.
-    const legacyWindows = await cache.match('/') ? [] : await self.clients.matchAll({type:'window'});
-    // The offline document is shared with the previous worker. Take control
-    // before publishing new script URLs or removing the old worker's assets.
-    // An immediate offline refresh must not depend on a future clients.claim().
-    await self.clients.claim();
-    await cache.put('/', offlineDocument());
-    await Promise.all((await cache.keys()).map(request => {
-      const url = new URL(request.url);
-      if (url.pathname === '/') return;
-      if (staticKey(url.pathname) !== url.pathname + url.search) return cache.delete(request);
-    }));
-    // Remove obsolete pianora-pwa-* buckets (e.g. pianora-pwa-catalog-v1) without
-    // touching app-managed binary/model caches (pianora-asset-packs-v1, etc.),
-    // and purge mutable editorial responses while keeping scores/composers/collections
-    // available offline across release upgrades.
-    try {
-      const names = await caches.keys();
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(STATIC);
       await Promise.all(
-        names
-          .filter(name => name.startsWith('pianora-pwa-') && !KEEP_CACHES.has(name))
-          .map(name => caches.delete(name)),
+        BUILD.core.map(async (path) => {
+          const key = staticKey(path);
+          if (await cache.match(key)) return;
+          const response = await fetch(
+            new Request(path, {
+              priority: 'low',
+              cache: BUILD.runtime[path] ? 'no-cache' : 'default',
+            }),
+          );
+          if (!storable(response)) throw new Error('Incomplete app shell: ' + path);
+          await cache.put(key, response);
+        }),
       );
-      if (names.includes(CATALOG)) {
-        const catalogCache = await caches.open(CATALOG);
-        const catalogKeys = await catalogCache.keys();
+      await self.skipWaiting();
+    })(),
+  );
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(STATIC);
+      // Older workers served embedded HTML even on reload. Upgrade their already
+      // controlled windows once; subsequent releases load directly on navigation.
+      const legacyWindows = (await cache.match('/'))
+        ? []
+        : await self.clients.matchAll({ type: 'window' });
+      // The offline document is shared with the previous worker. Take control
+      // before publishing new script URLs or removing the old worker's assets.
+      // An immediate offline refresh must not depend on a future clients.claim().
+      await self.clients.claim();
+      await cache.put('/', offlineDocument());
+      await Promise.all(
+        (await cache.keys()).map((request) => {
+          const url = new URL(request.url);
+          if (url.pathname === '/') return false;
+          if (staticKey(url.pathname) !== url.pathname + url.search) return cache.delete(request);
+          return false;
+        }),
+      );
+      // Remove obsolete pianora-pwa-* buckets (e.g. pianora-pwa-catalog-v1) without
+      // touching app-managed binary/model caches (pianora-asset-packs-v1, etc.),
+      // and purge mutable editorial responses while keeping scores/composers/collections
+      // available offline across release upgrades.
+      try {
+        const names = await caches.keys();
         await Promise.all(
-          catalogKeys.map(request => {
-            const url = new URL(request.url);
-            if (editorialApi.test(url.pathname)) {
-              deleteLruKey(CATALOG, request);
-              return catalogCache.delete(request);
-            }
-          }),
+          names
+            .filter((name) => name.startsWith('pianora-pwa-') && !KEEP_CACHES.has(name))
+            .map((name) => caches.delete(name)),
         );
+        if (names.includes(CATALOG)) {
+          const catalogCache = await caches.open(CATALOG);
+          const catalogKeys = await catalogCache.keys();
+          await Promise.all(
+            catalogKeys.map((request) => {
+              const url = new URL(request.url);
+              if (editorialApi.test(url.pathname)) {
+                deleteLruKey(CATALOG, request);
+                return catalogCache.delete(request);
+              }
+              return false;
+            }),
+          );
+        }
+      } catch {
+        /* Cache Storage may be unavailable under storage pressure. */
       }
-    } catch { /* Cache Storage may be unavailable under storage pressure. */ }
-    for (const client of legacyWindows) {
-      const url = new URL(client.url);
-      if (!url.search && isAppEntry(url)) {
-        // A navigation intercepted by this worker can only finish after activation.
-        // A different document URL also forces WebKit to reload hash routes.
-        url.search = '?pianora-upgrade';
-        void client.navigate(url.href).catch(() => {});
+      for (const client of legacyWindows) {
+        const url = new URL(client.url);
+        if (!url.search && isAppEntry(url)) {
+          // A navigation intercepted by this worker can only finish after activation.
+          // A different document URL also forces WebKit to reload hash routes.
+          url.search = '?pianora-upgrade';
+          void client.navigate(url.href).catch(() => {});
+        }
       }
-    }
-  })());
+    })(),
+  );
 });
 
 let warming = null;
@@ -124,7 +150,9 @@ async function warmStatic() {
   let cache;
   try {
     cache = await caches.open(STATIC);
-  } catch { return; }
+  } catch {
+    return;
+  }
   let index = 0;
   async function worker() {
     while (index < list.length) {
@@ -133,21 +161,27 @@ async function warmStatic() {
       if (!key) continue;
       try {
         if (await cache.match(key)) continue;
-        const response = await fetch(new Request(path, {
-          priority: 'low',
-          cache: BUILD.runtime[path] ? 'no-cache' : 'default',
-        }));
+        const response = await fetch(
+          new Request(path, {
+            priority: 'low',
+            cache: BUILD.runtime[path] ? 'no-cache' : 'default',
+          }),
+        );
         if (storable(response)) await cache.put(key, response);
-      } catch { /* Best-effort idle warm-up; routePage retries or shows fallback on navigation. */ }
+      } catch {
+        /* Best-effort idle warm-up; routePage retries or shows fallback on navigation. */
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(4, list.length) }, worker));
 }
 
-self.addEventListener('message', event => {
+self.addEventListener('message', (event) => {
   if (event.data?.type !== 'pianora:warm') return;
   if (!warming) {
-    warming = warmStatic().finally(() => { warming = null; });
+    warming = warmStatic().finally(() => {
+      warming = null;
+    });
   }
   event.waitUntil?.(warming);
 });
@@ -164,18 +198,21 @@ async function getLruMap(name, cache) {
   if (existing) return existing;
   let pending = lruInitPromises.get(name);
   if (!pending) {
-    pending = cache.keys().then(keys => {
-      const map = new Map();
-      for (const k of keys) {
-        map.set(k.url, true);
-      }
-      lruMaps.set(name, map);
-      lruInitPromises.delete(name);
-      return map;
-    }).catch(error => {
-      lruInitPromises.delete(name);
-      throw error;
-    });
+    pending = cache
+      .keys()
+      .then((keys) => {
+        const map = new Map();
+        for (const k of keys) {
+          map.set(k.url, true);
+        }
+        lruMaps.set(name, map);
+        lruInitPromises.delete(name);
+        return map;
+      })
+      .catch((error) => {
+        lruInitPromises.delete(name);
+        throw error;
+      });
     lruInitPromises.set(name, pending);
   }
   return pending;
@@ -253,7 +290,7 @@ async function trim(name, cache, limit) {
   for (const keyUrl of toEvict) {
     lru.delete(keyUrl);
   }
-  await Promise.all(toEvict.map(keyUrl => cache.delete(keyUrl)));
+  await Promise.all(toEvict.map((keyUrl) => cache.delete(keyUrl)));
 }
 
 async function write(name, cache, key, response, limit) {
@@ -293,7 +330,9 @@ async function touch(name, cache, key) {
     }
     const lru = await getLruMap(name, cache);
     markRecent(lru, keyUrl);
-  } catch { /* Ignore Cache Storage enumeration errors under storage pressure. */ }
+  } catch {
+    /* Ignore Cache Storage enumeration errors under storage pressure. */
+  }
 }
 
 async function immutable(event, name, key, limit) {
@@ -305,11 +344,17 @@ async function immutable(event, name, key, limit) {
       if (limit) event.waitUntil(touch(name, cache, key));
       return hit;
     }
-  } catch { /* Private browsing and storage pressure can disable Cache Storage. */ }
+  } catch {
+    /* Private browsing and storage pressure can disable Cache Storage. */
+  }
   // Public worklet and impulse-response filenames are stable. A new digest
   // must revalidate the HTTP copy once before populating its new cache key.
-  const response = await fetch(event.request, BUILD.runtime[new URL(event.request.url).pathname] ? {cache:'no-cache'} : {});
-  if (cache && storable(response)) event.waitUntil(write(name, cache, key, response.clone(), limit).catch(() => {}));
+  const response = await fetch(
+    event.request,
+    BUILD.runtime[new URL(event.request.url).pathname] ? { cache: 'no-cache' } : {},
+  );
+  if (cache && storable(response))
+    event.waitUntil(write(name, cache, key, response.clone(), limit).catch(() => {}));
   return response;
 }
 
@@ -320,20 +365,39 @@ async function catalog(event, request, url) {
   try {
     cache = await caches.open(CATALOG);
     hit = await cache.match(key);
-  } catch { /* Online requests still work without disk storage. */ }
+  } catch {
+    /* Online requests still work without disk storage. */
+  }
 
-  if (hit && !isEditorial && request.cache !== 'reload' && request.cache !== 'no-cache' && isFreshCatalogResponse(hit)) {
+  if (
+    hit &&
+    !isEditorial &&
+    request.cache !== 'reload' &&
+    request.cache !== 'no-cache' &&
+    isFreshCatalogResponse(hit)
+  ) {
     if (cache) event.waitUntil(touch(CATALOG, cache, key));
     return hit;
   }
 
   let settledByFallback = false;
-  const fetchCacheMode = request.cache === 'reload'
-    ? 'reload'
-    : (isEditorial || request.cache === 'no-cache' ? 'no-cache' : 'default');
-  const networkPromise = fetch(request, { cache: fetchCacheMode }).then(response => {
-    if (cache && storable(response) && /application\/json/i.test(response.headers.get('content-type') || '')) {
-      event.waitUntil(write(CATALOG, cache, key, withCacheTimestamp(response.clone()), CATALOG_LIMIT).catch(() => {}));
+  const fetchCacheMode =
+    request.cache === 'reload'
+      ? 'reload'
+      : isEditorial || request.cache === 'no-cache'
+        ? 'no-cache'
+        : 'default';
+  const networkPromise = fetch(request, { cache: fetchCacheMode }).then((response) => {
+    if (
+      cache &&
+      storable(response) &&
+      /application\/json/i.test(response.headers.get('content-type') || '')
+    ) {
+      event.waitUntil(
+        write(CATALOG, cache, key, withCacheTimestamp(response.clone()), CATALOG_LIMIT).catch(
+          () => {},
+        ),
+      );
     } else if (cache && (response.status === 404 || response.status === 410)) {
       deleteLruKey(CATALOG, key);
       event.waitUntil(cache.delete(key).catch(() => {}));
@@ -346,7 +410,7 @@ async function catalog(event, request, url) {
 
   let timerId;
   const TIMEOUT = Symbol('catalog-timeout');
-  const timeoutPromise = new Promise(resolve => {
+  const timeoutPromise = new Promise((resolve) => {
     timerId = setTimeout(() => resolve(TIMEOUT), CATALOG_TIMEOUT_MS);
   });
 
@@ -373,7 +437,7 @@ async function catalog(event, request, url) {
   }
 }
 
-const appRoutes = (BUILD.routes || []).map(source => new RegExp(source));
+const appRoutes = (BUILD.routes || []).map((source) => new RegExp(source));
 const safeSegment = /^\/(?:composers|stand\/(?:score|track|record))\/([^/]*)$/;
 
 function hasSafeSegment(pathname) {
@@ -383,15 +447,17 @@ function hasSafeSegment(pathname) {
   try {
     const decoded = decodeURIComponent(match[1]);
     return decoded !== '.' && decoded !== '..' && !/[/?#\\]/.test(decoded);
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 function isAppEntry(url) {
-  return appRoutes.some(pattern => pattern.test(url.pathname)) && hasSafeSegment(url.pathname);
+  return appRoutes.some((pattern) => pattern.test(url.pathname)) && hasSafeSegment(url.pathname);
 }
 
 function offlineDocument() {
-  return new Response(BUILD.html, {headers:{'Content-Type':'text/html; charset=utf-8'}});
+  return new Response(BUILD.html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
 async function appDocument(event, request) {
@@ -400,7 +466,9 @@ async function appDocument(event, request) {
   let cached;
   try {
     cached = await caches.match('/', { cacheName: STATIC });
-  } catch { /* Cache Storage unavailable. */ }
+  } catch {
+    /* Cache Storage unavailable. */
+  }
   const fallback = cached ?? (BUILD.html ? offlineDocument() : undefined);
   if (!fallback) {
     return fetch(request, { cache: 'no-cache' });
@@ -408,7 +476,7 @@ async function appDocument(event, request) {
   let timerId;
   const TIMEOUT = Symbol('doc-timeout');
   const networkPromise = fetch(request, { cache: 'no-cache' });
-  const timeoutPromise = new Promise(resolve => {
+  const timeoutPromise = new Promise((resolve) => {
     timerId = setTimeout(() => resolve(TIMEOUT), DOCUMENT_TIMEOUT_MS);
   });
   try {
@@ -420,23 +488,28 @@ async function appDocument(event, request) {
     if (winner !== TIMEOUT) {
       cancelBody(winner);
     } else {
-      event.waitUntil(networkPromise.then(res => cancelBody(res)).catch(() => {}));
+      event.waitUntil(networkPromise.then((res) => cancelBody(res)).catch(() => {}));
     }
-  } catch { /* Offline: use the last fully installed release. */ } finally {
+  } catch {
+    /* Offline: use the last fully installed release. */
+  } finally {
     clearTimeout(timerId);
   }
   return fallback;
 }
 
-self.addEventListener('fetch', event => {
+self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' ||
-      url.origin !== self.location.origin ||
-      (request.cache === 'only-if-cached' && request.mode !== 'same-origin') ||
-      request.cache === 'no-store' ||
-      request.headers.has('authorization') ||
-      request.headers.has('range')) return;
+  if (
+    request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    (request.cache === 'only-if-cached' && request.mode !== 'same-origin') ||
+    request.cache === 'no-store' ||
+    request.headers.has('authorization') ||
+    request.headers.has('range')
+  )
+    return;
   if (request.mode === 'navigate') {
     if (isAppEntry(url)) {
       if (url.search === '?pianora-upgrade') event.respondWith(offlineDocument());
@@ -446,6 +519,7 @@ self.addEventListener('fetch', event => {
   }
   const key = !url.search && staticKey(url.pathname);
   if (key) event.respondWith(immutable(event, STATIC, key));
-  else if (!url.search && scoreFile.test(url.pathname)) event.respondWith(immutable(event, SCORES, url.href, SCORES_LIMIT));
+  else if (!url.search && scoreFile.test(url.pathname))
+    event.respondWith(immutable(event, SCORES, url.href, SCORES_LIMIT));
   else if (catalogList.test(url.pathname)) event.respondWith(catalog(event, request, url));
 });

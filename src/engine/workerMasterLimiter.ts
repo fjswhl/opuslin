@@ -45,7 +45,7 @@ export class WorkerMasterLimiter {
   constructor(sampleRate: number) {
     const sr = sampleRate || 48000;
     this.atkCoeff = 1 - Math.exp(-1 / (0.008 * sr));
-    this.relCoeff = 1 - Math.exp(-1 / (0.20 * sr));
+    this.relCoeff = 1 - Math.exp(-1 / (0.2 * sr));
     // 3.0 ms lookahead (132 samples @ 44.1 kHz, 144 samples @ 48 kHz; fits inside 256-sample ring)
     this.lookahead = Math.max(32, Math.min(200, Math.round(0.003 * sr)));
     // Settle ~99% of gain reduction smoothly within the 3 ms lookahead window -> zero overshoot & zero click
@@ -91,7 +91,7 @@ export class WorkerMasterLimiter {
     const kneeFactor = slope / (4 * halfKnee);
     const kneeLinear = Math.pow(10, kneeStartDb / 20); // ~0.53088
     const ceiling = Math.pow(10, MASTER_LIMITER_CEILING_DB / 20); // ~0.89125 (-1.0 dBFS)
-    const clipKnee = 0.90;
+    const clipKnee = 0.9;
     const clipHeadroom = 0.95 - clipKnee;
 
     const look = this.lookahead;

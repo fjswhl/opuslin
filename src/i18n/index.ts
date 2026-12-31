@@ -31,11 +31,16 @@ function readPreference(): Locale {
   try {
     const saved = localStorage.getItem(preference);
     if (isLocale(saved)) return saved;
-  } catch { /* Storage may be disabled. */ }
+  } catch {
+    /* Storage may be disabled. */
+  }
   try {
-    const langs = typeof navigator !== 'undefined'
-      ? (navigator.languages?.length ? navigator.languages : [navigator.language])
-      : undefined;
+    const langs =
+      typeof navigator !== 'undefined'
+        ? navigator.languages?.length
+          ? navigator.languages
+          : [navigator.language]
+        : undefined;
     return resolveLocale(langs, 'en');
   } catch {
     return 'en';
@@ -89,16 +94,26 @@ export type DisplayText = string | (() => string);
 export const display = (text: DisplayText) => (typeof text === 'string' ? text : text());
 
 export function t(key: MessageKey, ...values: (DisplayText | number)[]): string {
-  return formatMessage(getLocale(), key, ...values.map((value) => (typeof value === 'function' ? value() : value)));
+  return formatMessage(
+    getLocale(),
+    key,
+    ...values.map((value) => (typeof value === 'function' ? value() : value)),
+  );
 }
 
-export const message = (key: MessageKey, ...values: (DisplayText | number)[]): DisplayText =>
-  () => t(key, ...values);
+export const message =
+  (key: MessageKey, ...values: (DisplayText | number)[]): DisplayText =>
+  () =>
+    t(key, ...values);
 
 let switchSerial = 0;
 
 export function setLocale(next: Locale) {
-  try { localStorage.setItem(preference, next); } catch { /* Storage may be disabled. */ }
+  try {
+    localStorage.setItem(preference, next);
+  } catch {
+    /* Storage may be disabled. */
+  }
   const serial = ++switchSerial;
   if (hasLocaleDictionary(next)) {
     useLocale.setState(next, true);

@@ -22,10 +22,9 @@ vi.mock('@/routes', () => {
     ),
     { preload: () => pianoRollPreload() },
   );
-  const GrandPianoStage = Object.assign(
-    () => <div data-testid="mock-studio-grand" />,
-    { preload: () => grandPianoPreload() },
-  );
+  const GrandPianoStage = Object.assign(() => <div data-testid="mock-studio-grand" />, {
+    preload: () => grandPianoPreload(),
+  });
   const lazyWithRecovery = (factory: () => Promise<{ default: unknown }>) => {
     void factory;
     return () => null;
@@ -129,7 +128,9 @@ describe('StudioPanel split stage mode', () => {
     expect(roll).toHaveClass('desk-roll', 'desk-roll-split');
     expect(roll).toHaveAttribute('data-show-cues', 'false');
     expect(scoreBook).toBeInTheDocument();
-    expect(roll.compareDocumentPosition(scoreBook!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      roll.compareDocumentPosition(scoreBook!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     expect(screen.getByTestId('studio-follow-score')).toBeInTheDocument();
     expect(screen.getByTestId('studio-harmony-readout')).toBeInTheDocument();

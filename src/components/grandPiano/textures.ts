@@ -14,7 +14,7 @@ export function createSpruceTexture(): THREE.CanvasTexture {
 
   const base = ctx.createLinearGradient(0, 0, size * 0.9, size);
   base.addColorStop(0, '#ae773c');
-  base.addColorStop(0.40, '#c48d4c');
+  base.addColorStop(0.4, '#c48d4c');
   base.addColorStop(0.75, '#af783a');
   base.addColorStop(1, '#8c5a26');
   ctx.fillStyle = base;
@@ -35,9 +35,10 @@ export function createSpruceTexture(): THREE.CanvasTexture {
   // Subtle book-matched Sitka spruce plank tonal variation
   for (let x = 0; x < span; x += 82) {
     const tint = (rand() - 0.5) * 0.055;
-    ctx.fillStyle = tint > 0
-      ? `rgba(255, 232, 185, ${tint.toFixed(3)})`
-      : `rgba(74, 40, 12, ${(-tint).toFixed(3)})`;
+    ctx.fillStyle =
+      tint > 0
+        ? `rgba(255, 232, 185, ${tint.toFixed(3)})`
+        : `rgba(74, 40, 12, ${(-tint).toFixed(3)})`;
     ctx.fillRect(x, 0, 82, span);
     ctx.fillStyle = 'rgba(64, 34, 10, 0.11)';
     ctx.fillRect(x, 0, 1.2, span);
@@ -52,7 +53,7 @@ export function createSpruceTexture(): THREE.CanvasTexture {
       ctx.fillStyle = `rgba(82, 44, 12, ${a.toFixed(3)})`;
       ctx.fillRect(x, 0, 0.75 + rand() * 1.05, span);
     } else {
-      const a = 0.028 + (1 - r) * 0.060;
+      const a = 0.028 + (1 - r) * 0.06;
       ctx.fillStyle = `rgba(255, 232, 184, ${a.toFixed(3)})`;
       ctx.fillRect(x, 0, 0.85 + rand() * 0.85, span);
     }
@@ -74,7 +75,14 @@ export function createSpruceTexture(): THREE.CanvasTexture {
   ctx.restore();
 
   // Deep organic contact vignette around rim perimeter for genuine recessed cabinet depth
-  const vig = ctx.createRadialGradient(size * 0.48, size * 0.46, size * 0.14, size * 0.5, size * 0.5, size * 0.62);
+  const vig = ctx.createRadialGradient(
+    size * 0.48,
+    size * 0.46,
+    size * 0.14,
+    size * 0.5,
+    size * 0.5,
+    size * 0.62,
+  );
   vig.addColorStop(0, 'rgba(255, 232, 184, 0.06)');
   vig.addColorStop(0.66, 'rgba(54, 28, 8, 0.12)');
   vig.addColorStop(1, 'rgba(20, 9, 3, 0.48)');
@@ -201,9 +209,10 @@ export function createMapleVeneerTexture(): THREE.CanvasTexture {
   };
   for (let y = 0; y < size; y += 2) {
     const wave = Math.sin(y * 0.085) * 7;
-    ctx.strokeStyle = rand() > 0.48
-      ? `rgba(54, 28, 10, ${(0.09 + rand() * 0.14).toFixed(3)})`
-      : `rgba(224, 182, 132, ${(0.07 + rand() * 0.10).toFixed(3)})`;
+    ctx.strokeStyle =
+      rand() > 0.48
+        ? `rgba(54, 28, 10, ${(0.09 + rand() * 0.14).toFixed(3)})`
+        : `rgba(224, 182, 132, ${(0.07 + rand() * 0.1).toFixed(3)})`;
     ctx.lineWidth = 1 + rand() * 1.4;
     ctx.beginPath();
     ctx.moveTo(0, y);
@@ -415,13 +424,13 @@ export function createConcertSalonEnvironment(renderer: THREE.WebGLRenderer): TH
       const dAzL = angDist(az, -Math.PI * 0.64) / 0.32;
       const bankL = Math.exp(-(dElevBank * dElevBank + dAzL * dAzL));
       r += bankL * 2.55;
-      g += bankL * 2.40;
+      g += bankL * 2.4;
       b += bankL * 2.15;
 
       const dAzR = angDist(az, -Math.PI * 0.36) / 0.32;
       const bankR = Math.exp(-(dElevBank * dElevBank + dAzR * dAzR));
       r += bankR * 2.45;
-      g += bankR * 2.30;
+      g += bankR * 2.3;
       b += bankR * 2.05;
 
       // 3. Soft warm-amber high gallery accent over the golden harp & soundboard

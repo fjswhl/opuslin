@@ -13,13 +13,15 @@ import { predictHlTempoFp128, predictHlTempoFull } from './hlTempoCalibrator';
 import { OPUSLIN_V4_BAR_FEATURE_DIM, OPUSLIN_V4_FEATURE_DIM } from './rubatoScoreFeatures';
 import type { ModelScore } from './types';
 
-const NOTE_MEAN_COLS: readonly number[] = Array.from({ length: 80 }, (_, i) => i).filter((i) => i !== 28);
+const NOTE_MEAN_COLS: readonly number[] = Array.from({ length: 80 }, (_, i) => i).filter(
+  (i) => i !== 28,
+);
 const NOTE_STD_COLS: readonly number[] = [0, 16, 17, 18, 25, 29, 30, 34, 45, 48, 77, 78];
 const BAR_MEAN_COLS: readonly number[] = [
-  4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
-  21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+  4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
+  34, 35,
 ];
-const DUR_BIN_EDGES: readonly number[] = [0.18, 0.32, 0.60, 0.88, 1.30, 2.30, 3.60];
+const DUR_BIN_EDGES: readonly number[] = [0.18, 0.32, 0.6, 0.88, 1.3, 2.3, 3.6];
 export const TEMPO_FEAT_DIM = 128;
 
 /**
@@ -167,7 +169,7 @@ export function clampStyledTempoBias(
     const overOct = Math.log2(effMedBpm / predBpm);
     if (effMedBpm >= 135 || overOct >= 0.14) {
       damped = rawBias / (1.0 + 2.2 * overOct);
-      posMax = Math.min(posMax, Math.max(0.06, posMax - 0.50 * overOct));
+      posMax = Math.min(posMax, Math.max(0.06, posMax - 0.5 * overOct));
     }
   }
 
@@ -229,7 +231,7 @@ export function calibrateConcertTempo(
 
   // Guard 3: Never contradict slow tempo words upward; for fast tempo words downward,
   // allow calming an over-fast Allegro/Presto when the neural concert tempo is still brisk (`>= 90 BPM`)!
-  if (meanTempoAbs <= -0.30 && diff > 0) return noOp(predBpm, sigmaOct, z);
+  if (meanTempoAbs <= -0.3 && diff > 0) return noOp(predBpm, sigmaOct, z);
   if (meanTempoAbs >= 0.45 && diff < 0 && !(predBpm >= 90 && scoreMedBpm > predBpm)) {
     return noOp(predBpm, sigmaOct, z);
   }
@@ -253,7 +255,7 @@ export function calibrateConcertTempo(
   let blend = 0.72;
   if (diff >= 0) {
     const isStandardSpeedup = sigmaOct <= 0.38 && diff >= 0.65 && z >= 1.75 && predBpm >= 118;
-    const isGrossHalfSpeed = sigmaOct <= 0.50 && diff >= 0.98 && z >= 2.10 && predBpm >= 100;
+    const isGrossHalfSpeed = sigmaOct <= 0.5 && diff >= 0.98 && z >= 2.1 && predBpm >= 100;
     if (!isStandardSpeedup && !isGrossHalfSpeed) {
       return noOp(predBpm, sigmaOct, z);
     }
@@ -265,7 +267,12 @@ export function calibrateConcertTempo(
       scoreMedBpm >= 120 && sigmaOct <= 0.42 && absDiff >= 0.38 && z >= 0.98;
     const isUnmarkedFastSlowdown =
       Math.abs(meanTempoAbs) < 0.05 && sigmaOct <= 0.42 && absDiff >= 0.42 && z >= 1.15;
-    if (!isGrossSlowdown && !isGentleSlowdown && !isFastOverdrivenSlowdown && !isUnmarkedFastSlowdown) {
+    if (
+      !isGrossSlowdown &&
+      !isGentleSlowdown &&
+      !isFastOverdrivenSlowdown &&
+      !isUnmarkedFastSlowdown
+    ) {
       return noOp(predBpm, sigmaOct, z);
     }
     const t = Math.max(0, Math.min(1, (absDiff - 0.16) / 0.29));
@@ -276,7 +283,7 @@ export function calibrateConcertTempo(
   // Dense rapid-subdivision etudes (e.g. Chopin Op.25/1 sextuplets: fp[120] > 0.55 & notesPerBar >= 16)
   // can fool a piece-averaged BPM-blind MLP into half-tempo hallucinations; never slash them below 0.80x!
   const isDenseSubdivEtude = fp[120] > 0.55 && notesPerBar >= 16;
-  const minScale = isDenseSubdivEtude ? 0.80 : 0.64;
+  const minScale = isDenseSubdivEtude ? 0.8 : 0.64;
   const rawScale = Math.pow(2, blend * diff);
   const scale = Math.max(minScale, Math.min(1.56, rawScale));
   const minDelta = diff < 0 ? 0.05 : 0.08;

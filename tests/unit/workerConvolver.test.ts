@@ -10,7 +10,11 @@ import {
   WorkerMasterLimiter,
 } from '@/engine/workerConvolver';
 
-function parsePcmWav(buf: Buffer): { sampleRate: number; numChannels: number; channels: Float32Array[] } {
+function parsePcmWav(buf: Buffer): {
+  sampleRate: number;
+  numChannels: number;
+  channels: Float32Array[];
+} {
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   let pos = 12;
   let audioFormat = 0;
@@ -104,7 +108,10 @@ function apply90HzHighpass(input: Float32Array, sr: number): Float32Array {
   const a1 = (-2 * cosW0) / a0;
   const a2 = (1 - alpha) / a0;
   const out = new Float32Array(input.length);
-  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  let x1 = 0,
+    x2 = 0,
+    y1 = 0,
+    y2 = 0;
   for (let i = 0; i < input.length; i++) {
     const x = input[i];
     const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
@@ -446,8 +453,12 @@ describe('WorkerHallConvolver (NUPOLA)', () => {
 
       totalWetDbByFile[relPath] = 10 * Math.log10((totalSq / 2) * scale * scale);
       expect(peak, `${relPath} peak`).toBeLessThan(0.98);
-      expect(Math.abs(10 * Math.log10(outLSq / outRSq)), `${relPath} L/R out balance`).toBeLessThan(0.05);
-      expect(Math.abs(10 * Math.log10(inLSq / inRSq)), `${relPath} L/R in balance`).toBeLessThan(0.05);
+      expect(Math.abs(10 * Math.log10(outLSq / outRSq)), `${relPath} L/R out balance`).toBeLessThan(
+        0.05,
+      );
+      expect(Math.abs(10 * Math.log10(inLSq / inRSq)), `${relPath} L/R in balance`).toBeLessThan(
+        0.05,
+      );
 
       for (let i = len - 16; i < len; i++) {
         expect(Math.abs(ll[i]), `${relPath} tail L`).toBeLessThan(1e-3);

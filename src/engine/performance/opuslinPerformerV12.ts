@@ -45,11 +45,7 @@ import {
   type StreamingTempoAnchor,
   type XmlExtrasV11,
 } from './opuslinPerformerV11';
-import {
-  clamp,
-  decodeMicroGestureHeadV12,
-  type MicroGestureHeadPrediction,
-} from './mlpPrimitives';
+import { clamp, decodeMicroGestureHeadV12, type MicroGestureHeadPrediction } from './mlpPrimitives';
 import type {
   ModelScore,
   OrnamentContextTuple,
@@ -65,9 +61,9 @@ import type {
 
 export const MAGIC_ORV12 = 0x3231524f; // "OR12" little-endian (4F 52 31 32)
 
-export const OPUSLIN_V12_FEATURE_DIM = 176;          // 11 * 16 (with revived col 162!)
-export const OPUSLIN_V12_BAR_FEATURE_DIM = 112;      // 7 * 16
-export const OPUSLIN_V12_BEAT_FEATURE_DIM = 64;      // 4 * 16
+export const OPUSLIN_V12_FEATURE_DIM = 176; // 11 * 16 (with revived col 162!)
+export const OPUSLIN_V12_BAR_FEATURE_DIM = 112; // 7 * 16
+export const OPUSLIN_V12_BEAT_FEATURE_DIM = 64; // 4 * 16
 export const OPUSLIN_V12_TARGET_DIM = 12;
 export const OPUSLIN_V12_BAR_TARGET_DIM = 10;
 export const OPUSLIN_V12_BEAT_TARGET_DIM = 12;
@@ -117,16 +113,20 @@ export const OPUSLIN_V12_GLOBAL_TEMPO_BIAS_MAX = 0.24;
 export const OPUSLIN_V12_DEFAULT_CFG_SCALE = 1.45;
 export const OPUSLIN_V12_DEFAULT_BEAT_TEMP = 0.72;
 export const OPUSLIN_V12_DEFAULT_BEAT_BO = 16;
-export const OPUSLIN_V12_DEFAULT_GROUP_TEMP = 0.50;
+export const OPUSLIN_V12_DEFAULT_GROUP_TEMP = 0.5;
 export const OPUSLIN_V12_DEFAULT_NOTE_TEMP = 0.45;
 
-export const BEAT_RESIDUAL_SCALE_V12 = [2.0, 2.5, 2.5, 2.2, 2.2, 2.5, 2.2, 2.0, 2.5, 2.0, 2.0, 2.2] as const;
-export const GROUP_RESIDUAL_SCALE_V12 = [2.5, 3.0, 3.0, 2.5, 2.2, 2.5, 2.2, 2.5, 2.5, 3.0, 2.5, 2.2] as const;
+export const BEAT_RESIDUAL_SCALE_V12 = [
+  2.0, 2.5, 2.5, 2.2, 2.2, 2.5, 2.2, 2.0, 2.5, 2.0, 2.0, 2.2,
+] as const;
+export const GROUP_RESIDUAL_SCALE_V12 = [
+  2.5, 3.0, 3.0, 2.5, 2.2, 2.5, 2.2, 2.5, 2.5, 3.0, 2.5, 2.2,
+] as const;
 export const NOTE_DELTA_RESIDUAL_SCALE_V12 = [3.5, 3.2, 2.5, 2.8, 3.2] as const;
 
 export const BEAT_MEAN_COLS_V12 = [
-  0, 16, 46, 47, 48, 49, 50, 51, 52, 53, 55, 56,
-  76, 112, 116, 120, 121, 122, 123, 144, 145, 148, 160, 162,
+  0, 16, 46, 47, 48, 49, 50, 51, 52, 53, 55, 56, 76, 112, 116, 120, 121, 122, 123, 144, 145, 148,
+  160, 162,
 ] as const;
 export const BEAT_MAX_COLS_V12 = [
   54, 57, 58, 59, 61, 68, 99, 103, 114, 125, 146, 147, 158, 161,
@@ -378,7 +378,7 @@ export function computeCol162PedalClearUrgencyV12(
 
     const bassShift = prevMinPc >= 0 && minPc >= 0 && minPc !== prevMinPc ? 1.0 : 0.0;
     const clashG = clamp(Number(acClash[s]), 0.0, 1.0);
-    const val = clamp(0.45 * harmStep + 0.35 * clashG + 0.20 * bassShift, 0.0, 1.0);
+    const val = clamp(0.45 * harmStep + 0.35 * clashG + 0.2 * bassShift, 0.0, 1.0);
     for (let i = s; i < e; i++) out[i] = val;
 
     for (let k = 0; k < 12; k++) sustChroma[k] += curC[k];
@@ -389,17 +389,17 @@ export function computeCol162PedalClearUrgencyV12(
 }
 
 export interface BeatGridScoreV12 {
-  beatFeatures: Float32Array;     // [T, 64]
-  scoreBeatIdx: Int16Array;       // [N]
-  beatBarIdx: Int16Array;         // [T]
-  beatPhraseId: Int16Array;       // [T]
-  beatQuarter: Float32Array;      // [T]
-  beatFirstOcc: Int16Array;       // [T]
-  groupNoteStart: Int32Array;     // [G]
-  groupNoteLen: Uint16Array;      // [G]
-  groupBeatIdx: Int16Array;       // [G]
-  groupBarIdx: Int16Array;        // [G]
-  groupPhraseId: Int16Array;      // [G]
+  beatFeatures: Float32Array; // [T, 64]
+  scoreBeatIdx: Int16Array; // [N]
+  beatBarIdx: Int16Array; // [T]
+  beatPhraseId: Int16Array; // [T]
+  beatQuarter: Float32Array; // [T]
+  beatFirstOcc: Int16Array; // [T]
+  groupNoteStart: Int32Array; // [G]
+  groupNoteLen: Uint16Array; // [G]
+  groupBeatIdx: Int16Array; // [G]
+  groupBarIdx: Int16Array; // [G]
+  groupPhraseId: Int16Array; // [G]
   nBeats: number;
   nGroups: number;
 }
@@ -444,7 +444,7 @@ export function extractBeatGridScoreV12(
   const bPMin = new Float32Array(tBeats).fill(1e6);
 
   const nMean = BEAT_MEAN_COLS_V12.length; // 24
-  const nMax = BEAT_MAX_COLS_V12.length;   // 14
+  const nMax = BEAT_MAX_COLS_V12.length; // 14
   const bMeanAcc = new Float32Array(tBeats * nMean);
   const bMaxAcc = new Float32Array(tBeats * nMax);
 
@@ -771,7 +771,11 @@ export function buildDualBand2DRoPEV12(
   return { cos, sin };
 }
 
-export function build1DRoPEV12(len: number, headDim = 32, base = 10000.0): { cos: Float32Array; sin: Float32Array } {
+export function build1DRoPEV12(
+  len: number,
+  headDim = 32,
+  base = 10000.0,
+): { cos: Float32Array; sin: Float32Array } {
   const half = headDim >> 1;
   const inv = new Float32Array(half);
   for (let i = 0; i < half; i++) inv[i] = 1.0 / Math.pow(base, i / half);
@@ -811,9 +815,17 @@ export function computeGroupMetaFromNotesV12(
 
     const flOff = g * 4;
     if (features176[fOff + 35] > 0.85) gFlags[flOff + 0] = 1.0;
-    const hrm = clamp(Math.max(features176[fOff + 162], features176[fOff + 123], features176[fOff + 77]), 0.0, 1.0);
+    const hrm = clamp(
+      Math.max(features176[fOff + 162], features176[fOff + 123], features176[fOff + 77]),
+      0.0,
+      1.0,
+    );
     if (hrm > gFlags[flOff + 1]) gFlags[flOff + 1] = hrm;
-    if (features176[fOff + 169] >= 0.85 || features176[fOff + 170] >= 0.85 || features176[fOff + 61] > 0.25) {
+    if (
+      features176[fOff + 169] >= 0.85 ||
+      features176[fOff + 170] >= 0.85 ||
+      features176[fOff + 61] > 0.25
+    ) {
       gFlags[flOff + 2] = 1.0;
     }
     if (
@@ -840,8 +852,13 @@ const BEAT_ANCHOR_PCT_THR = Math.fround(0.85);
 
 export function isBeatCadenceAnchorV12(beatFeatures64: Float32Array, bt: number): boolean {
   const o = bt * OPUSLIN_V12_BEAT_FEATURE_DIM;
-  const sig = Math.fround(Math.fround(beatFeatures64[o + 51] + beatFeatures64[o + 54]) + beatFeatures64[o + 55]);
-  return sig >= BEAT_ANCHOR_SIG_THR && (beatFeatures64[o + 49] >= BEAT_ANCHOR_PCT_THR || beatFeatures64[o + 50] >= BEAT_ANCHOR_PCT_THR);
+  const sig = Math.fround(
+    Math.fround(beatFeatures64[o + 51] + beatFeatures64[o + 54]) + beatFeatures64[o + 55],
+  );
+  return (
+    sig >= BEAT_ANCHOR_SIG_THR &&
+    (beatFeatures64[o + 49] >= BEAT_ANCHOR_PCT_THR || beatFeatures64[o + 50] >= BEAT_ANCHOR_PCT_THR)
+  );
 }
 
 export function computeBeatThemeRootsV12(beatFirstOcc: ArrayLike<number>, T: number): Int32Array {
@@ -941,7 +958,10 @@ export function buildBeatSpineEdgesV12(
   const tt = T * T;
   const out = new Uint8Array(4 * tt);
   for (let i = 0; i < T; i++) {
-    const bi = attr[i * 4 + 0], pi = attr[i * 4 + 1], ri = attr[i * 4 + 2], ai = attr[i * 4 + 3] & 1;
+    const bi = attr[i * 4 + 0],
+      pi = attr[i * 4 + 1],
+      ri = attr[i * 4 + 2],
+      ai = attr[i * 4 + 3] & 1;
     const row = i * T;
     for (let j = 0; j < T; j++) {
       const dt = Math.abs(i - j);
@@ -966,7 +986,10 @@ export function buildGroupGraphEdgesV12(
   const gg = G * G;
   const out = new Uint8Array(8 * gg);
   for (let i = 0; i < G; i++) {
-    const bti = attr[i * 4 + 0], bi = attr[i * 4 + 1], pi = attr[i * 4 + 2], fi = attr[i * 4 + 3] & 15;
+    const bti = attr[i * 4 + 0],
+      bi = attr[i * 4 + 1],
+      pi = attr[i * 4 + 2],
+      fi = attr[i * 4 + 3] & 15;
     const row = i * G;
     for (let j = 0; j < G; j++) {
       const dg = Math.abs(i - j);
@@ -975,10 +998,10 @@ export function buildGroupGraphEdgesV12(
       if (bi === attr[j * 4 + 1]) out[1 * gg + row + j] = 1;
       if (pi === attr[j * 4 + 2]) out[2 * gg + row + j] = 1;
       if (dg <= 4) out[3 * gg + row + j] = 1;
-      if ((fi & 1) && (fj & 1) && dg <= 32) out[4 * gg + row + j] = 1;
-      if (((fi | fj) & 2) && dg <= 16) out[5 * gg + row + j] = 1;
-      if (((fi | fj) & 4) && dg <= 16) out[6 * gg + row + j] = 1;
-      if (((fi | fj) & 8) && dg <= 6) out[7 * gg + row + j] = 1;
+      if (fi & 1 && fj & 1 && dg <= 32) out[4 * gg + row + j] = 1;
+      if ((fi | fj) & 2 && dg <= 16) out[5 * gg + row + j] = 1;
+      if ((fi | fj) & 4 && dg <= 16) out[6 * gg + row + j] = 1;
+      if ((fi | fj) & 8 && dg <= 6) out[7 * gg + row + j] = 1;
     }
   }
   return out;
@@ -1000,7 +1023,7 @@ export function macroRawToPlanV12(raw: Float32Array, M: number): Float32Array {
     out[o + 5] = Math.min(1.0, softplus(raw[o + 5]));
     out[o + 6] = clamp(raw[o + 6], -2.2, 1.4);
     out[o + 7] = Math.tanh(raw[o + 7]);
-    out[o + 8] = 1.20 * Math.tanh(raw[o + 8] * 0.7);
+    out[o + 8] = 1.2 * Math.tanh(raw[o + 8] * 0.7);
     out[o + 9] = Math.min(2.5, softplus(raw[o + 9]));
   }
   return out;
@@ -1012,13 +1035,13 @@ export function beatRawToPlanV12(raw: Float32Array, T: number): Float32Array {
     const o = t * 12;
     out[o + 0] = 2.5 * Math.tanh(raw[o + 0] * 0.5);
     out[o + 1] = 1.45 * Math.tanh(raw[o + 1] * 0.65);
-    out[o + 2] = 1.20 * Math.tanh(raw[o + 2] * 0.75);
+    out[o + 2] = 1.2 * Math.tanh(raw[o + 2] * 0.75);
     out[o + 3] = sigmoid(raw[o + 3]);
     out[o + 4] = sigmoid(raw[o + 4]);
     out[o + 5] = 0.85 * sigmoid(raw[o + 5]);
     out[o + 6] = 0.03 + 0.97 * sigmoid(raw[o + 6]);
-    out[o + 7] = -0.40 + 1.80 * Math.tanh(raw[o + 7] * 0.6);
-    out[o + 8] = 1.20 * Math.tanh(raw[o + 8] * 0.70);
+    out[o + 7] = -0.4 + 1.8 * Math.tanh(raw[o + 7] * 0.6);
+    out[o + 8] = 1.2 * Math.tanh(raw[o + 8] * 0.7);
     out[o + 9] = Math.tanh(raw[o + 9]);
     out[o + 10] = 2.0 * Math.tanh(raw[o + 10] * 0.6);
     out[o + 11] = sigmoid(raw[o + 11]);
@@ -1028,19 +1051,30 @@ export function beatRawToPlanV12(raw: Float32Array, T: number): Float32Array {
 
 export function clampBeatChV12(c: number, v: number): number {
   switch (c) {
-    case 0: return clamp(v, -2.8, 2.8);
-    case 1: return clamp(v, -1.45, 1.45);
-    case 2: return clamp(v, -1.20, 1.20);
+    case 0:
+      return clamp(v, -2.8, 2.8);
+    case 1:
+      return clamp(v, -1.45, 1.45);
+    case 2:
+      return clamp(v, -1.2, 1.2);
     case 3:
     case 4:
-    case 11: return clamp(v, 0.0, 1.0);
-    case 5: return clamp(v, 0.0, 0.85);
-    case 6: return clamp(v, 0.03, 1.0);
-    case 7: return clamp(v, -2.2, 1.4);
-    case 8: return clamp(v, -1.20, 1.20);
-    case 9: return clamp(v, -1.0, 1.0);
-    case 10: return clamp(v, -2.0, 2.0);
-    default: return v;
+    case 11:
+      return clamp(v, 0.0, 1.0);
+    case 5:
+      return clamp(v, 0.0, 0.85);
+    case 6:
+      return clamp(v, 0.03, 1.0);
+    case 7:
+      return clamp(v, -2.2, 1.4);
+    case 8:
+      return clamp(v, -1.2, 1.2);
+    case 9:
+      return clamp(v, -1.0, 1.0);
+    case 10:
+      return clamp(v, -2.0, 2.0);
+    default:
+      return v;
   }
 }
 
@@ -1052,28 +1086,43 @@ export function clampBeatPlanV12(bp: Float32Array): Float32Array {
 
 export function clampPerfChV12(c: number, v: number): number {
   switch (c) {
-    case 2: return clamp(v, -4.5, 4.5);
-    case 3: return clamp(v, -8.0, 8.0);
-    case 4: return clamp(v, -2.2, 1.4);
+    case 2:
+      return clamp(v, -4.5, 4.5);
+    case 3:
+      return clamp(v, -8.0, 8.0);
+    case 4:
+      return clamp(v, -2.2, 1.4);
     case 5:
     case 6:
-    case 10: return clamp(v, 0.0, 1.0);
-    case 7: return clamp(v, 0.0, 0.85);
-    case 8: return clamp(v, 0.03, 1.0);
-    case 9: return clamp(v, -3.5, 3.5);
-    case 11: return clamp(v, -1.0, 1.0);
-    default: return v;
+    case 10:
+      return clamp(v, 0.0, 1.0);
+    case 7:
+      return clamp(v, 0.0, 0.85);
+    case 8:
+      return clamp(v, 0.03, 1.0);
+    case 9:
+      return clamp(v, -3.5, 3.5);
+    case 11:
+      return clamp(v, -1.0, 1.0);
+    default:
+      return v;
   }
 }
 
 export function clampNoteDelta5ChV12(c: number, v: number): number {
   switch (c) {
-    case 0: return clamp(v, -2.5, 2.5);
-    case 1: return clamp(v, -3.0, 3.0);
-    case 2: return clamp(v, -8.0, 8.0);
-    case 3: return clamp(v, -2.2, 2.2);
-    case 4: return clamp(v, -3.0, 3.0);
-    default: return v;
+    case 0:
+      return clamp(v, -2.5, 2.5);
+    case 1:
+      return clamp(v, -3.0, 3.0);
+    case 2:
+      return clamp(v, -8.0, 8.0);
+    case 3:
+      return clamp(v, -2.2, 2.2);
+    case 4:
+      return clamp(v, -3.0, 3.0);
+    default:
+      return v;
   }
 }
 
@@ -1221,7 +1270,7 @@ export function buildCosineRepulsiveBeatSeedsV12(
   temp: number,
   normal: () => number,
   nFreq = 8,
-  lowEnergyFrac = 0.70,
+  lowEnergyFrac = 0.7,
 ): Float32Array {
   const C = 12;
   const phi = new Float32Array(tBeats * nFreq);
@@ -1382,7 +1431,7 @@ export function buildBeatCriticInputV12(
     out[p + 7] = t > 0 ? dp[t] - dp[t - 1] : 0.0;
     out[p + 8] =
       t + 1 < T
-        ? (tmp + 0.5 * slp) - (beatPlan12[(t + 1) * 12 + 1] - 0.5 * beatPlan12[(t + 1) * 12 + 2])
+        ? tmp + 0.5 * slp - (beatPlan12[(t + 1) * 12 + 1] - 0.5 * beatPlan12[(t + 1) * 12 + 2])
         : 0.0;
     out[p + 9] = hasFo * (vel - beatPlan12[foOff + 0]);
     out[p + 10] = hasFo * (tmp - beatPlan12[foOff + 1]);
@@ -1407,7 +1456,10 @@ export function buildBeatCriticInputV12(
 /**
  * Exact 1:1 mirror of `model_v12.py:extract_bar_era_texture_cue16_v12` (unmasked full-piece).
  */
-export function extractBarEraTextureCue16V12(barFeatures112: Float32Array, M: number): Float32Array {
+export function extractBarEraTextureCue16V12(
+  barFeatures112: Float32Array,
+  M: number,
+): Float32Array {
   const B = OPUSLIN_V12_BAR_FEATURE_DIM;
   const cols = [31, 32, 33, 34, 35, 110, 9, 11, 12, 15, 106, 108, 111, 96, 29];
   const means = new Float64Array(cols.length);
@@ -1426,9 +1478,22 @@ export function extractBarEraTextureCue16V12(barFeatures112: Float32Array, M: nu
   const std9 = Math.sqrt(Math.max(0, var9 * invM));
 
   return Float32Array.from([
-    means[0], means[1], means[2], means[3], means[4], means[5],
-    means[6], std9, means[7], means[8], means[9],
-    means[10], means[11], means[12], means[13], means[14],
+    means[0],
+    means[1],
+    means[2],
+    means[3],
+    means[4],
+    means[5],
+    means[6],
+    std9,
+    means[7],
+    means[8],
+    means[9],
+    means[10],
+    means[11],
+    means[12],
+    means[13],
+    means[14],
   ]);
 }
 
@@ -1479,11 +1544,17 @@ export function extractTempoSummary64V12(
     return Math.sqrt(v / bsum + 1e-6);
   };
 
-  const edges = [0.18, 0.32, 0.60, 0.88, 1.30, 2.30, 3.60];
+  const edges = [0.18, 0.32, 0.6, 0.88, 1.3, 2.3, 3.6];
   const histAll = new Float64Array(8);
   const histMel = new Float64Array(8);
-  let melCnt = 0, accCnt = 0;
-  let melDur = 0, accDur = 0, melIoi = 0, accIoi = 0, melNext = 0, accNext = 0;
+  let melCnt = 0,
+    accCnt = 0;
+  let melDur = 0,
+    accDur = 0,
+    melIoi = 0,
+    accIoi = 0,
+    melNext = 0,
+    accNext = 0;
 
   for (let i = 0; i < nNotes; i++) {
     const o = i * F;
@@ -1606,7 +1677,12 @@ export interface CpuDwConvV12 {
   k: number;
 }
 
-export function cpuMatvecF32V12(lin: CpuLinearF32V12, x: Float32Array, out: Float32Array, siluOut = false): void {
+export function cpuMatvecF32V12(
+  lin: CpuLinearF32V12,
+  x: Float32Array,
+  out: Float32Array,
+  siluOut = false,
+): void {
   const { w, b, n, k } = lin;
   for (let o = 0; o < n; o++) {
     let acc = b[o];
@@ -1616,7 +1692,12 @@ export function cpuMatvecF32V12(lin: CpuLinearF32V12, x: Float32Array, out: Floa
   }
 }
 
-export function cpuMatvecW8V12(lin: CpuLinearW8V12, x: Float32Array, out: Float32Array, siluOut = false): void {
+export function cpuMatvecW8V12(
+  lin: CpuLinearW8V12,
+  x: Float32Array,
+  out: Float32Array,
+  siluOut = false,
+): void {
   const { w, s, b, n, k, kPad } = lin;
   const inv127 = 1.0 / 127.0;
   for (let o = 0; o < n; o++) {
@@ -1747,7 +1828,9 @@ export function createOrv12TensorLoader(
   const f32 = (name: string): Float32Array => {
     const t = header.tensors[name];
     if (!t) throw new Error(`Missing OR12 tensor: ${name}`);
-    return new Float32Array(raw.buffer.slice(raw.byteOffset + t.off, raw.byteOffset + t.off + t.len));
+    return new Float32Array(
+      raw.buffer.slice(raw.byteOffset + t.off, raw.byteOffset + t.off + t.len),
+    );
   };
   const linF32 = (prefix: string): CpuLinearF32V12 => {
     const tw = header.tensors[`${prefix}.w`];
@@ -1779,9 +1862,9 @@ export function createOrv12TensorLoader(
 }
 
 export interface StyleRouterOutputV12 {
-  zCanon: Float32Array;     // [32]
+  zCanon: Float32Array; // [32]
   arcPiLogits: Float32Array; // [3]
-  arcMus: Float32Array;     // [3, 8]
+  arcMus: Float32Array; // [3, 8]
   arcLogStds: Float32Array; // [3, 8]
 }
 
@@ -1808,7 +1891,11 @@ export class StylePriorRouterCpuV12 {
     this.arc1 = ld.linF32('sr.arc1');
   }
 
-  forward(barCtxUncond: Float32Array, barFeatures112: Float32Array, M: number): StyleRouterOutputV12 {
+  forward(
+    barCtxUncond: Float32Array,
+    barFeatures112: Float32Array,
+    M: number,
+  ): StyleRouterOutputV12 {
     const D = OPUSLIN_V12_BAR_DIM; // 192
     const logits = new Float32Array(M);
     cpuLinearRowsF32V12(this.pattn, barCtxUncond, M, logits);
@@ -1885,7 +1972,11 @@ export class StylePriorRouterCpuV12 {
     return out;
   }
 
-  resolveArc(routerOut: StyleRouterOutputV12, arcModeIdx = -1, zArcOverride?: Float32Array): Float32Array {
+  resolveArc(
+    routerOut: StyleRouterOutputV12,
+    arcModeIdx = -1,
+    zArcOverride?: Float32Array,
+  ): Float32Array {
     if (zArcOverride && zArcOverride.length === 8) return zArcOverride.slice();
     let mode = 0;
     if (arcModeIdx >= 0) {
@@ -1934,7 +2025,11 @@ export class TempoCalibratorV3Cpu {
     }));
   }
 
-  forward(barCtxBlind: Float32Array, summary64: Float32Array, M: number): { muLog2: number; sigmaOct: number; predBpm: number } {
+  forward(
+    barCtxBlind: Float32Array,
+    summary64: Float32Array,
+    M: number,
+  ): { muLog2: number; sigmaOct: number; predBpm: number } {
     const D = 64;
     const hRaw = new Float32Array(M * D);
     cpuLinearRowsW8V12(this.bproj, barCtxBlind, M, hRaw);
@@ -1986,7 +2081,11 @@ export class TempoCalibratorV3Cpu {
 
     // Normalized summary64 (64)
     for (let d = 0; d < 64; d++) {
-      feat[384 + d] = clamp((summary64[d] - this.sumMean[d]) / Math.max(0.01, this.sumStd[d]), -8.0, 8.0);
+      feat[384 + d] = clamp(
+        (summary64[d] - this.sumMean[d]) / Math.max(0.01, this.sumStd[d]),
+        -8.0,
+        8.0,
+      );
     }
 
     const K = this.members.length;
@@ -2007,7 +2106,7 @@ export class TempoCalibratorV3Cpu {
       cpuLayerNormRowsV12(t2, 1, 64, mem.ln2, h2, true);
       cpuMatvecF32V12(mem.head, h2, out2);
       const mu = out2[0];
-      const sig = 0.10 + 0.55 * sigmoid(out2[1]);
+      const sig = 0.1 + 0.55 * sigmoid(out2[1]);
       mus[k] = mu;
       muMean += mu;
       varAl += sig * sig;
@@ -2158,7 +2257,11 @@ interface CpuFlowCondNetV12 {
   cmlp1: CpuLinearF32V12;
 }
 
-function loadConformerBlock(ld: Orv12TensorLoader, prefix: string, hasEbias: boolean): CpuConformerBlockV12 {
+function loadConformerBlock(
+  ld: Orv12TensorLoader,
+  prefix: string,
+  hasEbias: boolean,
+): CpuConformerBlockV12 {
   return {
     film: ld.linW8(`${prefix}.film`),
     ln1: ld.ln(`${prefix}.ln1`),
@@ -2381,10 +2484,10 @@ function runFullAttnCpu(
             if (qa1 === ka1) sc += ebias[ebBase + 1];
             if (qa2 === ka2) sc += ebias[ebBase + 2];
             if (dg <= 4) sc += ebias[ebBase + 3];
-            if ((qf & 1) && (kf & 1) && dg <= 32) sc += ebias[ebBase + 4];
-            if (((qf | kf) & 2) && dg <= 16) sc += ebias[ebBase + 5];
-            if (((qf | kf) & 4) && dg <= 16) sc += ebias[ebBase + 6];
-            if (((qf | kf) & 8) && dg <= 6) sc += ebias[ebBase + 7];
+            if (qf & 1 && kf & 1 && dg <= 32) sc += ebias[ebBase + 4];
+            if ((qf | kf) & 2 && dg <= 16) sc += ebias[ebBase + 5];
+            if ((qf | kf) & 4 && dg <= 16) sc += ebias[ebBase + 6];
+            if ((qf | kf) & 8 && dg <= 6) sc += ebias[ebBase + 7];
           }
         }
         scores[j] = sc;
@@ -2482,7 +2585,7 @@ function runLocalBandedAttnCpu(
         let sc = dot * scale;
         if (ebias) {
           const ka = localAttr[j];
-          if (qGid === (ka >>> 1)) sc += eb0;
+          if (qGid === ka >>> 1) sc += eb0;
           if (qHand === (ka & 1)) sc += eb1;
         }
         scores[j - jLo] = sc;
@@ -2543,7 +2646,20 @@ function runConformerBlockCpu(
   const aOut =
     graphMode === 'local2'
       ? runLocalBandedAttnCpu(h1, L, D, heads, blk.qkv, blk.out, cos, sin, blk.ebias, graphAttr)
-      : runFullAttnCpu(h1, L, D, heads, blk.qkv, blk.out, cos, sin, blk.ebias, loopIdx, graphMode, graphAttr);
+      : runFullAttnCpu(
+          h1,
+          L,
+          D,
+          heads,
+          blk.qkv,
+          blk.out,
+          cos,
+          sin,
+          blk.ebias,
+          loopIdx,
+          graphMode,
+          graphAttr,
+        );
   if (g1) {
     for (let l = 0; l < L; l++) {
       const o = l * D;
@@ -2592,16 +2708,35 @@ function runFlowBlockCpu(
 ): void {
   const ada = new Float32Array(9 * D);
   cpuMatvecW8V12(blk.ada, condSilu, ada);
-  const s1 = ada.subarray(0, D), sc1 = ada.subarray(D, 2 * D), g1 = ada.subarray(2 * D, 3 * D);
-  const s2 = ada.subarray(3 * D, 4 * D), sc2 = ada.subarray(4 * D, 5 * D), g2 = ada.subarray(5 * D, 6 * D);
-  const s3 = ada.subarray(6 * D, 7 * D), sc3 = ada.subarray(7 * D, 8 * D), g3 = ada.subarray(8 * D, 9 * D);
+  const s1 = ada.subarray(0, D),
+    sc1 = ada.subarray(D, 2 * D),
+    g1 = ada.subarray(2 * D, 3 * D);
+  const s2 = ada.subarray(3 * D, 4 * D),
+    sc2 = ada.subarray(4 * D, 5 * D),
+    g2 = ada.subarray(5 * D, 6 * D);
+  const s3 = ada.subarray(6 * D, 7 * D),
+    sc3 = ada.subarray(7 * D, 8 * D),
+    g3 = ada.subarray(8 * D, 9 * D);
 
   const h1 = new Float32Array(L * D);
   cpuLayerNormRowsV12(x, L, D, null, h1, false, s1, sc1);
   const aOut =
     graphMode === 'local2'
       ? runLocalBandedAttnCpu(h1, L, D, heads, blk.qkv, blk.out, cos, sin, blk.ebias, graphAttr)
-      : runFullAttnCpu(h1, L, D, heads, blk.qkv, blk.out, cos, sin, blk.ebias, 0, graphMode, graphAttr);
+      : runFullAttnCpu(
+          h1,
+          L,
+          D,
+          heads,
+          blk.qkv,
+          blk.out,
+          cos,
+          sin,
+          blk.ebias,
+          0,
+          graphMode,
+          graphAttr,
+        );
   for (let l = 0; l < L; l++) {
     const o = l * D;
     for (let d = 0; d < D; d++) x[o + d] += g1[d] * aOut[o + d];
@@ -2665,8 +2800,24 @@ function computeFlowCondSiluCpu(
   const cDim = net.tmlp1.n;
   const tEmb = new Float32Array(cDim);
   const dtEmb = new Float32Array(cDim);
-  computeSinusoidalEmbedCpuV12(tVal, net.tfreqs, net.temlp0, net.temlp1, net.tmlp0, net.tmlp1, tEmb);
-  computeSinusoidalEmbedCpuV12(dtVal, net.dtfreqs, net.dtemlp0, net.dtemlp1, net.dtmlp0, net.dtmlp1, dtEmb);
+  computeSinusoidalEmbedCpuV12(
+    tVal,
+    net.tfreqs,
+    net.temlp0,
+    net.temlp1,
+    net.tmlp0,
+    net.tmlp1,
+    tEmb,
+  );
+  computeSinusoidalEmbedCpuV12(
+    dtVal,
+    net.dtfreqs,
+    net.dtemlp0,
+    net.dtemlp1,
+    net.dtmlp0,
+    net.dtmlp1,
+    dtEmb,
+  );
   const sHid = new Float32Array(net.smlp0.n);
   const sEmb = new Float32Array(cDim);
   cpuMatvecF32V12(net.smlp0, styleIn, sHid, true);
@@ -2744,7 +2895,12 @@ export interface OpuslinV12PredictOptions {
   zArc?: Float32Array;
   background?: boolean;
   shouldAbort?: () => boolean;
-  onPartial?: (partial: OpuslinV12RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => void;
+  onPartial?: (
+    partial: OpuslinV12RawResult,
+    doneWindows: number,
+    totalWindows: number,
+    readyNotes: number,
+  ) => void;
 }
 
 export class RubatoCpuEngineV12 {
@@ -2905,10 +3061,16 @@ export class RubatoCpuEngineV12 {
     this.bfIn0 = ld.linW8('bf.in0');
     this.bfInLn = ld.ln('bf.in_ln');
     this.bfIn1 = ld.linW8('bf.in1');
-    this.bfPre = Array.from({ length: this.cfg.bar_pre_layers }, (_, i) => loadConformerBlock(ld, `bf.pre${i}`, true));
+    this.bfPre = Array.from({ length: this.cfg.bar_pre_layers }, (_, i) =>
+      loadConformerBlock(ld, `bf.pre${i}`, true),
+    );
     this.bfAg = loadAnchorGate(ld, 'bf.ag');
-    this.bfCore = Array.from({ length: this.cfg.bar_core_layers }, (_, i) => loadConformerBlock(ld, `bf.c${i}`, true));
-    this.bfCoda = Array.from({ length: this.cfg.bar_coda_layers }, (_, i) => loadConformerBlock(ld, `bf.cod${i}`, true));
+    this.bfCore = Array.from({ length: this.cfg.bar_core_layers }, (_, i) =>
+      loadConformerBlock(ld, `bf.c${i}`, true),
+    );
+    this.bfCoda = Array.from({ length: this.cfg.bar_coda_layers }, (_, i) =>
+      loadConformerBlock(ld, `bf.cod${i}`, true),
+    );
     this.bfFln = ld.ln('bf.fln');
     this.bfH0 = ld.linW8('bf.h0');
     this.bfH1 = ld.linF32('bf.h1');
@@ -2924,10 +3086,16 @@ export class RubatoCpuEngineV12 {
     this.bsMproj = ld.linW8('bs.mproj');
     this.bsInLn = ld.ln('bs.in_ln');
     this.bsInFc = ld.linW8('bs.infc');
-    this.bsPre = Array.from({ length: this.cfg.beat_pre_layers }, (_, i) => loadConformerBlock(ld, `bs.pre${i}`, true));
+    this.bsPre = Array.from({ length: this.cfg.beat_pre_layers }, (_, i) =>
+      loadConformerBlock(ld, `bs.pre${i}`, true),
+    );
     this.bsAg = loadAnchorGate(ld, 'bs.ag');
-    this.bsCore = Array.from({ length: this.cfg.beat_core_layers }, (_, i) => loadConformerBlock(ld, `bs.c${i}`, true));
-    this.bsCoda = Array.from({ length: this.cfg.beat_coda_layers }, (_, i) => loadConformerBlock(ld, `bs.cod${i}`, true));
+    this.bsCore = Array.from({ length: this.cfg.beat_core_layers }, (_, i) =>
+      loadConformerBlock(ld, `bs.c${i}`, true),
+    );
+    this.bsCoda = Array.from({ length: this.cfg.beat_coda_layers }, (_, i) =>
+      loadConformerBlock(ld, `bs.cod${i}`, true),
+    );
     this.bsFln = ld.ln('bs.fln');
     this.bsH0 = ld.linW8('bs.h0');
     this.bsH1 = ld.linF32('bs.h1');
@@ -2937,7 +3105,9 @@ export class RubatoCpuEngineV12 {
     this.bflCond = loadFlowCondNet(ld, 'bflow');
     this.bflXproj = ld.linF32('bflow.xproj');
     this.bflCproj = ld.linW8('bflow.cproj');
-    this.bflBlocks = Array.from({ length: this.cfg.beat_flow_layers }, (_, i) => loadFlowBlock(ld, `bflow.b${i}`, true));
+    this.bflBlocks = Array.from({ length: this.cfg.beat_flow_layers }, (_, i) =>
+      loadFlowBlock(ld, `bflow.b${i}`, true),
+    );
     this.bflFada = ld.linW8('bflow.fada');
     this.bflOut = ld.linF32('bflow.out');
 
@@ -2948,10 +3118,16 @@ export class RubatoCpuEngineV12 {
       this.bcIn0 = ld.linW8('bc.in0');
       this.bcInLn = ld.ln('bc.in_ln');
       this.bcIn1 = ld.linW8('bc.in1');
-      this.bcPre = Array.from({ length: this.cfg.beat_critic_pre_layers }, (_, i) => loadConformerBlock(ld, `bc.pre${i}`, true));
+      this.bcPre = Array.from({ length: this.cfg.beat_critic_pre_layers }, (_, i) =>
+        loadConformerBlock(ld, `bc.pre${i}`, true),
+      );
       this.bcAg = loadAnchorGate(ld, 'bc.ag');
-      this.bcCore = Array.from({ length: this.cfg.beat_critic_core_layers }, (_, i) => loadConformerBlock(ld, `bc.c${i}`, true));
-      this.bcCoda = Array.from({ length: this.cfg.beat_critic_coda_layers }, (_, i) => loadConformerBlock(ld, `bc.cod${i}`, true));
+      this.bcCore = Array.from({ length: this.cfg.beat_critic_core_layers }, (_, i) =>
+        loadConformerBlock(ld, `bc.c${i}`, true),
+      );
+      this.bcCoda = Array.from({ length: this.cfg.beat_critic_coda_layers }, (_, i) =>
+        loadConformerBlock(ld, `bc.cod${i}`, true),
+      );
       this.bcFln = ld.ln('bc.fln');
       this.bcBh0 = ld.linW8('bc.bh0');
       this.bcBh1 = ld.linF32('bc.bh1');
@@ -2979,10 +3155,16 @@ export class RubatoCpuEngineV12 {
     this.geBin = ld.linW8('ge.bin');
     this.geBloop = ld.linW8('ge.bloop');
     this.geBout = ld.linW8('ge.bout');
-    this.gePre = Array.from({ length: this.cfg.group_pre_layers }, (_, i) => loadConformerBlock(ld, `ge.pre${i}`, true));
+    this.gePre = Array.from({ length: this.cfg.group_pre_layers }, (_, i) =>
+      loadConformerBlock(ld, `ge.pre${i}`, true),
+    );
     this.geAg = loadAnchorGate(ld, 'ge.ag');
-    this.geCore = Array.from({ length: this.cfg.group_core_layers }, (_, i) => loadConformerBlock(ld, `ge.c${i}`, true));
-    this.geCoda = Array.from({ length: this.cfg.group_coda_layers }, (_, i) => loadConformerBlock(ld, `ge.cod${i}`, true));
+    this.geCore = Array.from({ length: this.cfg.group_core_layers }, (_, i) =>
+      loadConformerBlock(ld, `ge.c${i}`, true),
+    );
+    this.geCoda = Array.from({ length: this.cfg.group_coda_layers }, (_, i) =>
+      loadConformerBlock(ld, `ge.cod${i}`, true),
+    );
     this.geFln = ld.ln('ge.fln');
     this.geP0 = ld.linW8('ge.p0');
     this.geP1 = ld.linF32('ge.p1');
@@ -2999,7 +3181,9 @@ export class RubatoCpuEngineV12 {
     this.gfSgDc = ld.linW8('gf.sg.dc');
     this.gfSgDp = ld.linW8('gf.sg.dp');
     this.gfSgUp = ld.linW8('gf.sg.up');
-    this.gfBlocks = Array.from({ length: this.cfg.group_flow_layers }, (_, i) => loadFlowBlock(ld, `gf.b${i}`, true));
+    this.gfBlocks = Array.from({ length: this.cfg.group_flow_layers }, (_, i) =>
+      loadFlowBlock(ld, `gf.b${i}`, true),
+    );
     this.gfFada = ld.linW8('gf.fada');
     this.gfOut = ld.linF32('gf.out');
 
@@ -3009,7 +3193,9 @@ export class RubatoCpuEngineV12 {
     this.nrUproj = ld.linW8('nr.uproj');
     this.nrYproj = ld.linF32('nr.yproj');
     this.nrInLn = ld.ln('nr.in_ln');
-    this.nrBlocks = Array.from({ length: this.cfg.note_refiner_layers }, (_, i) => loadConformerBlock(ld, `nr.b${i}`, true));
+    this.nrBlocks = Array.from({ length: this.cfg.note_refiner_layers }, (_, i) =>
+      loadConformerBlock(ld, `nr.b${i}`, true),
+    );
     this.nrFln = ld.ln('nr.fln');
     this.nrP0 = ld.linW8('nr.p0');
     this.nrP1 = ld.linF32('nr.p1');
@@ -3020,7 +3206,9 @@ export class RubatoCpuEngineV12 {
     this.nfXproj = ld.linF32('nf.xproj');
     this.nfCproj = ld.linW8('nf.cproj');
     this.nfPproj = ld.linW8('nf.pproj');
-    this.nfBlocks = Array.from({ length: this.cfg.note_flow_layers }, (_, i) => loadFlowBlock(ld, `nf.b${i}`, true));
+    this.nfBlocks = Array.from({ length: this.cfg.note_flow_layers }, (_, i) =>
+      loadFlowBlock(ld, `nf.b${i}`, true),
+    );
     this.nfFada = ld.linW8('nf.fada');
     this.nfOut = ld.linF32('nf.out');
   }
@@ -3034,7 +3222,10 @@ export class RubatoCpuEngineV12 {
 
   private getBeatRope(T: number): { cos: Float32Array; sin: Float32Array } {
     if (T <= this.cfg.max_beats) {
-      return { cos: this.ropeBeatCos.subarray(0, T * 16), sin: this.ropeBeatSin.subarray(0, T * 16) };
+      return {
+        cos: this.ropeBeatCos.subarray(0, T * 16),
+        sin: this.ropeBeatSin.subarray(0, T * 16),
+      };
     }
     return build1DRoPEV12(T, 32);
   }
@@ -3070,16 +3261,58 @@ export class RubatoCpuEngineV12 {
     const h = new Float32Array(M * D);
     cpuLinearRowsW8V12(this.bfIn1, t1, M, h);
 
-    for (const blk of this.bfPre) runConformerBlockCpu(h, M, D, this.cfg.bar_heads, blk, sCond, false, cos, sin, 0, 'bar3', attr);
+    for (const blk of this.bfPre)
+      runConformerBlockCpu(
+        h,
+        M,
+        D,
+        this.cfg.bar_heads,
+        blk,
+        sCond,
+        false,
+        cos,
+        sin,
+        0,
+        'bar3',
+        attr,
+      );
     const h0 = h.slice();
 
     const condK = new Float32Array(128);
     for (let k = 0; k < this.cfg.bar_default_loops; k++) {
       if (k > 0) runAnchorGateCpu(h, h0, M, D, this.bfAg, k);
       for (let j = 0; j < 128; j++) condK[j] = sCond[j] + this.bfLemb[k * 128 + j];
-      for (const blk of this.bfCore) runConformerBlockCpu(h, M, D, this.cfg.bar_heads, blk, condK, true, cos, sin, k, 'bar3', attr);
+      for (const blk of this.bfCore)
+        runConformerBlockCpu(
+          h,
+          M,
+          D,
+          this.cfg.bar_heads,
+          blk,
+          condK,
+          true,
+          cos,
+          sin,
+          k,
+          'bar3',
+          attr,
+        );
     }
-    for (const blk of this.bfCoda) runConformerBlockCpu(h, M, D, this.cfg.bar_heads, blk, sCond, false, cos, sin, 0, 'bar3', attr);
+    for (const blk of this.bfCoda)
+      runConformerBlockCpu(
+        h,
+        M,
+        D,
+        this.cfg.bar_heads,
+        blk,
+        sCond,
+        false,
+        cos,
+        sin,
+        0,
+        'bar3',
+        attr,
+      );
 
     const barCtx = new Float32Array(M * D);
     cpuLayerNormRowsV12(h, M, D, this.bfFln, barCtx);
@@ -3150,16 +3383,58 @@ export class RubatoCpuEngineV12 {
     const h = new Float32Array(T * D);
     cpuLinearRowsW8V12(this.bsInFc, tB, T, h);
 
-    for (const blk of this.bsPre) runConformerBlockCpu(h, T, D, this.cfg.beat_heads, blk, sCond, false, cos, sin, 0, 'beat4', beatAttr);
+    for (const blk of this.bsPre)
+      runConformerBlockCpu(
+        h,
+        T,
+        D,
+        this.cfg.beat_heads,
+        blk,
+        sCond,
+        false,
+        cos,
+        sin,
+        0,
+        'beat4',
+        beatAttr,
+      );
     const h0 = h.slice();
 
     const condK = new Float32Array(128);
     for (let k = 0; k < this.cfg.beat_default_loops; k++) {
       if (k > 0) runAnchorGateCpu(h, h0, T, D, this.bsAg, k);
       for (let j = 0; j < 128; j++) condK[j] = sCond[j] + this.bsLemb[k * 128 + j];
-      for (const blk of this.bsCore) runConformerBlockCpu(h, T, D, this.cfg.beat_heads, blk, condK, true, cos, sin, k, 'beat4', beatAttr);
+      for (const blk of this.bsCore)
+        runConformerBlockCpu(
+          h,
+          T,
+          D,
+          this.cfg.beat_heads,
+          blk,
+          condK,
+          true,
+          cos,
+          sin,
+          k,
+          'beat4',
+          beatAttr,
+        );
     }
-    for (const blk of this.bsCoda) runConformerBlockCpu(h, T, D, this.cfg.beat_heads, blk, sCond, false, cos, sin, 0, 'beat4', beatAttr);
+    for (const blk of this.bsCoda)
+      runConformerBlockCpu(
+        h,
+        T,
+        D,
+        this.cfg.beat_heads,
+        blk,
+        sCond,
+        false,
+        cos,
+        sin,
+        0,
+        'beat4',
+        beatAttr,
+      );
 
     const beatCtx = new Float32Array(T * D);
     cpuLayerNormRowsV12(h, T, D, this.bsFln, beatCtx);
@@ -3196,7 +3471,18 @@ export class RubatoCpuEngineV12 {
     for (let i = 0; i < T * D; i++) h[i] += bfCtx[i];
 
     for (const blk of this.bflBlocks) {
-      runFlowBlockCpu(h, T, D, this.cfg.beat_flow_heads, blk, condSilu, cos, sin, 'beat4', beatAttr);
+      runFlowBlockCpu(
+        h,
+        T,
+        D,
+        this.cfg.beat_flow_heads,
+        blk,
+        condSilu,
+        cos,
+        sin,
+        'beat4',
+        beatAttr,
+      );
     }
     const fada = new Float32Array(2 * D);
     cpuMatvecW8V12(this.bflFada, condSilu, fada);
@@ -3215,10 +3501,22 @@ export class RubatoCpuEngineV12 {
     T: number,
   ): number {
     if (
-      !this.bcCond || !this.bcLemb || !this.bcIn0 || !this.bcInLn || !this.bcIn1 ||
-      !this.bcAg || !this.bcFln || !this.bcBh0 || !this.bcBh1 || !this.bcPattn || !this.bcAh0 || !this.bcAh1
+      !this.bcCond ||
+      !this.bcLemb ||
+      !this.bcIn0 ||
+      !this.bcInLn ||
+      !this.bcIn1 ||
+      !this.bcAg ||
+      !this.bcFln ||
+      !this.bcBh0 ||
+      !this.bcBh1 ||
+      !this.bcPattn ||
+      !this.bcAh0 ||
+      !this.bcAh1
     ) {
-      throw new Error('Legacy neural BeatCriticV12 weights not loaded; pass { useLegacyNeuralCritic: true }');
+      throw new Error(
+        'Legacy neural BeatCriticV12 weights not loaded; pass { useLegacyNeuralCritic: true }',
+      );
     }
     const D = this.cfg.d_beat_critic;
     const { cos, sin } = this.getBeatRope(T);
@@ -3231,15 +3529,57 @@ export class RubatoCpuEngineV12 {
     const h = new Float32Array(T * D);
     cpuLinearRowsW8V12(this.bcIn1, t1, T, h);
 
-    for (const blk of this.bcPre) runConformerBlockCpu(h, T, D, this.cfg.beat_critic_heads, blk, this.bcCond, false, cos, sin, 0, 'beat4', beatAttr);
+    for (const blk of this.bcPre)
+      runConformerBlockCpu(
+        h,
+        T,
+        D,
+        this.cfg.beat_critic_heads,
+        blk,
+        this.bcCond,
+        false,
+        cos,
+        sin,
+        0,
+        'beat4',
+        beatAttr,
+      );
     const h0 = h.slice();
     const condK = new Float32Array(64);
     for (let k = 0; k < this.cfg.beat_critic_default_loops; k++) {
       if (k > 0) runAnchorGateCpu(h, h0, T, D, this.bcAg, k);
       for (let j = 0; j < 64; j++) condK[j] = this.bcCond[j] + this.bcLemb[k * 64 + j];
-      for (const blk of this.bcCore) runConformerBlockCpu(h, T, D, this.cfg.beat_critic_heads, blk, condK, true, cos, sin, k, 'beat4', beatAttr);
+      for (const blk of this.bcCore)
+        runConformerBlockCpu(
+          h,
+          T,
+          D,
+          this.cfg.beat_critic_heads,
+          blk,
+          condK,
+          true,
+          cos,
+          sin,
+          k,
+          'beat4',
+          beatAttr,
+        );
     }
-    for (const blk of this.bcCoda) runConformerBlockCpu(h, T, D, this.cfg.beat_critic_heads, blk, this.bcCond, false, cos, sin, 0, 'beat4', beatAttr);
+    for (const blk of this.bcCoda)
+      runConformerBlockCpu(
+        h,
+        T,
+        D,
+        this.cfg.beat_critic_heads,
+        blk,
+        this.bcCond,
+        false,
+        cos,
+        sin,
+        0,
+        'beat4',
+        beatAttr,
+      );
 
     const hf = new Float32Array(T * D);
     cpuLayerNormRowsV12(h, T, D, this.bcFln, hf);
@@ -3281,7 +3621,7 @@ export class RubatoCpuEngineV12 {
     cpuMatvecF32V12(this.bcAh0, pool, ah, true);
     const arcOut = new Float32Array(1);
     cpuMatvecF32V12(this.bcAh1, ah, arcOut);
-    return 0.40 * btScore + 0.60 * arcOut[0];
+    return 0.4 * btScore + 0.6 * arcOut[0];
   }
 
   runChordStem(
@@ -3305,7 +3645,20 @@ export class RubatoCpuEngineV12 {
     const h = new Float32Array(N * D);
     cpuLinearRowsW8V12(this.stIn1, t1, N, h);
 
-    runConformerBlockCpu(h, N, D, this.cfg.stem_heads, this.stBlk, sCond, false, nCos, nSin, 0, 'local2', localAttr);
+    runConformerBlockCpu(
+      h,
+      N,
+      D,
+      this.cfg.stem_heads,
+      this.stBlk,
+      sCond,
+      false,
+      nCos,
+      nSin,
+      0,
+      'local2',
+      localAttr,
+    );
     const hStem = new Float32Array(N * D);
     cpuLayerNormRowsV12(h, N, D, this.stLn, hStem);
 
@@ -3387,7 +3740,21 @@ export class RubatoCpuEngineV12 {
     const x = new Float32Array(G * D);
     for (let i = 0; i < G * D; i++) x[i] = hGrpIn[i] + bIn[i];
 
-    for (const blk of this.gePre) runConformerBlockCpu(x, G, D, this.cfg.group_heads, blk, sCond, false, gCos, gSin, 0, 'group8', gAttr);
+    for (const blk of this.gePre)
+      runConformerBlockCpu(
+        x,
+        G,
+        D,
+        this.cfg.group_heads,
+        blk,
+        sCond,
+        false,
+        gCos,
+        gSin,
+        0,
+        'group8',
+        gAttr,
+      );
     const h0 = x.slice();
 
     const loopInj = new Float32Array(G * D);
@@ -3400,9 +3767,37 @@ export class RubatoCpuEngineV12 {
     for (let k = 0; k < kSteps; k++) {
       if (k > 0) runAnchorGateCpu(x, h0, G, D, this.geAg, k, loopInj);
       for (let j = 0; j < 192; j++) condK[j] = sCond[j] + this.geLemb[k * 192 + j];
-      for (const blk of this.geCore) runConformerBlockCpu(x, G, D, this.cfg.group_heads, blk, condK, true, gCos, gSin, k, 'group8', gAttr);
+      for (const blk of this.geCore)
+        runConformerBlockCpu(
+          x,
+          G,
+          D,
+          this.cfg.group_heads,
+          blk,
+          condK,
+          true,
+          gCos,
+          gSin,
+          k,
+          'group8',
+          gAttr,
+        );
     }
-    for (const blk of this.geCoda) runConformerBlockCpu(x, G, D, this.cfg.group_heads, blk, sCond, false, gCos, gSin, 0, 'group8', gAttr);
+    for (const blk of this.geCoda)
+      runConformerBlockCpu(
+        x,
+        G,
+        D,
+        this.cfg.group_heads,
+        blk,
+        sCond,
+        false,
+        gCos,
+        gSin,
+        0,
+        'group8',
+        gAttr,
+      );
 
     for (let i = 0; i < G * D; i++) x[i] += outInj[i];
     const hGrp = new Float32Array(G * D);
@@ -3417,7 +3812,7 @@ export class RubatoCpuEngineV12 {
 
     const muGrp = new Float32Array(G * 12);
     const aS = this.geAncScale;
-    const dSc = [1.8, 0.85, 2.2, 5.0, 1.6, 0.75, 0.85, 0.60, 0.60, 2.5, 0.75, 0.85];
+    const dSc = [1.8, 0.85, 2.2, 5.0, 1.6, 0.75, 0.85, 0.6, 0.6, 2.5, 0.75, 0.85];
     const dIn = [0.5, 0.6, 0.5, 0.4, 0.5, 0.6, 0.6, 0.6, 0.6, 0.5, 0.6, 0.6];
     for (let g = 0; g < G; g++) {
       const o = g * 12;
@@ -3498,7 +3893,18 @@ export class RubatoCpuEngineV12 {
     }
 
     for (const blk of this.gfBlocks) {
-      runFlowBlockCpu(h, G, D, this.cfg.group_flow_heads, blk, condSilu, gCos, gSin, 'group8', gAttr);
+      runFlowBlockCpu(
+        h,
+        G,
+        D,
+        this.cfg.group_flow_heads,
+        blk,
+        condSilu,
+        gCos,
+        gSin,
+        'group8',
+        gAttr,
+      );
     }
     const fada = new Float32Array(2 * D);
     cpuMatvecW8V12(this.gfFada, condSilu, fada);
@@ -3541,7 +3947,20 @@ export class RubatoCpuEngineV12 {
 
     const sCond = this.styleCond(this.nrS0, this.nrS1, zStyle);
     for (const blk of this.nrBlocks) {
-      runConformerBlockCpu(h, N, D, this.cfg.note_refiner_heads, blk, sCond, false, nCos, nSin, 0, 'local2', localAttr);
+      runConformerBlockCpu(
+        h,
+        N,
+        D,
+        this.cfg.note_refiner_heads,
+        blk,
+        sCond,
+        false,
+        nCos,
+        nSin,
+        0,
+        'local2',
+        localAttr,
+      );
     }
     const hNote = new Float32Array(N * D);
     cpuLayerNormRowsV12(h, N, D, this.nrFln, hNote);
@@ -3612,7 +4031,18 @@ export class RubatoCpuEngineV12 {
     }
 
     for (const blk of this.nfBlocks) {
-      runFlowBlockCpu(h, N, D, this.cfg.note_flow_heads, blk, condSilu, nCos, nSin, 'local2', localAttr);
+      runFlowBlockCpu(
+        h,
+        N,
+        D,
+        this.cfg.note_flow_heads,
+        blk,
+        condSilu,
+        nCos,
+        nSin,
+        'local2',
+        localAttr,
+      );
     }
     const fada = new Float32Array(2 * D);
     cpuMatvecW8V12(this.nfFada, condSilu, fada);
@@ -3644,10 +4074,24 @@ export class RubatoCpuEngineV12 {
     zArcOverride?: Float32Array;
   }) {
     const {
-      barFeatures112, barFirstOcc, barSectionId,
-      beatFeatures64, beatBarIdx, beatPhraseId, beatFirstOcc,
-      M, T, styleId, cfgScale, distilled, beatTs, nCandidates, x0BeatBo,
-      arcModeIdx = -1, zStyleOverride, zArcOverride,
+      barFeatures112,
+      barFirstOcc,
+      barSectionId,
+      beatFeatures64,
+      beatBarIdx,
+      beatPhraseId,
+      beatFirstOcc,
+      M,
+      T,
+      styleId,
+      cfgScale,
+      distilled,
+      beatTs,
+      nCandidates,
+      x0BeatBo,
+      arcModeIdx = -1,
+      zStyleOverride,
+      zArcOverride,
     } = params;
     const zZero = new Float32Array(32);
     const zaZero = new Float32Array(8);
@@ -3659,7 +4103,13 @@ export class RubatoCpuEngineV12 {
     const barC = this.runBarForm(barFeatures112, zEff, zArc, barFirstOcc, barSectionId, M);
     const globalTempoBias = barC.globalTempoBias - barU.globalTempoBias;
 
-    const beatAttr = packBeatGraphAttrV12(beatBarIdx, beatPhraseId, beatFirstOcc, beatFeatures64, T);
+    const beatAttr = packBeatGraphAttrV12(
+      beatBarIdx,
+      beatPhraseId,
+      beatFirstOcc,
+      beatFeatures64,
+      T,
+    );
     const bbCondC = gatherBeatBarCondV12(barC.barCtx, barC.barPlan, beatBarIdx, barFirstOcc, T, M);
     const beatC = this.runBeatSpine(beatFeatures64, bbCondC, zEff, zArc, beatAttr, T);
     const bfCtxC = new Float32Array(T * this.cfg.d_beat_flow);
@@ -3673,13 +4123,23 @@ export class RubatoCpuEngineV12 {
     let bfCtxU: Float32Array | null = null;
     let muB = beatC.beatPrior;
     if (useCfg) {
-      const bbCondU = gatherBeatBarCondV12(barU.barCtx, barU.barPlan, beatBarIdx, barFirstOcc, T, M);
+      const bbCondU = gatherBeatBarCondV12(
+        barU.barCtx,
+        barU.barPlan,
+        beatBarIdx,
+        barFirstOcc,
+        T,
+        M,
+      );
       const beatU = this.runBeatSpine(beatFeatures64, bbCondU, zZero, zaZero, beatAttr, T);
       beatCtxU = beatU.beatCtx;
       const priorCfg = Math.min(1.0 + 0.55 * (cfgScale - 1.0), 1.45);
       muB = new Float32Array(T * 12);
       for (let i = 0; i < T * 12; i++) {
-        muB[i] = clampBeatChV12(i % 12, beatU.beatPrior[i] + priorCfg * (beatC.beatPrior[i] - beatU.beatPrior[i]));
+        muB[i] = clampBeatChV12(
+          i % 12,
+          beatU.beatPrior[i] + priorCfg * (beatC.beatPrior[i] - beatU.beatPrior[i]),
+        );
       }
       if (!distilled) {
         bfCtxU = new Float32Array(T * this.cfg.d_beat_flow);
@@ -3703,7 +4163,15 @@ export class RubatoCpuEngineV12 {
         let v: Float32Array;
         if (distilled || !useCfg) {
           v = this.runBeatFlowStep(
-            xb, tCur, distilled ? dt : 0.0, bfCtxC, zEff, zArc, distilled ? cfgScale : 1.0, beatAttr, T,
+            xb,
+            tCur,
+            distilled ? dt : 0.0,
+            bfCtxC,
+            zEff,
+            zArc,
+            distilled ? cfgScale : 1.0,
+            beatAttr,
+            T,
           );
         } else {
           const vc = this.runBeatFlowStep(xb, tCur, 0.0, bfCtxC, zEff, zArc, 1.0, beatAttr, T);
@@ -3787,14 +4255,40 @@ export class RubatoCpuEngineV12 {
     inpaintNoteMask?: Float32Array | null;
   }) {
     const {
-      features176, scoreQuarter, noteGroupIdx, groupBeatIdx, groupBarIdx, groupPhraseId,
-      beatCtx, beatCtxUncond, beatPlan, beatQuarter, zEff, zArc,
-      N, G, T, cfgScale, distilled, encLoops, groupTs, noteTs, x0Group, x0Note,
-      prefixGroupPred12 = null, inpaintGroupMask = null, prefixNotePred12 = null, inpaintNoteMask = null,
+      features176,
+      scoreQuarter,
+      noteGroupIdx,
+      groupBeatIdx,
+      groupBarIdx,
+      groupPhraseId,
+      beatCtx,
+      beatCtxUncond,
+      beatPlan,
+      beatQuarter,
+      zEff,
+      zArc,
+      N,
+      G,
+      T,
+      cfgScale,
+      distilled,
+      encLoops,
+      groupTs,
+      noteTs,
+      x0Group,
+      x0Note,
+      prefixGroupPred12 = null,
+      inpaintGroupMask = null,
+      prefixNotePred12 = null,
+      inpaintNoteMask = null,
     } = params;
 
     const { groupQuarter, groupTopPitch, groupFlags } = computeGroupMetaFromNotesV12(
-      features176, scoreQuarter, noteGroupIdx, N, G,
+      features176,
+      scoreQuarter,
+      noteGroupIdx,
+      N,
+      G,
     );
     const { cos: gCos, sin: gSin } = buildDualBand2DRoPEV12(groupQuarter, groupTopPitch, G);
     const gAttr = packGroupGraphAttrV12(groupBeatIdx, groupBarIdx, groupPhraseId, groupFlags, G);
@@ -3804,12 +4298,38 @@ export class RubatoCpuEngineV12 {
     const { cos: nCos, sin: nSin } = buildDualBand2DRoPEV12(scoreQuarter, notePitch0, N);
     const localAttr = packLocalNoteAttrV12(noteGroupIdx, features176, N);
 
-    const gbCondC = gatherGroupBeatCondV12(beatCtx, beatPlan, groupBeatIdx, groupQuarter, beatQuarter, G, T);
-    const anchor12 = beatPlanToGroupAnchor12V12(beatPlan, groupBeatIdx, groupQuarter, beatQuarter, G, T);
+    const gbCondC = gatherGroupBeatCondV12(
+      beatCtx,
+      beatPlan,
+      groupBeatIdx,
+      groupQuarter,
+      beatQuarter,
+      G,
+      T,
+    );
+    const anchor12 = beatPlanToGroupAnchor12V12(
+      beatPlan,
+      groupBeatIdx,
+      groupQuarter,
+      beatQuarter,
+      G,
+      T,
+    );
 
     // 3A + 3B Conditional
     const stemC = this.runChordStem(features176, nCos, nSin, localAttr, noteGroupIdx, zEff, N, G);
-    const grpC = this.runGroupEncoder(stemC.hGrpIn, gbCondC, anchor12, zEff, zArc, gCos, gSin, gAttr, G, encLoops);
+    const grpC = this.runGroupEncoder(
+      stemC.hGrpIn,
+      gbCondC,
+      anchor12,
+      zEff,
+      zArc,
+      gCos,
+      gSin,
+      gAttr,
+      G,
+      encLoops,
+    );
     const gfCtxC = new Float32Array(G * this.cfg.d_group_flow);
     cpuLinearRowsW8V12(this.gfCproj, grpC.hGrp, G, gfCtxC);
 
@@ -3824,9 +4344,28 @@ export class RubatoCpuEngineV12 {
     let gfCtxU: Float32Array | null = null;
     let muGrp = grpC.muGrp;
     if (useCfg) {
-      const gbCondU = gatherGroupBeatCondV12(beatCtxUncond, beatPlan, groupBeatIdx, groupQuarter, beatQuarter, G, T);
+      const gbCondU = gatherGroupBeatCondV12(
+        beatCtxUncond,
+        beatPlan,
+        groupBeatIdx,
+        groupQuarter,
+        beatQuarter,
+        G,
+        T,
+      );
       stemU = this.runChordStem(features176, nCos, nSin, localAttr, noteGroupIdx, zZero, N, G);
-      grpU = this.runGroupEncoder(stemU.hGrpIn, gbCondU, anchor12, zZero, zaZero, gCos, gSin, gAttr, G, encLoops);
+      grpU = this.runGroupEncoder(
+        stemU.hGrpIn,
+        gbCondU,
+        anchor12,
+        zZero,
+        zaZero,
+        gCos,
+        gSin,
+        gAttr,
+        G,
+        encLoops,
+      );
       const pCfg = Math.min(1.0 + 0.55 * (cfgScale - 1.0), 1.45);
       muGrp = new Float32Array(G * 12);
       for (let i = 0; i < G * 12; i++) {
@@ -3847,7 +4386,8 @@ export class RubatoCpuEngineV12 {
         const im = inpaintGroupMask[g];
         if (im > 0.5) {
           for (let c = 0; c < 12; c++) {
-            gPrefR[g * 12 + c] = (prefixGroupPred12[g * 12 + c] - muGrp[g * 12 + c]) * gScale[c] * im;
+            gPrefR[g * 12 + c] =
+              (prefixGroupPred12[g * 12 + c] - muGrp[g * 12 + c]) * gScale[c] * im;
           }
         }
       }
@@ -3867,14 +4407,56 @@ export class RubatoCpuEngineV12 {
       let vg: Float32Array;
       if (distilled || !useCfg) {
         const out = this.runGroupFlowStep(
-          xg, tCur, distilled ? dt : 0.0, gfCtxC, zEff, zArc, distilled ? cfgScale : 1.0,
-          gCos, gSin, gAttr, G, hpC, gPrefR, inpaintGroupMask,
+          xg,
+          tCur,
+          distilled ? dt : 0.0,
+          gfCtxC,
+          zEff,
+          zArc,
+          distilled ? cfgScale : 1.0,
+          gCos,
+          gSin,
+          gAttr,
+          G,
+          hpC,
+          gPrefR,
+          inpaintGroupMask,
         );
         vg = out.v;
         hpC = out.hNorm;
       } else {
-        const oc = this.runGroupFlowStep(xg, tCur, 0.0, gfCtxC, zEff, zArc, 1.0, gCos, gSin, gAttr, G, hpC, gPrefR, inpaintGroupMask);
-        const ou = this.runGroupFlowStep(xg, tCur, 0.0, gfCtxU!, zZero, zaZero, 1.0, gCos, gSin, gAttr, G, hpU, gPrefR, inpaintGroupMask);
+        const oc = this.runGroupFlowStep(
+          xg,
+          tCur,
+          0.0,
+          gfCtxC,
+          zEff,
+          zArc,
+          1.0,
+          gCos,
+          gSin,
+          gAttr,
+          G,
+          hpC,
+          gPrefR,
+          inpaintGroupMask,
+        );
+        const ou = this.runGroupFlowStep(
+          xg,
+          tCur,
+          0.0,
+          gfCtxU!,
+          zZero,
+          zaZero,
+          1.0,
+          gCos,
+          gSin,
+          gAttr,
+          G,
+          hpU,
+          gPrefR,
+          inpaintGroupMask,
+        );
         hpC = oc.hNorm;
         hpU = ou.hNorm;
         vg = new Float32Array(G * 12);
@@ -3900,18 +4482,43 @@ export class RubatoCpuEngineV12 {
     }
 
     // 3C NoteRefiner
-    const refC = this.runNoteRefiner(stemC.hStem, grpC.hGrp, yGroup, noteGroupIdx, nCos, nSin, localAttr, zEff, N, G);
+    const refC = this.runNoteRefiner(
+      stemC.hStem,
+      grpC.hGrp,
+      yGroup,
+      noteGroupIdx,
+      nCos,
+      nSin,
+      localAttr,
+      zEff,
+      N,
+      G,
+    );
     const nfCtxC = new Float32Array(N * this.cfg.d_note_flow);
     cpuLinearRowsW8V12(this.nfCproj, refC.hNote, N, nfCtxC);
 
     let muD5 = refC.muDelta5;
     let nfCtxU: Float32Array | null = null;
     if (useCfg && stemU && grpU) {
-      const refU = this.runNoteRefiner(stemU.hStem, grpU.hGrp, yGroup, noteGroupIdx, nCos, nSin, localAttr, zZero, N, G);
+      const refU = this.runNoteRefiner(
+        stemU.hStem,
+        grpU.hGrp,
+        yGroup,
+        noteGroupIdx,
+        nCos,
+        nSin,
+        localAttr,
+        zZero,
+        N,
+        G,
+      );
       const pCfg = Math.min(1.0 + 0.55 * (cfgScale - 1.0), 1.45);
       muD5 = new Float32Array(N * 5);
       for (let i = 0; i < N * 5; i++) {
-        muD5[i] = clampNoteDelta5ChV12(i % 5, refU.muDelta5[i] + pCfg * (refC.muDelta5[i] - refU.muDelta5[i]));
+        muD5[i] = clampNoteDelta5ChV12(
+          i % 5,
+          refU.muDelta5[i] + pCfg * (refC.muDelta5[i] - refU.muDelta5[i]),
+        );
       }
       if (!distilled) {
         nfCtxU = new Float32Array(N * this.cfg.d_note_flow);
@@ -3951,12 +4558,48 @@ export class RubatoCpuEngineV12 {
       let vn: Float32Array;
       if (distilled || !useCfg) {
         vn = this.runNoteFlowStep(
-          xn, tCur, distilled ? dt : 0.0, nfCtxC, zEff, distilled ? cfgScale : 1.0,
-          nCos, nSin, localAttr, N, nPrefR, inpaintNoteMask,
+          xn,
+          tCur,
+          distilled ? dt : 0.0,
+          nfCtxC,
+          zEff,
+          distilled ? cfgScale : 1.0,
+          nCos,
+          nSin,
+          localAttr,
+          N,
+          nPrefR,
+          inpaintNoteMask,
         );
       } else {
-        const vc = this.runNoteFlowStep(xn, tCur, 0.0, nfCtxC, zEff, 1.0, nCos, nSin, localAttr, N, nPrefR, inpaintNoteMask);
-        const vu = this.runNoteFlowStep(xn, tCur, 0.0, nfCtxU!, zZero, 1.0, nCos, nSin, localAttr, N, nPrefR, inpaintNoteMask);
+        const vc = this.runNoteFlowStep(
+          xn,
+          tCur,
+          0.0,
+          nfCtxC,
+          zEff,
+          1.0,
+          nCos,
+          nSin,
+          localAttr,
+          N,
+          nPrefR,
+          inpaintNoteMask,
+        );
+        const vu = this.runNoteFlowStep(
+          xn,
+          tCur,
+          0.0,
+          nfCtxU!,
+          zZero,
+          1.0,
+          nCos,
+          nSin,
+          localAttr,
+          N,
+          nPrefR,
+          inpaintNoteMask,
+        );
         vn = new Float32Array(N * 5);
         for (let i = 0; i < vn.length; i++) vn[i] = vu[i] + cfgScale * (vc[i] - vu[i]);
       }
@@ -3976,7 +4619,8 @@ export class RubatoCpuEngineV12 {
     const yNote = combineGroupAndNoteDeltaV12(yGroup, delta5, noteGroupIdx, N, G);
     if (prefixNotePred12 && inpaintNoteMask) {
       for (let i = 0; i < N; i++) {
-        if (inpaintNoteMask[i] > 0.5) yNote.set(prefixNotePred12.subarray(i * 12, (i + 1) * 12), i * 12);
+        if (inpaintNoteMask[i] > 0.5)
+          yNote.set(prefixNotePred12.subarray(i * 12, (i + 1) * 12), i * 12);
       }
     }
 
@@ -3988,7 +4632,12 @@ export class RubatoCpuEngineV12 {
    */
   runRawParity(inp: RawParityInputV12): RawParityOutputV12 {
     const tc = this.predictConcertTempoRaw(
-      inp.barFeatures112, inp.scoreFeatures176, inp.barFirstOcc, inp.barSectionId, inp.M, inp.N,
+      inp.barFeatures112,
+      inp.scoreFeatures176,
+      inp.barFirstOcc,
+      inp.barSectionId,
+      inp.M,
+      inp.N,
     );
     const sp = this.sampleBeatSpineRaw({
       barFeatures112: inp.barFeatures112,
@@ -4098,7 +4747,13 @@ export class RubatoCpuEngineV12 {
       hgSel.set(wK3.hGroup.subarray(gi * 384, (gi + 1) * 384), k * 384);
       hnSel.set(wK3.hNote.subarray(ni * 192, (ni + 1) * 192), k * 192);
     }
-    const microGestureRaw44 = this.microGesture.forwardRaw(hgSel, hnSel, sp.zEff, inp.gestureTag32, kMg);
+    const microGestureRaw44 = this.microGesture.forwardRaw(
+      hgSel,
+      hnSel,
+      sp.zEff,
+      inp.gestureTag32,
+      kMg,
+    );
 
     return {
       tempoCalMu: tc.muLog2,
@@ -4141,7 +4796,11 @@ export class RubatoCpuEngineV12 {
     const styleId = clamp(Math.round(options.styleId ?? 0), 0, OPUSLIN_V12_NUM_STYLES - 1);
     const cfgScale = clamp(options.cfgScale ?? OPUSLIN_V12_DEFAULT_CFG_SCALE, 1.0, 2.5);
     const beatTemp = options.beatTemp ?? OPUSLIN_V12_DEFAULT_BEAT_TEMP;
-    const beatBestOf = clamp(Math.round(options.beatBestOf ?? Math.min(4, this.cfg.beat_bo_default)), 1, 16);
+    const beatBestOf = clamp(
+      Math.round(options.beatBestOf ?? Math.min(4, this.cfg.beat_bo_default)),
+      1,
+      16,
+    );
     const groupTemp = options.groupTemp ?? OPUSLIN_V12_DEFAULT_GROUP_TEMP;
     const noteTemp = options.noteTemp ?? OPUSLIN_V12_DEFAULT_NOTE_TEMP;
     const encLoops = clamp(Math.round(options.encLoops ?? 2), 1, this.cfg.group_max_loops);
@@ -4160,7 +4819,11 @@ export class RubatoCpuEngineV12 {
     progress(++doneWork, totalWork);
 
     // 2. Whole-Piece BarForm + StyleRouter + Beat-Grid Spine (with 256-beat overlap blend if T > 1536)
-    const beatWins = buildBeatOverlapWindowsV12(ext.nBeats, this.cfg.max_beats, OPUSLIN_V12_BEAT_OVERLAP);
+    const beatWins = buildBeatOverlapWindowsV12(
+      ext.nBeats,
+      this.cfg.max_beats,
+      OPUSLIN_V12_BEAT_OVERLAP,
+    );
     const beatCtxFull = new Float32Array(ext.nBeats * this.cfg.d_beat);
     const beatCtxUFull = new Float32Array(ext.nBeats * this.cfg.d_beat);
     const beatPlanFull = new Float32Array(ext.nBeats * 12);
@@ -4179,7 +4842,12 @@ export class RubatoCpuEngineV12 {
         btFo[t] = rawFo >= tStart && rawFo < tStart + t ? rawFo - tStart : -1;
       }
       const x0Beat = buildCosineRepulsiveBeatSeedsV12(
-        T, beatBestOf, beatTemp, normal, this.cfg.beat_seed_n_freq, this.cfg.beat_seed_low_energy_frac,
+        T,
+        beatBestOf,
+        beatTemp,
+        normal,
+        this.cfg.beat_seed_n_freq,
+        this.cfg.beat_seed_low_energy_frac,
       );
       const sp = this.sampleBeatSpineRaw({
         barFeatures112: bfSlice,
@@ -4278,7 +4946,10 @@ export class RubatoCpuEngineV12 {
       }
 
       const wOut = this.sampleWindowRaw({
-        features176: ext.features.subarray(win.nStart * OPUSLIN_V12_FEATURE_DIM, win.nEnd * OPUSLIN_V12_FEATURE_DIM),
+        features176: ext.features.subarray(
+          win.nStart * OPUSLIN_V12_FEATURE_DIM,
+          win.nEnd * OPUSLIN_V12_FEATURE_DIM,
+        ),
         scoreQuarter: ext.scoreQuarter.subarray(win.nStart, win.nEnd),
         noteGroupIdx: localNgi,
         groupBeatIdx: ext.groupBeatIdx.subarray(win.gStart, win.gEnd),
@@ -4366,10 +5037,24 @@ export class RubatoCpuEngineV12 {
           }
         }
         const dec = decodeOpuslinV12Performance(
-          score, partialPred, ext.spans, ext.features, gtbFinal,
-          ext.barFeatures, ext.nBars, styleId, streamTempoAnchor, ext.noteBarIdx, barPlanFinal,
-          tcPred, mgRawMap,
-          { beatFeatures64: ext.beatFeatures, groupBarIdx: ext.groupBarIdx, groupBeatIdx: ext.groupBeatIdx },
+          score,
+          partialPred,
+          ext.spans,
+          ext.features,
+          gtbFinal,
+          ext.barFeatures,
+          ext.nBars,
+          styleId,
+          streamTempoAnchor,
+          ext.noteBarIdx,
+          barPlanFinal,
+          tcPred,
+          mgRawMap,
+          {
+            beatFeatures64: ext.beatFeatures,
+            groupBarIdx: ext.groupBarIdx,
+            groupBeatIdx: ext.groupBeatIdx,
+          },
         );
         if (!streamTempoAnchor) {
           streamTempoAnchor = { ...dec.tempoAnchor, lockEndNote: win.nEnd };
@@ -4386,10 +5071,24 @@ export class RubatoCpuEngineV12 {
     }
 
     const decoded = decodeOpuslinV12Performance(
-      score, committedYNote, ext.spans, ext.features, gtbFinal,
-      ext.barFeatures, ext.nBars, styleId, streamTempoAnchor, ext.noteBarIdx, barPlanFinal,
-      tcPred, mgRawMap,
-      { beatFeatures64: ext.beatFeatures, groupBarIdx: ext.groupBarIdx, groupBeatIdx: ext.groupBeatIdx },
+      score,
+      committedYNote,
+      ext.spans,
+      ext.features,
+      gtbFinal,
+      ext.barFeatures,
+      ext.nBars,
+      styleId,
+      streamTempoAnchor,
+      ext.noteBarIdx,
+      barPlanFinal,
+      tcPred,
+      mgRawMap,
+      {
+        beatFeatures64: ext.beatFeatures,
+        groupBarIdx: ext.groupBarIdx,
+        groupBeatIdx: ext.groupBeatIdx,
+      },
     );
     return {
       ...decoded.performance,
@@ -4485,7 +5184,13 @@ export function buildMicroGestureTag32V12(
   const isApp = !isAcc && (ext.features[fOff + 165] > 0.5 || Boolean(nt.graceOrder));
   const isTrem = ext.features[fOff + 166] > 0.5 || nt.ornamentKind === 6;
   const hasNachschlag = ext.features[fOff + 175] > 0.5;
-  const kd = isAcc ? 7 : isApp ? 8 : isTrem ? 6 : (nt.ornamentKind ?? ((nt.notation?.[0] ?? 0) > 0 ? 1 : 0));
+  const kd = isAcc
+    ? 7
+    : isApp
+      ? 8
+      : isTrem
+        ? 6
+        : (nt.ornamentKind ?? ((nt.notation?.[0] ?? 0) > 0 ? 1 : 0));
 
   if (kd >= 1 && kd <= 5) tag[kd - 1] = 1.0;
   else if (kd === 6) tag[0] = 0.5;
@@ -4599,8 +5304,11 @@ export function calibrateConcertTempoV12(
     bpms[i] = b;
     const fOff = i * F;
     sumTempoAbs += features176[fOff + 48];
-    const durQ = Math.max(0.01, Math.pow(2.0, clamp(2.5 * features176[fOff + 16], -6.0, 5.0)) - 0.05);
-    if (durQ < 0.60) fastSubdivCnt++;
+    const durQ = Math.max(
+      0.01,
+      Math.pow(2.0, clamp(2.5 * features176[fOff + 16], -6.0, 5.0)) - 0.05,
+    );
+    if (durQ < 0.6) fastSubdivCnt++;
     if (durQ < 0.18) ultraFastCnt++;
   }
   bpms.sort();
@@ -4648,7 +5356,7 @@ export function calibrateConcertTempoV12(
   // Guard 2: True multi-tempo movements (`p90/p10 > 1.65`)
   if (p10Bpm > 0 && p90Bpm / p10Bpm > 1.65) return noOp();
   // Guard 3: Tempo words consistency
-  if (meanTempoAbs <= -0.30 && diff > 0) return noOp();
+  if (meanTempoAbs <= -0.3 && diff > 0) return noOp();
   if (meanTempoAbs >= 0.45 && diff < 0 && !(predBpm >= 90 && scoreMedBpm > predBpm)) return noOp();
   // Guard 4: Sparse contemplative pieces never sped up
   const notesPerBar = n / Math.max(1, nBars);
@@ -4659,7 +5367,7 @@ export function calibrateConcertTempoV12(
   let blend = 0.72;
   if (diff >= 0) {
     const isStandardSpeedup = sigmaOct <= 0.38 && diff >= 0.65 && z >= 1.75 && predBpm >= 118;
-    const isGrossHalfSpeed = sigmaOct <= 0.50 && diff >= 0.98 && z >= 2.10 && predBpm >= 100;
+    const isGrossHalfSpeed = sigmaOct <= 0.5 && diff >= 0.98 && z >= 2.1 && predBpm >= 100;
     if (!isStandardSpeedup && !isGrossHalfSpeed) return noOp();
   } else {
     const absDiff = -diff;
@@ -4668,8 +5376,18 @@ export function calibrateConcertTempoV12(
     const isFastOverdrivenSlowdown =
       scoreMedBpm >= 120 && sigmaOct <= 0.42 && absDiff >= 0.38 && z >= 0.98;
     const isUnmarkedFastSlowdown =
-      scoreMedBpm >= 100 && Math.abs(meanTempoAbs) < 0.05 && sigmaOct <= 0.42 && absDiff >= 0.42 && z >= 1.15;
-    if (!isGrossSlowdown && !isGentleSlowdown && !isFastOverdrivenSlowdown && !isUnmarkedFastSlowdown) return noOp();
+      scoreMedBpm >= 100 &&
+      Math.abs(meanTempoAbs) < 0.05 &&
+      sigmaOct <= 0.42 &&
+      absDiff >= 0.42 &&
+      z >= 1.15;
+    if (
+      !isGrossSlowdown &&
+      !isGentleSlowdown &&
+      !isFastOverdrivenSlowdown &&
+      !isUnmarkedFastSlowdown
+    )
+      return noOp();
     const t = clamp((absDiff - 0.16) / 0.29, 0, 1);
     blend = 0.62 + 0.22 * t;
   }
@@ -4677,7 +5395,7 @@ export function calibrateConcertTempoV12(
   // Guard 6: Subdivision-density anti-half-tempo floor
   const ultraFastFrac = n > 0 ? ultraFastCnt / n : 0;
   const isDenseSubdivEtude = ultraFastFrac > 0.55 && notesPerBar >= 16;
-  const minScale = isDenseSubdivEtude ? 0.80 : 0.64;
+  const minScale = isDenseSubdivEtude ? 0.8 : 0.64;
   const scale = clamp(Math.pow(2.0, blend * diff), minScale, 1.56);
   const minDelta = diff < 0 ? 0.05 : 0.08;
   return {
@@ -4697,10 +5415,19 @@ export function calibrateConcertTempoV12(
 
 function inferEraV12(composer: string): number {
   const s = (composer || '').toLowerCase();
-  if (/bach|scarlatti|handel|haendel|rameau|couperin|vivaldi|telemann|巴赫|斯卡拉蒂|亨德尔/.test(s)) return 0;
+  if (/bach|scarlatti|handel|haendel|rameau|couperin|vivaldi|telemann|巴赫|斯卡拉蒂|亨德尔/.test(s))
+    return 0;
   if (/mozart|haydn|beethoven|clementi|kuhlau|莫扎特|海顿|贝多芬/.test(s)) return 1;
-  if (/debussy|ravel|satie|scriabin|prokofiev|bartok|rachmanin|德彪西|拉威尔|萨蒂|斯克里亚宾/.test(s)) return 3;
-  if (/chopin|liszt|schumann|schubert|brahms|mendelssohn|tchaikovsky|grieg|肖邦|李斯特|舒曼|舒伯特|勃拉姆斯/.test(s)) return 2;
+  if (
+    /debussy|ravel|satie|scriabin|prokofiev|bartok|rachmanin|德彪西|拉威尔|萨蒂|斯克里亚宾/.test(s)
+  )
+    return 3;
+  if (
+    /chopin|liszt|schumann|schubert|brahms|mendelssohn|tchaikovsky|grieg|肖邦|李斯特|舒曼|舒伯特|勃拉姆斯/.test(
+      s,
+    )
+  )
+    return 2;
   return -1;
 }
 
@@ -4758,7 +5485,12 @@ export function decodeOpuslinV12Performance(
   const gHold = new Uint8Array(gCount);
   const gFermataRest = new Uint8Array(gCount);
   const gDirected = new Uint8Array(gCount);
-  const gHasStream = [new Uint8Array(gCount), new Uint8Array(gCount), new Uint8Array(gCount), new Uint8Array(gCount)];
+  const gHasStream = [
+    new Uint8Array(gCount),
+    new Uint8Array(gCount),
+    new Uint8Array(gCount),
+    new Uint8Array(gCount),
+  ];
   const gPedDepth = new Float64Array(gCount);
   const gPedLift = new Float64Array(gCount);
   const gPedTrough = new Float64Array(gCount);
@@ -4769,7 +5501,12 @@ export function decodeOpuslinV12Performance(
     const [s, e] = spans[g];
     gQ[g] = notes[s].quarter;
     gRefSpq[g] = 60 / (clamp(notes[s].bpm || 100, 30, 260) * calScale);
-    let tSum = 0, dSum = 0, lMax = 0, trSum = 0, cSum = 0, ucSum = 0;
+    let tSum = 0,
+      dSum = 0,
+      lMax = 0,
+      trSum = 0,
+      cSum = 0,
+      ucSum = 0;
     for (let i = s; i < e; i++) {
       const off = i * T;
       const fOff = i * F;
@@ -4821,7 +5558,9 @@ export function decodeOpuslinV12Performance(
       for (let g = 0; g < gCount; g++) {
         const s = spans[g][0];
         derivedBars[g] =
-          noteBarIdx && s < noteBarIdx.length ? noteBarIdx[s] : Math.max(0, Math.trunc(notes[s].bar || 0));
+          noteBarIdx && s < noteBarIdx.length
+            ? noteBarIdx[s]
+            : Math.max(0, Math.trunc(notes[s].bar || 0));
       }
       groupBarIdx = derivedBars;
     }
@@ -4876,7 +5615,7 @@ export function decodeOpuslinV12Performance(
   if (gCount >= 2) {
     const baseStretch = Float64Array.from(gStretch);
     const maxYield = isRomantic ? 1.24 : isClassical ? 1.14 : isBaroque ? 1.08 : 1.18;
-    const turnComfort = isRomantic ? 0.48 : isClassical ? 0.35 : isBaroque ? 0.30 : 0.42;
+    const turnComfort = isRomantic ? 0.48 : isClassical ? 0.35 : isBaroque ? 0.3 : 0.42;
     const shortOrnComfort = isRomantic ? 0.24 : isClassical ? 0.195 : isBaroque ? 0.175 : 0.215;
     const featherAdd = new Float64Array(gCount);
     const featherCap = new Float64Array(gCount);
@@ -4894,8 +5633,7 @@ export function decodeOpuslinV12Performance(
         const fOff = i * F;
         if (nt.notation?.[3] || nt.graceOrder || (nt.notation?.[8] ?? 0) > 0) continue;
         const ornK =
-          nt.ornamentKind ??
-          ((nt.notation?.[0] ?? 0) > 0 || features176[fOff + 59] > 0.5 ? 1 : 0);
+          nt.ornamentKind ?? ((nt.notation?.[0] ?? 0) > 0 || features176[fOff + 59] > 0.5 ? 1 : 0);
         if (ornK < 1 || ornK > 5) continue;
         hasMelodicOrn = true;
         const slotSec = Math.max(0.04, nt.length * gRefSpq[g]);
@@ -4957,7 +5695,7 @@ export function decodeOpuslinV12Performance(
         // Feather poise smoothly into preceding beat (prevents lunging into the ornament)
         // and gently onto the landing beat (allows natural arrival & pulse resumption).
         if (g > 0 && !gHold[g - 1] && gQ[g] - gQ[g - 1] <= 1.05) {
-          featherAdd[g - 1] = Math.max(featherAdd[g - 1], delta * 0.50);
+          featherAdd[g - 1] = Math.max(featherAdd[g - 1], delta * 0.5);
           featherCap[g - 1] = Math.max(featherCap[g - 1], desired * 0.98);
         }
         if (g + 1 < gCount && !gHold[g + 1] && gQ[g + 1] - gQ[g] <= 1.05) {
@@ -4981,13 +5719,19 @@ export function decodeOpuslinV12Performance(
   const gTimeNat = new Float64Array(gCount);
   const gTimeEven = new Float64Array(gCount);
   const gTimeExpr = new Float64Array(gCount);
-  let nat = 0, even = 0, expr = 0, writtenTotal = 0, extraHoldSec = 0, soundingUntilQ = 0;
+  let nat = 0,
+    even = 0,
+    expr = 0,
+    writtenTotal = 0,
+    extraHoldSec = 0,
+    soundingUntilQ = 0;
   for (let g = 0; g < gCount; g++) {
     gTimeNat[g] = nat;
     gTimeEven[g] = even;
     gTimeExpr[g] = expr;
     const [s, e] = spans[g];
-    for (let i = s; i < e; i++) soundingUntilQ = Math.max(soundingUntilQ, notes[i].quarter + notes[i].length);
+    for (let i = s; i < e; i++)
+      soundingUntilQ = Math.max(soundingUntilQ, notes[i].quarter + notes[i].length);
     if (g + 1 >= gCount) break;
     const dq = Math.max(0, gQ[g + 1] - gQ[g]);
     const writtenSpan =
@@ -5022,7 +5766,7 @@ export function decodeOpuslinV12Performance(
   const styleDurMul = Math.pow(2, -clampedBias);
   const hasStyledTempo = styleId !== 0 || Math.abs(clampedBias) > 1e-4;
   const loMul = hasStyledTempo ? 0.76 : 0.82;
-  const hiMul = hasStyledTempo ? 1.30 : 1.22;
+  const hiMul = hasStyledTempo ? 1.3 : 1.22;
   const targetTotal =
     writtenTotal > 0
       ? clamp(writtenTotal * styleDurMul + extraHoldSec, loMul * writtenTotal, hiMul * writtenTotal)
@@ -5060,12 +5804,26 @@ export function decodeOpuslinV12Performance(
     }
   }
   const tempoAnchor: StreamingTempoAnchor = streamTempoAnchor ?? {
-    medLt, natScale, evenScale, exprScale, lockEndNote: 0,
+    medLt,
+    natScale,
+    evenScale,
+    exprScale,
+    lockEndNote: 0,
   };
 
   // True 4-stream independent onset gaps
-  const prevStream = [new Float64Array(gCount), new Float64Array(gCount), new Float64Array(gCount), new Float64Array(gCount)];
-  const nextStream = [new Float64Array(gCount), new Float64Array(gCount), new Float64Array(gCount), new Float64Array(gCount)];
+  const prevStream = [
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+  ];
+  const nextStream = [
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+  ];
   for (let st = 0; st < 4; st++) {
     let lastT = -10.0;
     for (let g = 0; g < gCount; g++) {
@@ -5088,7 +5846,10 @@ export function decodeOpuslinV12Performance(
     let topIdx = s;
     for (let i = s; i < e; i++) {
       if (notes[i].p > notes[topIdx].p) topIdx = i;
-      if ((notes[i].slurBeam?.[0] || notes[i].slurBeam?.[1] || notes[i].slurBeam?.[2]) && !notes[i].notation?.[3]) {
+      if (
+        (notes[i].slurBeam?.[0] || notes[i].slurBeam?.[1] || notes[i].slurBeam?.[2]) &&
+        !notes[i].notation?.[3]
+      ) {
         gInSlur[g] = 1;
       }
       if (notes[i].slurBeam?.[0]) gSlurStart[g] = 1;
@@ -5099,8 +5860,10 @@ export function decodeOpuslinV12Performance(
   for (let g = 0; g < gCount; g++) {
     if (!gInSlur[g]) continue;
     const prevOk = g > 0 && gInSlur[g - 1] && !gSlurStart[g] && gQ[g] - gQ[g - 1] < 1.5;
-    const nextOk = g + 1 < gCount && gInSlur[g + 1] && !gSlurStart[g + 1] && gQ[g + 1] - gQ[g] < 1.5;
-    if (prevOk && nextOk) gVelShift[g] = 0.08 * (gTopVel[g - 1] - gTopVel[g]) + 0.08 * (gTopVel[g + 1] - gTopVel[g]);
+    const nextOk =
+      g + 1 < gCount && gInSlur[g + 1] && !gSlurStart[g + 1] && gQ[g + 1] - gQ[g] < 1.5;
+    if (prevOk && nextOk)
+      gVelShift[g] = 0.08 * (gTopVel[g - 1] - gTopVel[g]) + 0.08 * (gTopVel[g + 1] - gTopVel[g]);
     else if (prevOk) gVelShift[g] = 0.08 * (gTopVel[g - 1] - gTopVel[g]);
     else if (nextOk) gVelShift[g] = 0.08 * (gTopVel[g + 1] - gTopVel[g]);
   }
@@ -5112,12 +5875,16 @@ export function decodeOpuslinV12Performance(
 
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
-    const groupNatScale = lockGroup >= 0 ? (g <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
+    const groupNatScale =
+      lockGroup >= 0 ? (g <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
     const localSpq = gRefSpq[g] * gStretch[g] * groupNatScale;
     const baseT = gTimeNat[g];
     const nextGap = g + 1 < gCount ? Math.max(0.02, gTimeNat[g + 1] - baseT) : 1.0;
-    const isArpChord = e - s >= 2 && (features176[s * F + 80] > 0.5 || Math.abs(features176[s * F + 68]) > 0.5);
-    const maxRoll = isArpChord ? Math.min(0.40, Math.max(0.14, nextGap * 0.85)) : Math.min(0.055, nextGap * 0.35);
+    const isArpChord =
+      e - s >= 2 && (features176[s * F + 80] > 0.5 || Math.abs(features176[s * F + 68]) > 0.5);
+    const maxRoll = isArpChord
+      ? Math.min(0.4, Math.max(0.14, nextGap * 0.85))
+      : Math.min(0.055, nextGap * 0.35);
 
     let topIdxInChord = s;
     let anyStaccInChord = false;
@@ -5136,7 +5903,8 @@ export function decodeOpuslinV12Performance(
         nextStream[st][g] < 1e8 ? Math.max(0.03, nextStream[st][g] - baseT) : 1.0,
       );
       const cant = features176[fOff + 132];
-      const isOrnHost = (nt.ornamentKind ?? 0) > 0 || (nt.notation?.[0] ?? 0) > 0 || features176[fOff + 59] > 0.5;
+      const isOrnHost =
+        (nt.ornamentKind ?? 0) > 0 || (nt.notation?.[0] ?? 0) > 0 || features176[fOff + 59] > 0.5;
       const needOrnCtx = isOrnHost || Boolean(nt.graceOrder) || (nt.notation?.[8] ?? 0) > 0;
       const isFastOrOrn =
         nt.length <= 0.25 ||
@@ -5145,11 +5913,12 @@ export function decodeOpuslinV12Performance(
         features176[fOff + 67] > 0.5 ||
         features176[fOff + 60] > 0.5;
 
-      const maxVrub = cant >= 0.55 && !isFastOrOrn ? Math.min(0.14, stGap * 0.44) : Math.min(0.060, stGap * 0.36);
+      const maxVrub =
+        cant >= 0.55 && !isFastOrOrn ? Math.min(0.14, stGap * 0.44) : Math.min(0.06, stGap * 0.36);
       const maxVasy = Math.min(0.11, stGap * 0.42);
-      const vRubSec = !isArpChord ? clamp(pred12[off + 9] * 0.060, -maxVrub, maxVrub) : 0;
-      const vAsySec = !isArpChord ? clamp(pred12[off + 2] * 0.030, -maxVasy, maxVasy) : 0;
-      const rollSec = e - s >= 2 ? clamp(pred12[off + 3] * 0.050, -maxRoll, maxRoll) : 0;
+      const vRubSec = !isArpChord ? clamp(pred12[off + 9] * 0.06, -maxVrub, maxVrub) : 0;
+      const vAsySec = !isArpChord ? clamp(pred12[off + 2] * 0.03, -maxVasy, maxVasy) : 0;
+      const rollSec = e - s >= 2 ? clamp(pred12[off + 3] * 0.05, -maxRoll, maxRoll) : 0;
       const start = Math.max(0, baseT + vRubSec + vAsySec + rollSec);
 
       const writtenDurSec = Math.max(0.025, nt.length * localSpq);
@@ -5165,10 +5934,10 @@ export function decodeOpuslinV12Performance(
         !nt.notation?.[3] &&
         !nt.notation?.[8];
       const predPed = clamp(gPedDepth[g], 0, 1);
-      if (isSlurLegato && predPed < 0.20 && nt.length >= 0.125) {
-        artFactor = Math.max(artFactor, nt.length >= 0.5 ? 0.92 : 0.90);
+      if (isSlurLegato && predPed < 0.2 && nt.length >= 0.125) {
+        artFactor = Math.max(artFactor, nt.length >= 0.5 ? 0.92 : 0.9);
       }
-      const dur = clamp(writtenDurSec * artFactor, 0.020, Math.max(0.06, writtenDurSec * 2.4));
+      const dur = clamp(writtenDurSec * artFactor, 0.02, Math.max(0.06, writtenDurSec * 2.4));
 
       const rawVel = pred12[off + 0] * 32 + 64 + gVelShift[g];
       const vel = clamp(Math.round(rawVel), 12, 125);
@@ -5179,12 +5948,24 @@ export function decodeOpuslinV12Performance(
         const bi = noteBarIdx && nBars > 0 ? clamp(noteBarIdx[i], 0, nBars - 1) : 0;
         const mpBase = barPlan && nBars > 0 && bi * 10 + 9 < barPlan.length ? bi * 10 : -1;
         const pVel = mpBase >= 0 ? barPlan![mpBase + 0] : pred12[off + 0];
-        const pTmp = mpBase >= 0 ? clamp(0.55 * barPlan![mpBase + 1] + 0.45 * pred12[off + 1], -1.45, 1.45) : clamp(pred12[off + 1], -1.45, 1.45);
-        const pTens = mpBase >= 0 ? clamp(0.55 * barPlan![mpBase + 7] + 0.45 * pred12[off + 11], -1.0, 1.0) : clamp(pred12[off + 11], -1.0, 1.0);
+        const pTmp =
+          mpBase >= 0
+            ? clamp(0.55 * barPlan![mpBase + 1] + 0.45 * pred12[off + 1], -1.45, 1.45)
+            : clamp(pred12[off + 1], -1.45, 1.45);
+        const pTens =
+          mpBase >= 0
+            ? clamp(0.55 * barPlan![mpBase + 7] + 0.45 * pred12[off + 11], -1.0, 1.0)
+            : clamp(pred12[off + 11], -1.0, 1.0);
         const pSep = mpBase >= 0 ? barPlan![mpBase + 4] : 0.25;
         const pAsy = mpBase >= 0 ? barPlan![mpBase + 9] : Math.abs(pred12[off + 9]) * 0.5;
-        const pBreath = mpBase >= 0 ? clamp(0.55 * (-barPlan![mpBase + 8]) - 0.35 * features176[fOff + 99], -1.45, 1.45) : clamp(-0.20 * features176[fOff + 99], -1.45, 1.45);
-        const bClm = barFeatures112 && nBars > 0 ? barFeatures112[bi * B11 + 67] : Math.max(0, pred12[off + 11]);
+        const pBreath =
+          mpBase >= 0
+            ? clamp(0.55 * -barPlan![mpBase + 8] - 0.35 * features176[fOff + 99], -1.45, 1.45)
+            : clamp(-0.2 * features176[fOff + 99], -1.45, 1.45);
+        const bClm =
+          barFeatures112 && nBars > 0
+            ? barFeatures112[bi * B11 + 67]
+            : Math.max(0, pred12[off + 11]);
         const bOcc = features176[fOff + 142];
         const bOrnD = barFeatures112 && nBars > 0 ? barFeatures112[bi * B11 + 94] : 0.15;
         ornamentContext[i] = [
@@ -5192,8 +5973,18 @@ export function decodeOpuslinV12Performance(
           clamp(features176[fOff + 96], 0.0, 1.0),
           clamp(features176[fOff + 99], 0.0, 1.0),
           clamp(pred12[off + 1], -1.45, 1.45),
-          pVel, pTmp, pTens, pSep, pAsy, pBreath,
-          bClm, bOcc, cant, features176[fOff + 139], features176[fOff + 137], bOrnD,
+          pVel,
+          pTmp,
+          pTens,
+          pSep,
+          pAsy,
+          pBreath,
+          bClm,
+          bOcc,
+          cant,
+          features176[fOff + 139],
+          features176[fOff + 137],
+          bOrnD,
         ];
       }
     }
@@ -5212,7 +6003,9 @@ export function decodeOpuslinV12Performance(
       if (mg.unnotatedRollProb >= 0.62) {
         const spanSec = clamp(mg.unnotatedRollSpan, 0.015, Math.min(0.085, nextGap * 0.45));
         const dir = mg.unnotatedRollDir < -0.25 ? -1 : 1;
-        const order = Array.from({ length: e - s }, (_, k) => s + k).sort((a, b) => dir * (notes[a].p - notes[b].p));
+        const order = Array.from({ length: e - s }, (_, k) => s + k).sort(
+          (a, b) => dir * (notes[a].p - notes[b].p),
+        );
         const anchorT = outNotes[order[order.length - 1]].s;
         const accel = clamp(mg.unnotatedRollAccel, -0.8, 0.8);
         const powExp = Math.pow(2.0, -accel * 0.5);
@@ -5245,10 +6038,7 @@ export function decodeOpuslinV12Performance(
       const rawFirstOff = hlArp.offsetsSec[order[0]];
       const rawLastOff = hlArp.offsetsSec[order[kLen - 1]];
       const rawSpan = Math.max(0.012 * (kLen - 1), rawLastOff - rawFirstOff);
-      const maxSafeRoll =
-        g === gCount - 1
-          ? 0.50
-          : Math.min(0.46, Math.max(0.05, nextGap * 0.72));
+      const maxSafeRoll = g === gCount - 1 ? 0.5 : Math.min(0.46, Math.max(0.05, nextGap * 0.72));
       const targetSpan = Math.min(rawSpan, maxSafeRoll);
       const earliestSafe = prevGroupMaxStart >= 0 ? prevGroupMaxStart + 0.035 : 0;
       const preShift = Math.min(
@@ -5266,7 +6056,10 @@ export function decodeOpuslinV12Performance(
           effSpan = Math.max(0.03, Math.min(effSpan, maxEnd - rollStart));
         }
       }
-      const origEnds = Array.from({ length: kLen }, (_, j) => outNotes[s + order[j]].s + outNotes[s + order[j]].d);
+      const origEnds = Array.from(
+        { length: kLen },
+        (_, j) => outNotes[s + order[j]].s + outNotes[s + order[j]].d,
+      );
       const scale = rawSpan > 1e-4 ? effSpan / rawSpan : 1.0;
       const newStarts = new Float64Array(kLen);
       for (let j = 0; j < kLen; j++) {
@@ -5278,7 +6071,8 @@ export function decodeOpuslinV12Performance(
       const actualSpan = newStarts[kLen - 1] - newStarts[0];
       if (actualSpan > effSpan + 0.004 && actualSpan > 0) {
         const sc = effSpan / actualSpan;
-        for (let j = 1; j < kLen; j++) newStarts[j] = newStarts[0] + (newStarts[j] - newStarts[0]) * sc;
+        for (let j = 1; j < kLen; j++)
+          newStarts[j] = newStarts[0] + (newStarts[j] - newStarts[0]) * sc;
       }
       const arrivalT = newStarts[kLen - 1];
       for (let j = 0; j < kLen; j++) {
@@ -5287,7 +6081,11 @@ export function decodeOpuslinV12Performance(
         const minHoldEnd = arrivalT + Math.min(0.24, Math.max(0.08, writtenDurArr[idx] * 0.35));
         const targetEnd = Math.max(origEnds[j], minHoldEnd);
         outNotes[idx].s = ns;
-        outNotes[idx].d = clamp(targetEnd - ns, 0.04, Math.max(0.12, writtenDurArr[idx] * 2.4 + effSpan));
+        outNotes[idx].d = clamp(
+          targetEnd - ns,
+          0.04,
+          Math.max(0.12, writtenDurArr[idx] * 2.4 + effSpan),
+        );
       }
     }
 
@@ -5304,7 +6102,8 @@ export function decodeOpuslinV12Performance(
   const gSuppressBassGraceLift = new Uint8Array(gCount);
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
-    let allG = 1, allS = 1;
+    let allG = 1,
+      allS = 1;
     for (let i = s; i < e; i++) {
       if (!notes[i].notation?.[8] && !notes[i].graceOrder) allG = 0;
       if (!notes[i].notation?.[3]) allS = 0;
@@ -5343,19 +6142,23 @@ export function decodeOpuslinV12Performance(
       for (let g = gStart; g <= gEnd; g++) {
         const [sg, eg] = spans[g];
         for (let i = sg; i < eg; i++) {
-          if (g === gStart && outNotes[i].s < firstGraceEarliest) firstGraceEarliest = outNotes[i].s;
+          if (g === gStart && outNotes[i].s < firstGraceEarliest)
+            firstGraceEarliest = outNotes[i].s;
           if (g === gEnd && outNotes[i].s > lastGraceLatest) lastGraceLatest = outNotes[i].s;
           if (notes[i].p > maxGracePitch) maxGracePitch = notes[i].p;
           if (notes[i].length >= 0.45) anyLongTiedGrace = true;
         }
       }
 
-      const groupNatScale = lockGroup >= 0 ? (gPrinc <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
+      const groupNatScale =
+        lockGroup >= 0 ? (gPrinc <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
       const localSpq = gRefSpq[gPrinc] * gStretch[gPrinc] * groupNatScale;
-      const isBassRolledGrace = maxGracePitch < 60 && (maxGracePitch < minPrincPitch || anyLongTiedGrace);
-      const minGapSec = isBassRolledGrace || anyLongTiedGrace
-        ? clamp(0.062 * clamp(localSpq / 0.85, 1.0, 1.22), 0.062, 0.076)
-        : clamp(0.055 * clamp(localSpq / 0.65, 0.90, 1.18), 0.050, 0.065);
+      const isBassRolledGrace =
+        maxGracePitch < 60 && (maxGracePitch < minPrincPitch || anyLongTiedGrace);
+      const minGapSec =
+        isBassRolledGrace || anyLongTiedGrace
+          ? clamp(0.062 * clamp(localSpq / 0.85, 1.0, 1.22), 0.062, 0.076)
+          : clamp(0.055 * clamp(localSpq / 0.65, 0.9, 1.18), 0.05, 0.065);
 
       const curGap = princEarliest - lastGraceLatest;
       if (curGap < minGapSec) {
@@ -5365,7 +6168,8 @@ export function decodeOpuslinV12Performance(
           const [sPrev, ePrev] = spans[gStart - 1];
           let prevLatest = 0;
           for (let i = sPrev; i < ePrev; i++) prevLatest = Math.max(prevLatest, outNotes[i].s);
-          minAllowedStart = prevLatest + Math.min(0.045, Math.max(0.020, (princEarliest - prevLatest) * 0.22));
+          minAllowedStart =
+            prevLatest + Math.min(0.045, Math.max(0.02, (princEarliest - prevLatest) * 0.22));
         }
         const maxShiftEarlier = Math.max(0, firstGraceEarliest - minAllowedStart);
         const shiftEarlier = Math.min(deficit, maxShiftEarlier);
@@ -5421,7 +6225,7 @@ export function decodeOpuslinV12Performance(
     for (let i = s1; i < e1; i++) nextStrike = Math.min(nextStrike, outNotes[i].s);
     for (let i = s0; i < e0; i++) {
       if (outNotes[i].s < nextStrike && notes[i].length <= 0.35) {
-        outNotes[i].d = Math.min(outNotes[i].d, Math.max(0.032, nextStrike - outNotes[i].s + 0.010));
+        outNotes[i].d = Math.min(outNotes[i].d, Math.max(0.032, nextStrike - outNotes[i].s + 0.01));
       }
     }
   }
@@ -5429,16 +6233,21 @@ export function decodeOpuslinV12Performance(
   // Campaign A Continuous Sustain Pedal (`ch5 -> CC64`, `ch7`/`ch8` calibrated) + Una Corda CC67
   const gScoreRestBeforeQ = new Float64Array(gCount);
   const gPrevWrittenEndT = new Float64Array(gCount);
-  let scoreSoundUntilQ = 0, writtenSoundUntilT = 0;
+  let scoreSoundUntilQ = 0,
+    writtenSoundUntilT = 0;
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
     gScoreRestBeforeQ[g] = g > 0 ? Math.max(0, gQ[g] - scoreSoundUntilQ) : 0;
     gPrevWrittenEndT[g] = writtenSoundUntilT;
-    const groupNatScale = lockGroup >= 0 ? (g <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
+    const groupNatScale =
+      lockGroup >= 0 ? (g <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
     const localSpq = gRefSpq[g] * gStretch[g] * groupNatScale;
     for (let i = s; i < e; i++) {
       scoreSoundUntilQ = Math.max(scoreSoundUntilQ, notes[i].quarter + notes[i].length);
-      writtenSoundUntilT = Math.max(writtenSoundUntilT, outNotes[i].s + Math.max(0.025, notes[i].length * localSpq));
+      writtenSoundUntilT = Math.max(
+        writtenSoundUntilT,
+        outNotes[i].s + Math.max(0.025, notes[i].length * localSpq),
+      );
     }
   }
 
@@ -5447,7 +6256,7 @@ export function decodeOpuslinV12Performance(
   for (let g = 0; g + 1 < gCount; g++) {
     if (gIsGrace[g] && !gIsGrace[g + 1] && !gAllStacc[g + 1] && gQ[g + 1] - gQ[g] <= 0.26) {
       if (pedDepthPlan[g] >= 0.2 && pedDepthPlan[g + 1] < Math.max(0.24, pedDepthPlan[g])) {
-        pedDepthPlan[g + 1] = Math.max(pedDepthPlan[g + 1], Math.max(pedDepthPlan[g], 0.30));
+        pedDepthPlan[g + 1] = Math.max(pedDepthPlan[g + 1], Math.max(pedDepthPlan[g], 0.3));
         if (!gSuppressBassGraceLift[g + 1]) {
           pedLiftPlan[g + 1] = Math.max(pedLiftPlan[g + 1], 0.65);
         }
@@ -5466,14 +6275,23 @@ export function decodeOpuslinV12Performance(
     }
   }
   if (
-    gCount >= 3 && !gIsGrace[0] && !gAllStacc[0] && notes[spans[0][0]].length >= 0.7 &&
-    gIsGrace[1] && !gIsGrace[2] && gScoreRestBeforeQ[1] <= 0.15 && pedDepthPlan[0] < 0.2 && pedDepthPlan[2] >= 0.24
+    gCount >= 3 &&
+    !gIsGrace[0] &&
+    !gAllStacc[0] &&
+    notes[spans[0][0]].length >= 0.7 &&
+    gIsGrace[1] &&
+    !gIsGrace[2] &&
+    gScoreRestBeforeQ[1] <= 0.15 &&
+    pedDepthPlan[0] < 0.2 &&
+    pedDepthPlan[2] >= 0.24
   ) {
     pedDepthPlan[0] = Math.max(pedDepthPlan[0], Math.min(0.36, pedDepthPlan[2]));
   }
 
   const pedals: Pedal[] = [];
-  let curPedal = 0, lastRefreshT = -10, lastEmitT = -1;
+  let curPedal = 0,
+    lastRefreshT = -10,
+    lastEmitT = -1;
   const emitPedal = (time: number, value: number) => {
     const t = Math.max(lastEmitT + 0.002, Math.max(0, time));
     const v = clamp(Math.round(value), 0, 127);
@@ -5482,9 +6300,10 @@ export function decodeOpuslinV12Performance(
     curPedal = v;
     lastEmitT = t;
   };
-  let curUc = 0, lastUcT = -1;
+  let curUc = 0,
+    lastUcT = -1;
   const emitUnaCorda = (time: number, value: number) => {
-    const t = Math.max(lastUcT + 0.010, Math.max(0, time));
+    const t = Math.max(lastUcT + 0.01, Math.max(0, time));
     const v = clamp(Math.round(value), 0, 127);
     if (Math.abs(v - curUc) < 18 && !(v === 0 && curUc > 0)) return;
     pedals.push({ time: t, value: v, number: 67 });
@@ -5496,7 +6315,9 @@ export function decodeOpuslinV12Performance(
   // and `tre corde` -> score CC67 === 0) alongside Mode A Pure-HL Una Corda (`gUnaCorda`) so
   // scores like Debussy's Clair de lune (`con sordina`) keep their muted velvet opening color
   // while explicit `tre corde` cleanly releases the soft pedal.
-  const scoreCc67 = (score.pedals ?? []).filter((p) => p.number === 67).sort((a, b) => a.time - b.time);
+  const scoreCc67 = (score.pedals ?? [])
+    .filter((p) => p.number === 67)
+    .sort((a, b) => a.time - b.time);
   let scoreCc67Idx = 0;
   let scoreUcState: 'none' | 'una_corda' | 'tre_corde' = 'none';
 
@@ -5504,11 +6325,14 @@ export function decodeOpuslinV12Performance(
     const [s, e] = spans[g];
     const t = gTimeNat[g];
     const nextGap = g + 1 < gCount ? Math.max(0.03, gTimeNat[g + 1] - t) : 1.0;
-    let earliestStrike = t, maxVel = 0, anySlurInterior = false;
+    let earliestStrike = t,
+      maxVel = 0,
+      anySlurInterior = false;
     for (let i = s; i < e; i++) {
       earliestStrike = Math.min(earliestStrike, outNotes[i].s);
       if (outNotes[i].v > maxVel) maxVel = outNotes[i].v;
-      if ((notes[i].slurBeam?.[0] || notes[i].slurBeam?.[1]) && !notes[i].slurBeam?.[2]) anySlurInterior = true;
+      if ((notes[i].slurBeam?.[0] || notes[i].slurBeam?.[1]) && !notes[i].slurBeam?.[2])
+        anySlurInterior = true;
     }
 
     if (scoreCc67.length > 0) {
@@ -5520,14 +6344,16 @@ export function decodeOpuslinV12Performance(
     }
     const ucPred =
       scoreUcState === 'una_corda'
-        ? (maxVel < 86 ? Math.max(gUnaCorda[g], 0.62) : gUnaCorda[g])
+        ? maxVel < 86
+          ? Math.max(gUnaCorda[g], 0.62)
+          : gUnaCorda[g]
         : scoreUcState === 'tre_corde'
           ? 0
           : gUnaCorda[g];
     if (maxVel >= 84 || ucPred < 0.28) {
       if (curUc > 0) emitUnaCorda(earliestStrike - 0.012, 0);
     } else if (ucPred >= 0.46) {
-      emitUnaCorda(earliestStrike - 0.010, clamp(Math.round(ucPred * 127), 58, 127));
+      emitUnaCorda(earliestStrike - 0.01, clamp(Math.round(ucPred * 127), 58, 127));
     }
 
     const scoreRestQ = gScoreRestBeforeQ[g];
@@ -5541,10 +6367,12 @@ export function decodeOpuslinV12Performance(
     const minPedalDepth = 0.18;
     let targetCC = 0;
     if (effectiveDepth >= minPedalDepth) {
-      targetCC = Math.round(24 + ((effectiveDepth - minPedalDepth) / (1.0 - minPedalDepth)) * (127 - 24));
+      targetCC = Math.round(
+        24 + ((effectiveDepth - minPedalDepth) / (1.0 - minPedalDepth)) * (127 - 24),
+      );
     }
 
-    const catchDelay = clamp(gPedCatch[g] * 0.100, 0.016, Math.min(0.095, nextGap * 0.58));
+    const catchDelay = clamp(gPedCatch[g] * 0.1, 0.016, Math.min(0.095, nextGap * 0.58));
     const heldTooLong = curPedal > 0 && t - lastRefreshT >= 3.8;
 
     if (isRestBefore && curPedal > 0) {
@@ -5557,7 +6385,11 @@ export function decodeOpuslinV12Performance(
       lastRefreshT = t;
     } else if (liftProb >= liftThreshold || heldTooLong) {
       const trough = gPedTrough[g];
-      const harmClash = Math.max(features176[s * F + 77], features176[s * F + 123], features176[s * F + 162]);
+      const harmClash = Math.max(
+        features176[s * F + 77],
+        features176[s * F + 123],
+        features176[s * F + 162],
+      );
       const useFlutter =
         !isBaroque &&
         !isClassical &&
@@ -5576,7 +6408,7 @@ export function decodeOpuslinV12Performance(
       }
       lastRefreshT = t;
     } else if (Math.abs(targetCC - curPedal) >= 4) {
-      emitPedal(earliestStrike + 0.020, targetCC);
+      emitPedal(earliestStrike + 0.02, targetCC);
     }
   }
 

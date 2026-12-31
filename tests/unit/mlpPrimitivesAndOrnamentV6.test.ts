@@ -194,7 +194,11 @@ describe('mlpPrimitives', () => {
     // Manually compute expected forward pass
     let h = silu(layerNorm(linear(inp, weights.inW, weights.inB), weights.inLnW, weights.inLnB));
     const blk = weights.blocks[0];
-    const f2 = linear(silu(linear(layerNorm(h, blk.lnW, blk.lnB), blk.fc1W, blk.fc1B)), blk.fc2W, blk.fc2B);
+    const f2 = linear(
+      silu(linear(layerNorm(h, blk.lnW, blk.lnB), blk.fc1W, blk.fc1B)),
+      blk.fc2W,
+      blk.fc2B,
+    );
     h = Float32Array.from([h[0] + f2[0], h[1] + f2[1]]);
     const expected = linear(layerNorm(h, weights.fLnW, weights.fLnB), weights.headW, weights.headB);
 
@@ -269,7 +273,16 @@ describe('NeuralOrnamentEngineV6 and numerical parity across refactored modules'
     };
 
     const withoutJoint = realizeOrnamentNeuralV6(host, mark, undefined, nextNote, engine, 1, 0);
-    const withJoint = realizeOrnamentNeuralV6(host, mark, undefined, nextNote, engine, 1, 0, [0.8, 0.9, 1.0, -0.3]);
+    const withJoint = realizeOrnamentNeuralV6(
+      host,
+      mark,
+      undefined,
+      nextNote,
+      engine,
+      1,
+      0,
+      [0.8, 0.9, 1.0, -0.3],
+    );
     expect(withoutJoint).not.toBeNull();
     expect(withJoint).not.toBeNull();
     expect(withJoint!.length).toBeGreaterThanOrEqual(10);
@@ -286,10 +299,10 @@ describe('NeuralOrnamentEngineV6 and numerical parity across refactored modules'
     expect(p6.landing).toBe(0.7177078736179062);
     expect(p6.legato).toBe(1.4121824270548942);
     expect(Array.from(p6.timing16)).toEqual([
-      0, 0.12276342511177063, 0.22354307770729065, 0.3018367290496826,
-      0.36135226488113403, 0.4072438180446625, 0.444396048784256, 0.4768601059913635,
-      0.5080283284187317, 0.5410688519477844, 0.5794445276260376, 0.6273154020309448,
-      0.689601719379425, 0.7712357640266418, 0.8752404451370239, 1,
+      0, 0.12276342511177063, 0.22354307770729065, 0.3018367290496826, 0.36135226488113403,
+      0.4072438180446625, 0.444396048784256, 0.4768601059913635, 0.5080283284187317,
+      0.5410688519477844, 0.5794445276260376, 0.6273154020309448, 0.689601719379425,
+      0.7712357640266418, 0.8752404451370239, 1,
     ]);
     expect(Array.from(p6.vel16)).toEqual([
       0.7084897756576538, 0.7093239426612854, 0.6290886998176575, 0.42121827602386475,

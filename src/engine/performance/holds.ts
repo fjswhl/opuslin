@@ -19,12 +19,18 @@ export const metronomeMidi = new WeakSet<Midi>();
 export const writtenPedalsByScore = new WeakMap<Midi, Pedal[]>();
 
 export function indexHolds(score: Midi, marks?: PerformanceMarks) {
-  const notes = score.tracks.flatMap(track => track.notes).sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
+  const notes = score.tracks
+    .flatMap((track) => track.notes)
+    .sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
   const holds: WrittenHold[] = [];
   for (const [index, note] of notes.entries()) {
     const mark = marks?.get(note);
     const tied = !!mark?.tied;
-    if (!tied && (note.durationTicks < 2 * score.header.ppq || mark?.notation[3] || mark?.graceOrder)) continue;
+    if (
+      !tied &&
+      (note.durationTicks < 2 * score.header.ppq || mark?.notation[3] || mark?.graceOrder)
+    )
+      continue;
     holds.push({ index, pitch: note.midi, start: note.time, end: note.time + note.duration, tied });
   }
   holdsByScore.set(score, holds);
@@ -48,7 +54,8 @@ export function holdWrittenNotes(score: Midi, notes: SimpleNote[]): SimpleNote[]
     next.set(n.p, n.s);
     if (holds[cursor].index !== i) continue;
     const hold = holds[cursor--];
-    if (n.p !== hold.pitch || n.scoreTime == null || Math.abs(n.scoreTime - hold.start) > 0.001) continue;
+    if (n.p !== hold.pitch || n.scoreTime == null || Math.abs(n.scoreTime - hold.start) > 0.001)
+      continue;
     const span = clock(hold.end) - n.s;
     // Leave ordinary long notes some articulation and the same 15 ms
     // clearance before a repeated key that we use for rolled chords.

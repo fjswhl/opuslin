@@ -144,7 +144,7 @@ const DEFAULT_LOG_SEMI_FB: SparseFilterbank = buildLogSemiFilterbank(0);
 
 /** Wrap a cent offset into `[-50, +50)`. */
 function wrapHalfSemitoneCents(cents: number): number {
-  let r = ((cents + 50) % 100 + 100) % 100 - 50;
+  let r = ((((cents + 50) % 100) + 100) % 100) - 50;
   if (r < -50) r += 100;
   return r;
 }
@@ -390,7 +390,10 @@ export class NeuralAcousticFrontend {
       const delta = wrapHalfSemitoneCents(estModCents - wrapHalfSemitoneCents(this.tuningCents));
       // Hysteresis: ignore tiny jitter (< 2c) once locked
       if (Math.abs(delta) >= 1.5) {
-        const next = Math.max(-TUNING_MAX_CENTS, Math.min(TUNING_MAX_CENTS, this.tuningCents + delta * 0.22));
+        const next = Math.max(
+          -TUNING_MAX_CENTS,
+          Math.min(TUNING_MAX_CENTS, this.tuningCents + delta * 0.22),
+        );
         this.tuningCents = Math.abs(next) < 3.0 ? next * 0.6 : next;
       }
     }
@@ -415,9 +418,15 @@ export class NeuralAcousticFrontend {
     if (hopRms > this.agcRef) {
       this.agcRef = this.agcRef * (1 - AGC_ALPHA_UP) + hopRms * AGC_ALPHA_UP;
     } else {
-      this.agcRef = Math.max(AGC_FLOOR_RMS, this.agcRef * (1 - AGC_ALPHA_DOWN) + hopRms * AGC_ALPHA_DOWN);
+      this.agcRef = Math.max(
+        AGC_FLOOR_RMS,
+        this.agcRef * (1 - AGC_ALPHA_DOWN) + hopRms * AGC_ALPHA_DOWN,
+      );
     }
-    const scale = Math.min(50.0, Math.max(0.25, AGC_TARGET_RMS / Math.max(AGC_FLOOR_RMS, this.agcRef)));
+    const scale = Math.min(
+      50.0,
+      Math.max(0.25, AGC_TARGET_RMS / Math.max(AGC_FLOOR_RMS, this.agcRef)),
+    );
     const logScale = LOG_C * scale;
 
     // Compute BOTH long pitch & short transient spectra in a single 2048-pt FFT
@@ -450,7 +459,13 @@ export class NeuralAcousticFrontend {
     this.xWin.copyWithin(0, N_FREQ_BINS, chStride);
     this.xWin.copyWithin(chStride, chStride + N_FREQ_BINS, 2 * chStride);
     projectFilterbank(this.mag, this.fb, logScale, this.xWin, (CONV_TIME_CTX - 1) * N_FREQ_BINS);
-    projectFilterbank(this.magShort, this.fb, logScale, this.xWin, chStride + (CONV_TIME_CTX - 1) * N_FREQ_BINS);
+    projectFilterbank(
+      this.magShort,
+      this.fb,
+      logScale,
+      this.xWin,
+      chStride + (CONV_TIME_CTX - 1) * N_FREQ_BINS,
+    );
 
     return scale;
   }
@@ -499,9 +514,7 @@ export class NeuralAcousticFrontend {
     }
 
     const isSilent =
-      hopRms < 0.00025 ||
-      activity < 0.30 ||
-      (activity < 0.50 && maxFrame < 0.25 && maxOnset < 0.25);
+      hopRms < 0.00025 || activity < 0.3 || (activity < 0.5 && maxFrame < 0.25 && maxOnset < 0.25);
 
     return {
       timeSec: frameTime,
@@ -526,7 +539,9 @@ export class NeuralAcousticFrontend {
     const runSync = this.runner.runStepSync;
     const xFrame = this.runner.xFrameView;
     if (!runSync || !xFrame) {
-      throw new Error('NeuralAcousticFrontend.processSamples requires a synchronous NeuralStepRunner (use processSamplesAsync for async runners)');
+      throw new Error(
+        'NeuralAcousticFrontend.processSamples requires a synchronous NeuralStepRunner (use processSamplesAsync for async runners)',
+      );
     }
     const out: AcousticObservation[] = [];
     const mask = N_FFT - 1;
@@ -542,7 +557,16 @@ export class NeuralAcousticFrontend {
         const scale = this.pushFeatureFrame(hopRms, xFrame);
         const frameTime = startTimeSec + (i + 1) / this.sampleRate;
         const step = runSync.call(this.runner);
-        out.push(this.buildObservation(frameTime, hopRms, scale, step.onsetProb, step.frameProb, step.activityProb));
+        out.push(
+          this.buildObservation(
+            frameTime,
+            hopRms,
+            scale,
+            step.onsetProb,
+            step.frameProb,
+            step.activityProb,
+          ),
+        );
       }
     }
 
@@ -553,7 +577,10 @@ export class NeuralAcousticFrontend {
    * Feed raw 22.05 kHz mono PCM and run 1-frame stateful inference per completed 512-sample hop.
    * Uses the synchronous zero-copy fast path automatically when supported by the runner.
    */
-  async processSamplesAsync(pcm: Float32Array, startTimeSec: number): Promise<AcousticObservation[]> {
+  async processSamplesAsync(
+    pcm: Float32Array,
+    startTimeSec: number,
+  ): Promise<AcousticObservation[]> {
     if (this.isSync) {
       return this.processSamples(pcm, startTimeSec);
     }
@@ -573,7 +600,16 @@ export class NeuralAcousticFrontend {
 
         const step = await this.runner.runStep(this.xWin, this.hState);
         this.hState.set(step.hOut);
-        out.push(this.buildObservation(frameTime, hopRms, scale, step.onsetProb, step.frameProb, step.activityProb));
+        out.push(
+          this.buildObservation(
+            frameTime,
+            hopRms,
+            scale,
+            step.onsetProb,
+            step.frameProb,
+            step.activityProb,
+          ),
+        );
       }
     }
 

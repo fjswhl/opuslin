@@ -8,7 +8,9 @@ import {
 describe('scripts/early-hints (Cloudflare 103 Early Hints & CDN dns-prefetch)', () => {
   it('normalizes external HTTPS R2 origins and skips empty, non-HTTPS, or same-origin values', () => {
     expect(normalizeDnsPrefetchOrigin('https://cdn.opuslin.uk')).toBe('https://cdn.opuslin.uk');
-    expect(normalizeDnsPrefetchOrigin('  https://cdn.opuslin.uk/assets/  ')).toBe('https://cdn.opuslin.uk');
+    expect(normalizeDnsPrefetchOrigin('  https://cdn.opuslin.uk/assets/  ')).toBe(
+      'https://cdn.opuslin.uk',
+    );
     expect(normalizeDnsPrefetchOrigin('https://opuslin.uk')).toBeNull();
     expect(normalizeDnsPrefetchOrigin('http://cdn.opuslin.uk')).toBeNull();
     expect(normalizeDnsPrefetchOrigin('')).toBeNull();

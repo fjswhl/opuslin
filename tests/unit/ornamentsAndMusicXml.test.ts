@@ -159,9 +159,13 @@ describe('MusicXML trill stop & unslashed grace note fixes', () => {
     const prevDom = globalThis.DOMParser;
     (globalThis as unknown as { DOMParser: typeof DOMParser }).DOMParser = DOMParser;
     try {
-      const file = new File([MAIDENS_PRAYER_M12_XML], 'maidens_m12.musicxml', { type: 'application/xml' });
+      const file = new File([MAIDENS_PRAYER_M12_XML], 'maidens_m12.musicxml', {
+        type: 'application/xml',
+      });
       const parsed = await parseMusicXmlFile(file);
-      const notes = parsed.midi.tracks.flatMap((t) => t.notes).sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
+      const notes = parsed.midi.tracks
+        .flatMap((t) => t.notes)
+        .sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
 
       // Exactly 1 trill on Bb5 (MIDI 82, flagged nachschlag due to closing graces); resolution Eb6 (MIDI 87) MUST NOT be trilled!
       const trills = parsed.ornaments!.filter((o) => o.kind === 'trill');
@@ -171,13 +175,15 @@ describe('MusicXML trill stop & unslashed grace note fixes', () => {
       // 4 unslashed 32nd grace notes emitted as grouped appoggiaturas for OrnamentNetV11 ctx[42]
       const graceOrns = parsed.ornaments!.filter((o) => o.kind === 'appoggiatura');
       expect(graceOrns).toHaveLength(4);
-      expect(graceOrns.every((g) => g.group !== undefined && g.group === graceOrns[0].group)).toBe(true);
+      expect(graceOrns.every((g) => g.group !== undefined && g.group === graceOrns[0].group)).toBe(
+        true,
+      );
 
       // 4 unslashed 32nd grace notes (A5=81, Bb5=82, G6=91, F6=89) must each get lyrical >= 0.10 beat (~75ms+ at 80 BPM)
       const graces = notes.slice(1, 5);
       expect(graces.map((g) => g.midi)).toEqual([81, 82, 91, 89]);
       for (const g of graces) {
-        expect(g.durationTicks / parsed.midi.header.ppq).toBeGreaterThanOrEqual(0.10);
+        expect(g.durationTicks / parsed.midi.header.ppq).toBeGreaterThanOrEqual(0.1);
       }
       // Landing Eb6 (MIDI 87) remains intact as a single quarter note
       expect(notes[5].midi).toBe(87);
@@ -190,7 +196,9 @@ describe('MusicXML trill stop & unslashed grace note fixes', () => {
     const prevDom = globalThis.DOMParser;
     (globalThis as unknown as { DOMParser: typeof DOMParser }).DOMParser = DOMParser;
     try {
-      const file = new File([WALDSTEIN_TIED_TRILL_XML], 'waldstein.musicxml', { type: 'application/xml' });
+      const file = new File([WALDSTEIN_TIED_TRILL_XML], 'waldstein.musicxml', {
+        type: 'application/xml',
+      });
       const parsed = await parseMusicXmlFile(file);
       expect(parsed.ornaments).toHaveLength(1);
       expect(parsed.ornaments![0].pitch).toBe(79);
@@ -442,11 +450,22 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
       { p: 72, s: 0.3, d: 0.67, v: 64 },
     ];
 
-    const restored = restorePerformance(midi, principals, arps, defaultArpeggioMs, [], 0, 0, true, 2);
+    const restored = restorePerformance(
+      midi,
+      principals,
+      arps,
+      defaultArpeggioMs,
+      [],
+      0,
+      0,
+      true,
+      2,
+    );
     expect(restored.notes[0].s).toBeCloseTo(principals[0].s, 5);
     expect(restored.notes[3].s).toBeCloseTo(principals[3].s, 5);
     expect(restored.notes[3].s - restored.notes[0].s).toBeGreaterThan(0.2);
-    for (let k = 1; k < 4; k++) expect(restored.notes[k].s).toBeGreaterThan(restored.notes[k - 1].s);
+    for (let k = 1; k < 4; k++)
+      expect(restored.notes[k].s).toBeGreaterThan(restored.notes[k - 1].s);
   });
 
   it('realizes long Romantic trills at sparkling piano speed and aligns final pitch to resolution', () => {
@@ -510,7 +529,14 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
       quarterSeconds: 0.5,
       period: 'baroque',
     };
-    const mordent = realizeOrnamentNeuralV6({ p: 72, s: 0, d: 0.25, v: 70 }, mordentMark, undefined, undefined, engine, 0);
+    const mordent = realizeOrnamentNeuralV6(
+      { p: 72, s: 0, d: 0.25, v: 70 },
+      mordentMark,
+      undefined,
+      undefined,
+      engine,
+      0,
+    );
     expect(mordent).not.toBeNull();
     expect(mordent!.every((n) => !n.softRepeat)).toBe(true);
 
@@ -568,21 +594,31 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
 
       // Verify modelScore assigns ornamentKind === 6 for tremolos (un-zeroing f176[:, 166..167]!)
       const { modelScore } = await import('../../src/engine/performance/client');
-      const { extractOpuslinV11Features } = await import('../../src/engine/performance/opuslinPerformerV11');
-      const mScore = modelScore(parsed.midi, 'Franz Schubert', parsed.performanceMarks, parsed.ornaments);
+      const { extractOpuslinV11Features } = await import(
+        '../../src/engine/performance/opuslinPerformerV11'
+      );
+      const mScore = modelScore(
+        parsed.midi,
+        'Franz Schubert',
+        parsed.performanceMarks,
+        parsed.ornaments,
+      );
       expect(mScore.notes[trem!.index].ornamentKind).toBe(6);
       const ext = extractOpuslinV11Features(mScore);
       expect(ext.features[trem!.index * 176 + 166]).toBe(1);
       expect(ext.features[trem!.index * 176 + 167]).toBe(1);
 
       // Build a v11 (in_dim=44) engine spy that records ctx[40..43] and emits non-flat timing16 & hostStretch
-      const z1d = (n: number, val = 0) => ({ shape: [n], b64: encodeF16Array(new Array(n).fill(val)) });
+      const z1d = (n: number, val = 0) => ({
+        shape: [n],
+        b64: encodeF16Array(new Array(n).fill(val)),
+      });
       const z2d = (r: number, c: number) => ({ shape: [r, c], b64: btoa('\0'.repeat(r * c * 2)) });
       const headBias = new Array(36).fill(0);
       headBias[0] = 3.5; // kPred ~ 11
       headBias[1] = 0.8;
       // Curved timing16 (dtMax/dtMin > 1.4) + positive hostStretch
-      for (let i = 0; i < 15; i++) headBias[2 + i] = i < 3 ? 0.35 : i > 11 ? 0.30 : -0.15;
+      for (let i = 0; i < 15; i++) headBias[2 + i] = i < 3 ? 0.35 : i > 11 ? 0.3 : -0.15;
       headBias[34] = 0.85; // hostStretch ~ +0.17
       const v11Engine = new NeuralOrnamentEngineV6({
         version: 11,
@@ -628,7 +664,12 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
       setOrnamentNetV6(v11Engine);
 
       const baseNotes: SimpleNote[] = mScore.notes.map((n, i) => ({
-        p: n.p, s: n.s, d: n.d, v: n.v, scoreTime: n.s, scoreIndex: i,
+        p: n.p,
+        s: n.s,
+        d: n.d,
+        v: n.v,
+        scoreTime: n.s,
+        scoreIndex: i,
       }));
       const realized = playOrnaments(baseNotes, parsed.ornaments!, 7, 0, undefined, 0);
       // 1 tremolo (1 -> 8) + 2 graces (1 -> 1 each) + 2 principals = 12 notes, zero wrong pitches!
@@ -642,8 +683,16 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
       const hostTT: SimpleNote = { p: 79, s: 1.0, d: 1.2, v: 74, scoreTime: 1.0, scoreIndex: 0 };
       const nextTT: SimpleNote = { p: 77, s: 2.5, d: 0.5, v: 70, scoreTime: 2.5, scoreIndex: 1 };
       const markTT: ScoreOrnament = {
-        kind: 'trill', index: 0, pitch: 79, upper: 81, lower: 77, next: 1,
-        writtenDuration: 1.2, writtenGap: 1.5, quarterSeconds: 0.6, period: 'romantic',
+        kind: 'trill',
+        index: 0,
+        pitch: 79,
+        upper: 81,
+        lower: 77,
+        next: 1,
+        writtenDuration: 1.2,
+        writtenGap: 1.5,
+        quarterSeconds: 0.6,
+        period: 'romantic',
         tailTurn: { offset: 0.72, upper: 81, lower: 77 },
       };
       const ttOut = realizeOrnamentNeuralV6(hostTT, markTT, undefined, nextTT, v11Engine, 0);
@@ -655,16 +704,41 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
       // pred.hostStretch safely expands/contracts span within slack without shifting host.s or colliding with next.s
       const mkStretchEng = (hs: number) =>
         Object.assign(Object.create(Object.getPrototypeOf(v11Engine)), v11Engine, {
-          predict: (ctx: Float32Array, sid?: number) => ({ ...origPred(ctx, sid), hostStretch: hs }),
+          predict: (ctx: Float32Array, sid?: number) => ({
+            ...origPred(ctx, sid),
+            hostStretch: hs,
+          }),
         }) as NeuralOrnamentEngineV6;
       const turnHost: SimpleNote = { p: 74, s: 2.0, d: 0.7, v: 72, scoreTime: 2.0, scoreIndex: 0 };
       const turnNext: SimpleNote = { p: 76, s: 3.0, d: 0.5, v: 72, scoreTime: 3.0, scoreIndex: 1 };
       const turnMark: ScoreOrnament = {
-        kind: 'turn', index: 0, pitch: 74, upper: 76, lower: 72, next: 1,
-        writtenDuration: 0.7, writtenGap: 1.0, quarterSeconds: 0.5, period: 'romantic',
+        kind: 'turn',
+        index: 0,
+        pitch: 74,
+        upper: 76,
+        lower: 72,
+        next: 1,
+        writtenDuration: 0.7,
+        writtenGap: 1.0,
+        quarterSeconds: 0.5,
+        period: 'romantic',
       };
-      const negOut = realizeOrnamentNeuralV6(turnHost, turnMark, undefined, turnNext, mkStretchEng(-0.2), 0)!;
-      const posOut = realizeOrnamentNeuralV6(turnHost, turnMark, undefined, turnNext, mkStretchEng(+0.2), 0)!;
+      const negOut = realizeOrnamentNeuralV6(
+        turnHost,
+        turnMark,
+        undefined,
+        turnNext,
+        mkStretchEng(-0.2),
+        0,
+      )!;
+      const posOut = realizeOrnamentNeuralV6(
+        turnHost,
+        turnMark,
+        undefined,
+        turnNext,
+        mkStretchEng(+0.2),
+        0,
+      )!;
       const negEnd = negOut[negOut.length - 1].s + negOut[negOut.length - 1].d;
       const posEnd = posOut[posOut.length - 1].s + posOut[posOut.length - 1].d;
       expect(posOut[0].s).toBe(turnHost.s);
@@ -676,8 +750,13 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
   });
 
   it('extracts LilyPond grace ornaments via mergeGraceOrnaments on bundled Schumann Träumerei without chopping tied held bass graces', () => {
-    const ly = readFileSync(resolve('catalog/seed/files/schumann/schumann_traumerei_op15_no7.ly'), 'utf8');
-    const midi = new Midi(readFileSync(resolve('src/assets/score-playback/schumann_traumerei.mid')));
+    const ly = readFileSync(
+      resolve('catalog/seed/files/schumann/schumann_traumerei_op15_no7.ly'),
+      'utf8',
+    );
+    const midi = new Midi(
+      readFileSync(resolve('src/assets/score-playback/schumann_traumerei.mid')),
+    );
     const exprText = JSON.parse(
       readFileSync(resolve('src/assets/score-playback/schumann_traumerei.expression.json'), 'utf8'),
     ) as string;
@@ -696,13 +775,22 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
   });
 
   it('keeps Romantic turns, pralls, and short trills lyrical without pedaled-duration rushing or dead freezes, and preserves long Nachschlag trill flow', async () => {
-    const { realizeOrnamentMicroGestureV12 } = await import('../../src/engine/performance/ornamentNetV6');
+    const { realizeOrnamentMicroGestureV12 } = await import(
+      '../../src/engine/performance/ornamentNetV6'
+    );
     setOrnamentNetV6(null);
 
     // 1. Chopin Op. 9 No. 2 Bar 2 / Bar 26 style turn on an eighth note (`writtenGap=0.45s`)
     //    even when sustain pedal shortens `host.d` to `0.18s` and neural `raw44` predicts extreme landing!
     const turnHost: SimpleNote = { p: 72, s: 7.4, d: 0.18, v: 66, scoreTime: 6.818, scoreIndex: 0 };
-    const turnNext: SimpleNote = { p: 84, s: 7.85, d: 0.65, v: 78, scoreTime: 7.273, scoreIndex: 1 };
+    const turnNext: SimpleNote = {
+      p: 84,
+      s: 7.85,
+      d: 0.65,
+      v: 78,
+      scoreTime: 7.273,
+      scoreIndex: 1,
+    };
     const turnMark: ScoreOrnament = {
       kind: 'turn',
       index: 0,
@@ -712,7 +800,7 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
       next: 1,
       writtenDuration: 0.45,
       writtenGap: 0.45,
-      quarterSeconds: 0.90,
+      quarterSeconds: 0.9,
       period: 'romantic',
     };
     // Test BOTH extreme-low landing (-1.2) and extreme-high landing (+2.0) + spiky timing16
@@ -721,7 +809,14 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
       raw44[0] = Math.log2(6);
       raw44[1] = landLogit;
       for (let i = 0; i < 15; i++) raw44[2 + i] = i % 2 === 0 ? 1.4 : -1.2;
-      const out = realizeOrnamentMicroGestureV12(turnHost, turnMark, undefined, turnNext, raw44, 0)!;
+      const out = realizeOrnamentMicroGestureV12(
+        turnHost,
+        turnMark,
+        undefined,
+        turnNext,
+        raw44,
+        0,
+      )!;
       expect(out).toHaveLength(4);
       const iois = [out[1].s - out[0].s, out[2].s - out[1].s, out[3].s - out[2].s];
       const tail = turnNext.s - out[3].s;
@@ -733,7 +828,9 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
     }
 
     // Rule fallback (`playOrnaments` with no neural engine) must also be smooth & unhurried
-    const fallbackTurn = playOrnaments([turnHost, turnNext], [turnMark], 42, 0).filter((n) => n.scoreTime === 6.818);
+    const fallbackTurn = playOrnaments([turnHost, turnNext], [turnMark], 42, 0).filter(
+      (n) => n.scoreTime === 6.818,
+    );
     expect(fallbackTurn).toHaveLength(4);
     const fbIois = [
       fallbackTurn[1].s - fallbackTurn[0].s,
@@ -745,8 +842,22 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
 
     // 2. Sixteenth-note Romantic prall with pedaled short `host.d=0.07s` inside `0.22s` slot:
     //    must NEVER collapse to 21-26 ms machine-gun twitches!
-    const prallHost: SimpleNote = { p: 75, s: 20.0, d: 0.07, v: 68, scoreTime: 20.0, scoreIndex: 0 };
-    const prallNext: SimpleNote = { p: 74, s: 20.22, d: 0.22, v: 66, scoreTime: 20.22, scoreIndex: 1 };
+    const prallHost: SimpleNote = {
+      p: 75,
+      s: 20.0,
+      d: 0.07,
+      v: 68,
+      scoreTime: 20.0,
+      scoreIndex: 0,
+    };
+    const prallNext: SimpleNote = {
+      p: 74,
+      s: 20.22,
+      d: 0.22,
+      v: 66,
+      scoreTime: 20.22,
+      scoreIndex: 1,
+    };
     const prallMark: ScoreOrnament = {
       kind: 'prall',
       index: 0,
@@ -756,21 +867,42 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
       next: 1,
       writtenDuration: 0.22,
       writtenGap: 0.22,
-      quarterSeconds: 0.90,
+      quarterSeconds: 0.9,
       period: 'romantic',
     };
     const rawPrall = new Array<number>(44).fill(0);
     rawPrall[1] = -1.5; // would have produced 21 ms twitches before fix!
-    const prallOut = realizeOrnamentMicroGestureV12(prallHost, prallMark, undefined, prallNext, rawPrall, 0)!;
+    const prallOut = realizeOrnamentMicroGestureV12(
+      prallHost,
+      prallMark,
+      undefined,
+      prallNext,
+      rawPrall,
+      0,
+    )!;
     expect(prallOut).toHaveLength(3);
     expect(prallOut[1].s - prallOut[0].s).toBeGreaterThanOrEqual(0.058);
     expect(prallOut[2].s - prallOut[1].s).toBeGreaterThanOrEqual(0.058);
-    expect(prallNext.s - prallOut[2].s).toBeGreaterThanOrEqual(0.060);
+    expect(prallNext.s - prallOut[2].s).toBeGreaterThanOrEqual(0.06);
 
     // 3. Long Nachschlag trill with negative neural `hostStretch` (-0.20):
     //    must NOT shrink below `baseSpan` or leave a >120 ms dead pause before the closing grace notes!
-    const trillHost: SimpleNote = { p: 77, s: 30.0, d: 0.85, v: 67, scoreTime: 30.0, scoreIndex: 0 };
-    const trillGrace: SimpleNote = { p: 76, s: 31.0, d: 0.07, v: 66, scoreTime: 31.0, scoreIndex: 1 };
+    const trillHost: SimpleNote = {
+      p: 77,
+      s: 30.0,
+      d: 0.85,
+      v: 67,
+      scoreTime: 30.0,
+      scoreIndex: 0,
+    };
+    const trillGrace: SimpleNote = {
+      p: 76,
+      s: 31.0,
+      d: 0.07,
+      v: 66,
+      scoreTime: 31.0,
+      scoreIndex: 1,
+    };
     const trillMark: ScoreOrnament = {
       kind: 'trill',
       index: 0,
@@ -780,7 +912,7 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
       next: 1,
       writtenDuration: 1.0,
       writtenGap: 1.0,
-      quarterSeconds: 0.90,
+      quarterSeconds: 0.9,
       period: 'romantic',
       nachschlag: true,
     };
@@ -788,7 +920,14 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
     rawTrill[0] = Math.log2(16);
     rawTrill[1] = 2.4;
     rawTrill[34] = -1.8; // negative hostStretch ~ -0.24
-    const trillOut = realizeOrnamentMicroGestureV12(trillHost, trillMark, undefined, trillGrace, rawTrill, 0)!;
+    const trillOut = realizeOrnamentMicroGestureV12(
+      trillHost,
+      trillMark,
+      undefined,
+      trillGrace,
+      rawTrill,
+      0,
+    )!;
     expect(trillOut.length).toBeGreaterThanOrEqual(12);
     expect(trillGrace.s - trillOut[trillOut.length - 1].s).toBeLessThanOrEqual(0.11);
   });
@@ -801,7 +940,9 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
 
     // 1. Bundled Debussy Clair de lune: 'Andante très expressif' -> rubatoExpr=1, 'con sordina' -> CC67=127
     const clairLy = readFileSync(resolve('catalog/seed/files/clair_de_lune.ly'), 'utf8');
-    const clairMidi = new Midi(readFileSync(resolve('src/assets/score-playback/clair_de_lune.mid')));
+    const clairMidi = new Midi(
+      readFileSync(resolve('src/assets/score-playback/clair_de_lune.mid')),
+    );
     const clairExpr = JSON.parse(
       readFileSync(resolve('src/assets/score-playback/clair_de_lune.expression.json'), 'utf8'),
     ) as string;
@@ -846,7 +987,13 @@ describe('NeuralOrnamentEngineV6, pianoChannel routing, and restorePerformance n
   </part>
 </score-partwise>`;
       const parsed = await parseMusicXmlFile(new File([xml], 'down_arp.musicxml'));
-      const mScore = modelScore(parsed.midi, 'Claude Debussy', parsed.performanceMarks, parsed.ornaments, parsed.rawAnnotations);
+      const mScore = modelScore(
+        parsed.midi,
+        'Claude Debussy',
+        parsed.performanceMarks,
+        parsed.ornaments,
+        parsed.rawAnnotations,
+      );
       expect(mScore.notes[0].notation[5]).toBe(-1);
       expect(mScore.notes[0].notation[1]).toBe(1); // detached-legato -> tenuto
       expect(mScore.pedals.some((p) => p.number === 67 && p.value === 127)).toBe(true);
@@ -860,14 +1007,22 @@ describe('playOrnaments inspect semantics for grace groups', () => {
   const auditIssues = (notes: SimpleNote[], plan: ScoreOrnament[]) => {
     const issues: string[] = [];
     playOrnaments(notes, plan, 0, 0, (m, hits) => {
-      if (hits.length < 2 || hits.some((h, i) => !Number.isFinite(h.s) || (i && h.s <= hits[i - 1].s))) {
+      if (
+        hits.length < 2 ||
+        hits.some((h, i) => !Number.isFinite(h.s) || (i && h.s <= hits[i - 1].s))
+      ) {
         issues.push(`Check ${m.kind} at note index ${m.index}`);
       }
     });
     return issues;
   };
 
-  const graceMark = (index: number, pitch: number, next: number | undefined, group = 1): ScoreOrnament => ({
+  const graceMark = (
+    index: number,
+    pitch: number,
+    next: number | undefined,
+    group = 1,
+  ): ScoreOrnament => ({
     kind: 'acciaccatura',
     index,
     pitch,
@@ -928,9 +1083,13 @@ describe('playOrnaments inspect semantics for grace groups', () => {
       { p: 72, s: 1.0, d: 0.05, v: 80 },
       { p: 75, s: 1.1, d: 0.25, v: 90 },
     ];
-    expect(auditIssues(sandwichDupNotes, [graceMark(0, 72, 3), graceMark(1, 84, 3), graceMark(2, 72, 3)])).toEqual([
-      'Check acciaccatura at note index 0',
-    ]);
+    expect(
+      auditIssues(sandwichDupNotes, [
+        graceMark(0, 72, 3),
+        graceMark(1, 84, 3),
+        graceMark(2, 72, 3),
+      ]),
+    ).toEqual(['Check acciaccatura at note index 0']);
 
     const sameOnsetPrinc: SimpleNote[] = [
       { p: 72, s: 1.0, d: 0.05, v: 80 },
@@ -956,9 +1115,8 @@ describe('playOrnaments inspect semantics for grace groups', () => {
       { p: 72, s: 1.0, d: 0.05, v: 80 },
       { p: 84, s: 1.0, d: 0.05, v: 80 },
     ];
-    expect(auditIssues(missingPrinc, [graceMark(0, 72, undefined), graceMark(1, 84, undefined)])).toEqual([
-      'Check acciaccatura at note index 0',
-      'Check acciaccatura at note index 1',
-    ]);
+    expect(
+      auditIssues(missingPrinc, [graceMark(0, 72, undefined), graceMark(1, 84, undefined)]),
+    ).toEqual(['Check acciaccatura at note index 0', 'Check acciaccatura at note index 1']);
   });
 });

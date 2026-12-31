@@ -1,10 +1,24 @@
 import { useState, useEffect } from 'react';
 import { ArrowUpRight, BookOpen, Heart, LoaderCircle, Pause, Play, Shuffle, X } from 'lucide-react';
-import { getLocale, isChineseLocale, showsLocalizedComposer, t, useLocale, type MessageKey } from '../../i18n';
+import {
+  getLocale,
+  isChineseLocale,
+  showsLocalizedComposer,
+  t,
+  useLocale,
+  type MessageKey,
+} from '../../i18n';
 import { editorHref } from '../../navigation';
 import { getCachedIndex } from '../../engine/audioCache';
 import { buildFeaturedPicksQueue, usePlaybackStore } from '../../store/playbackStore';
-import { albums, clock, daily, matchingAlbums, seconds, useRecords } from '../../store/recordPlayer';
+import {
+  albums,
+  clock,
+  daily,
+  matchingAlbums,
+  seconds,
+  useRecords,
+} from '../../store/recordPlayer';
 import type { AlbumPlayback, PlaybackHandoff } from '../../store/useScoreStore';
 import { Button } from '../ui/button';
 import { Jacket, Vinyl } from './Artwork';
@@ -59,12 +73,13 @@ export function Discover({
     setRoaming(true);
     setRoamError(null);
     try {
-      const [{ loadAlbumIndex }, { piecesFor }, { buildShuffledPlaylist }, { composerName }] = await Promise.all([
-        import('../repertoire/albumIndex'),
-        import('../repertoire/browseIndex'),
-        import('../../engine/playlist'),
-        import('../../engine/presets'),
-      ]);
+      const [{ loadAlbumIndex }, { piecesFor }, { buildShuffledPlaylist }, { composerName }] =
+        await Promise.all([
+          import('../repertoire/albumIndex'),
+          import('../repertoire/browseIndex'),
+          import('../../engine/playlist'),
+          import('../../engine/presets'),
+        ]);
       const { pieces } = piecesFor(await loadAlbumIndex(), locale);
       const playlist = buildShuffledPlaylist(
         pieces.map((p) => ({
@@ -102,7 +117,7 @@ export function Discover({
     clearRoamError();
     openScore(a.score, { play: true, albumPlayback: buildFeaturedPicksQueue() });
   }
-  const order = matchingAlbums(search).filter(id => search || id !== index);
+  const order = matchingAlbums(search).filter((id) => search || id !== index);
   return (
     <>
       {!search && (
@@ -126,7 +141,9 @@ export function Discover({
                 data-recording={a.score}
                 onClick={() => {
                   clearRoamError();
-                  usePlaybackStore.getState().togglePlayPiece(a.score, { queue: buildFeaturedPicksQueue() });
+                  usePlaybackStore
+                    .getState()
+                    .togglePlayPiece(a.score, { queue: buildFeaturedPicksQueue() });
                 }}
               >
                 {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
@@ -190,7 +207,11 @@ export function Discover({
                 {recentCoverIndex >= 0 ? (
                   <Jacket id={recentCoverIndex} />
                 ) : (
-                  <Jacket scoreId={recent.scoreId} title={recent.artist || 'Opuslin'} subtitle={recentTitle} />
+                  <Jacket
+                    scoreId={recent.scoreId}
+                    title={recent.artist || 'Opuslin'}
+                    subtitle={recentTitle}
+                  />
                 )}
                 <span className="resume-body">
                   <span className="resume-meta">
@@ -234,7 +255,12 @@ export function Discover({
         <div role="alert" data-slot="alert" className="roam-alert">
           <span>{t('作品目录加载失败。')}</span>
           <div>
-            <Button variant="outline" size="sm" disabled={roaming} onClick={() => void startRandomLibrary()}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={roaming}
+              onClick={() => void startRandomLibrary()}
+            >
               {t('重试')}
             </Button>
             <Button variant="ghost" size="sm" onClick={clearRoamError}>
@@ -252,9 +278,7 @@ export function Discover({
                   {t('精选演奏')} <ArrowUpRight aria-hidden />
                 </a>
               </h2>
-              <p className="shelf-subtitle">
-                {t('六首完整演奏，随时切入实时乐谱与和声')}
-              </p>
+              <p className="shelf-subtitle">{t('六首完整演奏，随时切入实时乐谱与和声')}</p>
             </div>
             <Button asChild variant="ghost" size="sm">
               <a href="/picks">
@@ -285,21 +309,28 @@ function Albums({ ids }: { ids: number[] }) {
               data-recording={album.score}
               aria-describedby={cueId}
               aria-pressed={playing}
-              onClick={() => usePlaybackStore.getState().togglePlayPiece(album.score, { queue: buildFeaturedPicksQueue() })}
+              onClick={() =>
+                usePlaybackStore
+                  .getState()
+                  .togglePlayPiece(album.score, { queue: buildFeaturedPicksQueue() })
+              }
             >
               <span className="cover">
                 <Jacket id={index} />
-                <span className="record-length" aria-hidden>{clock(seconds(index))}</span>
-                <span className="cover-action" aria-hidden>{playing ? <Pause /> : <Play />}</span>
+                <span className="record-length" aria-hidden>
+                  {clock(seconds(index))}
+                </span>
+                <span className="cover-action" aria-hidden>
+                  {playing ? <Pause /> : <Play />}
+                </span>
               </span>
               <Caption index={index} />
               <span className="sr-only"> {playing ? t('暂停') : t('播放')}</span>
-              <span className="album-cue" id={cueId} aria-hidden>{t(album.note)}</span>
+              <span className="album-cue" id={cueId} aria-hidden>
+                {t(album.note)}
+              </span>
             </Button>
-            <a
-              className="album-follow-link"
-              href={editorHref(album.score)}
-            >
+            <a className="album-follow-link" href={editorHref(album.score)}>
               <BookOpen aria-hidden />
               <span>{t('跟谱听')}</span>
               <span className="sr-only"> {t(album.title)}</span>
@@ -310,7 +341,13 @@ function Albums({ ids }: { ids: number[] }) {
     </div>
   );
 }
-export function Collection({ children, cloud }: { children: React.ReactNode; cloud?: React.ReactNode }) {
+export function Collection({
+  children,
+  cloud,
+}: {
+  children: React.ReactNode;
+  cloud?: React.ReactNode;
+}) {
   const [online, setOnline] = useState(false);
   return (
     <section className="collection">
@@ -320,14 +357,14 @@ export function Collection({ children, cloud }: { children: React.ReactNode; clo
           <h1>{t('我的音乐')}</h1>
         </div>
         {cloud && (
-          <div className="music-tabs" role="group" aria-label={t('我的音乐')}>
+          <fieldset className="music-tabs" aria-label={t('我的音乐')}>
             <Button variant="ghost" aria-pressed={!online} onClick={() => setOnline(false)}>
               {t('本机保存')}
             </Button>
             <Button variant="ghost" aria-pressed={online} onClick={() => setOnline(true)}>
               {t('云端曲库')}
             </Button>
-          </div>
+          </fieldset>
         )}
       </div>
       {online && cloud ? cloud : children}

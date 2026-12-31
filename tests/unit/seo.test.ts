@@ -37,7 +37,9 @@ describe('SEO sitemaps, robots, and localized legal pages', () => {
     ]);
 
     const indexXml = files.get('/sitemap.xml')!;
-    expect(indexXml).toContain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect(indexXml).toContain(
+      '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    );
     expect(indexXml).toContain('https://opuslin.uk/sitemaps/core.xml');
     expect(indexXml).toContain('https://opuslin.uk/sitemaps/composers.xml');
     expect(indexXml).toContain('https://opuslin.uk/sitemaps/albums.xml');
@@ -93,9 +95,13 @@ describe('SEO sitemaps, robots, and localized legal pages', () => {
       const html = helpPage(lang, '');
       expect(html).toContain(`<html lang="${lang}">`);
       expect(html).toContain(`<link rel="canonical" href="https://opuslin.uk${href}">`);
-      expect(html).toContain('<link rel="alternate" hreflang="x-default" href="https://opuslin.uk/help/en/">');
+      expect(html).toContain(
+        '<link rel="alternate" hreflang="x-default" href="https://opuslin.uk/help/en/">',
+      );
       for (const [altLang, altHref] of HELP_HREFLANG_LINKS) {
-        expect(html).toContain(`<link rel="alternate" hreflang="${altLang}" href="https://opuslin.uk${altHref}">`);
+        expect(html).toContain(
+          `<link rel="alternate" hreflang="${altLang}" href="https://opuslin.uk${altHref}">`,
+        );
       }
       expect(html).toMatch(/<meta name="description" content="[^"]{20,}">/);
       expect(html).toContain(`<meta property="og:url" content="https://opuslin.uk${href}">`);
@@ -118,13 +124,19 @@ describe('SEO sitemaps, robots, and localized legal pages', () => {
 
   it('keeps valid JSON-LD and noscript landmarks in index.html', () => {
     const html = readFileSync('index.html', 'utf8');
-    const ldMatch = html.match(/<script type="application\/ld\+json" id="opuslin-ld-json">([\s\S]*?)<\/script>/);
+    const ldMatch = html.match(
+      /<script type="application\/ld\+json" id="opuslin-ld-json">([\s\S]*?)<\/script>/,
+    );
     expect(ldMatch).toBeTruthy();
     const parsed = JSON.parse(ldMatch![1]);
     expect(parsed['@context']).toBe('https://schema.org');
     expect(Array.isArray(parsed['@graph'])).toBe(true);
-    expect(parsed['@graph'].some((item: { '@type': string }) => item['@type'] === 'WebSite')).toBe(true);
-    expect(parsed['@graph'].some((item: { '@type': string }) => item['@type'] === 'Organization')).toBe(true);
+    expect(parsed['@graph'].some((item: { '@type': string }) => item['@type'] === 'WebSite')).toBe(
+      true,
+    );
+    expect(
+      parsed['@graph'].some((item: { '@type': string }) => item['@type'] === 'Organization'),
+    ).toBe(true);
     expect(html).toContain('<!--opuslin-noscript-start-->');
     expect(html).toContain('<noscript>');
     expect(html).toContain('<meta name="robots" content="index, follow" />');
@@ -156,19 +168,39 @@ describe('buildBaseRouteSeo 7-locale client title localization', () => {
 
   for (const locale of SUPPORTED_LOCALES) {
     it(`localizes tool, empty editor, genre, and period titles for "${locale}"`, () => {
-      const transcribe = buildBaseRouteSeo({ ...baseCtx, locale, page: 'transcribe', pathname: '/transcribe' });
+      const transcribe = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'transcribe',
+        pathname: '/transcribe',
+      });
       expect(transcribe.title).toBe(`${formatMessage(locale, '听音扒谱')} | Opuslin`);
       expect(transcribe.canonicalPath).toBe('/transcribe');
 
-      const identify = buildBaseRouteSeo({ ...baseCtx, locale, page: 'identify', pathname: '/identify' });
+      const identify = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'identify',
+        pathname: '/identify',
+      });
       expect(identify.title).toBe(`${formatMessage(locale, '听音识曲')} | Opuslin`);
       expect(identify.canonicalPath).toBe('/identify');
 
-      const emptyEditor = buildBaseRouteSeo({ ...baseCtx, locale, page: 'editor', pathname: '/editor' });
+      const emptyEditor = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'editor',
+        pathname: '/editor',
+      });
       expect(emptyEditor.title).toBe(`${formatMessage(locale, '作品')} | Opuslin`);
       expect(emptyEditor.canonicalPath).toBe('/editor');
 
-      const genre = buildBaseRouteSeo({ ...baseCtx, locale, page: 'browse', pathname: '/browse/genre/nocturne' });
+      const genre = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'browse',
+        pathname: '/browse/genre/nocturne',
+      });
       expect(genre.title).toBe(
         `${formatMessage(locale, '夜曲')} — ${formatMessage(locale, '免费乐谱与完整演奏')} | Opuslin`,
       );
@@ -182,7 +214,12 @@ describe('buildBaseRouteSeo 7-locale client title localization', () => {
       });
       expect(unknownGenre.title).toBe(`${formatMessage(locale, '曲库')} | Opuslin`);
 
-      const period = buildBaseRouteSeo({ ...baseCtx, locale, page: 'browse', pathname: '/browse/period/romantic' });
+      const period = buildBaseRouteSeo({
+        ...baseCtx,
+        locale,
+        page: 'browse',
+        pathname: '/browse/period/romantic',
+      });
       expect(period.title).toBe(`${formatMessage(locale, '浪漫时期')} | Opuslin`);
       expect(period.canonicalPath).toBe('/browse/period/romantic');
 

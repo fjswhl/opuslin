@@ -213,11 +213,7 @@ function interpArray(xs: Float64Array, xp: Float64Array, fp: Float64Array): Floa
 }
 
 /** Linear boundary extrapolation matching `_ext(bt, p, k)` in `hl_quantizer.py`. */
-function extendBeats(
-  bt: Float64Array,
-  p: number,
-  k = 1,
-): { et: Float64Array; eb: Float64Array } {
+function extendBeats(bt: Float64Array, p: number, k = 1): { et: Float64Array; eb: Float64Array } {
   const nb = bt.length;
   const ds = nb >= 2 ? Math.max(0.15, bt[1] - bt[0]) : p;
   const de = nb >= 2 ? Math.max(0.15, bt[nb - 1] - bt[nb - 2]) : p;
@@ -631,9 +627,7 @@ export function quantizeExpressiveMidiHl(
           const ah = liHalf >= 1 ? Math.max(0, ac[liHalf]) : 0;
           const liThird = Math.floor(li / 3);
           const b3 =
-            liThird >= mnl && ac[liThird] > 0.6 * Math.max(0.05, al)
-              ? 0.22 * ac[liThird]
-              : 0;
+            liThird >= mnl && ac[liThird] > 0.6 * Math.max(0.05, al) ? 0.22 * ac[liThird] : 0;
           const bpm = 60 / q;
           const sp = a2 > al * 1.15 && bpm > 125 ? 0.18 * (a2 - al) : 0;
 

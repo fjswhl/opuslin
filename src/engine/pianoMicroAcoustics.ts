@@ -73,17 +73,16 @@ export class DynamicHallSendController {
     this.pedalSmooth += pedAlpha * (pedTarget - this.pedalSmooth);
 
     // Dry dense passages (rate 6..14 notes/s, pedal < 0.25) -> duck diffuse tail up to -2.0 dB
-    const dryFactor = clamp((0.30 - this.pedalSmooth) / 0.30, 0, 1);
+    const dryFactor = clamp((0.3 - this.pedalSmooth) / 0.3, 0, 1);
     const denseFactor = clamp((this.noteRateEma - 5.5) / 7.5, 0, 1);
     const duckAmount = dryFactor * denseFactor;
 
     // Slow pedaled passages (rate <= 5.5 notes/s, pedal > 0.50) -> bloom diffuse tail up to +1.5 dB
-    const pedFactor = clamp((this.pedalSmooth - 0.45) / 0.50, 0, 1);
+    const pedFactor = clamp((this.pedalSmooth - 0.45) / 0.5, 0, 1);
     const slowFactor = clamp((6.0 - this.noteRateEma) / 4.5, 0, 1);
     const bloomAmount = pedFactor * slowFactor;
 
-    const targetScale =
-      1.0 + bloomAmount * (DB_PLUS_1_5 - 1.0) - duckAmount * (1.0 - DB_MINUS_2);
+    const targetScale = 1.0 + bloomAmount * (DB_PLUS_1_5 - 1.0) - duckAmount * (1.0 - DB_MINUS_2);
 
     // Smooth ~320 ms gain glide -> strictly click-free across 1024-sample convolution blocks
     const slewAlpha = 1.0 - Math.exp(-dt / 0.32);

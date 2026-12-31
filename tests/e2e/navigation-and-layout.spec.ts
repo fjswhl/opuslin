@@ -1,6 +1,11 @@
 import { CURATED_GUIDES, CURATED_SETS } from '../../catalog/curatedEditorial';
 import { CURATED_PLAYLISTS } from '../../catalog/curatedPlaylists';
-import { expect, expectDesignSystemControlsOnly, expectNoHorizontalOverflow, test } from './fixtures';
+import {
+  expect,
+  expectDesignSystemControlsOnly,
+  expectNoHorizontalOverflow,
+  test,
+} from './fixtures';
 
 test.describe('Navigation, layout frame & performance invariants', () => {
   test('Discover initial load never fetches albums.json or openings.json and has zero overflow', async ({
@@ -36,7 +41,16 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     pageErrors,
   }) => {
     void pageErrors;
-    const routes = ['/browse', '/playlists', '/composers', '/albums', '/works', '/records', '/picks', '/about'];
+    const routes = [
+      '/browse',
+      '/playlists',
+      '/composers',
+      '/albums',
+      '/works',
+      '/records',
+      '/picks',
+      '/about',
+    ];
 
     for (const route of routes) {
       await page.goto(route);
@@ -52,7 +66,10 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     }
   });
 
-  test('Legacy hash URLs redirect cleanly to canonical History API paths', async ({ page, pageErrors }) => {
+  test('Legacy hash URLs redirect cleanly to canonical History API paths', async ({
+    page,
+    pageErrors,
+  }) => {
     void pageErrors;
     await page.goto('/#about');
     await expect(page).toHaveURL(/\/about$/);
@@ -128,10 +145,7 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     void pageErrors;
     const editorialRequests: string[] = [];
     page.on('request', (req) => {
-      if (
-        req.url().includes('/api/catalog/sets') ||
-        req.url().includes('/api/catalog/guides')
-      ) {
+      if (req.url().includes('/api/catalog/sets') || req.url().includes('/api/catalog/guides')) {
         editorialRequests.push(req.url());
       }
     });
@@ -229,8 +243,12 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     expect(helpRes.status()).toBe(200);
     const helpHtml = await helpRes.text();
     expect(helpHtml).toContain('<link rel="canonical" href="https://opuslin.uk/help/en/">');
-    expect(helpHtml).toContain('<link rel="alternate" hreflang="zh-CN" href="https://opuslin.uk/help/">');
-    expect(helpHtml).toContain('<link rel="alternate" hreflang="x-default" href="https://opuslin.uk/help/en/">');
+    expect(helpHtml).toContain(
+      '<link rel="alternate" hreflang="zh-CN" href="https://opuslin.uk/help/">',
+    );
+    expect(helpHtml).toContain(
+      '<link rel="alternate" hreflang="x-default" href="https://opuslin.uk/help/en/">',
+    );
 
     // Static listening page carries pre-rendered canonical, OG, and MusicRecording JSON-LD
     await page.goto('/listen/chopin_op9_2/v1/');
@@ -240,9 +258,11 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     );
     const listenLd = await page.locator('script#opuslin-ld-json').textContent();
     expect(listenLd).toBeTruthy();
-    expect(JSON.parse(listenLd!)['@graph'].some((n: { '@type': string }) => n['@type'] === 'MusicRecording')).toBe(
-      true,
-    );
+    expect(
+      JSON.parse(listenLd!)['@graph'].some(
+        (n: { '@type': string }) => n['@type'] === 'MusicRecording',
+      ),
+    ).toBe(true);
 
     // Dynamic detail route updates title, canonical, og:type, and JSON-LD
     await page.goto('/playlists/midnight-sleep');
@@ -252,13 +272,19 @@ test.describe('Navigation, layout frame & performance invariants', () => {
       'href',
       'https://opuslin.uk/playlists/midnight-sleep',
     );
-    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'music.playlist');
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute(
+      'content',
+      'music.playlist',
+    );
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
 
     // Personal route switches robots meta to noindex
     await page.goto('/records');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://opuslin.uk/records');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://opuslin.uk/records',
+    );
   });
 
   test('Unified mobile header grid renders across all routes without menu wrapping in zh-CN and en', async ({
@@ -267,7 +293,10 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     viewport,
   }) => {
     void pageErrors;
-    test.skip(!viewport || viewport.width > 760, 'Mobile header grid check applies to viewports <= 760px');
+    test.skip(
+      !viewport || viewport.width > 760,
+      'Mobile header grid check applies to viewports <= 760px',
+    );
 
     const routes = [
       '/',
@@ -309,14 +338,19 @@ test.describe('Navigation, layout frame & performance invariants', () => {
           await expect(link, `${route} (${locale}) missing primary link ${label}`).toBeVisible();
           const linkBox = await link.boundingBox();
           expect(linkBox, `${route} (${locale}) missing bounding box for ${label}`).not.toBeNull();
-          expect(linkBox!.height, `${route} (${locale}) tap target height for ${label}`).toBeGreaterThanOrEqual(44);
+          expect(
+            linkBox!.height,
+            `${route} (${locale}) tap target height for ${label}`,
+          ).toBeGreaterThanOrEqual(44);
         }
 
         const menuTrigger = header.locator('.menu-trigger');
         await expect(menuTrigger).toBeVisible();
         const menuBox = await menuTrigger.boundingBox();
         expect(menuBox, `${route} (${locale}) menu trigger bounding box`).not.toBeNull();
-        expect(menuBox!.y, `${route} (${locale}) menu trigger wrapped below top row`).toBeLessThan(56);
+        expect(menuBox!.y, `${route} (${locale}) menu trigger wrapped below top row`).toBeLessThan(
+          56,
+        );
       }
     }
   });
@@ -366,8 +400,10 @@ test.describe('Navigation, layout frame & performance invariants', () => {
     pageErrors,
   }) => {
     void pageErrors;
-    const isFullIndex = (url: string) => /(?:^|\/)(?:albums|openings)(?:-[A-Za-z0-9_-]+)?\.(?:json|js)(?:$|\?)/.test(url);
-    const isAlbumShard = (url: string) => /\/(?:s[0-9a-f]{2}|a[0-9a-f]{2}|cycles)(?:-[A-Za-z0-9_-]+)?\.json(?:$|\?)/.test(url);
+    const isFullIndex = (url: string) =>
+      /(?:^|\/)(?:albums|openings)(?:-[A-Za-z0-9_-]+)?\.(?:json|js)(?:$|\?)/.test(url);
+    const isAlbumShard = (url: string) =>
+      /\/(?:s[0-9a-f]{2}|a[0-9a-f]{2}|cycles)(?:-[A-Za-z0-9_-]+)?\.json(?:$|\?)/.test(url);
 
     // 1. /listen/chopin_op9_2/v1/ renders unified editor with 0 full-index requests and < 35 kB shards
     const listenUrls: string[] = [];
@@ -377,7 +413,9 @@ test.describe('Navigation, layout frame & performance invariants', () => {
       if (isAlbumShard(res.url())) {
         try {
           listenShardBytes += (await res.body()).byteLength;
-        } catch { /* ignore aborted responses */ }
+        } catch {
+          /* ignore aborted responses */
+        }
       }
     };
     page.on('request', onListenReq);
@@ -398,7 +436,9 @@ test.describe('Navigation, layout frame & performance invariants', () => {
       if (isAlbumShard(res.url())) {
         try {
           editorShardBytes += (await res.body()).byteLength;
-        } catch { /* ignore aborted responses */ }
+        } catch {
+          /* ignore aborted responses */
+        }
       }
     };
     page.on('request', onEditorReq);
@@ -422,7 +462,9 @@ test.describe('Navigation, layout frame & performance invariants', () => {
       if (isAlbumShard(res.url())) {
         try {
           studioShardBytes += (await res.body()).byteLength;
-        } catch { /* ignore aborted responses */ }
+        } catch {
+          /* ignore aborted responses */
+        }
       }
     };
     page.on('request', onStudioReq);
@@ -455,7 +497,9 @@ test.describe('Navigation, layout frame & performance invariants', () => {
       if (isAlbumShard(res.url())) {
         try {
           recordsShardBytes += (await res.body()).byteLength;
-        } catch { /* ignore aborted responses */ }
+        } catch {
+          /* ignore aborted responses */
+        }
       }
     };
     page.on('request', onRecordsReq);
@@ -487,7 +531,10 @@ test.describe('Navigation, layout frame & performance invariants', () => {
         const cols = getComputedStyle(el).gridTemplateColumns.split(/\s+/);
         return parseFloat(cols[0] || '0');
       });
-      expect(firstColWidth, 'Desktop .record-bar first column should exceed old 260px cap').toBeGreaterThanOrEqual(280);
+      expect(
+        firstColWidth,
+        'Desktop .record-bar first column should exceed old 260px cap',
+      ).toBeGreaterThanOrEqual(280);
     } else if (viewport && viewport.width <= 760) {
       const roamHeading = page.locator('.roam-card .resume-body strong').first();
       await expect(roamHeading).toBeVisible();
@@ -508,16 +555,20 @@ test.describe('Navigation, layout frame & performance invariants', () => {
       await expect(heroMeta).toBeVisible();
       const hasStandaloneSlash = await heroMeta.evaluate((el) => {
         const directSpans = Array.from(el.children).filter((child) => child.tagName === 'SPAN');
-        return directSpans.some((span) => !span.classList.contains('daily-opus') && span.textContent?.trim() === '/');
+        return directSpans.some(
+          (span) => !span.classList.contains('daily-opus') && span.textContent?.trim() === '/',
+        );
       });
-      expect(hasStandaloneSlash, 'Hero metadata must attach / inside .daily-opus tokens').toBe(false);
+      expect(hasStandaloneSlash, 'Hero metadata must attach / inside .daily-opus tokens').toBe(
+        false,
+      );
 
       const lineEndsWithSlash = await heroMeta.evaluate((el) => {
         const range = document.createRange();
         const rectsByLine = new Map<number, string[]>();
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-        let node: Node | null;
-        while ((node = walker.nextNode())) {
+        let node = walker.nextNode();
+        while (node) {
           const text = node.textContent || '';
           for (let i = 0; i < text.length; i++) {
             const ch = text[i];
@@ -531,10 +582,14 @@ test.describe('Navigation, layout frame & performance invariants', () => {
             bucket.push(ch);
             rectsByLine.set(y, bucket);
           }
+          node = walker.nextNode();
         }
         return Array.from(rectsByLine.values()).some((chars) => chars[chars.length - 1] === '/');
       });
-      expect(lineEndsWithSlash, 'Mobile hero metadata line should never end with an orphan slash').toBe(false);
+      expect(
+        lineEndsWithSlash,
+        'Mobile hero metadata line should never end with an orphan slash',
+      ).toBe(false);
     }
   });
 });

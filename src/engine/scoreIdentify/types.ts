@@ -10,13 +10,7 @@ import type { FollowInputSource } from '../scoreFollow/types';
 
 export type IdentifyInputSource = FollowInputSource;
 
-export type IdentifyPhase =
-  | 'idle'
-  | 'loading'
-  | 'listening'
-  | 'matched'
-  | 'no_match'
-  | 'error';
+export type IdentifyPhase = 'idle' | 'loading' | 'listening' | 'matched' | 'no_match' | 'error';
 
 export interface IdentifyCandidate {
   /** Opuslin catalog score ID (opens directly via `#stand/score/<id>` or Studio). */

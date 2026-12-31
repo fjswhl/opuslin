@@ -106,18 +106,19 @@ async function encodeMonoVorbis(pcmFloat, sampleRate, quality) {
  * applies gainDb (peak-limited safely), trims to maxSec with a smooth cosine
  * fade-out, and encodes both channels to independent mono Ogg Vorbis streams.
  */
-async function processStereoFlac(filePath, {
-  onsetSamplesSrc = null,
-  srcRate = 44100,
-  maxSec = 7.0,
-  gainDb = 0,
-  quality = vorbisQuality,
-}) {
+async function processStereoFlac(
+  filePath,
+  { onsetSamplesSrc = null, srcRate = 44100, maxSec = 7.0, gainDb = 0, quality = vorbisQuality },
+) {
   const raw = await runFfmpeg([
-    '-i', filePath,
-    '-ac', '2',
-    '-ar', String(TARGET_SR),
-    '-f', 'f32le',
+    '-i',
+    filePath,
+    '-ac',
+    '2',
+    '-ar',
+    String(TARGET_SR),
+    '-f',
+    'f32le',
     'pipe:1',
   ]);
   const interleaved = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
@@ -132,7 +133,10 @@ async function processStereoFlac(filePath, {
   // Determine crisp attack onset while preserving ~1.5 ms of pre-strike hammer transient.
   let startFrame = 0;
   if (typeof onsetSamplesSrc === 'number' && onsetSamplesSrc > 0) {
-    startFrame = Math.max(0, Math.round((onsetSamplesSrc * TARGET_SR) / srcRate) - Math.round(0.0015 * TARGET_SR));
+    startFrame = Math.max(
+      0,
+      Math.round((onsetSamplesSrc * TARGET_SR) / srcRate) - Math.round(0.0015 * TARGET_SR),
+    );
   } else {
     const preRoll = Math.round(0.002 * TARGET_SR);
     for (let i = 0; i < Math.min(frames, TARGET_SR); i++) {
@@ -233,11 +237,14 @@ async function ensureGithubFiles(repo, subPath, filter, localDir) {
   async function worker() {
     while (cursor < missing.length) {
       const e = missing[cursor++];
-      const resp = await fetch(e.download_url, { headers: { 'User-Agent': 'Opuslin-SF3-Builder/1.0' } });
+      const resp = await fetch(e.download_url, {
+        headers: { 'User-Agent': 'Opuslin-SF3-Builder/1.0' },
+      });
       if (!resp.ok) throw new Error(`Download failed ${e.name}: HTTP ${resp.status}`);
       await fs.writeFile(path.join(localDir, e.name), Buffer.from(await resp.arrayBuffer()));
       done++;
-      if (done % 40 === 0 || done === missing.length) console.log(`  [${repo}] ${done}/${missing.length}`);
+      if (done % 40 === 0 || done === missing.length)
+        console.log(`  [${repo}] ${done}/${missing.length}`);
     }
   }
   await Promise.all(Array.from({ length: 10 }, worker));
@@ -249,21 +256,25 @@ function setVelToAttenModulator(inst, amountCb) {
   inst.globalZone.addModulators(m);
 }
 
-function addStereoZone(bank, inst, {
-  name,
-  rootKey,
-  lokey,
-  hikey,
-  lovel,
-  hivel,
-  oggL,
-  oggR,
-  frames = 0,
-  fineTune = 0,
-  initialAttenCb = 0,
-  releaseSec,
-  filterFcHz = null,
-}) {
+function addStereoZone(
+  bank,
+  inst,
+  {
+    name,
+    rootKey,
+    lokey,
+    hikey,
+    lovel,
+    hivel,
+    oggL,
+    oggR,
+    frames = 0,
+    fineTune = 0,
+    initialAttenCb = 0,
+    releaseSec,
+    filterFcHz = null,
+  },
+) {
   const safe = name.slice(0, 18);
   const sL = new BasicSample(`${safe}L`, TARGET_SR, rootKey, 0, SampleTypes.leftSample, 0, 0);
   const sR = new BasicSample(`${safe}R`, TARGET_SR, rootKey, 0, SampleTypes.rightSample, 0, 0);
@@ -273,7 +284,10 @@ function addStereoZone(bank, inst, {
   bank.addSamples(sL, sR);
 
   const relTc = secondsToTimecents(releaseSec ?? registerReleaseSec(rootKey));
-  for (const [sample, pan] of [[sL, -500], [sR, 500]]) {
+  for (const [sample, pan] of [
+    [sL, -500],
+    [sR, 500],
+  ]) {
     const z = inst.createZone(sample);
     z.keyRange = { min: lokey, max: hikey };
     z.velRange = { min: lovel, max: hivel };
@@ -282,7 +296,8 @@ function addStereoZone(bank, inst, {
     z.setGenerator(GeneratorTypes.sampleModes, 0);
     z.setGenerator(GeneratorTypes.releaseVolEnv, relTc);
     if (fineTune) z.setGenerator(GeneratorTypes.fineTune, Math.round(fineTune));
-    if (initialAttenCb > 0) z.setGenerator(GeneratorTypes.initialAttenuation, Math.round(initialAttenCb));
+    if (initialAttenCb > 0)
+      z.setGenerator(GeneratorTypes.initialAttenuation, Math.round(initialAttenCb));
     if (filterFcHz) z.setGenerator(GeneratorTypes.initialFilterFc, hzToAbsCents(filterFcHz));
   }
 }
@@ -293,7 +308,9 @@ async function writeBank(bank, outFile) {
   const buf = Buffer.from(ab);
   await fs.writeFile(outFile, buf);
   const md5 = createHash('md5').update(buf).digest('hex');
-  console.log(`[done] ${path.relative(root, outFile)} · ${(buf.length / 1e6).toFixed(2)} MB · md5=${md5}`);
+  console.log(
+    `[done] ${path.relative(root, outFile)} · ${(buf.length / 1e6).toFixed(2)} MB · md5=${md5}`,
+  );
   return { file: outFile, bytes: buf.length, md5 };
 }
 
@@ -328,7 +345,10 @@ async function buildSalamander() {
     dir,
   );
 
-  const tuneText = await fetchText(`${rawBase}Data/tune_ret.txt`, path.join(metaDir, 'tune_ret.txt'));
+  const tuneText = await fetchText(
+    `${rawBase}Data/tune_ret.txt`,
+    path.join(metaDir, 'tune_ret.txt'),
+  );
   const regionText = await fetchText(`${rawBase}Data/region.txt`, path.join(metaDir, 'region.txt'));
 
   const tunes = new Map();
@@ -356,11 +376,15 @@ async function buildSalamander() {
       release: release || undefined,
     });
   }
-  if (regions.length !== 30) throw new Error(`Expected 30 Salamander regions, got ${regions.length}`);
+  if (regions.length !== 30)
+    throw new Error(`Expected 30 Salamander regions, got ${regions.length}`);
 
   const offsetsByLayer = new Map();
   for (const layer of layers) {
-    const velTxt = await fetchText(`${rawBase}Data/vel_${layer.pad}.txt`, path.join(metaDir, `vel_${layer.pad}.txt`));
+    const velTxt = await fetchText(
+      `${rawBase}Data/vel_${layer.pad}.txt`,
+      path.join(metaDir, `vel_${layer.pad}.txt`),
+    );
     const map = new Map();
     for (const m of velTxt.matchAll(/#define\s+\$OFF(\d+)\s+(\d+)/g)) map.set(m[1], Number(m[2]));
     offsetsByLayer.set(layer.v, map);
@@ -397,7 +421,8 @@ async function buildSalamander() {
   bank.soundBankInfo.name = 'Yamaha C5 Salamander v3 (Opuslin SF3)';
   bank.soundBankInfo.engineer = 'Alexander Holm / Retuned by Markus Fiedler / Opuslin SF3';
   bank.soundBankInfo.copyright = 'CC BY 3.0 (Alexander Holm)';
-  bank.soundBankInfo.comment = 'Yamaha C5 Grand Piano, 8 velocity layers (v2..v16), Markus Fiedler retuning, unlooped Ogg Vorbis SF3.';
+  bank.soundBankInfo.comment =
+    'Yamaha C5 Grand Piano, 8 velocity layers (v2..v16), Markus Fiedler retuning, unlooped Ogg Vorbis SF3.';
 
   const inst = new BasicInstrument();
   inst.name = 'Salamander C5';
@@ -477,12 +502,12 @@ function makeBiquad(kind, f0, sr, { Q = 0.70710678, gainDb = 0, S = 0.7 } = {}) 
   } else if (kind === 'highshelf') {
     const alpha = (sw / 2) * Math.sqrt((A + 1 / A) * (1 / S - 1) + 2);
     const sqA = 2 * Math.sqrt(A) * alpha;
-    b0 = A * ((A + 1) + (A - 1) * cw + sqA);
-    b1 = -2 * A * ((A - 1) + (A + 1) * cw);
-    b2 = A * ((A + 1) + (A - 1) * cw - sqA);
-    a0 = (A + 1) - (A - 1) * cw + sqA;
-    a1 = 2 * ((A - 1) - (A + 1) * cw);
-    a2 = (A + 1) - (A - 1) * cw - sqA;
+    b0 = A * (A + 1 + (A - 1) * cw + sqA);
+    b1 = -2 * A * (A - 1 + (A + 1) * cw);
+    b2 = A * (A + 1 + (A - 1) * cw - sqA);
+    a0 = A + 1 - (A - 1) * cw + sqA;
+    a1 = 2 * (A - 1 - (A + 1) * cw);
+    a2 = A + 1 - (A - 1) * cw - sqA;
   } else {
     throw new Error(`Unsupported biquad kind: ${kind}`);
   }
@@ -629,7 +654,7 @@ async function buildFlagshipConcertGrand() {
     { v: '10', pad: '10', lovel: 79, hivel: 93, q: 2.6, c414CutDb: -1.6, velTrimDb: 0.05 },
     { v: '12', pad: '12', lovel: 94, hivel: 106, q: 2.7, c414CutDb: -1.5, velTrimDb: 0.15 },
     { v: '14', pad: '14', lovel: 107, hivel: 118, q: 2.9, c414CutDb: -1.4, velTrimDb: 0.25 },
-    { v: '16', pad: '16', lovel: 119, hivel: 127, q: 3.1, c414CutDb: -1.2, velTrimDb: 0.60 },
+    { v: '16', pad: '16', lovel: 119, hivel: 127, q: 3.1, c414CutDb: -1.2, velTrimDb: 0.6 },
   ];
   const layerSet = new Set(layers.map((l) => l.v));
 
@@ -643,7 +668,10 @@ async function buildFlagshipConcertGrand() {
     dir,
   );
 
-  const tuneText = await fetchText(`${rawBase}Data/tune_ret.txt`, path.join(metaDir, 'tune_ret.txt'));
+  const tuneText = await fetchText(
+    `${rawBase}Data/tune_ret.txt`,
+    path.join(metaDir, 'tune_ret.txt'),
+  );
   const regionText = await fetchText(`${rawBase}Data/region.txt`, path.join(metaDir, 'region.txt'));
 
   const tunes = new Map();
@@ -662,7 +690,8 @@ async function buildFlagshipConcertGrand() {
     if (!idx || !prefix || !Number.isFinite(root)) continue;
     regions.push({ idx, tune: tunes.get(idx) ?? 0, lokey, hikey, root, prefix });
   }
-  if (regions.length !== 30) throw new Error(`Expected 30 Salamander regions, got ${regions.length}`);
+  if (regions.length !== 30)
+    throw new Error(`Expected 30 Salamander regions, got ${regions.length}`);
 
   // Pass 1: Measure consensus physical L/R mic lag per key across mid-strong velocity layers
   console.log('  [flagship] Pass 1: measuring per-key L/R mic phase consensus...');
@@ -674,11 +703,16 @@ async function buildFlagshipConcertGrand() {
       for (const v of ['6', '8', '10', '12', '14']) {
         const file = path.join(dir, `${reg.prefix}v${v}.flac`);
         const raw = await runFfmpeg([
-          '-i', file,
-          '-ac', '2',
-          '-ar', String(TARGET_SR),
-          '-t', '0.65',
-          '-f', 'f32le',
+          '-i',
+          file,
+          '-ac',
+          '2',
+          '-ar',
+          String(TARGET_SR),
+          '-t',
+          '0.65',
+          '-f',
+          'f32le',
           'pipe:1',
         ]);
         const inter = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
@@ -699,7 +733,10 @@ async function buildFlagshipConcertGrand() {
 
   const offsetsByLayer = new Map();
   for (const layer of layers) {
-    const velTxt = await fetchText(`${rawBase}Data/vel_${layer.pad}.txt`, path.join(metaDir, `vel_${layer.pad}.txt`));
+    const velTxt = await fetchText(
+      `${rawBase}Data/vel_${layer.pad}.txt`,
+      path.join(metaDir, `vel_${layer.pad}.txt`),
+    );
     const map = new Map();
     for (const m of velTxt.matchAll(/#define\s+\$OFF(\d+)\s+(\d+)/g)) map.set(m[1], Number(m[2]));
     offsetsByLayer.set(layer.v, map);
@@ -730,10 +767,14 @@ async function buildFlagshipConcertGrand() {
     async (job) => {
       const { reg, layer, consensusLag } = job;
       const raw = await runFfmpeg([
-        '-i', job.file,
-        '-ac', '2',
-        '-ar', String(TARGET_SR),
-        '-f', 'f32le',
+        '-i',
+        job.file,
+        '-ac',
+        '2',
+        '-ar',
+        String(TARGET_SR),
+        '-f',
+        'f32le',
         'pipe:1',
       ]);
       const inter = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
@@ -832,7 +873,7 @@ async function buildFlagshipConcertGrand() {
       applyBiquadInPlace(Slow, lpSideSub);
       for (let i = 0; i < S.length; i++) S[i] -= 0.58 * Slow[i];
 
-      const corrEnd = Math.min(M.length, Math.round(0.80 * TARGET_SR));
+      const corrEnd = Math.min(M.length, Math.round(0.8 * TARGET_SR));
       let eM = 0;
       let eS = 0;
       for (let i = 0; i < corrEnd; i++) {
@@ -880,7 +921,7 @@ async function buildFlagshipConcertGrand() {
       const panR = Math.sin(theta) * Math.SQRT2;
 
       // Transparent soft-peak protection (linear up to 0.80, smooth tanh ceiling 0.92)
-      const clipKnee = 0.80;
+      const clipKnee = 0.8;
       const clipCeil = 0.92;
       const clipSpan = clipCeil - clipKnee;
 
@@ -937,7 +978,7 @@ async function buildFlagshipConcertGrand() {
         outR[i] *= w;
       }
       const fadeOutSec = 0.85 - 0.45 * u;
-      const fadeOut = Math.min(Math.round(fadeOutSec * TARGET_SR), Math.floor(trimFrames * 0.30));
+      const fadeOut = Math.min(Math.round(fadeOutSec * TARGET_SR), Math.floor(trimFrames * 0.3));
       const fadeStart = trimFrames - fadeOut;
       for (let i = 0; i < fadeOut; i++) {
         const w = 0.5 * (1 + Math.cos((Math.PI * (i + 1)) / fadeOut));
@@ -958,7 +999,8 @@ async function buildFlagshipConcertGrand() {
   bank.soundBankInfo.name = 'Opuslin Concert Grand v1 (Mastered 30-Zone SF3)';
   bank.soundBankInfo.engineer = 'Alexander Holm / Markus Fiedler / Mastered by Opuslin';
   bank.soundBankInfo.copyright = 'CC BY 3.0 (Alexander Holm — Salamander Grand Piano v3)';
-  bank.soundBankInfo.comment = 'Mastered 30-zone 8-layer dry Concert Grand: phase-aligned L/R, 88-key pianist stereo, Steinway-D warmth voicing, leveled RMS, 0.5 ms onset trim.';
+  bank.soundBankInfo.comment =
+    'Mastered 30-zone 8-layer dry Concert Grand: phase-aligned L/R, 88-key pianist stereo, Steinway-D warmth voicing, leveled RMS, 0.5 ms onset trim.';
 
   const inst = new BasicInstrument();
   inst.name = 'Opuslin Concert Grand';
@@ -1000,7 +1042,8 @@ async function buildHeadroom() {
   console.log('\n=== Building Yamaha C3 Headroom Close Dry (5 layers, SF3) ===');
   const dir = path.join(cacheRoot, 'headroom');
   const metaDir = path.join(cacheRoot, 'meta/headroom');
-  const rawBase = 'https://raw.githubusercontent.com/sfzinstruments/BengtNilsson.HeadroomPiano/master/';
+  const rawBase =
+    'https://raw.githubusercontent.com/sfzinstruments/BengtNilsson.HeadroomPiano/master/';
 
   await ensureGithubFiles(
     'BengtNilsson.HeadroomPiano',
@@ -1055,7 +1098,8 @@ async function buildHeadroom() {
   bank.soundBankInfo.name = 'Yamaha C3 Headroom Close (Opuslin SF3)';
   bank.soundBankInfo.engineer = 'Bengt Nilsson / SFZ by kinwie / Opuslin SF3';
   bank.soundBankInfo.copyright = 'CC BY 4.0 (Bengt Nilsson)';
-  bank.soundBankInfo.comment = 'Yamaha C3 Grand Piano Close dry mic, 5 velocity layers, unlooped Ogg Vorbis SF3.';
+  bank.soundBankInfo.comment =
+    'Yamaha C3 Grand Piano Close dry mic, 5 velocity layers, unlooped Ogg Vorbis SF3.';
 
   const inst = new BasicInstrument();
   inst.name = 'Headroom C3';
@@ -1108,10 +1152,14 @@ async function buildSplendid() {
   const byLower = new Map(files.map((f) => [f.toLowerCase(), f]));
 
   const layerDefs = [
-    { key: 'PP', file: 'Data/PP.txt', zones: [
-      { lovel: 1, hivel: 40, filterFcHz: 1400 },
-      { lovel: 41, hivel: 67, filterFcHz: null },
-    ] },
+    {
+      key: 'PP',
+      file: 'Data/PP.txt',
+      zones: [
+        { lovel: 1, hivel: 40, filterFcHz: 1400 },
+        { lovel: 41, hivel: 67, filterFcHz: null },
+      ],
+    },
     { key: 'MP', file: 'Data/MP.txt', zones: [{ lovel: 68, hivel: 84, filterFcHz: null }] },
     { key: 'MF', file: 'Data/MF.txt', zones: [{ lovel: 85, hivel: 100, filterFcHz: null }] },
     { key: 'FF', file: 'Data/FF.txt', zones: [{ lovel: 101, hivel: 127, filterFcHz: null }] },
@@ -1132,7 +1180,10 @@ async function buildSplendid() {
       const hikey = Number(line.match(/hikey=(\d+)/)?.[1]);
       const root = Number(line.match(/pitch_keycenter=(\d+)/)?.[1]);
       const offset = Number(line.match(/offset=(\d+)/)?.[1] ?? 0);
-      const sampleRaw = line.match(/sample=([^\r\n]+)/)?.[1]?.trim().replace('$EXT', 'flac');
+      const sampleRaw = line
+        .match(/sample=([^\r\n]+)/)?.[1]
+        ?.trim()
+        .replace('$EXT', 'flac');
       if (!sampleRaw || !Number.isFinite(root)) continue;
       const actualName = byLower.get(sampleRaw.toLowerCase());
       if (!actualName) continue;
@@ -1175,12 +1226,16 @@ async function buildSplendid() {
   bank.soundBankInfo.name = 'Splendid Steinway Grand (Opuslin SF3)';
   bank.soundBankInfo.engineer = 'AKAI Public Domain / SFZ by kinwie / Opuslin SF3';
   bank.soundBankInfo.copyright = 'Public Domain';
-  bank.soundBankInfo.comment = 'Splendid Steinway Concert Grand, 4 velocity layers across ~60 sampled pitches, unlooped Ogg Vorbis SF3.';
+  bank.soundBankInfo.comment =
+    'Splendid Steinway Concert Grand, 4 velocity layers across ~60 sampled pitches, unlooped Ogg Vorbis SF3.';
 
   // Add each encoded stereo sample pair once and share between vel 1..40 and 41..67 on PP.
   const pairByKey = new Map();
   for (const item of encodedList) {
-    const short = item.actualName.replace(/\.flac$/i, '').replace(/\s+/g, '').slice(0, 17);
+    const short = item.actualName
+      .replace(/\.flac$/i, '')
+      .replace(/\s+/g, '')
+      .slice(0, 17);
     const sL = new BasicSample(`${short}L`, TARGET_SR, item.root, 0, SampleTypes.leftSample, 0, 0);
     const sR = new BasicSample(`${short}R`, TARGET_SR, item.root, 0, SampleTypes.rightSample, 0, 0);
     sL.setRawData(item.oggL, item.frames);
@@ -1199,7 +1254,10 @@ async function buildSplendid() {
     const pair = pairByKey.get(reg.key);
     if (!pair) continue;
     const relTc = secondsToTimecents(reg.release);
-    for (const [sample, pan] of [[pair[0], -500], [pair[1], 500]]) {
+    for (const [sample, pan] of [
+      [pair[0], -500],
+      [pair[1], 500],
+    ]) {
       const z = inst.createZone(sample);
       z.keyRange = { min: reg.lokey, max: reg.hikey };
       z.velRange = { min: reg.lovel, max: reg.hivel };
@@ -1207,7 +1265,8 @@ async function buildSplendid() {
       z.setGenerator(GeneratorTypes.pan, pan);
       z.setGenerator(GeneratorTypes.sampleModes, 0);
       z.setGenerator(GeneratorTypes.releaseVolEnv, relTc);
-      if (reg.filterFcHz) z.setGenerator(GeneratorTypes.initialFilterFc, hzToAbsCents(reg.filterFcHz));
+      if (reg.filterFcHz)
+        z.setGenerator(GeneratorTypes.initialFilterFc, hzToAbsCents(reg.filterFcHz));
     }
   }
   bank.addInstruments(inst);
@@ -1225,10 +1284,18 @@ async function buildSplendid() {
 // ============================================================================
 // Optional utility: Compress an existing SF2 into SF3 using parallel ffmpeg
 // ============================================================================
-async function compressExistingSf2(inFile, outFile, { promoteProgram = null, bankName = null } = {}) {
-  console.log(`\n=== Compressing ${path.basename(inFile)} -> ${path.basename(outFile)} (q=${vorbisQuality}) ===`);
+async function compressExistingSf2(
+  inFile,
+  outFile,
+  { promoteProgram = null, bankName = null } = {},
+) {
+  console.log(
+    `\n=== Compressing ${path.basename(inFile)} -> ${path.basename(outFile)} (q=${vorbisQuality}) ===`,
+  );
   const raw = await fs.readFile(inFile);
-  const bank = SoundBankLoader.fromArrayBuffer(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  const bank = SoundBankLoader.fromArrayBuffer(
+    raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength),
+  );
   if (typeof promoteProgram === 'number' && promoteProgram > 0) {
     const p0 = bank.presets.find((p) => p.program === 0);
     const pTarget = bank.presets.find((p) => p.program === promoteProgram);
@@ -1285,13 +1352,19 @@ async function buildFromUpstreamSf2(key) {
   for (const candidate of [localSf2, cachedSf2]) {
     try {
       const st = await fs.stat(candidate);
-      if (st.size > 1_000_000) { srcPath = candidate; break; }
+      if (st.size > 1_000_000) {
+        srcPath = candidate;
+        break;
+      }
     } catch {}
   }
   if (!srcPath) {
     await fs.mkdir(cacheRoot, { recursive: true });
     console.log(`[download] ${spec.sf2} <- ${spec.url}`);
-    const resp = await fetch(spec.url, { redirect: 'follow', headers: { 'User-Agent': 'Opuslin-SF3-Builder/1.0' } });
+    const resp = await fetch(spec.url, {
+      redirect: 'follow',
+      headers: { 'User-Agent': 'Opuslin-SF3-Builder/1.0' },
+    });
     if (!resp.ok) throw new Error(`HTTP ${resp.status} downloading ${spec.sf2}`);
     await fs.writeFile(cachedSf2, Buffer.from(await resp.arrayBuffer()));
     srcPath = cachedSf2;

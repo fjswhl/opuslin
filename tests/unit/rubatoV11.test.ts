@@ -127,22 +127,45 @@ function makeRichXmlScoreV11(composer = 'Frédéric Chopin', isPop = false): Mod
   const notes: InputNote[] = [];
   const chordProg: Array<Array<[number, number, number, number]>> = [
     [
-      [0.0, 48, 1.5, 3], [0.0, 55, 1.5, 2], [0.0, 64, 1.0, 1], [0.0, 72, 1.0, 0],
+      [0.0, 48, 1.5, 3],
+      [0.0, 55, 1.5, 2],
+      [0.0, 64, 1.0, 1],
+      [0.0, 72, 1.0, 0],
       [1.5, 74, 0.5, 0],
-      [2.0, 52, 1.5, 3], [2.0, 60, 1.5, 2], [2.5, 76, 1.0, 0],
+      [2.0, 52, 1.5, 3],
+      [2.0, 60, 1.5, 2],
+      [2.5, 76, 1.0, 0],
     ],
     [
-      [0.0, 53, 1.5, 3], [0.0, 60, 1.5, 2], [0.0, 65, 1.0, 1], [0.0, 72, 1.0, 0],
-      [2.0, 43, 1.5, 3], [2.0, 59, 1.5, 2], [2.0, 72, 1.0, 0], [3.0, 71, 0.5, 0],
+      [0.0, 53, 1.5, 3],
+      [0.0, 60, 1.5, 2],
+      [0.0, 65, 1.0, 1],
+      [0.0, 72, 1.0, 0],
+      [2.0, 43, 1.5, 3],
+      [2.0, 59, 1.5, 2],
+      [2.0, 72, 1.0, 0],
+      [3.0, 71, 0.5, 0],
     ],
     [
-      [0.0, 45, 1.5, 3], [0.0, 57, 1.5, 2], [0.0, 64, 1.0, 1], [0.0, 72, 0.5, 0],
-      [0.5, 72, 0.5, 0], [1.0, 76, 1.0, 0],
-      [2.0, 50, 1.5, 3], [2.0, 54, 1.5, 2], [2.0, 78, 1.5, 0],
+      [0.0, 45, 1.5, 3],
+      [0.0, 57, 1.5, 2],
+      [0.0, 64, 1.0, 1],
+      [0.0, 72, 0.5, 0],
+      [0.5, 72, 0.5, 0],
+      [1.0, 76, 1.0, 0],
+      [2.0, 50, 1.5, 3],
+      [2.0, 54, 1.5, 2],
+      [2.0, 78, 1.5, 0],
     ],
     [
-      [0.0, 43, 1.5, 3], [0.0, 59, 1.5, 2], [0.0, 65, 1.0, 1], [0.0, 77, 1.5, 0],
-      [2.0, 36, 1.0, 3], [2.0, 55, 1.0, 2], [2.0, 64, 1.0, 1], [2.0, 76, 1.0, 0],
+      [0.0, 43, 1.5, 3],
+      [0.0, 59, 1.5, 2],
+      [0.0, 65, 1.0, 1],
+      [0.0, 77, 1.5, 0],
+      [2.0, 36, 1.0, 3],
+      [2.0, 55, 1.0, 2],
+      [2.0, 64, 1.0, 1],
+      [2.0, 76, 1.0, 0],
     ],
   ];
 
@@ -175,7 +198,14 @@ function makeRichXmlScoreV11(composer = 'Frédéric Chopin', isPop = false): Mod
         bpm: 112,
         tempoStart: 0,
         notation,
-        slurBeam: [ri === 0 ? 1 : 0, ri > 0 && ri < rows.length - 1 ? 1 : 0, ri === rows.length - 1 ? 1 : 0, 0, 0, 0],
+        slurBeam: [
+          ri === 0 ? 1 : 0,
+          ri > 0 && ri < rows.length - 1 ? 1 : 0,
+          ri === rows.length - 1 ? 1 : 0,
+          0,
+          0,
+          0,
+        ],
         dynamic: bar >= 10 && bar <= 13 ? 0.85 : 0.4,
         dynamicStart: 0,
         tempoWords: bar === 15 ? [0, 0, -0.5, 0] : [0, 0, 0, 0],
@@ -278,8 +308,10 @@ describe('OpuslinRubato v11 176-dim/112-dim features, revived col 61, piece-rela
     const ext = extractOpuslinV11Features(score);
     expect(ext.features.length).toBe(score.notes.length * OPUSLIN_V11_FEATURE_DIM);
     expect(ext.barFeatures.length).toBe(ext.nBars * OPUSLIN_V11_BAR_FEATURE_DIM);
-    for (let i = 0; i < ext.features.length; i++) expect(Number.isFinite(ext.features[i])).toBe(true);
-    for (let i = 0; i < ext.barFeatures.length; i++) expect(Number.isFinite(ext.barFeatures[i])).toBe(true);
+    for (let i = 0; i < ext.features.length; i++)
+      expect(Number.isFinite(ext.features[i])).toBe(true);
+    for (let i = 0; i < ext.barFeatures.length; i++)
+      expect(Number.isFinite(ext.barFeatures[i])).toBe(true);
 
     // Every single v11 note feature (160..175) and bar feature (104..111) must be active on this score!
     for (let c = 160; c < OPUSLIN_V11_FEATURE_DIM; c++) {
@@ -320,7 +352,12 @@ describe('OpuslinRubato v11 176-dim/112-dim features, revived col 61, piece-rela
     // 3-Edge Piece-Relative Bar Form Graph matches packBarGraphAttrV11 (WGSL bar3) bit-for-bit!
     const bge = buildBarFormEdgesV11(ext.barFirstOcc, ext.barSectionId, ext.nBars, ext.barFeatures);
     expect(bge.length).toBe(OPUSLIN_V11_NUM_BAR_EDGES * ext.nBars * ext.nBars);
-    const barAttr = packBarGraphAttrV11(ext.barFirstOcc, ext.barSectionId, ext.barFeatures, ext.nBars);
+    const barAttr = packBarGraphAttrV11(
+      ext.barFirstOcc,
+      ext.barSectionId,
+      ext.barFeatures,
+      ext.nBars,
+    );
     const mm = ext.nBars * ext.nBars;
     for (let i = 0; i < ext.nBars; i++) {
       const qRoot = barAttr[i * 4 + 0];
@@ -357,7 +394,12 @@ describe('OpuslinRubato v11 176-dim/112-dim features, revived col 61, piece-rela
     synthBf[9 * OPUSLIN_V11_BAR_FEATURE_DIM + 104] = 0.95; // high pct rank but zero signal (< 0.30) -> gated off!
     expect(isBarCadenceAnchorV11(synthBf, 5)).toBe(true);
     expect(isBarCadenceAnchorV11(synthBf, 9)).toBe(false);
-    const synthBge = buildBarFormEdgesV11(new Int16Array(12).fill(-1), new Int16Array(12), 12, synthBf);
+    const synthBge = buildBarFormEdgesV11(
+      new Int16Array(12).fill(-1),
+      new Int16Array(12),
+      12,
+      synthBf,
+    );
     expect(synthBge[2 * 144 + 3 * 12 + 5]).toBe(1); // i=3 -> anchor j=5 (dm=2 <= 4)
     expect(synthBge[2 * 144 + 5 * 12 + 3]).toBe(0); // anchor i=5 -> non-anchor j=3
     expect(synthBge[2 * 144 + 0 * 12 + 5]).toBe(0); // i=0 -> anchor j=5 (dm=5 > 4)
@@ -388,8 +430,12 @@ describe('OpuslinRubato v11 176-dim/112-dim features, revived col 61, piece-rela
         expect(nge[3 * ll + i * L + j]).toBe(noteAttr[i * 4 + 2] === noteAttr[j * 4 + 2] ? 1 : 0);
         expect(nge[4 * ll + i * L + j]).toBe(noteAttr[i * 4 + 3] === noteAttr[j * 4 + 3] ? 1 : 0);
         expect(nge[5 * ll + i * L + j]).toBe(qSt === kSt && dg <= 28 ? 1 : 0);
-        expect(nge[6 * ll + i * L + j]).toBe(qSt !== kSt && qCnt !== 0 && (kFlags & 16) !== 0 && dg <= 4 ? 1 : 0);
-        expect(nge[7 * ll + i * L + j]).toBe((qOrn !== 0 || (kFlags & 32) !== 0) && dg <= 6 ? 1 : 0);
+        expect(nge[6 * ll + i * L + j]).toBe(
+          qSt !== kSt && qCnt !== 0 && (kFlags & 16) !== 0 && dg <= 4 ? 1 : 0,
+        );
+        expect(nge[7 * ll + i * L + j]).toBe(
+          (qOrn !== 0 || (kFlags & 32) !== 0) && dg <= 6 ? 1 : 0,
+        );
       }
     }
   });
@@ -501,7 +547,10 @@ describe('OpuslinRubato v11 176-dim/112-dim features, revived col 61, piece-rela
       ].join('\n');
 
       const cases = JSON.parse(
-        execFileSync(PY_EXE, ['-c', pyCacheScript], { encoding: 'utf-8', maxBuffer: 128 * 1024 * 1024 }),
+        execFileSync(PY_EXE, ['-c', pyCacheScript], {
+          encoding: 'utf-8',
+          maxBuffer: 128 * 1024 * 1024,
+        }),
       ) as Array<{
         pid: number;
         label: string;
@@ -586,7 +635,10 @@ describe('OpuslinRubato v11 176-dim/112-dim features, revived col 61, piece-rela
         for (let i = 0; i < c.n; i++) {
           for (let d = 0; d < OPUSLIN_V11_FEATURE_DIM; d++) {
             if (d === 173) continue; // verified below in full end-to-end ScoreNotes test!
-            const diff = Math.abs(up.features[i * OPUSLIN_V11_FEATURE_DIM + d] - c.f176[i * OPUSLIN_V11_FEATURE_DIM + d]);
+            const diff = Math.abs(
+              up.features[i * OPUSLIN_V11_FEATURE_DIM + d] -
+                c.f176[i * OPUSLIN_V11_FEATURE_DIM + d],
+            );
             if (diff > maxNf) {
               maxNf = diff;
               worstNfCol = d;
@@ -600,7 +652,10 @@ describe('OpuslinRubato v11 176-dim/112-dim features, revived col 61, piece-rela
         let worstBfCol = -1;
         for (let m = 0; m < c.m; m++) {
           for (let d = 0; d < OPUSLIN_V11_BAR_FEATURE_DIM; d++) {
-            const diff = Math.abs(up.barFeatures[m * OPUSLIN_V11_BAR_FEATURE_DIM + d] - c.bf112[m * OPUSLIN_V11_BAR_FEATURE_DIM + d]);
+            const diff = Math.abs(
+              up.barFeatures[m * OPUSLIN_V11_BAR_FEATURE_DIM + d] -
+                c.bf112[m * OPUSLIN_V11_BAR_FEATURE_DIM + d],
+            );
             if (diff > maxBf) {
               maxBf = diff;
               worstBfCol = d;
@@ -739,10 +794,15 @@ describe('OpuslinRubato v11 176-dim/112-dim features, revived col 61, piece-rela
 
     // Compare ALL 16 new v11 note dims (160..175, INCLUDING col 173 same-hand rest & col 174 same-stream rest & col 175 Nachschlag!)
     // plus revived col 61!
-    for (const col of [61, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175]) {
+    for (const col of [
+      61, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175,
+    ]) {
       let maxDiff = 0;
       for (let i = 0; i < n; i++) {
-        maxDiff = Math.max(maxDiff, Math.abs(v11.features[i * 176 + col] - pyFullOut.f176[i * 176 + col]));
+        maxDiff = Math.max(
+          maxDiff,
+          Math.abs(v11.features[i * 176 + col] - pyFullOut.f176[i * 176 + col]),
+        );
       }
       expect(maxDiff, `full ScoreNotes note col ${col}`).toBeLessThan(1e-4);
     }
@@ -750,12 +810,20 @@ describe('OpuslinRubato v11 176-dim/112-dim features, revived col 61, piece-rela
     for (const col of [73, 104, 105, 106, 107, 108, 109, 110, 111]) {
       let maxDiff = 0;
       for (let m = 0; m < v11.nBars; m++) {
-        maxDiff = Math.max(maxDiff, Math.abs(v11.barFeatures[m * 112 + col] - pyFullOut.bf112[m * 112 + col]));
+        maxDiff = Math.max(
+          maxDiff,
+          Math.abs(v11.barFeatures[m * 112 + col] - pyFullOut.bf112[m * 112 + col]),
+        );
       }
       expect(maxDiff, `full ScoreNotes bar col ${col}`).toBeLessThan(1e-4);
     }
     expect(Array.from(v11.barSectionId)).toEqual(pyFullOut.bsec);
-    const tsXmlBge = buildBarFormEdgesV11(v11.barFirstOcc, v11.barSectionId, v11.nBars, v11.barFeatures);
+    const tsXmlBge = buildBarFormEdgesV11(
+      v11.barFirstOcc,
+      v11.barSectionId,
+      v11.nBars,
+      v11.barFeatures,
+    );
     expect(Array.from(tsXmlBge)).toEqual(pyFullOut.bge);
   }, 30000);
 });
@@ -784,7 +852,11 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
     const expected = [3.0, -1.45, 1.0, 0.0, 2.0, 1.0, -2.2, 1.0, -1.2, 2.5];
     for (let i = 0; i < expected.length; i++) expect(cl[i]).toBeCloseTo(expected[i], 5);
 
-    const wins: Array<[number, number]> = [[0, 512], [256, 1280], [1024, 1400]];
+    const wins: Array<[number, number]> = [
+      [0, 512],
+      [256, 1280],
+      [1024, 1400],
+    ];
     expect(computePrefixInpaintLenV11(wins, 0)).toBe(0);
     expect(computePrefixInpaintLenV11(wins, 1)).toBe(256); // L=1024 >= 768 -> 256!
     expect(computePrefixInpaintLenV11(wins, 2)).toBe(128); // L=376 < 768 -> min(128, 256) = 128!
@@ -793,14 +865,27 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
   it('applies neural-gated slur hold (including fast dry slurs >= 0.125q), softened climax tanh (1.65/1.75), unfolded-trill guard, and clean pedal finalization', () => {
     const score = makeSmallScoreV11('Wolfgang Amadeus Mozart', 4);
     const notes = score.notes;
-    notes[0].length = 1.0; notes[0].slurBeam = [0, 1, 0, 0, 0, 0];
-    notes[1].length = 1.0; notes[1].slurBeam = [0, 1, 0, 0, 0, 0];
-    notes[2].length = 0.25; notes[2].slurBeam = [0, 1, 0, 0, 0, 0];
-    notes[3].length = 1.0; notes[3].slurBeam = [0, 0, 0, 0, 0, 0]; notes[3].ornamentKind = 4; notes[3].notation = [1, 0, 0, 0, 0, 0, 0, 0, 0];
-    notes[4].length = 1.0; notes[4].slurBeam = [0, 0, 0, 0, 0, 0]; notes[4].ornamentKind = 1; notes[4].notation = [1, 0, 0, 0, 0, 0, 0, 0, 0];
-    notes[5].length = 0.25; notes[5].slurBeam = [0, 0, 1, 0, 0, 0];
-    notes[6].length = 0.25; notes[6].slurBeam = [0, 1, 0, 0, 0, 0]; notes[6].notation = [0, 0, 0, 1, 0, 0, 0, 0, 0];
-    notes[7].length = 0.25; notes[7].slurBeam = [0, 0, 0, 0, 0, 0];
+    notes[0].length = 1.0;
+    notes[0].slurBeam = [0, 1, 0, 0, 0, 0];
+    notes[1].length = 1.0;
+    notes[1].slurBeam = [0, 1, 0, 0, 0, 0];
+    notes[2].length = 0.25;
+    notes[2].slurBeam = [0, 1, 0, 0, 0, 0];
+    notes[3].length = 1.0;
+    notes[3].slurBeam = [0, 0, 0, 0, 0, 0];
+    notes[3].ornamentKind = 4;
+    notes[3].notation = [1, 0, 0, 0, 0, 0, 0, 0, 0];
+    notes[4].length = 1.0;
+    notes[4].slurBeam = [0, 0, 0, 0, 0, 0];
+    notes[4].ornamentKind = 1;
+    notes[4].notation = [1, 0, 0, 0, 0, 0, 0, 0, 0];
+    notes[5].length = 0.25;
+    notes[5].slurBeam = [0, 0, 1, 0, 0, 0];
+    notes[6].length = 0.25;
+    notes[6].slurBeam = [0, 1, 0, 0, 0, 0];
+    notes[6].notation = [0, 0, 0, 1, 0, 0, 0, 0, 0];
+    notes[7].length = 0.25;
+    notes[7].slurBeam = [0, 0, 0, 0, 0, 0];
 
     const ext = extractOpuslinV11Features(score);
     const pred12 = new Float32Array(notes.length * OPUSLIN_V11_TARGET_DIM);
@@ -810,16 +895,23 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
     }
 
     const { performance, writtenDurArr } = decodeOpuslinV11Performance(
-      score, pred12, ext.spans, ext.features, 0.0, ext.barFeatures, ext.nBars, 0,
+      score,
+      pred12,
+      ext.spans,
+      ext.features,
+      0.0,
+      ext.barFeatures,
+      ext.nBars,
+      0,
     );
     expect(performance.notes[0].d / writtenDurArr[0]).toBeGreaterThanOrEqual(0.91); // dry long slur >= 0.92
-    expect(performance.notes[1].d / writtenDurArr[1]).toBeLessThan(0.65);          // pedaled slur NOT forced
+    expect(performance.notes[1].d / writtenDurArr[1]).toBeLessThan(0.65); // pedaled slur NOT forced
     expect(performance.notes[2].d / writtenDurArr[2]).toBeGreaterThanOrEqual(0.89); // dry fast slur >= 0.90
-    expect(performance.notes[3].d / writtenDurArr[3]).toBeLessThan(0.65);          // mordent NOT forced
+    expect(performance.notes[3].d / writtenDurArr[3]).toBeLessThan(0.65); // mordent NOT forced
     expect(performance.notes[4].d / writtenDurArr[4]).toBeGreaterThanOrEqual(0.89); // unfolded trill >= 0.90
-    expect(performance.notes[5].d / writtenDurArr[5]).toBeLessThan(0.65);          // slur-end NOT smeared
-    expect(performance.notes[6].d / writtenDurArr[6]).toBeLessThan(0.65);          // staccato NOT smeared
-    expect(performance.notes[7].d / writtenDurArr[7]).toBeLessThan(0.65);          // unslurred NOT forced
+    expect(performance.notes[5].d / writtenDurArr[5]).toBeLessThan(0.65); // slur-end NOT smeared
+    expect(performance.notes[6].d / writtenDurArr[6]).toBeLessThan(0.65); // staccato NOT smeared
+    expect(performance.notes[7].d / writtenDurArr[7]).toBeLessThan(0.65); // unslurred NOT forced
 
     const raw = Object.assign(performance, { _pred12: pred12, _writtenDurArr: writtenDurArr });
     finalizeOpuslinV11Pedals(score, raw, applyWrittenPedals);
@@ -829,7 +921,9 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
     expect(raw.notes[5].d / writtenDurArr[5]).toBeLessThan(0.65);
     expect(raw.notes[6].d / writtenDurArr[6]).toBeLessThan(0.65);
     expect(raw.notes[7].d / writtenDurArr[7]).toBeLessThan(0.65);
-    expect(raw.notes.every((nt) => Number.isFinite(nt.s) && Number.isFinite(nt.d) && nt.d > 0)).toBe(true);
+    expect(
+      raw.notes.every((nt) => Number.isFinite(nt.s) && Number.isFinite(nt.d) && nt.d > 0),
+    ).toBe(true);
     expect(computePriorCfgV11(OPUSLIN_V11_DEFAULT_CFG_SCALE)).toBeCloseTo(1.2925, 6);
     expect(Array.from(getStyleLatentV11(0))).toEqual(new Array(OPUSLIN_V11_STYLE_DIM).fill(0));
   });
@@ -889,11 +983,18 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
     const pred12 = new Float32Array(notes.length * OPUSLIN_V11_TARGET_DIM);
     for (let i = 0; i < notes.length; i++) {
       pred12[i * 12 + 4] = -1.0; // short raw finger hold = 0.50 * wd
-      pred12[i * 12 + 5] = i === 18 ? 0.25 : 0.70;
+      pred12[i * 12 + 5] = i === 18 ? 0.25 : 0.7;
     }
 
     const { performance, writtenDurArr } = decodeOpuslinV11Performance(
-      score, pred12, ext.spans, ext.features, 0.0, undefined, 0, 0,
+      score,
+      pred12,
+      ext.spans,
+      ext.features,
+      0.0,
+      undefined,
+      0,
+      0,
     );
     expect(writtenDurArr[12]).toBeCloseTo(wdNom, 3);
     expect(writtenDurArr[12]).toBeLessThan(0.08);
@@ -912,7 +1013,10 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
 
     // Unpedaled beats 3-4 after written `*` (cc64 = 0): slurred sextuplets extended to >= 0.88 * wd (0.90 * wd)!
     for (let k = 12; k <= 18; k++) {
-      expect(raw.notes[k].d / writtenDurArr[k], `unpedaled slurred sextuplet ${k}`).toBeGreaterThanOrEqual(0.88);
+      expect(
+        raw.notes[k].d / writtenDurArr[k],
+        `unpedaled slurred sextuplet ${k}`,
+      ).toBeGreaterThanOrEqual(0.88);
     }
 
     // Same-pitch re-strike at k=19 -> k=20: extended for legato yet strictly capped with >= 8ms clearance!
@@ -931,17 +1035,45 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
     // 3: fast 72ms unslurred dry note (predPed=0.10, cc64=0) -> stays untouched
     const microScore: ModelScore = {
       notes: [
-        { ...notes[12], s: 0, d: 0.020, length: 0.04, slurBeam: [0, 1, 0, 0, 0, 0], notation: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
-        { ...notes[13], s: 0.1, d: 0.072, length: 1 / 6, slurBeam: [0, 1, 0, 0, 0, 0], notation: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
-        { ...notes[14], s: 0.2, d: 0.072, length: 1 / 6, slurBeam: [0, 0, 0, 0, 0, 0], notation: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
-        { ...notes[15], s: 0.3, d: 0.072, length: 1 / 6, slurBeam: [0, 0, 0, 0, 0, 0], notation: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        {
+          ...notes[12],
+          s: 0,
+          d: 0.02,
+          length: 0.04,
+          slurBeam: [0, 1, 0, 0, 0, 0],
+          notation: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        },
+        {
+          ...notes[13],
+          s: 0.1,
+          d: 0.072,
+          length: 1 / 6,
+          slurBeam: [0, 1, 0, 0, 0, 0],
+          notation: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        },
+        {
+          ...notes[14],
+          s: 0.2,
+          d: 0.072,
+          length: 1 / 6,
+          slurBeam: [0, 0, 0, 0, 0, 0],
+          notation: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        },
+        {
+          ...notes[15],
+          s: 0.3,
+          d: 0.072,
+          length: 1 / 6,
+          slurBeam: [0, 0, 0, 0, 0, 0],
+          notation: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        },
       ],
       pedals: [],
       composer: 'Frédéric Chopin',
     };
     const microPerf: Performance = {
       notes: [
-        { p: 76, scoreTime: 0, s: 0, d: 0.010, v: 96 },
+        { p: 76, scoreTime: 0, s: 0, d: 0.01, v: 96 },
         { p: 75, scoreTime: 0.1, s: 0.1, d: 0.036, v: 96 },
         { p: 74, scoreTime: 0.2, s: 0.2, d: 0.036, v: 96 },
         { p: 73, scoreTime: 0.3, s: 0.3, d: 0.036, v: 96 },
@@ -949,13 +1081,18 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
       pedals: [],
     };
     const microPred12 = new Float32Array(4 * OPUSLIN_V11_TARGET_DIM);
-    microPred12[0 * 12 + 5] = 0.70;
-    microPred12[1 * 12 + 5] = 0.70;
-    microPred12[2 * 12 + 5] = 0.70;
-    microPred12[3 * 12 + 5] = 0.10;
-    guardUnpedaledLegatoV11(microScore, microPerf, microPred12, Float64Array.from([0.020, 0.072, 0.072, 0.072]));
-    expect(microPerf.notes[0].d).toBeCloseTo(0.010, 6);
-    expect(microPerf.notes[1].d / 0.072).toBeCloseTo(0.90, 4);
+    microPred12[0 * 12 + 5] = 0.7;
+    microPred12[1 * 12 + 5] = 0.7;
+    microPred12[2 * 12 + 5] = 0.7;
+    microPred12[3 * 12 + 5] = 0.1;
+    guardUnpedaledLegatoV11(
+      microScore,
+      microPerf,
+      microPred12,
+      Float64Array.from([0.02, 0.072, 0.072, 0.072]),
+    );
+    expect(microPerf.notes[0].d).toBeCloseTo(0.01, 6);
+    expect(microPerf.notes[1].d / 0.072).toBeCloseTo(0.9, 4);
     expect(microPerf.notes[2].d / 0.072).toBeCloseTo(0.88, 4);
     expect(microPerf.notes[3].d).toBeCloseTo(0.036, 6);
   });
@@ -965,14 +1102,19 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
     const romScore = makeSmallScoreV11('Frédéric Chopin', 4);
     const romExt = extractOpuslinV11Features(romScore);
     const romPred = new Float32Array(romScore.notes.length * OPUSLIN_V11_TARGET_DIM);
-    const depths = [0.25, 0.40, 0.70, 0.30, 0.90, 0.85, 0.55, 0.95];
+    const depths = [0.25, 0.4, 0.7, 0.3, 0.9, 0.85, 0.55, 0.95];
     for (let i = 0; i < romScore.notes.length; i++) {
       romPred[i * 12 + 5] = depths[i];
-      romPred[i * 12 + 6] = i === 3 ? 0.80 : 0.10; // lift on i=3 (t=3.5s < 3.8s heldTooLong; depth=0.30, next=0.90 -> must NOT smear backward!)
+      romPred[i * 12 + 6] = i === 3 ? 0.8 : 0.1; // lift on i=3 (t=3.5s < 3.8s heldTooLong; depth=0.30, next=0.90 -> must NOT smear backward!)
       romPred[i * 12 + 7] = 0.05;
       romPred[i * 12 + 8] = 0.65; // catch delay = 0.65 * 0.100s = 65ms
     }
-    const { performance: romPerf } = decodeOpuslinV11Performance(romScore, romPred, romExt.spans, romExt.features);
+    const { performance: romPerf } = decodeOpuslinV11Performance(
+      romScore,
+      romPred,
+      romExt.spans,
+      romExt.features,
+    );
     const romCc64 = romPerf.pedals.filter((p) => p.number === 64);
     expect(romCc64.length).toBeGreaterThanOrEqual(6);
     // ch5 = 0.25 -> round(24 + (0.07/0.82)*103) = 33 (well below old piecewise jump of 83!)
@@ -982,7 +1124,10 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
     expect(romCc64[1].value).toBeGreaterThan(romCc64[0].value + 12);
     expect(romCc64[1].value).toBeLessThan(65);
     // At i=3 lift (depth=0.30, next=0.90): re-catch stays at depth=0.30 (~39), proving zero backward nextDepth smearing!
-    const liftZeroIdx = romCc64.findIndex((p, idx) => idx > 0 && p.value === 0 && idx + 1 < romCc64.length && romCc64[idx + 1].value > 0);
+    const liftZeroIdx = romCc64.findIndex(
+      (p, idx) =>
+        idx > 0 && p.value === 0 && idx + 1 < romCc64.length && romCc64[idx + 1].value > 0,
+    );
     expect(liftZeroIdx).toBeGreaterThan(0);
     expect(romCc64[liftZeroIdx + 1].value).toBeLessThan(50);
     const catchMs = (romCc64[liftZeroIdx + 1].time - romCc64[liftZeroIdx].time + 0.005) * 1000;
@@ -996,18 +1141,29 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
     for (let i = 0; i < mozScore.notes.length; i++) {
       flutPred[i * 12 + 5] = 0.85;
       flutPred[i * 12 + 6] = i === 3 ? 0.85 : 0.05;
-      flutPred[i * 12 + 7] = 0.30; // high trough!
-      flutPred[i * 12 + 8] = 0.60;
+      flutPred[i * 12 + 7] = 0.3; // high trough!
+      flutPred[i * 12 + 8] = 0.6;
     }
     // Zero harmonic clash features so only era + trough gate decides flutter
     for (let i = 0; i < mozScore.notes.length; i++) {
       mozExt.features[i * 176 + 77] = 0;
       mozExt.features[i * 176 + 123] = 0;
     }
-    const { performance: mozPerf } = decodeOpuslinV11Performance(mozScore, flutPred, mozExt.spans, mozExt.features);
+    const { performance: mozPerf } = decodeOpuslinV11Performance(
+      mozScore,
+      flutPred,
+      mozExt.spans,
+      mozExt.features,
+    );
     const mozCc64 = mozPerf.pedals.filter((p) => p.number === 64);
     // Mozart lift MUST clear crisply to CC=0 (zero dirty half-lift troughs!)
-    const mozLift = mozCc64.find((p, idx) => idx > 0 && p.value < mozCc64[idx - 1].value - 20 && idx + 1 < mozCc64.length && mozCc64[idx + 1].value > p.value + 20);
+    const mozLift = mozCc64.find(
+      (p, idx) =>
+        idx > 0 &&
+        p.value < mozCc64[idx - 1].value - 20 &&
+        idx + 1 < mozCc64.length &&
+        mozCc64[idx + 1].value > p.value + 20,
+    );
     expect(mozLift).toBeDefined();
     expect(mozLift!.value).toBe(0);
 
@@ -1018,9 +1174,20 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
       chopExt.features[i * 176 + 77] = 0;
       chopExt.features[i * 176 + 123] = 0;
     }
-    const { performance: chopPerf } = decodeOpuslinV11Performance(chopScore, flutPred, chopExt.spans, chopExt.features);
+    const { performance: chopPerf } = decodeOpuslinV11Performance(
+      chopScore,
+      flutPred,
+      chopExt.spans,
+      chopExt.features,
+    );
     const chopCc64 = chopPerf.pedals.filter((p) => p.number === 64);
-    const chopLift = chopCc64.find((p, idx) => idx > 0 && p.value < chopCc64[idx - 1].value - 20 && idx + 1 < chopCc64.length && chopCc64[idx + 1].value > p.value + 20);
+    const chopLift = chopCc64.find(
+      (p, idx) =>
+        idx > 0 &&
+        p.value < chopCc64[idx - 1].value - 20 &&
+        idx + 1 < chopCc64.length &&
+        chopCc64[idx + 1].value > p.value + 20,
+    );
     expect(chopLift).toBeDefined();
     expect(chopLift!.value).toBeGreaterThan(20);
 
@@ -1030,7 +1197,12 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
     ornScore.notes[2].graceOrder = -1;
     ornScore.notes[3].notation[8] = 1;
     const ornExt = extractOpuslinV11Features(ornScore);
-    const { performance: ornPerf } = decodeOpuslinV11Performance(ornScore, flutPred, ornExt.spans, ornExt.features);
+    const { performance: ornPerf } = decodeOpuslinV11Performance(
+      ornScore,
+      flutPred,
+      ornExt.spans,
+      ornExt.features,
+    );
     expect(ornPerf.ornamentContext?.[1]).toHaveLength(16);
     expect(ornPerf.ornamentContext?.[2]).toHaveLength(16);
     expect(ornPerf.ornamentContext?.[3]).toHaveLength(16);
@@ -1038,8 +1210,19 @@ describe('OpuslinRubato v11 LoopCD, Macro clamping, Prefix-Inpainting length & d
 });
 
 interface MockRunStatsV11 {
-  macroCalls: Array<{ barFeatDim: number; barEdgeCount: number; nBars: number; x0First: number; cfgScale: number }>;
-  macroCriticCalls: Array<{ inDim: number; barEdgeCount: number; nBars: number; planFirst: number }>;
+  macroCalls: Array<{
+    barFeatDim: number;
+    barEdgeCount: number;
+    nBars: number;
+    x0First: number;
+    cfgScale: number;
+  }>;
+  macroCriticCalls: Array<{
+    inDim: number;
+    barEdgeCount: number;
+    nBars: number;
+    planFirst: number;
+  }>;
   encoderCalls: Array<{ featDim: number; noteEdgeCount: number; L: number }>;
   flowCalls: Array<{
     t: number;
@@ -1053,13 +1236,20 @@ interface MockRunStatsV11 {
   }>;
 }
 
-function createMockV11Run(opts: {
-  failOnFlowCall?: number;
-  errorMessage?: string;
-  winningMacroCand?: number;
-  windowTempoOffset?: (encIdx: number) => number;
-} = {}): { run: Run; stats: MockRunStatsV11 } {
-  const stats: MockRunStatsV11 = { macroCalls: [], macroCriticCalls: [], encoderCalls: [], flowCalls: [] };
+function createMockV11Run(
+  opts: {
+    failOnFlowCall?: number;
+    errorMessage?: string;
+    winningMacroCand?: number;
+    windowTempoOffset?: (encIdx: number) => number;
+  } = {},
+): { run: Run; stats: MockRunStatsV11 } {
+  const stats: MockRunStatsV11 = {
+    macroCalls: [],
+    macroCriticCalls: [],
+    encoderCalls: [],
+    flowCalls: [],
+  };
   let lastEncoderInputTensors: TrackedTensor[] = [];
 
   const run: Run = async (name, feeds) => {
@@ -1073,8 +1263,12 @@ function createMockV11Run(opts: {
       stats.macroCalls.push({ barFeatDim, barEdgeCount, nBars, x0First, cfgScale });
 
       const z0 = (feeds.z_style.data as Float32Array)[0] ?? 0;
-      const barCtx = new Float32Array(nBars * OPUSLIN_V11_MACRO_DIM).fill(0.1 + 0.05 * z0 + callIdx * 0.01);
-      const macroPlan = new Float32Array(nBars * OPUSLIN_V11_BAR_TARGET_DIM).fill(0.02 + 0.01 * z0 + callIdx * 0.03);
+      const barCtx = new Float32Array(nBars * OPUSLIN_V11_MACRO_DIM).fill(
+        0.1 + 0.05 * z0 + callIdx * 0.01,
+      );
+      const macroPlan = new Float32Array(nBars * OPUSLIN_V11_BAR_TARGET_DIM).fill(
+        0.02 + 0.01 * z0 + callIdx * 0.03,
+      );
       return {
         bar_ctx: tensorTracker.createFloat(barCtx, [1, nBars, OPUSLIN_V11_MACRO_DIM]),
         macro_plan: tensorTracker.createFloat(macroPlan, [1, nBars, OPUSLIN_V11_BAR_TARGET_DIM]),
@@ -1086,7 +1280,8 @@ function createMockV11Run(opts: {
       const nBars = feeds.macro_critic_in.dims[1];
       const inDim = feeds.macro_critic_in.dims[2];
       const barEdgeCount = feeds.bar_graph_edges.dims[1];
-      const planFirst = (feeds.macro_critic_in.data as Float32Array)[OPUSLIN_V11_BAR_FEATURE_DIM] ?? 0;
+      const planFirst =
+        (feeds.macro_critic_in.data as Float32Array)[OPUSLIN_V11_BAR_FEATURE_DIM] ?? 0;
       const idx = stats.macroCriticCalls.length;
       stats.macroCriticCalls.push({ inDim, barEdgeCount, nBars, planFirst });
       const winK = opts.winningMacroCand ?? 3;
@@ -1137,7 +1332,16 @@ function createMockV11Run(opts: {
       for (let i = 0; i < imArr.length; i++) if (imArr[i] > 0.5) inpaintCount++;
       const prefixRFirst = (feeds.prefix_r.data as Float32Array)[0] ?? 0;
       const encoderInputsDisposedBeforeFlow = lastEncoderInputTensors.every((t) => t.disposed);
-      stats.flowCalls.push({ t: tVal, dtSpan, hasPrev, hPrevFirst, cfgScale, inpaintCount, prefixRFirst, encoderInputsDisposedBeforeFlow });
+      stats.flowCalls.push({
+        t: tVal,
+        dtSpan,
+        hasPrev,
+        hPrevFirst,
+        cfgScale,
+        inpaintCount,
+        prefixRFirst,
+        encoderInputsDisposedBeforeFlow,
+      });
 
       if (opts.failOnFlowCall === flowCallIdx) {
         throw new Error(opts.errorMessage ?? `v11 flow failed on call ${flowCallIdx}`);
@@ -1145,7 +1349,8 @@ function createMockV11Run(opts: {
 
       const fctx0 = (feeds.flow_ctx.data as Float32Array)[0];
       const v = new Float32Array(L * OPUSLIN_V11_TARGET_DIM);
-      for (let i = 0; i < v.length; i++) v[i] = 0.04 + 0.02 * fctx0 + 0.01 * hasPrev + 0.005 * hPrevFirst + 0.02 * dtSpan;
+      for (let i = 0; i < v.length; i++)
+        v[i] = 0.04 + 0.02 * fctx0 + 0.01 * hasPrev + 0.005 * hPrevFirst + 0.02 * dtSpan;
       const hNext = new Float32Array(L * OPUSLIN_V11_ENC_DIM).fill(flowCallIdx * 0.25);
       return {
         v: tensorTracker.createFloat(v, [1, L, OPUSLIN_V11_TARGET_DIM]),
@@ -1171,11 +1376,17 @@ describe('OpuslinRubato v11 ONNX/WASM Macro-Flow Bo16, Prefix-Inpainting & 0ms s
     zStyle[0] = 0.8;
 
     const mock = createMockV11Run({ winningMacroCand: 5 });
-    const res = await opuslinPerformerV11(score, mock.run, () => 0.3, () => {}, {
-      zStyle,
-      steps: 2,
-      macroBestOf: 16,
-    });
+    const res = await opuslinPerformerV11(
+      score,
+      mock.run,
+      () => 0.3,
+      () => {},
+      {
+        zStyle,
+        steps: 2,
+        macroBestOf: 16,
+      },
+    );
 
     // 16 styled macro candidates + 1 uncond CFG macro pass = 17 macro calls, 16 MacroCritic calls!
     expect(mock.stats.macroCalls.length).toBe(17);
@@ -1185,7 +1396,9 @@ describe('OpuslinRubato v11 ONNX/WASM Macro-Flow Bo16, Prefix-Inpainting & 0ms s
     expect(mock.stats.macroCriticCalls[0].inDim).toBe(OPUSLIN_V11_MACRO_CRITIC_IN_DIM);
     expect(mock.stats.encoderCalls[0].featDim).toBe(OPUSLIN_V11_FEATURE_DIM);
     expect(mock.stats.encoderCalls[0].noteEdgeCount).toBe(OPUSLIN_V11_NUM_EDGES);
-    expect(mock.stats.flowCalls.every((c) => c.dtSpan > 0 && c.encoderInputsDisposedBeforeFlow)).toBe(true);
+    expect(
+      mock.stats.flowCalls.every((c) => c.dtSpan > 0 && c.encoderInputsDisposedBeforeFlow),
+    ).toBe(true);
     expect(mock.stats.flowCalls.every((c) => c.inpaintCount === 0)).toBe(true);
     expect(res._pred12!.length).toBe(score.notes.length * OPUSLIN_V11_TARGET_DIM);
     expect(tensorTracker.live.size).toBe(0);
@@ -1229,7 +1442,13 @@ describe('OpuslinRubato v11 ONNX/WASM Macro-Flow Bo16, Prefix-Inpainting & 0ms s
     const errScore = makeSmallScoreV11('V11 Error Cleanup', 4);
     const errMock = createMockV11Run({ failOnFlowCall: 2, errorMessage: 'v11 flow boom' });
     await expect(
-      opuslinPerformerV11(errScore, errMock.run, () => 0.1, () => {}, { zStyle, steps: 2 }),
+      opuslinPerformerV11(
+        errScore,
+        errMock.run,
+        () => 0.1,
+        () => {},
+        { zStyle, steps: 2 },
+      ),
     ).rejects.toThrow('v11 flow boom');
     expect(tensorTracker.live.size).toBe(0);
   });
@@ -1245,40 +1464,77 @@ describe('OpuslinRubato v11 ONNX/WASM Macro-Flow Bo16, Prefix-Inpainting & 0ms s
         const z = feeds.z_style.data as Float32Array;
         const isZeroZ = z.every((v) => v === 0);
         return {
-          bar_ctx: tensorTracker.createFloat(new Float32Array(nBars * OPUSLIN_V11_MACRO_DIM), [1, nBars, OPUSLIN_V11_MACRO_DIM]),
-          macro_plan: tensorTracker.createFloat(new Float32Array(nBars * OPUSLIN_V11_BAR_TARGET_DIM), [1, nBars, OPUSLIN_V11_BAR_TARGET_DIM]),
+          bar_ctx: tensorTracker.createFloat(new Float32Array(nBars * OPUSLIN_V11_MACRO_DIM), [
+            1,
+            nBars,
+            OPUSLIN_V11_MACRO_DIM,
+          ]),
+          macro_plan: tensorTracker.createFloat(
+            new Float32Array(nBars * OPUSLIN_V11_BAR_TARGET_DIM),
+            [1, nBars, OPUSLIN_V11_BAR_TARGET_DIM],
+          ),
           global_tempo_bias: tensorTracker.createFloat([isZeroZ ? 0.07 : 0.15], [1]),
         } as unknown as Awaited<ReturnType<Run>>;
       }
       if (name === 'macro_critic') {
-        return { score: tensorTracker.createFloat([1.0], [1]) } as unknown as Awaited<ReturnType<Run>>;
+        return { score: tensorTracker.createFloat([1.0], [1]) } as unknown as Awaited<
+          ReturnType<Run>
+        >;
       }
       if (name === 'encoder') {
         const L = feeds.features.dims[1];
         return {
-          flow_ctx: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V11_ENC_DIM), [1, L, OPUSLIN_V11_ENC_DIM]),
-          mu: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V11_TARGET_DIM), [1, L, OPUSLIN_V11_TARGET_DIM]),
+          flow_ctx: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V11_ENC_DIM), [
+            1,
+            L,
+            OPUSLIN_V11_ENC_DIM,
+          ]),
+          mu: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V11_TARGET_DIM), [
+            1,
+            L,
+            OPUSLIN_V11_TARGET_DIM,
+          ]),
         } as unknown as Awaited<ReturnType<Run>>;
       }
       const L = feeds.x_t.dims[1];
       return {
-        v: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V11_TARGET_DIM), [1, L, OPUSLIN_V11_TARGET_DIM]),
-        h_next: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V11_ENC_DIM), [1, L, OPUSLIN_V11_ENC_DIM]),
+        v: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V11_TARGET_DIM), [
+          1,
+          L,
+          OPUSLIN_V11_TARGET_DIM,
+        ]),
+        h_next: tensorTracker.createFloat(new Float32Array(L * OPUSLIN_V11_ENC_DIM), [
+          1,
+          L,
+          OPUSLIN_V11_ENC_DIM,
+        ]),
       } as unknown as Awaited<ReturnType<Run>>;
     };
 
-    const perfZero = await opuslinPerformerV11(score, leakRun, () => 0, () => {}, {
-      steps: 2,
-      temperature: 0,
-      macroBestOf: 2,
-    });
-    const perfStyled = await opuslinPerformerV11(score, leakRun, () => 0, () => {}, {
-      zStyle: zFast,
-      cfgScale: 1.0,
-      steps: 2,
-      temperature: 0,
-      macroBestOf: 2,
-    });
+    const perfZero = await opuslinPerformerV11(
+      score,
+      leakRun,
+      () => 0,
+      () => {},
+      {
+        steps: 2,
+        temperature: 0,
+        macroBestOf: 2,
+      },
+    );
+    const perfStyled = await opuslinPerformerV11(
+      score,
+      leakRun,
+      () => 0,
+      () => {},
+      {
+        zStyle: zFast,
+        cfgScale: 1.0,
+        steps: 2,
+        temperature: 0,
+        macroBestOf: 2,
+      },
+    );
 
     const n = score.notes.length;
     const rawSpan = score.notes[n - 1].s - score.notes[0].s;
@@ -1297,12 +1553,18 @@ describe('OpuslinRubato v11 ONNX/WASM Macro-Flow Bo16, Prefix-Inpainting & 0ms s
       windowTempoOffset: (idx) => (idx === 0 ? -0.22 : idx === 1 ? +0.18 : -0.1),
     });
     const partials: Array<{ readyNotes: number; times: number[] }> = [];
-    const finalPerf = await opuslinPerformerV11(longScore, mock.run, () => 0, () => {}, {
-      steps: 2,
-      onPartial: (partial, _doneW, _totW, readyNotes) => {
-        partials.push({ readyNotes, times: partial.notes.map((nt) => nt.s) });
+    const finalPerf = await opuslinPerformerV11(
+      longScore,
+      mock.run,
+      () => 0,
+      () => {},
+      {
+        steps: 2,
+        onPartial: (partial, _doneW, _totW, readyNotes) => {
+          partials.push({ readyNotes, times: partial.notes.map((nt) => nt.s) });
+        },
       },
-    });
+    );
 
     // W0: inpaint=0; W1 (L=1024): inpaint=256; W2 (L=376): inpaint=128 (streaming mode defaults to Prefix-Inpainting)!
     expect(mock.stats.flowCalls.map((c) => c.inpaintCount)).toEqual([0, 0, 256, 256, 128, 128]);
@@ -1312,7 +1574,13 @@ describe('OpuslinRubato v11 ONNX/WASM Macro-Flow Bo16, Prefix-Inpainting & 0ms s
 
     // Offline full-piece mode (no onPartial) defaults to bidirectional cosine overlap-add (inpaintCount === 0)!
     const offlineMock = createMockV11Run();
-    await opuslinPerformerV11(longScore, offlineMock.run, () => 0, () => {}, { steps: 2 });
+    await opuslinPerformerV11(
+      longScore,
+      offlineMock.run,
+      () => 0,
+      () => {},
+      { steps: 2 },
+    );
     expect(offlineMock.stats.flowCalls.every((c) => c.inpaintCount === 0)).toBe(true);
     expect(tensorTracker.live.size).toBe(0);
 
@@ -1348,13 +1616,18 @@ describe('OpuslinRubato v11 ONNX/WASM Macro-Flow Bo16, Prefix-Inpainting & 0ms s
       const blob = buildSyntheticOrv11Blob({ hasMacroCritic: true, hasCritic: true });
       const wgEng = await RubatoWebGpuEngineV11.create(blob);
       const wgPartials: Array<{ readyNotes: number; times: number[] }> = [];
-      const wgFinal = await wgEng.predict(longScore, () => 0.1, () => {}, {
-        bestOf: 4,
-        macroBestOf: 16,
-        onPartial: (partial, _doneW, _totW, readyNotes) => {
-          wgPartials.push({ readyNotes, times: partial.notes.map((nt) => nt.s) });
+      const wgFinal = await wgEng.predict(
+        longScore,
+        () => 0.1,
+        () => {},
+        {
+          bestOf: 4,
+          macroBestOf: 16,
+          onPartial: (partial, _doneW, _totW, readyNotes) => {
+            wgPartials.push({ readyNotes, times: partial.notes.map((nt) => nt.s) });
+          },
         },
-      });
+      );
       expect(wgPartials.length).toBeGreaterThanOrEqual(2);
       expect(wgPartials[0].readyNotes).toBe(256);
       expect(wgPartials[1].readyNotes).toBe(1024);
@@ -1380,28 +1653,28 @@ function buildSyntheticOrv11Blob(opts?: {
 }): Uint8Array {
   const hasMacroCritic = opts?.hasMacroCritic ?? true;
   const hasCritic = opts?.hasCritic ?? true;
-  const D_MACRO = OPUSLIN_V11_MACRO_DIM;       // 256
-  const D_MFLOW = OPUSLIN_V11_MACRO_FLOW_DIM;  // 256
+  const D_MACRO = OPUSLIN_V11_MACRO_DIM; // 256
+  const D_MFLOW = OPUSLIN_V11_MACRO_FLOW_DIM; // 256
   const D_MCRIT = OPUSLIN_V11_MACRO_CRITIC_DIM; // 128
-  const D_PHRASE = OPUSLIN_V11_PHRASE_DIM;     // 192
-  const D_MODEL = OPUSLIN_V11_ENC_DIM;         // 384
-  const D_CRITIC = OPUSLIN_V11_CRITIC_DIM;     // 192
-  const STYLE_DIM = OPUSLIN_V11_STYLE_DIM;     // 32
+  const D_PHRASE = OPUSLIN_V11_PHRASE_DIM; // 192
+  const D_MODEL = OPUSLIN_V11_ENC_DIM; // 384
+  const D_CRITIC = OPUSLIN_V11_CRITIC_DIM; // 192
+  const STYLE_DIM = OPUSLIN_V11_STYLE_DIM; // 32
 
   const config = {
     version: 11,
     magic_label: 'ORV11',
-    feature_dim: OPUSLIN_V11_FEATURE_DIM,          // 176
-    bar_feature_dim: OPUSLIN_V11_BAR_FEATURE_DIM,  // 112
+    feature_dim: OPUSLIN_V11_FEATURE_DIM, // 176
+    bar_feature_dim: OPUSLIN_V11_BAR_FEATURE_DIM, // 112
     target_dim: 12,
     bar_target_dim: 10,
     phrase_target_dim: 6,
     style_dim: STYLE_DIM,
-    num_graph_edges: OPUSLIN_V11_NUM_EDGES,        // 8
+    num_graph_edges: OPUSLIN_V11_NUM_EDGES, // 8
     num_bar_graph_edges: OPUSLIN_V11_NUM_BAR_EDGES, // 3
     global_tempo_bias_max: OPUSLIN_V11_GLOBAL_TEMPO_BIAS_MAX,
     d_macro: D_MACRO,
-    macro_cond_dim: OPUSLIN_V11_MACRO_COND_DIM,    // 304
+    macro_cond_dim: OPUSLIN_V11_MACRO_COND_DIM, // 304
     macro_pre_layers: 1,
     macro_core_layers: 2,
     macro_coda_layers: 1,
@@ -1432,7 +1705,7 @@ function buildSyntheticOrv11Blob(opts?: {
     macro_critic_core_kernels: hasMacroCritic ? [7, 13] : [],
     macro_critic_coda_kernels: hasMacroCritic ? [7] : [],
     d_phrase: D_PHRASE,
-    phrase_cond_dim: OPUSLIN_V11_PHRASE_COND_DIM,  // 224
+    phrase_cond_dim: OPUSLIN_V11_PHRASE_COND_DIM, // 224
     phrase_pre_layers: 1,
     phrase_core_layers: 2,
     phrase_coda_layers: 1,
@@ -1441,10 +1714,10 @@ function buildSyntheticOrv11Blob(opts?: {
     phrase_gate_rank: 32,
     phrase_heads: 6,
     d_model: D_MODEL,
-    enc_pre_layers: 1,                             // Huginn 1+4+1!
+    enc_pre_layers: 1, // Huginn 1+4+1!
     enc_core_layers: 4,
     enc_coda_layers: 1,
-    enc_max_loops: 6,                              // Elastic K=1..6!
+    enc_max_loops: 6, // Elastic K=1..6!
     enc_default_loops: 3,
     enc_gate_rank: 64,
     enc_heads: 12,
@@ -1478,7 +1751,10 @@ function buildSyntheticOrv11Blob(opts?: {
   };
 
   let maxBytes = 64;
-  const tensors: Record<string, { off: number; len: number; dtype: 'f32' | 'i8'; shape: number[]; k_pad?: number }> = {};
+  const tensors: Record<
+    string,
+    { off: number; len: number; dtype: 'f32' | 'i8'; shape: number[]; k_pad?: number }
+  > = {};
   const addF32 = (name: string, shape: number[]) => {
     const len = shape.reduce((a, b) => a * b, 1) * 4;
     if (len > maxBytes) maxBytes = len;
@@ -1512,7 +1788,17 @@ function buildSyntheticOrv11Blob(opts?: {
     addLinW8(`${prefix}.up`, d, r);
     addF32(`${prefix}.lb`, [maxLoops, r]);
   };
-  const addBlock = (prefix: string, d: number, ffn: number, hasConv: boolean, kernel: number, hasEbias: boolean, edges: number, heads: number, loops: number) => {
+  const addBlock = (
+    prefix: string,
+    d: number,
+    ffn: number,
+    hasConv: boolean,
+    kernel: number,
+    hasEbias: boolean,
+    edges: number,
+    heads: number,
+    loops: number,
+  ) => {
     addLN(`${prefix}.ln1`, d);
     addLinW8(`${prefix}.qkv`, 3 * d, d);
     if (hasEbias) addF32(`${prefix}.ebias`, loops > 1 ? [loops, heads, edges] : [heads, edges]);
@@ -1738,7 +2024,10 @@ function buildSyntheticOrv11Blob(opts?: {
   return blob;
 }
 
-function installMockWebGpuV11(opts: { tightGpu: boolean; fillReadback?: (arr: Float32Array) => void }) {
+function installMockWebGpuV11(opts: {
+  tightGpu: boolean;
+  fillReadback?: (arr: Float32Array) => void;
+}) {
   const g = globalThis as Record<string, unknown>;
   const origGpuBufferUsage = g.GPUBufferUsage;
   const origGpuShaderStage = g.GPUShaderStage;
@@ -1824,7 +2113,9 @@ function installMockWebGpuV11(opts: { tightGpu: boolean; fillReadback?: (arr: Fl
   Object.defineProperty(globalThis, 'navigator', {
     configurable: true,
     value: {
-      userAgent: opts.tightGpu ? 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile' : 'Mozilla/5.0 (X11; Linux x86_64)',
+      userAgent: opts.tightGpu
+        ? 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile'
+        : 'Mozilla/5.0 (X11; Linux x86_64)',
       maxTouchPoints: opts.tightGpu ? 5 : 0,
       deviceMemory: opts.tightGpu ? 4 : 16,
       gpu: {
@@ -1834,7 +2125,12 @@ function installMockWebGpuV11(opts: { tightGpu: boolean; fillReadback?: (arr: Fl
   });
 
   return {
-    getStats: () => ({ submittedWorkDoneCalls, queueSubmits, dispatches: dispatches.slice(), shaderCodes: shaderCodes.slice() }),
+    getStats: () => ({
+      submittedWorkDoneCalls,
+      queueSubmits,
+      dispatches: dispatches.slice(),
+      shaderCodes: shaderCodes.slice(),
+    }),
     resetStats: () => {
       submittedWorkDoneCalls = 0;
       queueSubmits = 0;
@@ -1855,9 +2151,15 @@ describe('RubatoWebGpuEngineV11 ORV11 header, MacroFlow/MacroCritic/LoopCD/Inpai
     const mock = installMockWebGpuV11({ tightGpu: false });
     try {
       const badBlob = buildSyntheticOrv11Blob({ badMagic: true });
-      await expect(RubatoWebGpuEngineV11.create(badBlob)).rejects.toThrow('Invalid ORV11 weight header');
+      await expect(RubatoWebGpuEngineV11.create(badBlob)).rejects.toThrow(
+        'Invalid ORV11 weight header',
+      );
 
-      const blob = buildSyntheticOrv11Blob({ hasMacroCritic: true, hasCritic: true, loopCdGamma: 0.22 });
+      const blob = buildSyntheticOrv11Blob({
+        hasMacroCritic: true,
+        hasCritic: true,
+        loopCdGamma: 0.22,
+      });
       const eng = await RubatoWebGpuEngineV11.create(blob);
       const { shaderCodes } = mock.getStats();
       expect(shaderCodes.some((s) => s.includes('graphBiasBar3'))).toBe(true);
@@ -1866,7 +2168,9 @@ describe('RubatoWebGpuEngineV11 ORV11 header, MacroFlow/MacroCritic/LoopCD/Inpai
       expect(shaderCodes.some((s) => s.includes('let bSpan = L * 208u;'))).toBe(true);
       expect(shaderCodes.some((s) => s.includes('clampMacroCh'))).toBe(true);
 
-      const M = 16, L = 64, P = 4;
+      const M = 16,
+        L = 64,
+        P = 4;
       for (const encLoops of [2, 3, 6] as const) {
         const out = await eng.runRawParity(
           new Float32Array(M * OPUSLIN_V11_BAR_FEATURE_DIM),
@@ -1886,7 +2190,11 @@ describe('RubatoWebGpuEngineV11 ORV11 header, MacroFlow/MacroCritic/LoopCD/Inpai
           OPUSLIN_V11_DEFAULT_CFG_SCALE,
           encLoops,
           2,
-          { loopCdGamma: 0.22, prefixPred12: new Float32Array(L * OPUSLIN_V11_TARGET_DIM), prefixLen: 16 },
+          {
+            loopCdGamma: 0.22,
+            prefixPred12: new Float32Array(L * OPUSLIN_V11_TARGET_DIM),
+            prefixLen: 16,
+          },
         );
         expect(out.barMacro.length).toBe(M * 266);
         expect(out.scoreCtx.length).toBe(L * OPUSLIN_V11_ENC_DIM);
@@ -1904,7 +2212,12 @@ describe('RubatoWebGpuEngineV11 ORV11 header, MacroFlow/MacroCritic/LoopCD/Inpai
 
   it('matches tightGpu vs desktop dispatch/output parity and 3-tier chunked pacing', async () => {
     expect(
-      getChunkedGpuPacingV11({ isBg: false, isStreamingAfterStart: false, maxBatch: 2, gpuPaceTier: 2 }),
+      getChunkedGpuPacingV11({
+        isBg: false,
+        isStreamingAfterStart: false,
+        maxBatch: 2,
+        gpuPaceTier: 2,
+      }),
     ).toEqual({
       gentle: false,
       runBatch: 2,
@@ -1916,7 +2229,12 @@ describe('RubatoWebGpuEngineV11 ORV11 header, MacroFlow/MacroCritic/LoopCD/Inpai
       fuseCombineAndCritic: true,
     });
     expect(
-      getChunkedGpuPacingV11({ isBg: true, isStreamingAfterStart: false, maxBatch: 4, gpuPaceTier: 2 }).isSubLayer,
+      getChunkedGpuPacingV11({
+        isBg: true,
+        isStreamingAfterStart: false,
+        maxBatch: 4,
+        gpuPaceTier: 2,
+      }).isSubLayer,
     ).toBe(true);
 
     const score = makeRichXmlScoreV11();
@@ -1931,7 +2249,12 @@ describe('RubatoWebGpuEngineV11 ORV11 header, MacroFlow/MacroCritic/LoopCD/Inpai
     try {
       const engine = await RubatoWebGpuEngineV11.create(blob);
       mockTight.resetStats();
-      tightOut = await engine.predict(score, () => 0, () => {}, { styleId: 0, encLoops: 2, bestOf: 2, macroBestOf: 4 });
+      tightOut = await engine.predict(
+        score,
+        () => 0,
+        () => {},
+        { styleId: 0, encLoops: 2, bestOf: 2, macroBestOf: 4 },
+      );
       expect(mockTight.getStats().submittedWorkDoneCalls).toBeGreaterThanOrEqual(5);
       tightDispatches = mockTight.getStats().dispatches;
       engine.dispose();
@@ -1945,7 +2268,12 @@ describe('RubatoWebGpuEngineV11 ORV11 header, MacroFlow/MacroCritic/LoopCD/Inpai
     try {
       const engine = await RubatoWebGpuEngineV11.create(blob);
       mockDesktop.resetStats();
-      desktopOut = await engine.predict(score, () => 0, () => {}, { styleId: 0, encLoops: 2, bestOf: 2, macroBestOf: 4 });
+      desktopOut = await engine.predict(
+        score,
+        () => 0,
+        () => {},
+        { styleId: 0, encLoops: 2, bestOf: 2, macroBestOf: 4 },
+      );
       desktopDispatches = mockDesktop.getStats().dispatches;
       engine.dispose();
     } finally {
@@ -1990,7 +2318,11 @@ describe('OpuslinRubato v11 RoPE, cache key & Hann blending helpers', () => {
     expect(scoreCacheKeyV11(score)).toMatch(/^v11\|Frédéric Chopin\|8\|/);
 
     const T = OPUSLIN_V11_TARGET_DIM;
-    const windows: Array<[number, number]> = [[0, 6], [3, 9], [6, 12]];
+    const windows: Array<[number, number]> = [
+      [0, 6],
+      [3, 9],
+      [6, 12],
+    ];
     const acc = new Float32Array(12 * T);
     const ws = new Float32Array(12);
     for (let wIdx = 0; wIdx < windows.length; wIdx++) {
@@ -2108,9 +2440,29 @@ describe('OpuslinOrnamentNetV11 (version: 11, in_dim: 44 + Nachschlag flag)', ()
       quarterSeconds: 0.65,
       period: 'romantic',
     };
-    const joint16 = [0.7, 0.85, 0.9, -0.2, 0.2, -0.1, 0.6, 0.3, 0.4, -0.15, 0.8, 0.5, 0.8, 0.4, 0.45, 0.2] as const;
-    const notesPlain = realizeOrnamentNeuralV6(host, baseMark, undefined, nextNote, engine, 6, 0, joint16);
-    const notesNach = realizeOrnamentNeuralV6(host, { ...baseMark, ending: true }, undefined, nextNote, engine, 6, 0, joint16);
+    const joint16 = [
+      0.7, 0.85, 0.9, -0.2, 0.2, -0.1, 0.6, 0.3, 0.4, -0.15, 0.8, 0.5, 0.8, 0.4, 0.45, 0.2,
+    ] as const;
+    const notesPlain = realizeOrnamentNeuralV6(
+      host,
+      baseMark,
+      undefined,
+      nextNote,
+      engine,
+      6,
+      0,
+      joint16,
+    );
+    const notesNach = realizeOrnamentNeuralV6(
+      host,
+      { ...baseMark, ending: true },
+      undefined,
+      nextNote,
+      engine,
+      6,
+      0,
+      joint16,
+    );
     expect(notesPlain).not.toBeNull();
     expect(notesNach).not.toBeNull();
     expect(capturedCtx[0].length).toBe(44);
@@ -2156,7 +2508,11 @@ describe('OpuslinOrnamentNetV11 (version: 11, in_dim: 44 + Nachschlag flag)', ()
       );
       expect(realNotes).not.toBeNull();
       expect(realNotes!.length).toBeGreaterThanOrEqual(10);
-      expect(realNotes!.every((nt) => Number.isFinite(nt.s) && Number.isFinite(nt.d) && Number.isFinite(nt.v))).toBe(true);
+      expect(
+        realNotes!.every(
+          (nt) => Number.isFinite(nt.s) && Number.isFinite(nt.d) && Number.isFinite(nt.v),
+        ),
+      ).toBe(true);
     }
   });
 
@@ -2202,12 +2558,17 @@ describe('OpuslinOrnamentNetV11 (version: 11, in_dim: 44 + Nachschlag flag)', ()
       mkNote(77, 2.0, 2.0, 0),
       mkNote(76, 4.0, 0.5, 0),
     ];
-    const score: ModelScore = { notes, pedals: [], composer: 'Robert Schumann', hasMetronome: false };
+    const score: ModelScore = {
+      notes,
+      pedals: [],
+      composer: 'Robert Schumann',
+      hasMetronome: false,
+    };
     const ext = extractOpuslinV11Features(score);
     const pred12 = new Float32Array(notes.length * OPUSLIN_V11_TARGET_DIM);
     for (let i = 0; i < notes.length; i++) {
       pred12[i * OPUSLIN_V11_TARGET_DIM + 5] = 0.85; // pedal down
-      pred12[i * OPUSLIN_V11_TARGET_DIM + 6] = 0.80; // strong lift prob on every group (would double-flap without fix!)
+      pred12[i * OPUSLIN_V11_TARGET_DIM + 6] = 0.8; // strong lift prob on every group (would double-flap without fix!)
     }
     // Strong negative melody-lead on principal F5 (#6): pushes F5 ~-60 ms ahead of D4/F4!
     pred12[6 * OPUSLIN_V11_TARGET_DIM + 9] = -1.2;
@@ -2231,14 +2592,15 @@ describe('OpuslinOrnamentNetV11 (version: 11, in_dim: 44 + Nachschlag flag)', ()
     const f5 = perf.notes[6];
 
     // 1. Grace-to-principal clearance guard prevents F5 melody-lead from collapsing F3->F5 below 62 ms!
-    expect(f5.s - f3.s).toBeGreaterThanOrEqual(0.060);
+    expect(f5.s - f3.s).toBeGreaterThanOrEqual(0.06);
     // 2. Bb2 remains cleanly separated before F3
     expect(f3.s - bb2.s).toBeGreaterThanOrEqual(0.055);
     // 3. Tied held bass grace F3~ (length=3.0) is NEVER chopped to 32 ms
     expect(f3.d).toBeGreaterThan(1.5);
     // 4. At most ONE pedal lift across the entire bass grace roll + chord window (zero double-flap!)
     const liftsNearRoll = perf.pedals.filter(
-      (cc) => cc.number === 64 && cc.value === 0 && cc.time >= bb2.s - 0.05 && cc.time <= f5.s + 0.10,
+      (cc) =>
+        cc.number === 64 && cc.value === 0 && cc.time >= bb2.s - 0.05 && cc.time <= f5.s + 0.1,
     );
     expect(liftsNearRoll.length).toBeLessThanOrEqual(1);
   });

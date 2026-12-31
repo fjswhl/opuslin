@@ -235,11 +235,7 @@ export const useTranscribeStore = create<TranscribeState>((set, get) => ({
     set((state) => ({
       trackMode,
       variant:
-        trackMode === 'piano_only'
-          ? 'piano'
-          : state.variant === 'piano'
-            ? 'small'
-            : state.variant,
+        trackMode === 'piano_only' ? 'piano' : state.variant === 'piano' ? 'small' : state.variant,
     }));
   },
 

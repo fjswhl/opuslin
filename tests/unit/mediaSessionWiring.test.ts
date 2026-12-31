@@ -195,7 +195,9 @@ function createFakeLiveAdapter() {
   return adapter;
 }
 
-function createFakeKeepaliveAudio(): KeepaliveAudioLike & { emit: (type: KeepaliveAudioEvent) => void } {
+function createFakeKeepaliveAudio(): KeepaliveAudioLike & {
+  emit: (type: KeepaliveAudioEvent) => void;
+} {
   const listeners = new Map<KeepaliveAudioEvent, Set<() => void>>();
   let paused = true;
   const el: KeepaliveAudioLike & { emit: (type: KeepaliveAudioEvent) => void } = {
@@ -389,9 +391,11 @@ describe('Unified OS MediaSession wiring across Opuslin playback surfaces', () =
 
   it('switches OS MediaSession transport from media-element to webaudio BEFORE pausing cached audio on promotion', () => {
     const events: string[] = [];
-    const setTransportSpy = vi.spyOn(mediaSession, 'setTransport').mockImplementation((owner, transport) => {
-      events.push(`setTransport:${owner}:${transport}`);
-    });
+    const setTransportSpy = vi
+      .spyOn(mediaSession, 'setTransport')
+      .mockImplementation((owner, transport) => {
+        events.push(`setTransport:${owner}:${transport}`);
+      });
     fakeAudio.pauseSpy.mockImplementation(() => {
       events.push('cachedAudio.pause');
     });
@@ -489,7 +493,9 @@ describe('Unified OS MediaSession wiring across Opuslin playback surfaces', () =
     expect(isCacheEligible({ scoreId: 'chopin_op9_2', semitones: 2 })).toBe(false);
     expect(isCacheEligible({ scoreId: 'chopin_op9_2', rubatoStyleId: 1 })).toBe(false);
     expect(isCacheEligible({ scoreId: 'chopin_op9_2', activeTrack: 'score' })).toBe(false);
-    expect(isCacheEligible({ scoreId: 'chopin_op9_2', activeTimbreId: 'fazioli_f308' })).toBe(false);
+    expect(isCacheEligible({ scoreId: 'chopin_op9_2', activeTimbreId: 'fazioli_f308' })).toBe(
+      false,
+    );
     expect(isCacheEligibleWithStoredPrefs('chopin_op9_2')).toBe(true);
     expect(cachedAudio.getElement()).toBe(fakeAudio);
   });
@@ -498,7 +504,9 @@ describe('Unified OS MediaSession wiring across Opuslin playback surfaces', () =
     usePlaybackStore.getState().playPiece('chopin_op9_2', { queue: buildFeaturedPicksQueue() });
     fakeAudio.currentTime = 24;
 
-    const handoff = usePlaybackStore.getState().promoteToLive('studio', { useCachedPerformanceMidi: true });
+    const handoff = usePlaybackStore
+      .getState()
+      .promoteToLive('studio', { useCachedPerformanceMidi: true });
     expect(handoff).not.toBeNull();
     expect(usePlaybackStore.getState().backend).toBe('live');
     expect(usePlaybackStore.getState().playing).toBe(true);
@@ -531,7 +539,9 @@ describe('Unified OS MediaSession wiring across Opuslin playback surfaces', () =
     expect(usePlaybackStore.getState().playing).toBe(true);
     expect(usePlaybackStore.getState().waiting).toBe(true);
     expect(mockSession.ms.playbackState).toBe('playing');
-    expect(mockSession.ms.metadata?.artwork.some((img) => img.src.includes('/social/chopin_op9_2.jpg'))).toBe(true);
+    expect(
+      mockSession.ms.metadata?.artwork.some((img) => img.src.includes('/social/chopin_op9_2.jpg')),
+    ).toBe(true);
 
     // Entering Stand pauses and releases OS MediaSession; a paused Studio sync with activateMediaSession:false must NOT resurrect it
     usePlaybackStore.getState().pauseAndReleaseForCapture();

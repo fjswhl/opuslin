@@ -2,14 +2,25 @@
 // Vite dev/preview server, and PWA service worker. Keep pure ES2022 (no DOM).
 
 export const BROWSE_GENRE_IDS = [
-  'nocturne', 'sonata', 'study', 'prelude', 'waltz', 'variation', 'suite',
-  'impromptu', 'mazurka', 'polonaise', 'ballade', 'fugue', 'fantasy', 'dance',
-  'song', 'other',
+  'nocturne',
+  'sonata',
+  'study',
+  'prelude',
+  'waltz',
+  'variation',
+  'suite',
+  'impromptu',
+  'mazurka',
+  'polonaise',
+  'ballade',
+  'fugue',
+  'fantasy',
+  'dance',
+  'song',
+  'other',
 ] as const;
 
-export const BROWSE_ERA_IDS = [
-  'baroque', 'classical', 'romantic', 'modern', 'unknown',
-] as const;
+export const BROWSE_ERA_IDS = ['baroque', 'classical', 'romantic', 'modern', 'unknown'] as const;
 
 const GENRE_GROUP = BROWSE_GENRE_IDS.join('|');
 const ERA_GROUP = BROWSE_ERA_IDS.join('|');
@@ -17,7 +28,9 @@ const ERA_GROUP = BROWSE_ERA_IDS.join('|');
 export const APP_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/(?:index\.html|library\/?)?$/,
   /^\/(?:picks|works|albums|composers|playlists|records|profile|about|transcribe|identify|editor|studio|stand|listen)\/?$/,
-  new RegExp(`^\\/browse(?:\\/(?:scores|all|sets|themes|genres|periods|genre\\/(?:${GENRE_GROUP})|period\\/(?:${ERA_GROUP})))?\\/?$`),
+  new RegExp(
+    `^\\/browse(?:\\/(?:scores|all|sets|themes|genres|periods|genre\\/(?:${GENRE_GROUP})|period\\/(?:${ERA_GROUP})))?\\/?$`,
+  ),
   /^\/listen\/[a-z0-9_]{1,64}\/v1\/?$/,
   /^\/works\/\d{1,10}\/?$/,
   /^\/albums\/[A-Za-z0-9_-]{1,128}\/?$/,
@@ -44,7 +57,9 @@ export function hasSafeEncodedSegment(pathname: string): boolean {
 }
 
 export function isAppRoute(pathname: string): boolean {
-  return APP_ROUTE_PATTERNS.some((pattern) => pattern.test(pathname)) && hasSafeEncodedSegment(pathname);
+  return (
+    APP_ROUTE_PATTERNS.some((pattern) => pattern.test(pathname)) && hasSafeEncodedSegment(pathname)
+  );
 }
 
 export function isSharedStudioRoute(pathname: string): boolean {
@@ -54,7 +69,13 @@ export function isSharedStudioRoute(pathname: string): boolean {
 // Convert canonical pathnames (removing redundant trailing slashes while keeping
 // `/`, `/listen/<score>/v1/`, and empty-id `/stand/<mode>/` intact).
 export function canonicalPathname(pathname: string): string {
-  if (!pathname || pathname === '/' || pathname === '/index.html' || pathname === '/library' || pathname === '/library/') {
+  if (
+    !pathname ||
+    pathname === '/' ||
+    pathname === '/index.html' ||
+    pathname === '/library' ||
+    pathname === '/library/'
+  ) {
     return '/';
   }
   if (pathname === '/listen' || pathname === '/listen/') {
@@ -67,9 +88,23 @@ export function canonicalPathname(pathname: string): string {
 }
 
 const LEGACY_HASH_ROOTS = new Set([
-  'library', 'browse', 'picks', 'works', 'composers', 'albums', 'playlists', 'records',
-  'listen', 'profile', 'about', 'transcribe', 'identify', 'editor', 'studio',
-  'stand', 'key',
+  'library',
+  'browse',
+  'picks',
+  'works',
+  'composers',
+  'albums',
+  'playlists',
+  'records',
+  'listen',
+  'profile',
+  'about',
+  'transcribe',
+  'identify',
+  'editor',
+  'studio',
+  'stand',
+  'key',
 ]);
 
 // Translate legacy `/#route` fragments into clean path + search URLs.

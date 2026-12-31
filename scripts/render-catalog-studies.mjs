@@ -61,10 +61,14 @@ for (const { score, first, last, comparison } of studies) {
     const file = `src/assets/studies/${score}-${first}-${last}-${take}.mp3`;
     writeFileSync(
       file,
-      execFileSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', '-f', 'mp3', '-b:a', '80k', 'pipe:1'], {
-        input: new Uint8Array(audioToWav(channels, rate)),
-        maxBuffer: 8_000_000,
-      }),
+      execFileSync(
+        'ffmpeg',
+        ['-v', 'error', '-i', 'pipe:0', '-f', 'mp3', '-b:a', '80k', 'pipe:1'],
+        {
+          input: new Uint8Array(audioToWav(channels, rate)),
+          maxBuffer: 8_000_000,
+        },
+      ),
     );
   }
 }

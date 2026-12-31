@@ -14,7 +14,9 @@ export function isCompactAudioDevice(): boolean {
   if (typeof matchMedia === 'function') {
     try {
       return matchMedia('(pointer: coarse)').matches;
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
   return false;
 }
@@ -25,7 +27,9 @@ export function configureAudioSession() {
     if (nav.audioSession && nav.audioSession.type !== 'playback') {
       nav.audioSession.type = 'playback';
     }
-  } catch { /* ignore browsers without AudioSession API */ }
+  } catch {
+    /* ignore browsers without AudioSession API */
+  }
 }
 
 export function playbackContext() {
@@ -47,9 +51,13 @@ export function unlockPlayback() {
   configureAudioSession();
   try {
     primeMediaSessionAudio();
-  } catch { /* Keep AudioContext unlock resilient even if keepalive priming fails. */ }
+  } catch {
+    /* Keep AudioContext unlock resilient even if keepalive priming fails. */
+  }
   try {
     const output = playbackContext();
     if (output.state !== 'running') void output.resume().catch(() => {});
-  } catch { /* The editor can still open and offer a retry. */ }
+  } catch {
+    /* The editor can still open and offer a retry. */
+  }
 }

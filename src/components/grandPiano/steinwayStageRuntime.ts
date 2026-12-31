@@ -195,14 +195,14 @@ export function addFloorShadows(options: FloorShadowOptions): {
   addContactShadow(-0.64, 0.87, legDiscScale, legDiscScale);
   addContactShadow(0.64, 0.87, legDiscScale, legDiscScale);
   addContactShadow(-0.31, -1.23, legDiscScale, legDiscScale);
-  addContactShadow(0.0, 0.89, 0.44, 0.30);
+  addContactShadow(0.0, 0.89, 0.44, 0.3);
 
   const floorShadow = new THREE.Mesh(
     track(new THREE.PlaneGeometry(planeSize, planeSize)),
     track(new THREE.ShadowMaterial({ color: shadowColor, opacity: shadowOpacity })),
   );
   floorShadow.rotation.x = -Math.PI / 2;
-  floorShadow.position.set(0, 0.001, -0.20);
+  floorShadow.position.set(0, 0.001, -0.2);
   floorShadow.receiveShadow = true;
   root.add(floorShadow);
 
@@ -269,8 +269,16 @@ export function updateKeysAndPedals(
       nextHand = h;
       const emCol = h === 3 ? STRIKE_MANUAL_COL : h === 2 ? STRIKE_LH_COL : STRIKE_RH_COL;
       const surfCol = isBlack
-        ? (h === 3 ? KEY_GLOW_BLACK_MANUAL : h === 2 ? KEY_GLOW_BLACK_LH : KEY_GLOW_BLACK_RH)
-        : (h === 3 ? KEY_GLOW_WHITE_MANUAL : h === 2 ? KEY_GLOW_WHITE_LH : KEY_GLOW_WHITE_RH);
+        ? h === 3
+          ? KEY_GLOW_BLACK_MANUAL
+          : h === 2
+            ? KEY_GLOW_BLACK_LH
+            : KEY_GLOW_BLACK_RH
+        : h === 3
+          ? KEY_GLOW_WHITE_MANUAL
+          : h === 2
+            ? KEY_GLOW_WHITE_LH
+            : KEY_GLOW_WHITE_RH;
       mat.color
         .copy(keyBaseColors[i])
         .lerp(surfCol, Math.min(1, keyLit * (isBlack ? glow.blackLerp : glow.whiteLerp)));

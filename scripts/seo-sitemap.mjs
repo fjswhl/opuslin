@@ -76,9 +76,14 @@ export function buildSitemaps({ seoIndex, playlists, featured = featuredAlbums, 
     { loc: absoluteUrl('/identify'), lastmod, changefreq: 'monthly', priority: '0.8' },
     { loc: absoluteUrl('/editor'), lastmod, changefreq: 'monthly', priority: '0.7' },
     { loc: absoluteUrl('/about'), lastmod, changefreq: 'monthly', priority: '0.7' },
-    ...['/browse/sets', '/browse/themes', '/browse/genres', '/browse/periods', '/browse/all', '/browse/scores'].map(
-      (path) => ({ loc: absoluteUrl(path), lastmod, changefreq: 'weekly', priority: '0.7' }),
-    ),
+    ...[
+      '/browse/sets',
+      '/browse/themes',
+      '/browse/genres',
+      '/browse/periods',
+      '/browse/all',
+      '/browse/scores',
+    ].map((path) => ({ loc: absoluteUrl(path), lastmod, changefreq: 'weekly', priority: '0.7' })),
     ...PUBLIC_ERA_IDS.map((era) => ({
       loc: absoluteUrl(`/browse/period/${era}`),
       lastmod,
@@ -146,12 +151,18 @@ export function buildSitemaps({ seoIndex, playlists, featured = featuredAlbums, 
     }));
 
   const files = new Map([
-    ['/sitemap.xml', renderSitemapIndex([
-      '/sitemaps/core.xml',
-      '/sitemaps/composers.xml',
-      '/sitemaps/albums.xml',
-      '/sitemaps/works.xml',
-    ], lastmod)],
+    [
+      '/sitemap.xml',
+      renderSitemapIndex(
+        [
+          '/sitemaps/core.xml',
+          '/sitemaps/composers.xml',
+          '/sitemaps/albums.xml',
+          '/sitemaps/works.xml',
+        ],
+        lastmod,
+      ),
+    ],
     ['/sitemaps/core.xml', renderUrlset(coreEntries, { withXhtml: true })],
     ['/sitemaps/composers.xml', renderUrlset(composerEntries)],
     ['/sitemaps/albums.xml', renderUrlset(albumEntries)],

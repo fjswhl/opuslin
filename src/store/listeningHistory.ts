@@ -18,7 +18,8 @@ export function recordRoute(pathname: string, search = '') {
   const normalized = rawPath.replace(/^[#/]+/, '').replace(/\/$/, '');
   const index = albums.findIndex((_, i) => recordPath(i) === normalized);
   const at = new URLSearchParams(search || inlineQuery || '').get('t') ?? '';
-  const time = index >= 0 && /^\d{1,5}$/.test(at) && Number(at) < seconds(index) ? Number(at) : undefined;
+  const time =
+    index >= 0 && /^\d{1,5}$/.test(at) && Number(at) < seconds(index) ? Number(at) : undefined;
   return { index, time };
 }
 
@@ -28,7 +29,10 @@ const LAST_KEY = 'pianora.lastPiece';
 const POS_KEY = 'pianora.position.';
 const MAX = 12;
 
-export interface Bookmark { index: number; time: number }
+export interface Bookmark {
+  index: number;
+  time: number;
+}
 export interface RecentPiece {
   scoreId: string;
   title: string;
@@ -52,7 +56,9 @@ export function readRecent(): Bookmark[] {
         ? [{ index, time: item.time }]
         : [];
     });
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 export function saveRecent(list: Bookmark[]) {
@@ -60,7 +66,11 @@ export function saveRecent(list: Bookmark[]) {
     const s = store();
     if (!s) return;
     if (!list.length) s.removeItem(LEGACY_KEY);
-    else s.setItem(LEGACY_KEY, JSON.stringify(list.map(({ index, time }) => ({ score: albums[index].score, time }))));
+    else
+      s.setItem(
+        LEGACY_KEY,
+        JSON.stringify(list.map(({ index, time }) => ({ score: albums[index].score, time }))),
+      );
   } catch {}
 }
 
@@ -76,12 +86,23 @@ export function readUnifiedRecent(): RecentPiece[] {
       const out: RecentPiece[] = [];
       for (const r of parsed) {
         if (
-          !r || typeof r !== 'object' ||
-          typeof r.scoreId !== 'string' || !r.scoreId || seen.has(r.scoreId) ||
-          typeof r.title !== 'string' || !r.title ||
-          typeof r.time !== 'number' || !Number.isFinite(r.time) || r.time <= 0 ||
-          (r.duration !== undefined && (typeof r.duration !== 'number' || !Number.isFinite(r.duration) || r.duration <= 0 || r.time >= r.duration - 0.5))
-        ) continue;
+          !r ||
+          typeof r !== 'object' ||
+          typeof r.scoreId !== 'string' ||
+          !r.scoreId ||
+          seen.has(r.scoreId) ||
+          typeof r.title !== 'string' ||
+          !r.title ||
+          typeof r.time !== 'number' ||
+          !Number.isFinite(r.time) ||
+          r.time <= 0 ||
+          (r.duration !== undefined &&
+            (typeof r.duration !== 'number' ||
+              !Number.isFinite(r.duration) ||
+              r.duration <= 0 ||
+              r.time >= r.duration - 0.5))
+        )
+          continue;
         seen.add(r.scoreId);
         out.push({
           scoreId: r.scoreId,
@@ -91,7 +112,8 @@ export function readUnifiedRecent(): RecentPiece[] {
           opus: typeof r.opus === 'string' ? r.opus : undefined,
           time: r.time,
           duration: r.duration,
-          updatedAt: typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt) ? r.updatedAt : 0,
+          updatedAt:
+            typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt) ? r.updatedAt : 0,
         });
         if (out.length >= MAX) break;
       }
@@ -104,12 +126,27 @@ export function readUnifiedRecent(): RecentPiece[] {
     try {
       const last = JSON.parse(s.getItem(LAST_KEY) || 'null');
       const pos = typeof last?.id === 'string' ? Number(s.getItem(POS_KEY + last.id)) : 0;
-      if (typeof last?.id === 'string' && typeof last.title === 'string' && last.id && Number.isFinite(pos) && pos > 1) {
+      if (
+        typeof last?.id === 'string' &&
+        typeof last.title === 'string' &&
+        last.id &&
+        Number.isFinite(pos) &&
+        pos > 1
+      ) {
         seen.add(last.id);
         const f = albums.find((a) => a.score === last.id);
         const dur = f ? durations[f.score] : undefined;
         if (!dur || pos < dur - 0.5) {
-          out.push({ scoreId: last.id, title: f?.title ?? last.title, titleEn: f?.titleEn, artist: f?.artist, opus: f?.opus, time: pos, duration: dur, updatedAt: now });
+          out.push({
+            scoreId: last.id,
+            title: f?.title ?? last.title,
+            titleEn: f?.titleEn,
+            artist: f?.artist,
+            opus: f?.opus,
+            time: pos,
+            duration: dur,
+            updatedAt: now,
+          });
         }
       }
     } catch {}
@@ -117,10 +154,21 @@ export function readUnifiedRecent(): RecentPiece[] {
       const a = albums[row.index];
       if (!a || seen.has(a.score)) continue;
       seen.add(a.score);
-      out.push({ scoreId: a.score, title: a.title, titleEn: a.titleEn, artist: a.artist, opus: a.opus, time: row.time, duration: durations[a.score], updatedAt: now - (i + 1) * 1000 });
+      out.push({
+        scoreId: a.score,
+        title: a.title,
+        titleEn: a.titleEn,
+        artist: a.artist,
+        opus: a.opus,
+        time: row.time,
+        duration: durations[a.score],
+        updatedAt: now - (i + 1) * 1000,
+      });
     }
     return out.slice(0, MAX);
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 export function saveUnifiedRecent(list: readonly RecentPiece[]): void {
@@ -135,10 +183,14 @@ export function saveUnifiedRecent(list: readonly RecentPiece[]): void {
     }
     const trimmed = list.slice(0, MAX);
     s.setItem(UNIFIED_KEY, JSON.stringify(trimmed));
-    saveRecent(trimmed.flatMap((row) => {
-      const idx = albums.findIndex((a) => a.score === row.scoreId);
-      return idx >= 0 && row.time > 0 && row.time < seconds(idx) ? [{ index: idx, time: row.time }] : [];
-    }));
+    saveRecent(
+      trimmed.flatMap((row) => {
+        const idx = albums.findIndex((a) => a.score === row.scoreId);
+        return idx >= 0 && row.time > 0 && row.time < seconds(idx)
+          ? [{ index: idx, time: row.time }]
+          : [];
+      }),
+    );
   } catch {}
 }
 
@@ -163,7 +215,10 @@ export function recordRecentPosition(
   return next;
 }
 
-export function getSavedPosition(scoreId: string, list: readonly RecentPiece[] = readUnifiedRecent()): number | undefined {
+export function getSavedPosition(
+  scoreId: string,
+  list: readonly RecentPiece[] = readUnifiedRecent(),
+): number | undefined {
   const hit = list.find((r) => r.scoreId === scoreId);
   if (hit && Number.isFinite(hit.time) && hit.time > 0) return hit.time;
   try {
@@ -175,9 +230,14 @@ export function getSavedPosition(scoreId: string, list: readonly RecentPiece[] =
 }
 
 export function clearUnifiedRecent(scoreId?: string): RecentPiece[] {
-  if (!scoreId) { saveUnifiedRecent([]); return []; }
+  if (!scoreId) {
+    saveUnifiedRecent([]);
+    return [];
+  }
   const next = readUnifiedRecent().filter((r) => r.scoreId !== scoreId);
   saveUnifiedRecent(next);
-  try { store()?.removeItem(POS_KEY + scoreId); } catch {}
+  try {
+    store()?.removeItem(POS_KEY + scoreId);
+  } catch {}
   return next;
 }

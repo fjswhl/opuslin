@@ -4,7 +4,16 @@
 import { execFile as execFileCallback } from 'node:child_process';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { appendFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  appendFile,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -293,8 +302,7 @@ export function relativizeSvgPathData(d) {
   const commands = [];
   let current = null;
   SVG_PATH_TOKEN_RE.lastIndex = 0;
-  let match;
-  while ((match = SVG_PATH_TOKEN_RE.exec(d)) !== null) {
+  for (let match = SVG_PATH_TOKEN_RE.exec(d); match !== null; match = SVG_PATH_TOKEN_RE.exec(d)) {
     if (match[3]) continue; // whitespace / comma
     if (match[4]) return d; // unexpected character -> bail out safely
     if (match[1]) {
@@ -587,18 +595,13 @@ export function validatePackBuffer(buffer, expected = {}) {
     return { ok: false, error: 'Empty pack file' };
   }
   const isGzipMagic = buffer.byteLength >= 2 && buffer[0] === 0x1f && buffer[1] === 0x8b;
-  const encoding = expected.ext === 'br'
-    ? 'br'
-    : expected.ext === 'bin'
-      ? 'gzip'
-      : isGzipMagic
-        ? 'gzip'
-        : 'br';
+  const encoding =
+    expected.ext === 'br' ? 'br' : expected.ext === 'bin' ? 'gzip' : isGzipMagic ? 'gzip' : 'br';
   let rawJson;
   try {
-    rawJson = (
-      encoding === 'br' ? brotliDecompressSync(buffer) : gunzipSync(buffer)
-    ).toString('utf8');
+    rawJson = (encoding === 'br' ? brotliDecompressSync(buffer) : gunzipSync(buffer)).toString(
+      'utf8',
+    );
   } catch (err) {
     return {
       ok: false,
@@ -628,7 +631,10 @@ export function validatePackBuffer(buffer, expected = {}) {
       return { ok: false, error: 'Playback packs must be gzip-compressed .bin files' };
     }
     if (pack.v !== PLAYBACK_VERSION) {
-      return { ok: false, error: `Expected playback version ${PLAYBACK_VERSION}, got ${String(pack.v)}` };
+      return {
+        ok: false,
+        error: `Expected playback version ${PLAYBACK_VERSION}, got ${String(pack.v)}`,
+      };
     }
     if (typeof pack.midiBase64 !== 'string' || !pack.midiBase64.length) {
       return { ok: false, error: 'Missing midiBase64 in playback pack' };
@@ -658,7 +664,14 @@ export function validatePackBuffer(buffer, expected = {}) {
     if (!Array.isArray(pack.writtenChords)) {
       return { ok: false, error: 'Invalid writtenChords in playback pack' };
     }
-    return { ok: true, pack, kind: 'playback', format: 'ly', ext: 'bin', uncompressedBytes: Buffer.byteLength(rawJson) };
+    return {
+      ok: true,
+      pack,
+      kind: 'playback',
+      format: 'ly',
+      ext: 'bin',
+      uncompressedBytes: Buffer.byteLength(rawJson),
+    };
   }
 
   if (kind !== 'wide' && kind !== 'compact') {
@@ -672,13 +685,19 @@ export function validatePackBuffer(buffer, expected = {}) {
     return { ok: false, error: `Pack kind mismatch: expected ${kind}, got ${String(pack.kind)}` };
   }
   if (encoding === 'br' && pack.format !== 'xml') {
-    return { ok: false, error: `Brotli ${XML_SHEET_VERSION} packs must have format "xml", got ${String(pack.format)}` };
+    return {
+      ok: false,
+      error: `Brotli ${XML_SHEET_VERSION} packs must have format "xml", got ${String(pack.format)}`,
+    };
   }
   if (pack.format !== 'ly' && pack.format !== 'xml') {
     return { ok: false, error: `Invalid pack format: ${String(pack.format)}` };
   }
   if (expected.format && pack.format !== expected.format) {
-    return { ok: false, error: `Pack format mismatch: expected ${expected.format}, got ${pack.format}` };
+    return {
+      ok: false,
+      error: `Pack format mismatch: expected ${expected.format}, got ${pack.format}`,
+    };
   }
   if (!Array.isArray(pack.pages) || pack.pages.length === 0) {
     return { ok: false, error: 'pages must be a non-empty array' };
@@ -913,7 +932,9 @@ async function loadRawScoreBytes(job, options) {
   if (local) return local;
 
   if (options.noRemoteFetch) {
-    throw new Error(`Score file not found locally for ${job.primaryId} (${job.file}) and --no-remote-fetch is set`);
+    throw new Error(
+      `Score file not found locally for ${job.primaryId} (${job.file}) and --no-remote-fetch is set`,
+    );
   }
 
   // Prefer direct R2 API read when credentials are configured to avoid public Worker rate limits.
@@ -1011,7 +1032,9 @@ async function discoverCatalogJobs(options) {
           const metaRes = await fetchWithRetry(`${origin}/api/catalog/scores/${entry.id}`);
           if (metaRes.ok) {
             const meta = await metaRes.json();
-            const m = String(meta?.url ?? '').match(/^\/api\/catalog\/files\/([a-f0-9]{64})\.[a-z0-9]+$/);
+            const m = String(meta?.url ?? '').match(
+              /^\/api\/catalog\/files\/([a-f0-9]{64})\.[a-z0-9]+$/,
+            );
             if (m) hash = m[1];
           } else {
             await metaRes.body?.cancel().catch(() => {});
@@ -1289,7 +1312,9 @@ class LilyPondPool {
           }
         }
 
-        const midiBase64 = Buffer.from(midi.buffer, midi.byteOffset, midi.byteLength).toString('base64');
+        const midiBase64 = Buffer.from(midi.buffer, midi.byteOffset, midi.byteLength).toString(
+          'base64',
+        );
         const playbackPack = {
           v: PLAYBACK_VERSION,
           hash: job.hash,
@@ -1399,11 +1424,12 @@ class MusicXmlPool {
 
     const { chromium } = await import('@playwright/test');
     const managedExists = existsSync(chromium.executablePath());
-    const channel = process.env.PLAYWRIGHT_CHANNEL || process.env.PIANORA_BROWSER
-      ? resolveBrowserChannel()
-      : managedExists
-        ? undefined
-        : resolveBrowserChannel();
+    const channel =
+      process.env.PLAYWRIGHT_CHANNEL || process.env.PIANORA_BROWSER
+        ? resolveBrowserChannel()
+        : managedExists
+          ? undefined
+          : resolveBrowserChannel();
 
     this.browser = await chromium.launch({
       headless: true,
@@ -1590,7 +1616,8 @@ async function runVerify(outDir, allowedHashes = null) {
       checked++;
       failures.push({
         file: filePath,
-        error: 'Filename does not match <64hex>.(wide|compact|playback).bin or <64hex>.(wide|compact).br',
+        error:
+          'Filename does not match <64hex>.(wide|compact|playback).bin or <64hex>.(wide|compact).br',
       });
       continue;
     }
@@ -1602,11 +1629,7 @@ async function runVerify(outDir, allowedHashes = null) {
 
     const parentDir = basename(dirname(filePath));
     const expectedDir =
-      kind === 'playback'
-        ? PLAYBACK_VERSION
-        : ext === 'br'
-          ? XML_SHEET_VERSION
-          : SHEET_VERSION;
+      kind === 'playback' ? PLAYBACK_VERSION : ext === 'br' ? XML_SHEET_VERSION : SHEET_VERSION;
     if (parentDir !== expectedDir && resolve(dirname(filePath)) !== resolve(outDir)) {
       failures.push({
         file: filePath,
@@ -1744,7 +1767,8 @@ async function runWranglerR2Put({ wranglerBin, bucket, key, filePath, maxAttempt
       return;
     } catch (err) {
       lastError = err;
-      const stderr = err && typeof err === 'object' && 'stderr' in err ? String(err.stderr || '') : '';
+      const stderr =
+        err && typeof err === 'object' && 'stderr' in err ? String(err.stderr || '') : '';
       // Do not retry obvious authentication/permission errors.
       if (/Authentication error|not logged in|Unauthorized|403 Forbidden/i.test(stderr)) {
         throw new Error(`wrangler r2 object put ${key} failed: ${stderr.trim().slice(0, 240)}`);
@@ -1795,7 +1819,10 @@ async function uploadArtifacts(artifacts, options) {
     const { getPlatformProxy } = await import('wrangler');
     // Use an R2-only Wrangler config so local R2 uploads do not scan ./dist static assets
     // (which may contain >25 MiB local dev models outside Workers Static Assets).
-    tempWranglerConfig = join(tmpdir(), `opuslin-precompile-r2-${process.pid}-${randomUUID().slice(0, 8)}.json`);
+    tempWranglerConfig = join(
+      tmpdir(),
+      `opuslin-precompile-r2-${process.pid}-${randomUUID().slice(0, 8)}.json`,
+    );
     await writeFile(
       tempWranglerConfig,
       JSON.stringify({
@@ -1859,7 +1886,9 @@ async function uploadArtifacts(artifacts, options) {
     }
     if (!res.ok) {
       const text = await res.text().catch(() => '');
-      throw new Error(`R2 ${method} ${key} HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}`);
+      throw new Error(
+        `R2 ${method} ${key} HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}`,
+      );
     }
     const lenHeader = res.headers.get('content-length');
     await res.body?.cancel().catch(() => {});
@@ -1882,18 +1911,16 @@ async function uploadArtifacts(artifacts, options) {
       contentType: method === 'PUT' ? 'application/octet-stream' : undefined,
       payloadHash,
     });
-    const res = await fetchWithRetry(
-      url,
-      { method, body, redirect: 'error', headers },
-      8,
-    );
+    const res = await fetchWithRetry(url, { method, body, redirect: 'error', headers }, 8);
     if (method === 'HEAD' && res.status === 404) {
       await res.body?.cancel().catch(() => {});
       return { exists: false, status: 404, size: null };
     }
     if (!res.ok) {
       const text = await res.text().catch(() => '');
-      throw new Error(`R2 S3 ${method} ${key} HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}`);
+      throw new Error(
+        `R2 S3 ${method} ${key} HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}`,
+      );
     }
     const lenHeader = res.headers.get('content-length');
     await res.body?.cancel().catch(() => {});
@@ -1913,8 +1940,7 @@ async function uploadArtifacts(artifacts, options) {
 
   try {
     let cursor = 0;
-    const maxUploadConcurrency =
-      mode === 's3' ? 32 : mode === 'local' ? 4 : 8;
+    const maxUploadConcurrency = mode === 's3' ? 32 : mode === 'local' ? 4 : 8;
     const uploadConcurrency = Math.max(1, Math.min(maxUploadConcurrency, options.concurrency));
     const workers = Array.from({ length: uploadConcurrency }, async () => {
       while (cursor < artifacts.length) {
@@ -2004,7 +2030,10 @@ async function uploadArtifacts(artifacts, options) {
           console.error(`[upload:${mode}] FAIL ${key}: ${formatError(err)}`);
         } finally {
           processed++;
-          if (artifacts.length >= 100 && (processed % 100 === 0 || processed === artifacts.length)) {
+          if (
+            artifacts.length >= 100 &&
+            (processed % 100 === 0 || processed === artifacts.length)
+          ) {
             const elapsedSec = ((Date.now() - started) / 1000).toFixed(1);
             console.error(
               `[upload:${mode}] ${processed}/${artifacts.length} ` +
@@ -2182,7 +2211,13 @@ async function main() {
       artifacts.push({ hash, kind: binKind || brKind, ext: binExt || brExt, path: filePath });
     }
     const uploadReport = await uploadArtifacts(artifacts, options);
-    console.log(JSON.stringify({ mode: 'upload-only', outDir: options.outDir, upload: uploadReport }, null, 2));
+    console.log(
+      JSON.stringify(
+        { mode: 'upload-only', outDir: options.outDir, upload: uploadReport },
+        null,
+        2,
+      ),
+    );
     if (uploadReport.failed > 0) process.exitCode = 1;
     return;
   }
@@ -2207,7 +2242,8 @@ async function main() {
   let totalBytes = 0;
 
   for (const job of jobs) {
-    const expectedKinds = job.format === 'ly' ? ['wide', 'compact', 'playback'] : ['wide', 'compact'];
+    const expectedKinds =
+      job.format === 'ly' ? ['wide', 'compact', 'playback'] : ['wide', 'compact'];
     const missingKinds = new Set();
     let cachedBytesSum = 0;
 
@@ -2278,13 +2314,25 @@ async function main() {
           try {
             const { bytes } = await loadRawScoreBytes(job, options);
             const sourceText = bytes.toString('utf8');
-            const written = await lyPool.compileJob(slot, job, sourceText, missingKinds, options.outDir);
+            const written = await lyPool.compileJob(
+              slot,
+              job,
+              sourceText,
+              missingKinds,
+              options.outDir,
+            );
             let jobBytes = 0;
             for (const kind of expectedKinds) {
               const p = localPackPath(options.outDir, job.hash, kind, 'ly');
               const st = await stat(p);
               jobBytes += st.size;
-              allArtifactsToUpload.push({ hash: job.hash, kind, ext: 'bin', format: 'ly', path: p });
+              allArtifactsToUpload.push({
+                hash: job.hash,
+                kind,
+                ext: 'bin',
+                format: 'ly',
+                path: p,
+              });
             }
             totalBytes += jobBytes;
             processedCount++;
@@ -2337,13 +2385,25 @@ async function main() {
           const jobStart = Date.now();
           try {
             const { bytes } = await loadRawScoreBytes(job, options);
-            const written = await xmlPool.compileJob(slot, job, bytes, missingKinds, options.outDir);
+            const written = await xmlPool.compileJob(
+              slot,
+              job,
+              bytes,
+              missingKinds,
+              options.outDir,
+            );
             let jobBytes = 0;
             for (const kind of expectedKinds) {
               const p = localPackPath(options.outDir, job.hash, kind, 'xml');
               const st = await stat(p);
               jobBytes += st.size;
-              allArtifactsToUpload.push({ hash: job.hash, kind, ext: 'br', format: 'xml', path: p });
+              allArtifactsToUpload.push({
+                hash: job.hash,
+                kind,
+                ext: 'br',
+                format: 'xml',
+                path: p,
+              });
             }
             totalBytes += jobBytes;
             processedCount++;
@@ -2411,7 +2471,12 @@ async function main() {
     processed: processedCount,
     skipped: skippedCount,
     failed: runFailures.length,
-    failures: runFailures.map((f) => ({ id: f.id, hash: f.hash, format: f.format, error: f.error })),
+    failures: runFailures.map((f) => ({
+      id: f.id,
+      hash: f.hash,
+      format: f.format,
+      error: f.error,
+    })),
     failuresFile: failuresPath,
     totalBytes,
     totalMB: Number((totalBytes / (1024 * 1024)).toFixed(3)),

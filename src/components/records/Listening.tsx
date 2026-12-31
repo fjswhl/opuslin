@@ -13,7 +13,11 @@ export function RecordAudio({ stand = false }: { stand?: boolean }) {
     setStandActive(stand);
     return () => setStandActive(false);
   }, [stand]);
-  return <audio ref={mountCachedAudio} preload="none" aria-hidden="true" />;
+  return (
+    <audio ref={mountCachedAudio} preload="none">
+      <track kind="captions" />
+    </audio>
+  );
 }
 
 export function RecordButton({ className }: { className?: string }) {

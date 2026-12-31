@@ -34,7 +34,9 @@ export const getSingleKeyShortcutsEnabled = useSingleKeyShortcutsEnabled.getStat
 export function setSingleKeyShortcutsEnabled(next: boolean): void {
   try {
     localStorage.setItem(SINGLE_KEY_SHORTCUTS_STORAGE_KEY, String(next));
-  } catch { /* Private browsing */ }
+  } catch {
+    /* Private browsing */
+  }
   useSingleKeyShortcutsEnabled.setState(next, true);
 }
 
@@ -44,7 +46,8 @@ export function syncSingleKeyShortcutsFromStorage(): void {
 
 if (typeof addEventListener === 'function') {
   addEventListener('storage', (e) => {
-    if (e.key === null || e.key === SINGLE_KEY_SHORTCUTS_STORAGE_KEY) syncSingleKeyShortcutsFromStorage();
+    if (e.key === null || e.key === SINGLE_KEY_SHORTCUTS_STORAGE_KEY)
+      syncSingleKeyShortcutsFromStorage();
   });
 }
 
@@ -61,9 +64,17 @@ export function useSpaceShortcut(
     if (!on || off) return;
     const h = (e: KeyboardEvent) => {
       if (
-        e.code !== 'Space' || e.defaultPrevented || e.repeat || e.isComposing ||
-        e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || isInteractiveEventTarget(e.target)
-      ) return;
+        e.code !== 'Space' ||
+        e.defaultPrevented ||
+        e.repeat ||
+        e.isComposing ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.shiftKey ||
+        isInteractiveEventTarget(e.target)
+      )
+        return;
       const en = ref.current.enabled;
       if (en !== undefined && !(typeof en === 'function' ? en() : en)) return;
       e.preventDefault();

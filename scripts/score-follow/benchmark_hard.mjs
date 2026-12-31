@@ -103,12 +103,12 @@ function resolvePublicAsset(relPath) {
 }
 
 const DEFAULT_ASAP_ALIGNED_DIR =
-  process.env.OPUSLIN_ASAP_ALIGNED_DIR
-  ?? 'C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\3e21f0d4-4200-4ef0-afbb-61ac59ad14a1\\scratch\\data\\periscope\\aligned\\PERiScoPe-1.1\\data_aligned';
+  process.env.OPUSLIN_ASAP_ALIGNED_DIR ??
+  'C:\\Users\\Administrator\\.gemini\\antigravity\\brain\\3e21f0d4-4200-4ef0-afbb-61ac59ad14a1\\scratch\\data\\periscope\\aligned\\PERiScoPe-1.1\\data_aligned';
 
 const DEFAULT_ASAP_RAW_DIR =
-  process.env.OPUSLIN_ASAP_RAW_DIR
-  ?? 'C:\\Users\\Administrator\\.gemini\\antigravity\\scratch\\PianistTransformer\\data\\midis\\asap-dataset-master';
+  process.env.OPUSLIN_ASAP_RAW_DIR ??
+  'C:\\Users\\Administrator\\.gemini\\antigravity\\scratch\\PianistTransformer\\data\\midis\\asap-dataset-master';
 
 const viteServer = await createServer({
   root: ROOT,
@@ -118,17 +118,35 @@ const viteServer = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 
-const { DspAcousticFrontend, FOLLOW_SAMPLE_RATE } = await viteServer.ssrLoadModule('/src/engine/scoreFollow/dspFrontend.ts');
-const { NeuralAcousticFrontend } = await viteServer.ssrLoadModule('/src/engine/scoreFollow/neuralFrontend.ts');
-const { ScoreAlignmentEngine } = await viteServer.ssrLoadModule('/src/engine/scoreFollow/alignmentEngine.ts');
-const { compileScoreForFollow } = await viteServer.ssrLoadModule('/src/engine/scoreFollow/scoreModel.ts');
-const { PageTurnController } = await viteServer.ssrLoadModule('/src/engine/scoreFollow/pageTurnController.ts');
-const { followTimeline, readFollowScore } = await viteServer.ssrLoadModule('/src/engine/followScore.ts');
-const { performanceToScoreTime, scoreToPerformanceTime } = await viteServer.ssrLoadModule('/src/engine/performanceClock.ts');
+const { DspAcousticFrontend, FOLLOW_SAMPLE_RATE } = await viteServer.ssrLoadModule(
+  '/src/engine/scoreFollow/dspFrontend.ts',
+);
+const { NeuralAcousticFrontend } = await viteServer.ssrLoadModule(
+  '/src/engine/scoreFollow/neuralFrontend.ts',
+);
+const { ScoreAlignmentEngine } = await viteServer.ssrLoadModule(
+  '/src/engine/scoreFollow/alignmentEngine.ts',
+);
+const { compileScoreForFollow } = await viteServer.ssrLoadModule(
+  '/src/engine/scoreFollow/scoreModel.ts',
+);
+const { PageTurnController } = await viteServer.ssrLoadModule(
+  '/src/engine/scoreFollow/pageTurnController.ts',
+);
+const { followTimeline, readFollowScore } = await viteServer.ssrLoadModule(
+  '/src/engine/followScore.ts',
+);
+const { performanceToScoreTime, scoreToPerformanceTime } = await viteServer.ssrLoadModule(
+  '/src/engine/performanceClock.ts',
+);
 const { readLilyOrnaments } = await viteServer.ssrLoadModule('/src/engine/ornaments.ts');
 
-const ORNAMENTS_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/assets/score-playback/ornaments.json'), 'utf8'));
-const ARPEGGIOS_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/assets/score-playback/arpeggios.json'), 'utf8'));
+const ORNAMENTS_JSON = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'src/assets/score-playback/ornaments.json'), 'utf8'),
+);
+const ARPEGGIOS_JSON = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'src/assets/score-playback/arpeggios.json'), 'utf8'),
+);
 
 // ============================================================================
 // Deterministic PRNG & Math Helpers
@@ -294,9 +312,7 @@ function canFrontendRunSync(frontend, runner) {
   if (typeof frontend.processSamples !== 'function') return false;
   if (typeof frontend.processSamplesAsync !== 'function') return true;
   return Boolean(
-    runner &&
-      typeof runner.runStepSync === 'function' &&
-      runner.xFrameView instanceof Float32Array,
+    runner && typeof runner.runStepSync === 'function' && runner.xFrameView instanceof Float32Array,
   );
 }
 
@@ -325,7 +341,9 @@ function loadSoundBank(sfFile) {
     sfPath = resolvePublicAsset(path.join('soundfonts', 'abbey_steinway_d.sf3'));
   }
   if (!fs.existsSync(sfPath)) {
-    throw new Error(`Missing SoundFont ${sfFile} (run npm run setup:soundfonts or check public/soundfonts/)`);
+    throw new Error(
+      `Missing SoundFont ${sfFile} (run npm run setup:soundfonts or check public/soundfonts/)`,
+    );
   }
   const buf = fs.readFileSync(sfPath);
   const bank = SoundBankLoader.fromArrayBuffer(Uint8Array.from(buf).buffer);
@@ -380,23 +398,26 @@ const ACOUSTIC_PROFILES = {
     label: 'Mellow Upright EQ + Salon IR',
     sf: 'ny_steinway_b_mellow.sf3',
     ir: 'french_salon.wav',
-    dryWet: [0.80, 0.20],
-    postFilter: 'lowpass=f=3400,equalizer=f=320:width_type=o:width=1.4:g=4.0,equalizer=f=1850:width_type=o:width=1.2:g=-4.0',
+    dryWet: [0.8, 0.2],
+    postFilter:
+      'lowpass=f=3400,equalizer=f=320:width_type=o:width=1.4:g=4.0,equalizer=f=1850:width_type=o:width=1.2:g=-4.0',
   },
   upright_vintage_chateau: {
     label: 'Chateau Upright EQ',
     sf: 'chateau_grand_v22.sf3',
     ir: 'french_salon.wav',
     dryWet: [0.82, 0.18],
-    postFilter: 'lowpass=f=3600,equalizer=f=280:width_type=o:width=1.3:g=3.5,equalizer=f=2200:width_type=o:width=1.2:g=-3.0',
+    postFilter:
+      'lowpass=f=3600,equalizer=f=280:width_type=o:width=1.3:g=3.5,equalizer=f=2200:width_type=o:width=1.2:g=-3.0',
   },
   upright_home_detuned: {
     label: 'Mellow Upright EQ (+14c)',
     sf: 'ny_steinway_b_mellow.sf3',
     ir: 'french_salon.wav',
-    dryWet: [0.80, 0.20],
+    dryWet: [0.8, 0.2],
     detuneCents: 14,
-    postFilter: 'lowpass=f=3300,equalizer=f=340:width_type=o:width=1.4:g=3.5,equalizer=f=1700:width_type=o:width=1.2:g=-3.5',
+    postFilter:
+      'lowpass=f=3300,equalizer=f=340:width_type=o:width=1.4:g=3.5,equalizer=f=1700:width_type=o:width=1.2:g=-3.5',
   },
   church_wash: {
     label: 'Steinway D + St. Nicolaes Church IR',
@@ -586,7 +607,11 @@ function decodeMp3ToFloat32(mp3Path, extraFilter = null, irFile = null, dryWet =
 async function getCachedPcm(cacheDir, cacheKey, useCache, builderFn) {
   if (!useCache) return await builderFn();
   fs.mkdirSync(cacheDir, { recursive: true });
-  const digest = crypto.createHash('sha1').update(`${CACHE_SCHEMA_VERSION}:${cacheKey}`).digest('hex').slice(0, 12);
+  const digest = crypto
+    .createHash('sha1')
+    .update(`${CACHE_SCHEMA_VERSION}:${cacheKey}`)
+    .digest('hex')
+    .slice(0, 12);
   const safeName = cacheKey.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48);
   const p = path.join(cacheDir, `${safeName}_${digest}.pcm16`);
   if (fs.existsSync(p)) {
@@ -679,12 +704,12 @@ function buildMonotonicClock(rawAnchors) {
   if (anchors.length < 2) {
     return {
       anchors,
-      p2s: t => t,
-      s2p: s => s,
+      p2s: (t) => t,
+      s2p: (s) => s,
     };
   }
 
-  const p2s = perfSec => {
+  const p2s = (perfSec) => {
     if (perfSec <= anchors[0].perfSec) {
       const a = anchors[0];
       const b = anchors[1];
@@ -710,7 +735,7 @@ function buildMonotonicClock(rawAnchors) {
     return a.scoreSec + f * (b.scoreSec - a.scoreSec);
   };
 
-  const s2p = scoreSec => {
+  const s2p = (scoreSec) => {
     if (scoreSec <= anchors[0].scoreSec) {
       const a = anchors[0];
       const b = anchors[1];
@@ -768,7 +793,7 @@ function buildAsapNpyClock(scoreMidi, perfMidi, alignIdx, leadInSec = 0.4) {
   if (pitchAcc < 0.95) {
     throw new Error(`Low pitch agreement in ASAP alignment: ${(pitchAcc * 100).toFixed(2)}%`);
   }
-  const anchors = groups.map(g => ({
+  const anchors = groups.map((g) => ({
     scoreSec: medianOf(g.scoreTimes),
     perfSec: medianOf(g.perfTimes),
   }));
@@ -776,13 +801,13 @@ function buildAsapNpyClock(scoreMidi, perfMidi, alignIdx, leadInSec = 0.4) {
 }
 
 function buildAsapTxtBeatClock(scoreAnnPath, perfAnnPath, leadInSec = 0.4) {
-  const parseAnn = p =>
+  const parseAnn = (p) =>
     fs
       .readFileSync(p, 'utf8')
       .trim()
       .split(/\r?\n/)
       .filter(Boolean)
-      .map(line => {
+      .map((line) => {
         const parts = line.split('\t');
         return { time: Number(parts[0]), label: parts[2] ?? '' };
       });
@@ -804,7 +829,9 @@ function loadBuiltinPiece(id, composer = '') {
   const midiBytes = fs.readFileSync(path.join(ROOT, `src/assets/score-playback/${id}.mid`));
   const midi = new Midi(midiBytes);
 
-  const pagesRaw = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, `src/assets/listening/${id}.wide.bin`)));
+  const pagesRaw = zlib.gunzipSync(
+    fs.readFileSync(path.join(ROOT, `src/assets/listening/${id}.wide.bin`)),
+  );
   const pages = JSON.parse(pagesRaw.toString('utf8')).data;
 
   const followScore = readFollowScore(pages);
@@ -841,9 +868,9 @@ function makeStandLayoutFromFollowScore(followScore, systemsPerGroup = 2, half =
   for (let g = 0; g < groupCount; g++) {
     const r0 = g * systemsPerGroup;
     const r1 = Math.min(rows.length - 1, r0 + systemsPerGroup - 1);
-    const ms = followScore.measures.filter(m => m.row >= r0 && m.row <= r1);
+    const ms = followScore.measures.filter((m) => m.row >= r0 && m.row <= r1);
     groupFirstBar.push(ms[0]?.number ?? 1);
-    groupLastBar.push(ms.at(-1)?.number ?? (ms[0]?.number ?? 1));
+    groupLastBar.push(ms.at(-1)?.number ?? ms[0]?.number ?? 1);
     groupFirstRow.push(r0);
     groupLastRow.push(r1);
   }
@@ -874,9 +901,11 @@ function makeStandLayoutFromCompiled(compiled, systemsPerGroup = 2, half = true)
   for (let g = 0; g < groupCount; g++) {
     const r0 = g * systemsPerGroup;
     const r1 = Math.min(rowCount - 1, r0 + systemsPerGroup - 1);
-    const bs = compiled.bars.filter(b => b.rowIndex >= r0 && b.rowIndex <= r1);
+    const bs = compiled.bars.filter((b) => b.rowIndex >= r0 && b.rowIndex <= r1);
     groupFirstBar.push(bs[0]?.measureNumber ?? Math.max(1, r0 * 4 + 1));
-    groupLastBar.push(bs.at(-1)?.measureNumber ?? (bs[0]?.measureNumber ?? Math.max(1, (r1 + 1) * 4)));
+    groupLastBar.push(
+      bs.at(-1)?.measureNumber ?? bs[0]?.measureNumber ?? Math.max(1, (r1 + 1) * 4),
+    );
     groupFirstRow.push(r0);
     groupLastRow.push(r1);
   }
@@ -902,7 +931,7 @@ function applyStandTurn(layout, decision, score) {
     if (step > (totalPages - 1) * 2) return false;
     const block = step;
     const base = block - (block % 2);
-    const preview = layout.half && (step % 2 === 1) && base + 2 < layout.groupCount;
+    const preview = layout.half && step % 2 === 1 && base + 2 < layout.groupCount;
     layout.base = base;
     layout.preview = preview;
     layout.first = preview ? base + 2 : base;
@@ -910,7 +939,7 @@ function applyStandTurn(layout, decision, score) {
     return true;
   }
   if (decision.action === 'jump_bar' && decision.targetBar !== undefined) {
-    const bar = score.bars.find(b => b.measureNumber === decision.targetBar);
+    const bar = score.bars.find((b) => b.measureNumber === decision.targetBar);
     const row = bar?.rowIndex ?? 0;
     const block = Math.floor(row / layout.systemsPerGroup);
     const base = block - (block % 2);
@@ -940,10 +969,20 @@ function computeScenarioScore(res) {
     turnScore = Math.max(0, 15 - 7.5 * res.falseTurns);
   }
   const glitchPenalty = Math.min(15, res.glitches * 3.0);
-  return Number(clamp(barScore + medScore + p90Score + turnScore - glitchPenalty, 0, 100).toFixed(1));
+  return Number(
+    clamp(barScore + medScore + p90Score + turnScore - glitchPenalty, 0, 100).toFixed(1),
+  );
 }
 
-async function evaluateScenario(meta, pcm, compiled, layoutInit, gtPerfToScore, gtScoreToPerf, opts = {}) {
+async function evaluateScenario(
+  meta,
+  pcm,
+  compiled,
+  layoutInit,
+  gtPerfToScore,
+  gtScoreToPerf,
+  opts = {},
+) {
   const frontendKind = opts.frontend ?? 'neural';
   const engineKind = opts.engine ?? 'ort';
   const { frontend, useSync } = await createFrontend(frontendKind, engineKind, opts.modelPath);
@@ -954,7 +993,7 @@ async function evaluateScenario(meta, pcm, compiled, layoutInit, gtPerfToScore, 
 
   const audioDur = pcm.length / FOLLOW_SAMPLE_RATE;
   const firstGtPerf = clamp(opts.firstPerfTime ?? 0.5, 0.05, Math.max(0.1, audioDur - 0.5));
-  const lastGtPerf = clamp(opts.lastPerfTime ?? (audioDur - 0.8), firstGtPerf + 0.5, audioDur - 0.05);
+  const lastGtPerf = clamp(opts.lastPerfTime ?? audioDur - 0.8, firstGtPerf + 0.5, audioDur - 0.05);
 
   const absScoreErrorsMs = [];
   const signedErrorsMs = [];
@@ -1004,7 +1043,9 @@ async function evaluateScenario(meta, pcm, compiled, layoutInit, gtPerfToScore, 
         absScoreErrorsMs.push((errSec / denom) * 1000);
         signedErrorsMs.push((signedSec / denom) * 1000);
 
-        const gtBar = compiled.bars.find(b => gtScore >= b.scoreStart - 0.06 && gtScore <= b.scoreEnd + 0.06);
+        const gtBar = compiled.bars.find(
+          (b) => gtScore >= b.scoreStart - 0.06 && gtScore <= b.scoreEnd + 0.06,
+        );
         if (gtBar) {
           const barDiff = Math.abs(est.timelineIndex - gtBar.timelineIndex);
           if (barDiff <= 1) {
@@ -1051,8 +1092,14 @@ async function evaluateScenario(meta, pcm, compiled, layoutInit, gtPerfToScore, 
     if (seg.group === nextTurnGroup || seg.group === oracle.base + 2) {
       applyStandTurn(oracle, { action: 'turn_next' }, compiled);
     } else {
-      const targetBar = compiled.bars.find(b => Math.floor(b.rowIndex / oracle.systemsPerGroup) === seg.group);
-      applyStandTurn(oracle, { action: 'jump_bar', targetBar: targetBar?.measureNumber ?? 1 }, compiled);
+      const targetBar = compiled.bars.find(
+        (b) => Math.floor(b.rowIndex / oracle.systemsPerGroup) === seg.group,
+      );
+      applyStandTurn(
+        oracle,
+        { action: 'jump_bar', targetBar: targetBar?.measureNumber ?? 1 },
+        compiled,
+      );
     }
   }
   const expectedTurns = requiredTurnTargets.length;
@@ -1061,24 +1108,31 @@ async function evaluateScenario(meta, pcm, compiled, layoutInit, gtPerfToScore, 
   let falseTurns = 0;
 
   for (const ev of turnEvents) {
-    const gtBar = compiled.bars.find(b => ev.gtScoreTime >= b.scoreStart - 0.15 && ev.gtScoreTime <= b.scoreEnd + 0.15);
+    const gtBar = compiled.bars.find(
+      (b) => ev.gtScoreTime >= b.scoreStart - 0.15 && ev.gtScoreTime <= b.scoreEnd + 0.15,
+    );
     const gtGroup = gtBar ? Math.floor(gtBar.rowIndex / layout.systemsPerGroup) : -1;
 
     if (ev.action === 'jump_bar') {
       const gtNext = gtPerfToScore(ev.timeSec + 0.35);
-      const gtBarNext = compiled.bars.find(b => gtNext >= b.scoreStart - 0.15 && gtNext <= b.scoreEnd + 0.15);
+      const gtBarNext = compiled.bars.find(
+        (b) => gtNext >= b.scoreStart - 0.15 && gtNext <= b.scoreEnd + 0.15,
+      );
       const gtGroupNext = gtBarNext ? Math.floor(gtBarNext.rowIndex / layout.systemsPerGroup) : -1;
       const landedVisible =
-        gtGroup === ev.newState.first || gtGroup === ev.newState.second ||
-        gtGroupNext === ev.newState.first || gtGroupNext === ev.newState.second;
+        gtGroup === ev.newState.first ||
+        gtGroup === ev.newState.second ||
+        gtGroupNext === ev.newState.first ||
+        gtGroupNext === ev.newState.second;
       if (landedVisible) onTimeTurns++;
       else falseTurns++;
       continue;
     }
 
     const prevTriggerGroup = ev.prevState.preview ? ev.prevState.first : ev.prevState.second;
-    const seg = fullGroupSeq.find(s => s.group === prevTriggerGroup && s.pass === ev.estPass)
-      ?? fullGroupSeq.find(s => s.group === prevTriggerGroup);
+    const seg =
+      fullGroupSeq.find((s) => s.group === prevTriggerGroup && s.pass === ev.estPass) ??
+      fullGroupSeq.find((s) => s.group === prevTriggerGroup);
     const idealEndPerf = seg ? gtScoreToPerf(seg.endScore) : -999;
     const leadSec = idealEndPerf - ev.timeSec;
     if (leadSec >= -2.0 && leadSec <= 7.0) {
@@ -1130,16 +1184,20 @@ const ASAP_NPY_CASES = [
     id: 'asap_beethoven_op110_2',
     label: 'Beethoven Sonata Op.110 II (Allegro molto)',
     composer: 'Ludwig van Beethoven',
-    scoreRel: 'Ludwig_van_Beethoven/Piano_Sonata_No._31_in_A-Flat_Major,_Op._110/II._Allegro_molto/score_ASAP.mid',
-    perfRel: 'Ludwig_van_Beethoven/Piano_Sonata_No._31_in_A-Flat_Major,_Op._110/II._Allegro_molto/ASAP_ADIG05M.mid',
+    scoreRel:
+      'Ludwig_van_Beethoven/Piano_Sonata_No._31_in_A-Flat_Major,_Op._110/II._Allegro_molto/score_ASAP.mid',
+    perfRel:
+      'Ludwig_van_Beethoven/Piano_Sonata_No._31_in_A-Flat_Major,_Op._110/II._Allegro_molto/ASAP_ADIG05M.mid',
     profile: 'concert_salon',
   },
   {
     id: 'asap_beethoven_op10_1_1',
     label: 'Beethoven Sonata Op.10 No.1 I (Allegro con brio)',
     composer: 'Ludwig van Beethoven',
-    scoreRel: 'Ludwig_van_Beethoven/Piano_Sonata_No.5_in_C_minor,_Op.10_No.1/1._Allegro_molto_e_con_brio/score_ASAP.mid',
-    perfRel: 'Ludwig_van_Beethoven/Piano_Sonata_No.5_in_C_minor,_Op.10_No.1/1._Allegro_molto_e_con_brio/ASAP_SunD02M.mid',
+    scoreRel:
+      'Ludwig_van_Beethoven/Piano_Sonata_No.5_in_C_minor,_Op.10_No.1/1._Allegro_molto_e_con_brio/score_ASAP.mid',
+    perfRel:
+      'Ludwig_van_Beethoven/Piano_Sonata_No.5_in_C_minor,_Op.10_No.1/1._Allegro_molto_e_con_brio/ASAP_SunD02M.mid',
     profile: 'concert_hall',
   },
   {
@@ -1154,8 +1212,10 @@ const ASAP_NPY_CASES = [
     id: 'asap_chopin_op35_4_presto',
     label: 'Chopin Sonata No.2 Op.35 IV (Presto Finale)',
     composer: 'Frederic Chopin',
-    scoreRel: 'Frederic_Chopin/Piano_Sonata_No.2_in_B_flat_minor,_Op.35/4._Finale_(Presto)/score_ASAP.mid',
-    perfRel: 'Frederic_Chopin/Piano_Sonata_No.2_in_B_flat_minor,_Op.35/4._Finale_(Presto)/ASAP_Knoll10.mid',
+    scoreRel:
+      'Frederic_Chopin/Piano_Sonata_No.2_in_B_flat_minor,_Op.35/4._Finale_(Presto)/score_ASAP.mid',
+    perfRel:
+      'Frederic_Chopin/Piano_Sonata_No.2_in_B_flat_minor,_Op.35/4._Finale_(Presto)/ASAP_Knoll10.mid',
     profile: 'bright_opera',
   },
   {
@@ -1218,8 +1278,10 @@ const ASAP_NPY_CASES = [
     id: 'asap_mozart_k332_3',
     label: 'Mozart Sonata K.332 III (Allegro assai)',
     composer: 'Wolfgang Amadeus Mozart',
-    scoreRel: 'Wolfgang_Amadeus_Mozart/Piano_Sonata_No.12_in_F,_K.332/3._Allegro_assai/score_ASAP.mid',
-    perfRel: 'Wolfgang_Amadeus_Mozart/Piano_Sonata_No.12_in_F,_K.332/3._Allegro_assai/ASAP_MunA05M.mid',
+    scoreRel:
+      'Wolfgang_Amadeus_Mozart/Piano_Sonata_No.12_in_F,_K.332/3._Allegro_assai/score_ASAP.mid',
+    perfRel:
+      'Wolfgang_Amadeus_Mozart/Piano_Sonata_No.12_in_F,_K.332/3._Allegro_assai/ASAP_MunA05M.mid',
     profile: 'phone_room_mic',
   },
 ];
@@ -1245,18 +1307,30 @@ async function runAsapSubset(cfg, onFirstRow) {
     const scAnn = path.join(bwvDir, 'midi_score_annotations.txt');
     const pfAnn = path.join(bwvDir, 'Shi05M_annotations.txt');
 
-    if (fs.existsSync(scPath) && fs.existsSync(pfPath) && fs.existsSync(scAnn) && fs.existsSync(pfAnn)) {
+    if (
+      fs.existsSync(scPath) &&
+      fs.existsSync(pfPath) &&
+      fs.existsSync(scAnn) &&
+      fs.existsSync(pfAnn)
+    ) {
       const scoreMidi = new Midi(fs.readFileSync(scPath));
       const perfMidi = new Midi(fs.readFileSync(pfPath));
-      const compiled = compileScoreForFollow(scoreMidi, undefined, { composer: 'Johann Sebastian Bach' });
+      const compiled = compileScoreForFollow(scoreMidi, undefined, {
+        composer: 'Johann Sebastian Bach',
+      });
       const layout = makeStandLayoutFromCompiled(compiled, 2, true);
       const clock = buildAsapTxtBeatClock(scAnn, pfAnn, leadInSec);
 
-      const capSec = cfg.full ? perfMidi.duration + leadInSec : Math.min(perfMidi.duration + leadInSec, cfg.maxSec);
+      const capSec = cfg.full
+        ? perfMidi.duration + leadInSec
+        : Math.min(perfMidi.duration + leadInSec, cfg.maxSec);
       const cacheKey = `asap_bach_bwv846_fugue_upright_${Math.round(capSec)}`;
       const pcm = await getCachedPcm(cfg.cacheDir, cacheKey, cfg.useCache, async () => {
-        const notes = collectSortedMidiNotes(perfMidi).map(n => ({ ...n, time: n.time + leadInSec }));
-        const cc64 = collectMidiCc64(perfMidi).map(c => ({ ...c, time: c.time + leadInSec }));
+        const notes = collectSortedMidiNotes(perfMidi).map((n) => ({
+          ...n,
+          time: n.time + leadInSec,
+        }));
+        const cc64 = collectMidiCc64(perfMidi).map((c) => ({ ...c, time: c.time + leadInSec }));
         return await renderPianoEventsToPcm(notes, cc64, capSec, 'upright_vintage_chateau', 846);
       });
 
@@ -1275,7 +1349,13 @@ async function runAsapSubset(cfg, onFirstRow) {
         layout,
         clock.p2s,
         clock.s2p,
-        { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: firstPerf, lastPerfTime: lastPerf },
+        {
+          frontend: cfg.frontend,
+          engine: cfg.engine,
+          modelPath: cfg.modelPath,
+          firstPerfTime: firstPerf,
+          lastPerfTime: lastPerf,
+        },
       );
       results.push(res);
       printRow(res);
@@ -1307,11 +1387,16 @@ async function runAsapSubset(cfg, onFirstRow) {
     const layout = makeStandLayoutFromCompiled(compiled, 2, true);
     const clock = buildAsapNpyClock(scoreMidi, perfMidi, alignIdx, leadInSec);
 
-    const capSec = cfg.full ? perfMidi.duration + leadInSec : Math.min(perfMidi.duration + leadInSec, cfg.maxSec);
+    const capSec = cfg.full
+      ? perfMidi.duration + leadInSec
+      : Math.min(perfMidi.duration + leadInSec, cfg.maxSec);
     const cacheKey = `${item.id}_${item.profile}_${Math.round(capSec)}`;
     const pcm = await getCachedPcm(cfg.cacheDir, cacheKey, cfg.useCache, async () => {
-      const notes = collectSortedMidiNotes(perfMidi).map(n => ({ ...n, time: n.time + leadInSec }));
-      const cc64 = collectMidiCc64(perfMidi).map(c => ({ ...c, time: c.time + leadInSec }));
+      const notes = collectSortedMidiNotes(perfMidi).map((n) => ({
+        ...n,
+        time: n.time + leadInSec,
+      }));
+      const cc64 = collectMidiCc64(perfMidi).map((c) => ({ ...c, time: c.time + leadInSec }));
       return await renderPianoEventsToPcm(notes, cc64, capSec, item.profile, 1000 + idx * 37);
     });
 
@@ -1330,7 +1415,13 @@ async function runAsapSubset(cfg, onFirstRow) {
       layout,
       clock.p2s,
       clock.s2p,
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: firstPerf, lastPerfTime: lastPerf },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: firstPerf,
+        lastPerfTime: lastPerf,
+      },
     );
     results.push(res);
     printRow(res);
@@ -1356,8 +1447,36 @@ function mixOverlapDistractor(pianoPcm, targetSnrDb, opts = {}) {
 
   // Two overlapping voices with realistic vocal-tract 2-pole resonant formant filters
   const voices = [
-    { baseF0: 128, syllHz: 3.3, phase: 0.0, f1Base: 480, f2Base: 1250, f3Base: 2550, duty: 0.72, y1a: 0, y2a: 0, y1b: 0, y2b: 0, y1c: 0, y2c: 0 },
-    { baseF0: 218, syllHz: 4.4, phase: 1.7, f1Base: 610, f2Base: 1750, f3Base: 2780, duty: 0.62, y1a: 0, y2a: 0, y1b: 0, y2b: 0, y1c: 0, y2c: 0 },
+    {
+      baseF0: 128,
+      syllHz: 3.3,
+      phase: 0.0,
+      f1Base: 480,
+      f2Base: 1250,
+      f3Base: 2550,
+      duty: 0.72,
+      y1a: 0,
+      y2a: 0,
+      y1b: 0,
+      y2b: 0,
+      y1c: 0,
+      y2c: 0,
+    },
+    {
+      baseF0: 218,
+      syllHz: 4.4,
+      phase: 1.7,
+      f1Base: 610,
+      f2Base: 1750,
+      f3Base: 2780,
+      duty: 0.62,
+      y1a: 0,
+      y2a: 0,
+      y1b: 0,
+      y2b: 0,
+      y1c: 0,
+      y2c: 0,
+    },
   ];
   const voicePhases = [0, 0];
 
@@ -1383,16 +1502,22 @@ function mixOverlapDistractor(pianoPcm, targetSnrDb, opts = {}) {
     const w = rand() * 2 - 1;
     p0 = 0.992 * p0 + 0.008 * w;
     p1 = 0.96 * p1 + 0.04 * w;
-    p2 = 0.80 * p2 + 0.20 * w;
+    p2 = 0.8 * p2 + 0.2 * w;
     let s = 0.14 * (0.5 * p0 + 0.35 * p1 + 0.15 * p2);
 
     // Multi-voice speech chatter
     for (let vi = 0; vi < voices.length; vi++) {
       const v = voices[vi];
-      const phraseGate = Math.sin(2 * Math.PI * (0.19 + vi * 0.07) * t + v.phase) > (1 - 2 * v.duty) ? 1 : 0;
-      const syll = phraseGate * Math.pow(Math.max(0, Math.sin(2 * Math.PI * v.syllHz * t + v.phase)), 1.4);
+      const phraseGate =
+        Math.sin(2 * Math.PI * (0.19 + vi * 0.07) * t + v.phase) > 1 - 2 * v.duty ? 1 : 0;
+      const syll =
+        phraseGate * Math.pow(Math.max(0, Math.sin(2 * Math.PI * v.syllHz * t + v.phase)), 1.4);
       if (syll > 0.01) {
-        const f0 = v.baseF0 * (1 + 0.14 * Math.sin(2 * Math.PI * 0.85 * t + vi) + 0.05 * Math.sin(2 * Math.PI * 5.2 * t));
+        const f0 =
+          v.baseF0 *
+          (1 +
+            0.14 * Math.sin(2 * Math.PI * 0.85 * t + vi) +
+            0.05 * Math.sin(2 * Math.PI * 5.2 * t));
         voicePhases[vi] = (voicePhases[vi] + f0 / sr) % 1;
         // Glottal saw/pulse rich excitation + breath aspiration
         const glot = (voicePhases[vi] < 0.08 ? 1.0 : -0.09) + 0.12 * w;
@@ -1421,7 +1546,7 @@ function mixOverlapDistractor(pianoPcm, targetSnrDb, opts = {}) {
         v.y1c = out3;
 
         // Add occasional consonant fricative sibilance on syllable attack edges
-        const fric = (syll > 0.15 && syll < 0.45) ? 0.12 * (w - p2) : 0;
+        const fric = syll > 0.15 && syll < 0.45 ? 0.12 * (w - p2) : 0;
         s += syll * (0.045 * out1 + 0.032 * out2 + 0.015 * out3 + fric);
       }
     }
@@ -1469,11 +1594,14 @@ function mixOverlapDistractor(pianoPcm, targetSnrDb, opts = {}) {
  * and deliberate 2-bar overlapping damper-pedal wash.
  */
 function buildHeavyPedalWashTake(midi, maxScoreSec, leadInSec = 0.4) {
-  const raw = collectSortedMidiNotes(midi).filter(n => n.time <= maxScoreSec);
-  const barSec = (60 / (midi.header.tempos[0]?.bpm ?? 66)) * (midi.header.timeSignatures[0]?.timeSignature?.[0] ?? 12) * (4 / (midi.header.timeSignatures[0]?.timeSignature?.[1] ?? 8));
+  const raw = collectSortedMidiNotes(midi).filter((n) => n.time <= maxScoreSec);
+  const barSec =
+    (60 / (midi.header.tempos[0]?.bpm ?? 66)) *
+    (midi.header.timeSignatures[0]?.timeSignature?.[0] ?? 12) *
+    (4 / (midi.header.timeSignatures[0]?.timeSignature?.[1] ?? 8));
 
   // Smooth deterministic rubato curve: maps scoreSec -> perfSec monotonically
-  const warp = s => {
+  const warp = (s) => {
     const phase = (2 * Math.PI * s) / Math.max(4, barSec * 2);
     return leadInSec + s * 1.03 + 0.14 * Math.sin(phase);
   };
@@ -1483,7 +1611,12 @@ function buildHeavyPedalWashTake(midi, maxScoreSec, leadInSec = 0.4) {
   for (const n of raw) {
     const pt = warp(n.time);
     const dur = Math.max(0.18, warp(n.time + n.duration) - pt) * 1.15;
-    notes.push({ midi: n.midi, time: pt, duration: dur, velocity: clamp(n.velocity * 0.95, 0.28, 0.9) });
+    notes.push({
+      midi: n.midi,
+      time: pt,
+      duration: dur,
+      velocity: clamp(n.velocity * 0.95, 0.28, 0.9),
+    });
     anchors.push({ scoreSec: n.time, perfSec: pt });
   }
 
@@ -1534,7 +1667,10 @@ function buildOrnamentMismatchTake(midi, ornaments, maxScoreSec, opts = {}) {
 
       let seq = [];
       if (orn.kind === 'turn' || orn.kind === 'reverseturn') {
-        seq = orn.kind === 'turn' ? [upper, main, lower, main, upper, main] : [lower, main, upper, main];
+        seq =
+          orn.kind === 'turn'
+            ? [upper, main, lower, main, upper, main]
+            : [lower, main, upper, main];
       } else if (orn.kind === 'mordent') {
         seq = [main, lower, main, lower, main];
       } else if (orn.kind === 'downprall') {
@@ -1544,7 +1680,8 @@ function buildOrnamentMismatchTake(midi, ornaments, maxScoreSec, opts = {}) {
         seq.push(lower, main);
       } else {
         // Trill / prall / prallmordent: intentionally vary oscillation count (5..11) + start tone + Nachschlag!
-        const oscillations = (opts.minOsc ?? 6) + Math.floor(rand() * ((opts.maxOsc ?? 11) - (opts.minOsc ?? 6) + 1));
+        const oscillations =
+          (opts.minOsc ?? 6) + Math.floor(rand() * ((opts.maxOsc ?? 11) - (opts.minOsc ?? 6) + 1));
         const startUpper = opts.baroqueUpperStart ? true : rand() < 0.7;
         for (let k = 0; k < oscillations; k++) {
           const isUp = startUpper ? k % 2 === 0 : k % 2 === 1;
@@ -1561,7 +1698,8 @@ function buildOrnamentMismatchTake(midi, ornaments, maxScoreSec, opts = {}) {
         notes.push({
           midi: seq[k],
           time: t,
-          duration: k === seq.length - 1 ? Math.max(stepDur, baseDur - k * stepDur) : stepDur * 1.15,
+          duration:
+            k === seq.length - 1 ? Math.max(stepDur, baseDur - k * stepDur) : stepDur * 1.15,
           velocity: clamp(n.velocity * (k === 0 ? 1.05 : 0.84 + 0.08 * rand()), 0.35, 0.92),
         });
       }
@@ -1614,7 +1752,7 @@ function buildRolledAsyncTake(midi, arpeggios, maxScoreSec, opts = {}) {
         time: n.time,
         duration: n.duration,
         velocity: n.velocity,
-        hand: midi.tracks.length >= 2 ? (ti === 0 ? 'rh' : 'lh') : (n.midi >= 60 ? 'rh' : 'lh'),
+        hand: midi.tracks.length >= 2 ? (ti === 0 ? 'rh' : 'lh') : n.midi >= 60 ? 'rh' : 'lh',
       });
     }
   });
@@ -1638,7 +1776,7 @@ function buildRolledAsyncTake(midi, arpeggios, maxScoreSec, opts = {}) {
     const sorted = [...cl.notes].sort((a, b) => a.midi - b.midi);
     const span = sorted.length >= 2 ? sorted.at(-1).midi - sorted[0].midi : 0;
     const isMarkedArp = arpTimes.has(Math.round(cl.scoreTime * 20));
-    const hasBothHands = sorted.some(n => n.hand === 'rh') && sorted.some(n => n.hand === 'lh');
+    const hasBothHands = sorted.some((n) => n.hand === 'rh') && sorted.some((n) => n.hand === 'lh');
     const nextGap = ci + 1 < clusters.length ? clusters[ci + 1].scoreTime - cl.scoreTime : 1.0;
 
     const perfTimes = [];
@@ -1674,7 +1812,12 @@ function buildRolledAsyncTake(midi, arpeggios, maxScoreSec, opts = {}) {
       }
     } else {
       for (const n of sorted) {
-        notes.push({ midi: n.midi, time: baseT, duration: Math.max(0.06, n.duration), velocity: clamp(n.velocity, 0.3, 0.92) });
+        notes.push({
+          midi: n.midi,
+          time: baseT,
+          duration: Math.max(0.06, n.duration),
+          velocity: clamp(n.velocity, 0.3, 0.92),
+        });
         perfTimes.push(baseT);
       }
     }
@@ -1689,8 +1832,8 @@ function buildRolledAsyncTake(midi, arpeggios, maxScoreSec, opts = {}) {
  * Build a 1.15x fast virtuoso concert take with subtle micro-rubato and pedal phrasing.
  */
 function buildFastVirtuosoTake(midi, maxScoreSec, speedFactor = 1.15, leadInSec = 0.4) {
-  const raw = collectSortedMidiNotes(midi).filter(n => n.time <= maxScoreSec);
-  const warp = s => leadInSec + s / speedFactor + 0.035 * Math.sin((2 * Math.PI * s) / 8.0);
+  const raw = collectSortedMidiNotes(midi).filter((n) => n.time <= maxScoreSec);
+  const warp = (s) => leadInSec + s / speedFactor + 0.035 * Math.sin((2 * Math.PI * s) / 8.0);
   const notes = [];
   const anchors = [];
   const cc64 = [];
@@ -1699,7 +1842,12 @@ function buildFastVirtuosoTake(midi, maxScoreSec, speedFactor = 1.15, leadInSec 
   for (const n of raw) {
     const pt = warp(n.time);
     const dur = Math.max(0.04, warp(n.time + n.duration) - pt);
-    notes.push({ midi: n.midi, time: pt, duration: dur, velocity: clamp(n.velocity * 1.04, 0.35, 0.96) });
+    notes.push({
+      midi: n.midi,
+      time: pt,
+      duration: dur,
+      velocity: clamp(n.velocity * 1.04, 0.35, 0.96),
+    });
     anchors.push({ scoreSec: n.time, perfSec: pt });
     if (pt - lastPedal >= 1.6) {
       cc64.push({ time: Math.max(0, pt - 0.02), value: 0.0 });
@@ -1742,9 +1890,30 @@ async function runHardStressSuite(cfg, onFirstRow) {
 
   // --- 1. EXTREME DETUNING (-65c, +65c, -100c Baroque A4=415Hz) on Real MP3s ---
   const detuneSpecs = [
-    { id: 'detune_m65c_chopin', piece: 'chopin_op9_2', composer: 'Frederic Chopin', cents: -65, label: 'Extreme Detune -65c (Chopin Op.9 No.2 MP3)', trimSec: 65 },
-    { id: 'detune_p65c_mozart', piece: 'mozart_sonata_k545_1', composer: 'Wolfgang Amadeus Mozart', cents: +65, label: 'Extreme Detune +65c (Mozart K.545 MP3)', trimSec: 65 },
-    { id: 'detune_m100c_baroque_bach', piece: 'bach_wtc1_prelude1', composer: 'Johann Sebastian Bach', cents: -100, label: 'Baroque A4=415Hz -100c (Bach BWV 846 MP3)', trimSec: 65 },
+    {
+      id: 'detune_m65c_chopin',
+      piece: 'chopin_op9_2',
+      composer: 'Frederic Chopin',
+      cents: -65,
+      label: 'Extreme Detune -65c (Chopin Op.9 No.2 MP3)',
+      trimSec: 65,
+    },
+    {
+      id: 'detune_p65c_mozart',
+      piece: 'mozart_sonata_k545_1',
+      composer: 'Wolfgang Amadeus Mozart',
+      cents: +65,
+      label: 'Extreme Detune +65c (Mozart K.545 MP3)',
+      trimSec: 65,
+    },
+    {
+      id: 'detune_m100c_baroque_bach',
+      piece: 'bach_wtc1_prelude1',
+      composer: 'Johann Sebastian Bach',
+      cents: -100,
+      label: 'Baroque A4=415Hz -100c (Bach BWV 846 MP3)',
+      trimSec: 65,
+    },
   ];
   for (const spec of detuneSpecs) {
     if (!want('detune', spec.id)) continue;
@@ -1753,18 +1922,32 @@ async function runHardStressSuite(cfg, onFirstRow) {
     const trim = cfg.full ? 999 : Math.min(spec.trimSec, cfg.maxSec);
     const ratio = Math.pow(2, spec.cents / 1200);
     const filter = `atrim=0:${trim},asetrate=${Math.round(44100 * ratio)},aresample=44100,atempo=${(1 / ratio).toFixed(6)}`;
-    const pcm = await getCachedPcm(cfg.cacheDir, `${spec.id}_${trim}`, cfg.useCache, async () => decodeMp3ToFloat32(mp3, filter));
+    const pcm = await getCachedPcm(cfg.cacheDir, `${spec.id}_${trim}`, cfg.useCache, async () =>
+      decodeMp3ToFloat32(mp3, filter),
+    );
     const p2s = performanceToScoreTime(sync.notes);
     const s2p = scoreToPerformanceTime(sync.notes);
     const layout = makeStandLayoutFromFollowScore(followScore, 2, true);
     const res = await evaluateScenario(
-      { id: spec.id, suite: 'stress', category: 'detune', label: spec.label, acousticProfile: `MP3 pitch ${spec.cents > 0 ? '+' : ''}${spec.cents}c` },
+      {
+        id: spec.id,
+        suite: 'stress',
+        category: 'detune',
+        label: spec.label,
+        acousticProfile: `MP3 pitch ${spec.cents > 0 ? '+' : ''}${spec.cents}c`,
+      },
       pcm,
       compiled,
       layout,
       p2s,
       s2p,
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 2.0, lastPerfTime: Math.min(trim - 2.0, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 2.0,
+        lastPerfTime: Math.min(trim - 2.0, (sync.notes.at(-1)?.s ?? trim) - 0.5),
+      },
     );
     results.push(res);
     printRow(res);
@@ -1775,17 +1958,38 @@ async function runHardStressSuite(cfg, onFirstRow) {
     const { sync, followScore, compiled } = loadBuiltinPiece('clair_de_lune', 'Claude Debussy');
     const mp3 = path.join(ROOT, 'src/assets/records/full/clair_de_lune.mp3');
     const trim = cfg.full ? 999 : Math.min(70, cfg.maxSec);
-    const pcm = await getCachedPcm(cfg.cacheDir, `pedal_wash_clair_de_lune_${trim}`, cfg.useCache, async () =>
-      decodeMp3ToFloat32(mp3, `atrim=0:${trim},equalizer=f=240:width_type=o:width=1.4:g=3.5`, 'st_nicolaes_church.wav', [0.45, 0.55]),
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `pedal_wash_clair_de_lune_${trim}`,
+      cfg.useCache,
+      async () =>
+        decodeMp3ToFloat32(
+          mp3,
+          `atrim=0:${trim},equalizer=f=240:width_type=o:width=1.4:g=3.5`,
+          'st_nicolaes_church.wav',
+          [0.45, 0.55],
+        ),
     );
     const res = await evaluateScenario(
-      { id: 'pedal_wash_clair_de_lune', suite: 'stress', category: 'pedal_wash', label: 'Heavy Reverb/Pedal Wash (Clair de Lune MP3)', acousticProfile: 'MP3 + St. Nicolaes Church IR (55% wet)' },
+      {
+        id: 'pedal_wash_clair_de_lune',
+        suite: 'stress',
+        category: 'pedal_wash',
+        label: 'Heavy Reverb/Pedal Wash (Clair de Lune MP3)',
+        acousticProfile: 'MP3 + St. Nicolaes Church IR (55% wet)',
+      },
       pcm,
       compiled,
       makeStandLayoutFromFollowScore(followScore, 2, true),
       performanceToScoreTime(sync.notes),
       scoreToPerformanceTime(sync.notes),
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 2.0, lastPerfTime: Math.min(trim - 2.0, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 2.0,
+        lastPerfTime: Math.min(trim - 2.0, (sync.notes.at(-1)?.s ?? trim) - 0.5),
+      },
     );
     results.push(res);
     printRow(res);
@@ -1795,17 +1999,33 @@ async function runHardStressSuite(cfg, onFirstRow) {
     const { midi, followScore, compiled } = loadBuiltinPiece('chopin_op9_2', 'Frederic Chopin');
     const maxScore = cfg.full ? midi.duration : Math.min(65, cfg.maxSec);
     const take = buildHeavyPedalWashTake(midi, maxScore, 0.4);
-    const pcm = await getCachedPcm(cfg.cacheDir, `pedal_wash_chopin_sf3_${Math.round(maxScore)}`, cfg.useCache, async () =>
-      renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'heavy_pedal_hall', 202),
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `pedal_wash_chopin_sf3_${Math.round(maxScore)}`,
+      cfg.useCache,
+      async () =>
+        renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'heavy_pedal_hall', 202),
     );
     const res = await evaluateScenario(
-      { id: 'pedal_wash_chopin_sf3', suite: 'stress', category: 'pedal_wash', label: 'Over-Held 2-Bar Damper Pedal (Chopin Op.9 No.2)', acousticProfile: ACOUSTIC_PROFILES.heavy_pedal_hall.label },
+      {
+        id: 'pedal_wash_chopin_sf3',
+        suite: 'stress',
+        category: 'pedal_wash',
+        label: 'Over-Held 2-Bar Damper Pedal (Chopin Op.9 No.2)',
+        acousticProfile: ACOUSTIC_PROFILES.heavy_pedal_hall.label,
+      },
       pcm,
       compiled,
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 1.0,
+        lastPerfTime: take.maxPerf - 1.2,
+      },
     );
     results.push(res);
     printRow(res);
@@ -1813,21 +2033,41 @@ async function runHardStressSuite(cfg, onFirstRow) {
 
   // --- 3. OVERLAPPING SPEECH + ROOM CHATTER + METRONOME ON ACTIVE PIANO (SNR 6-9 dB) ---
   if (want('overlap_noise', 'overlap_speech_metronome_9db')) {
-    const { sync, followScore, compiled } = loadBuiltinPiece('mozart_sonata_k545_1', 'Wolfgang Amadeus Mozart');
+    const { sync, followScore, compiled } = loadBuiltinPiece(
+      'mozart_sonata_k545_1',
+      'Wolfgang Amadeus Mozart',
+    );
     const mp3 = path.join(ROOT, 'src/assets/records/full/mozart_sonata_k545_1.mp3');
     const trim = cfg.full ? 999 : Math.min(65, cfg.maxSec);
-    const pcm = await getCachedPcm(cfg.cacheDir, `overlap_speech_metronome_9db_${trim}`, cfg.useCache, async () => {
-      const clean = decodeMp3ToFloat32(mp3, `atrim=0:${trim}`);
-      return mixOverlapDistractor(clean, 9.0, { seed: 4101, metronomeBpm: 108, knocks: true });
-    });
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `overlap_speech_metronome_9db_${trim}`,
+      cfg.useCache,
+      async () => {
+        const clean = decodeMp3ToFloat32(mp3, `atrim=0:${trim}`);
+        return mixOverlapDistractor(clean, 9.0, { seed: 4101, metronomeBpm: 108, knocks: true });
+      },
+    );
     const res = await evaluateScenario(
-      { id: 'overlap_speech_metronome_9db', suite: 'stress', category: 'overlap_noise', label: 'Overlap Speech+108BPM Metronome (Mozart +9dB SNR)', acousticProfile: 'MP3 + 2-Voice Chatter + Metronome (+9dB)' },
+      {
+        id: 'overlap_speech_metronome_9db',
+        suite: 'stress',
+        category: 'overlap_noise',
+        label: 'Overlap Speech+108BPM Metronome (Mozart +9dB SNR)',
+        acousticProfile: 'MP3 + 2-Voice Chatter + Metronome (+9dB)',
+      },
       pcm,
       compiled,
       makeStandLayoutFromFollowScore(followScore, 2, true),
       performanceToScoreTime(sync.notes),
       scoreToPerformanceTime(sync.notes),
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.5, lastPerfTime: Math.min(trim - 1.5, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 1.5,
+        lastPerfTime: Math.min(trim - 1.5, (sync.notes.at(-1)?.s ?? trim) - 0.5),
+      },
     );
     results.push(res);
     printRow(res);
@@ -1837,18 +2077,35 @@ async function runHardStressSuite(cfg, onFirstRow) {
     const { sync, followScore, compiled } = loadBuiltinPiece('chopin_op9_2', 'Frederic Chopin');
     const mp3 = path.join(ROOT, 'src/assets/records/full/chopin_op9_2.mp3');
     const trim = cfg.full ? 999 : Math.min(65, cfg.maxSec);
-    const pcm = await getCachedPcm(cfg.cacheDir, `overlap_chatter_6db_chopin_${trim}`, cfg.useCache, async () => {
-      const clean = decodeMp3ToFloat32(mp3, `atrim=0:${trim}`);
-      return mixOverlapDistractor(clean, 6.0, { seed: 4202, metronomeBpm: 0, knocks: true });
-    });
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `overlap_chatter_6db_chopin_${trim}`,
+      cfg.useCache,
+      async () => {
+        const clean = decodeMp3ToFloat32(mp3, `atrim=0:${trim}`);
+        return mixOverlapDistractor(clean, 6.0, { seed: 4202, metronomeBpm: 0, knocks: true });
+      },
+    );
     const res = await evaluateScenario(
-      { id: 'overlap_chatter_6db_chopin', suite: 'stress', category: 'overlap_noise', label: 'Overlap Room Chatter+Knocks (Chopin +6dB SNR)', acousticProfile: 'MP3 + Heavy Speech/Knocks (+6dB)' },
+      {
+        id: 'overlap_chatter_6db_chopin',
+        suite: 'stress',
+        category: 'overlap_noise',
+        label: 'Overlap Room Chatter+Knocks (Chopin +6dB SNR)',
+        acousticProfile: 'MP3 + Heavy Speech/Knocks (+6dB)',
+      },
       pcm,
       compiled,
       makeStandLayoutFromFollowScore(followScore, 2, true),
       performanceToScoreTime(sync.notes),
       scoreToPerformanceTime(sync.notes),
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 2.0, lastPerfTime: Math.min(trim - 1.5, (sync.notes.at(-1)?.s ?? trim) - 0.5) },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 2.0,
+        lastPerfTime: Math.min(trim - 1.5, (sync.notes.at(-1)?.s ?? trim) - 0.5),
+      },
     );
     results.push(res);
     printRow(res);
@@ -1856,7 +2113,10 @@ async function runHardStressSuite(cfg, onFirstRow) {
 
   // --- 4. ORNAMENTS & TRILLS MISMATCH ---
   if (want('ornaments', 'ornament_trill_goldberg')) {
-    const { midi, followScore, compiled, ornaments } = loadBuiltinPiece('bach_goldberg_aria', 'Johann Sebastian Bach');
+    const { midi, followScore, compiled, ornaments } = loadBuiltinPiece(
+      'bach_goldberg_aria',
+      'Johann Sebastian Bach',
+    );
     const maxScore = cfg.full ? midi.duration : Math.min(72, cfg.maxSec);
     const take = buildOrnamentMismatchTake(midi, ornaments, maxScore, {
       seed: 5101,
@@ -1865,24 +2125,43 @@ async function runHardStressSuite(cfg, onFirstRow) {
       maxOsc: 9,
       trillStretchSec: 0.09,
     });
-    const pcm = await getCachedPcm(cfg.cacheDir, `ornament_trill_goldberg_${Math.round(maxScore)}`, cfg.useCache, async () =>
-      renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'concert_salon', 5101),
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `ornament_trill_goldberg_${Math.round(maxScore)}`,
+      cfg.useCache,
+      async () =>
+        renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'concert_salon', 5101),
     );
     const res = await evaluateScenario(
-      { id: 'ornament_trill_goldberg', suite: 'stress', category: 'ornaments', label: 'Baroque Ornaments Mismatch (Goldberg Aria)', acousticProfile: ACOUSTIC_PROFILES.concert_salon.label },
+      {
+        id: 'ornament_trill_goldberg',
+        suite: 'stress',
+        category: 'ornaments',
+        label: 'Baroque Ornaments Mismatch (Goldberg Aria)',
+        acousticProfile: ACOUSTIC_PROFILES.concert_salon.label,
+      },
       pcm,
       compiled,
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 1.0,
+        lastPerfTime: take.maxPerf - 1.2,
+      },
     );
     results.push(res);
     printRow(res);
   }
 
   if (want('ornaments', 'ornament_trill_mismatch_mozart')) {
-    const { midi, followScore, compiled, ornaments } = loadBuiltinPiece('mozart_sonata_k545_1', 'Wolfgang Amadeus Mozart');
+    const { midi, followScore, compiled, ornaments } = loadBuiltinPiece(
+      'mozart_sonata_k545_1',
+      'Wolfgang Amadeus Mozart',
+    );
     const maxScore = cfg.full ? midi.duration : Math.min(62, cfg.maxSec);
     const take = buildOrnamentMismatchTake(midi, ornaments, maxScore, {
       seed: 5202,
@@ -1891,17 +2170,33 @@ async function runHardStressSuite(cfg, onFirstRow) {
       maxOsc: 11,
       trillStretchSec: 0.14,
     });
-    const pcm = await getCachedPcm(cfg.cacheDir, `ornament_trill_mismatch_mozart_${Math.round(maxScore)}`, cfg.useCache, async () =>
-      renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'salamander_salon', 5202),
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `ornament_trill_mismatch_mozart_${Math.round(maxScore)}`,
+      cfg.useCache,
+      async () =>
+        renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'salamander_salon', 5202),
     );
     const res = await evaluateScenario(
-      { id: 'ornament_trill_mismatch_mozart', suite: 'stress', category: 'ornaments', label: 'Classical Trill Count/Speed Mismatch (K.545)', acousticProfile: ACOUSTIC_PROFILES.salamander_salon.label },
+      {
+        id: 'ornament_trill_mismatch_mozart',
+        suite: 'stress',
+        category: 'ornaments',
+        label: 'Classical Trill Count/Speed Mismatch (K.545)',
+        acousticProfile: ACOUSTIC_PROFILES.salamander_salon.label,
+      },
       pcm,
       compiled,
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 0.9, lastPerfTime: take.maxPerf - 1.2 },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 0.9,
+        lastPerfTime: take.maxPerf - 1.2,
+      },
     );
     results.push(res);
     printRow(res);
@@ -1909,7 +2204,10 @@ async function runHardStressSuite(cfg, onFirstRow) {
 
   // --- 5. WIDE ROLLED ARPEGGIOS & ROMANTIC HAND ASYNCHRONY (70-130ms) ---
   if (want('rolled_async', 'rolled_arp_tempest')) {
-    const { midi, followScore, compiled, arpeggios } = loadBuiltinPiece('beethoven_tempest_1', 'Ludwig van Beethoven');
+    const { midi, followScore, compiled, arpeggios } = loadBuiltinPiece(
+      'beethoven_tempest_1',
+      'Ludwig van Beethoven',
+    );
     const maxScore = cfg.full ? midi.duration : Math.min(70, cfg.maxSec);
     const take = buildRolledAsyncTake(midi, arpeggios, maxScore, {
       seed: 6101,
@@ -1918,24 +2216,43 @@ async function runHardStressSuite(cfg, onFirstRow) {
       asyncMinSec: 0.075,
       asyncMaxSec: 0.115,
     });
-    const pcm = await getCachedPcm(cfg.cacheDir, `rolled_arp_tempest_${Math.round(maxScore)}`, cfg.useCache, async () =>
-      renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'steinway_hall', 6101),
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `rolled_arp_tempest_${Math.round(maxScore)}`,
+      cfg.useCache,
+      async () =>
+        renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'steinway_hall', 6101),
     );
     const res = await evaluateScenario(
-      { id: 'rolled_arp_tempest', suite: 'stress', category: 'rolled_async', label: 'Wide Rolled Arpeggios+Async (Tempest I, 115-165ms)', acousticProfile: ACOUSTIC_PROFILES.steinway_hall.label },
+      {
+        id: 'rolled_arp_tempest',
+        suite: 'stress',
+        category: 'rolled_async',
+        label: 'Wide Rolled Arpeggios+Async (Tempest I, 115-165ms)',
+        acousticProfile: ACOUSTIC_PROFILES.steinway_hall.label,
+      },
       pcm,
       compiled,
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 1.0,
+        lastPerfTime: take.maxPerf - 1.2,
+      },
     );
     results.push(res);
     printRow(res);
   }
 
   if (want('rolled_async', 'async_hands_liszt_consolation')) {
-    const { midi, followScore, compiled, arpeggios } = loadBuiltinPiece('liszt_consolation_4', 'Franz Liszt');
+    const { midi, followScore, compiled, arpeggios } = loadBuiltinPiece(
+      'liszt_consolation_4',
+      'Franz Liszt',
+    );
     const maxScore = cfg.full ? midi.duration : Math.min(72, cfg.maxSec);
     const take = buildRolledAsyncTake(midi, arpeggios, maxScore, {
       seed: 6202,
@@ -1944,17 +2261,33 @@ async function runHardStressSuite(cfg, onFirstRow) {
       asyncMinSec: 0.085,
       asyncMaxSec: 0.13,
     });
-    const pcm = await getCachedPcm(cfg.cacheDir, `async_hands_liszt_consolation_${Math.round(maxScore)}`, cfg.useCache, async () =>
-      renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'upright_muffled', 6202),
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `async_hands_liszt_consolation_${Math.round(maxScore)}`,
+      cfg.useCache,
+      async () =>
+        renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'upright_muffled', 6202),
     );
     const res = await evaluateScenario(
-      { id: 'async_hands_liszt_consolation', suite: 'stress', category: 'rolled_async', label: 'Romantic Hand Async+30 Arps (Liszt Consol. 4)', acousticProfile: ACOUSTIC_PROFILES.upright_muffled.label },
+      {
+        id: 'async_hands_liszt_consolation',
+        suite: 'stress',
+        category: 'rolled_async',
+        label: 'Romantic Hand Async+30 Arps (Liszt Consol. 4)',
+        acousticProfile: ACOUSTIC_PROFILES.upright_muffled.label,
+      },
       pcm,
       compiled,
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: take.maxPerf - 1.2 },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 1.0,
+        lastPerfTime: take.maxPerf - 1.2,
+      },
     );
     results.push(res);
     printRow(res);
@@ -1962,43 +2295,79 @@ async function runHardStressSuite(cfg, onFirstRow) {
 
   // --- 6. FAST VIRTUOSO PASSAGES AT 1.15x SPEED ---
   if (want('virtuoso', 'virtuoso_chopin_etude_115x')) {
-    const { sync, followScore, compiled } = loadBuiltinPiece('ks_chopin_etude_op25_no1', 'Frederic Chopin');
+    const { sync, followScore, compiled } = loadBuiltinPiece(
+      'ks_chopin_etude_op25_no1',
+      'Frederic Chopin',
+    );
     const mp3 = path.join(ROOT, 'src/assets/records/full/ks_chopin_etude_op25_no1.mp3');
     const trim = cfg.full ? 999 : Math.min(75, cfg.maxSec);
-    const pcm = await getCachedPcm(cfg.cacheDir, `virtuoso_chopin_etude_115x_${trim}`, cfg.useCache, async () =>
-      decodeMp3ToFloat32(mp3, `atrim=0:${trim},atempo=1.15`),
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `virtuoso_chopin_etude_115x_${trim}`,
+      cfg.useCache,
+      async () => decodeMp3ToFloat32(mp3, `atrim=0:${trim},atempo=1.15`),
     );
     const baseP2S = performanceToScoreTime(sync.notes);
     const baseS2P = scoreToPerformanceTime(sync.notes);
     const lastSyncT = Math.min(trim, sync.notes.at(-1)?.s ?? trim) / 1.15 - 0.8;
     const res = await evaluateScenario(
-      { id: 'virtuoso_chopin_etude_115x', suite: 'stress', category: 'virtuoso', label: 'Virtuoso 1.15x (Chopin Etude Op.25 No.1 MP3)', acousticProfile: 'MP3 atempo=1.15' },
+      {
+        id: 'virtuoso_chopin_etude_115x',
+        suite: 'stress',
+        category: 'virtuoso',
+        label: 'Virtuoso 1.15x (Chopin Etude Op.25 No.1 MP3)',
+        acousticProfile: 'MP3 atempo=1.15',
+      },
       pcm,
       compiled,
       makeStandLayoutFromFollowScore(followScore, 2, true),
-      t => baseP2S(t * 1.15),
-      s => baseS2P(s) / 1.15,
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 1.0, lastPerfTime: lastSyncT },
+      (t) => baseP2S(t * 1.15),
+      (s) => baseS2P(s) / 1.15,
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 1.0,
+        lastPerfTime: lastSyncT,
+      },
     );
     results.push(res);
     printRow(res);
   }
 
   if (want('virtuoso', 'virtuoso_pathetique_115x')) {
-    const { midi, followScore, compiled } = loadBuiltinPiece('beethoven_pathetique_3', 'Ludwig van Beethoven');
+    const { midi, followScore, compiled } = loadBuiltinPiece(
+      'beethoven_pathetique_3',
+      'Ludwig van Beethoven',
+    );
     const maxScore = cfg.full ? midi.duration : Math.min(72, cfg.maxSec);
     const take = buildFastVirtuosoTake(midi, maxScore, 1.15, 0.4);
-    const pcm = await getCachedPcm(cfg.cacheDir, `virtuoso_pathetique_115x_${Math.round(maxScore)}`, cfg.useCache, async () =>
-      renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'concert_hall', 7202),
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `virtuoso_pathetique_115x_${Math.round(maxScore)}`,
+      cfg.useCache,
+      async () => renderPianoEventsToPcm(take.notes, take.cc64, take.maxPerf, 'concert_hall', 7202),
     );
     const res = await evaluateScenario(
-      { id: 'virtuoso_pathetique_115x', suite: 'stress', category: 'virtuoso', label: 'Virtuoso 1.15x (Beethoven Pathetique III, 248BPM)', acousticProfile: ACOUSTIC_PROFILES.concert_hall.label },
+      {
+        id: 'virtuoso_pathetique_115x',
+        suite: 'stress',
+        category: 'virtuoso',
+        label: 'Virtuoso 1.15x (Beethoven Pathetique III, 248BPM)',
+        acousticProfile: ACOUSTIC_PROFILES.concert_hall.label,
+      },
       pcm,
       compiled,
       makeStandLayoutFromFollowScore(followScore, 2, true),
       take.clock.p2s,
       take.clock.s2p,
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, firstPerfTime: 0.9, lastPerfTime: take.maxPerf - 1.2 },
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        firstPerfTime: 0.9,
+        lastPerfTime: take.maxPerf - 1.2,
+      },
     );
     results.push(res);
     printRow(res);
@@ -2006,26 +2375,52 @@ async function runHardStressSuite(cfg, onFirstRow) {
 
   // --- 7. SINGLE-TRACK VOICE-CROSSING RH-ONLY (Smart Hand Separation Test) ---
   if (want('hand_split', 'single_track_rh_crossing')) {
-    const { midi, followScore, scoreTimeline } = loadBuiltinPiece('chopin_op9_2', 'Frederic Chopin');
+    const { midi, followScore, scoreTimeline } = loadBuiltinPiece(
+      'chopin_op9_2',
+      'Frederic Chopin',
+    );
     const mergedScore = mergeMidiToSingleTrack(midi);
-    const compiledMerged = compileScoreForFollow(mergedScore, scoreTimeline, { composer: 'Frederic Chopin' });
+    const compiledMerged = compileScoreForFollow(mergedScore, scoreTimeline, {
+      composer: 'Frederic Chopin',
+    });
     const maxScore = cfg.full ? midi.duration : Math.min(55, cfg.maxSec);
     const leadInSec = 0.4;
     const rhNotes = (midi.tracks[0]?.notes ?? [])
-      .filter(n => n.time <= maxScore)
-      .map(n => ({ midi: n.midi, time: n.time + leadInSec, duration: Math.max(0.08, n.duration), velocity: clamp(n.velocity, 0.35, 0.9) }));
+      .filter((n) => n.time <= maxScore)
+      .map((n) => ({
+        midi: n.midi,
+        time: n.time + leadInSec,
+        duration: Math.max(0.08, n.duration),
+        velocity: clamp(n.velocity, 0.35, 0.9),
+      }));
     const maxPerf = (rhNotes.at(-1)?.time ?? 10) + 1.2;
-    const pcm = await getCachedPcm(cfg.cacheDir, `single_track_rh_crossing_${Math.round(maxScore)}`, cfg.useCache, async () =>
-      renderPianoEventsToPcm(rhNotes, [], maxPerf, 'concert_salon', 8101),
+    const pcm = await getCachedPcm(
+      cfg.cacheDir,
+      `single_track_rh_crossing_${Math.round(maxScore)}`,
+      cfg.useCache,
+      async () => renderPianoEventsToPcm(rhNotes, [], maxPerf, 'concert_salon', 8101),
     );
     const res = await evaluateScenario(
-      { id: 'single_track_rh_crossing', suite: 'stress', category: 'hand_split', label: '1-Track Merged Score RH-Only (Chopin Op.9 No.2)', acousticProfile: ACOUSTIC_PROFILES.concert_salon.label },
+      {
+        id: 'single_track_rh_crossing',
+        suite: 'stress',
+        category: 'hand_split',
+        label: '1-Track Merged Score RH-Only (Chopin Op.9 No.2)',
+        acousticProfile: ACOUSTIC_PROFILES.concert_salon.label,
+      },
       pcm,
       compiledMerged,
       makeStandLayoutFromFollowScore(followScore, 2, true),
-      t => Math.max(0, t - leadInSec),
-      s => s + leadInSec,
-      { frontend: cfg.frontend, engine: cfg.engine, modelPath: cfg.modelPath, handMode: 'both', firstPerfTime: 1.0, lastPerfTime: maxPerf - 1.2 },
+      (t) => Math.max(0, t - leadInSec),
+      (s) => s + leadInSec,
+      {
+        frontend: cfg.frontend,
+        engine: cfg.engine,
+        modelPath: cfg.modelPath,
+        handMode: 'both',
+        firstPerfTime: 1.0,
+        lastPerfTime: maxPerf - 1.2,
+      },
     );
     results.push(res);
     printRow(res);
@@ -2048,7 +2443,9 @@ function printHeader(title) {
 
 function printRow(r) {
   const turnsStr = `${r.onTimeTurns}/${r.expectedTurns} (${r.falseTurns})`.padStart(11);
-  const tuneStr = `${r.finalTuningCents >= 0 ? '+' : ''}${r.finalTuningCents.toFixed(0)}c`.padStart(6);
+  const tuneStr = `${r.finalTuningCents >= 0 ? '+' : ''}${r.finalTuningCents.toFixed(0)}c`.padStart(
+    6,
+  );
   console.log(
     `  ${r.id.padEnd(32)} | ${r.medErrMs.toFixed(1).padStart(7)} | ${r.p90ErrMs.toFixed(1).padStart(7)} | ${(r.within1BarPct.toFixed(1) + '%').padStart(6)} | ${turnsStr} | ${String(r.glitches).padStart(2)} | ${r.msPerFrame.toFixed(3).padStart(6)} | ${tuneStr} | ${r.scenarioScore.toFixed(1).padStart(5)}`,
   );
@@ -2096,7 +2493,8 @@ async function runForFrontend(frontendKind, cfg, engineKind = null, activeModelP
   const t0 = performance.now();
   const effEngine = frontendKind === 'neural' ? (engineKind ?? cfg.engine ?? 'ort') : null;
   const effModelPath = frontendKind === 'neural' ? (activeModelPath ?? cfg.modelPath) : null;
-  const tag = frontendKind === 'neural' ? `NEURAL/${effEngine.toUpperCase()}` : frontendKind.toUpperCase();
+  const tag =
+    frontendKind === 'neural' ? `NEURAL/${effEngine.toUpperCase()}` : frontendKind.toUpperCase();
   const runCfg = { ...cfg, frontend: frontendKind, engine: effEngine, modelPath: effModelPath };
   let asapRes = [];
   let asapSkipped = [];
@@ -2109,18 +2507,28 @@ async function runForFrontend(frontendKind, cfg, engineKind = null, activeModelP
       );
       asapRes = out.results;
       asapSkipped = out.skipped;
-      if (asapRes.length) printSummaryLine(`ASAP SUBSET AVG (${asapRes.length})`, aggregate(asapRes));
+      if (asapRes.length)
+        printSummaryLine(`ASAP SUBSET AVG (${asapRes.length})`, aggregate(asapRes));
       for (const s of asapSkipped) console.log(`  [SKIP] ${s.id}: ${s.reason}`);
     }
   }
 
   if (cfg.suite === 'all' || cfg.suite === 'stress') {
-    const stressCats = ['detune', 'pedal_wash', 'overlap_noise', 'ornaments', 'rolled_async', 'virtuoso', 'hand_split'];
-    if (!cfg.categoryFilter || stressCats.some(c => cfg.categoryFilter.has(c))) {
+    const stressCats = [
+      'detune',
+      'pedal_wash',
+      'overlap_noise',
+      'ornaments',
+      'rolled_async',
+      'virtuoso',
+      'hand_split',
+    ];
+    if (!cfg.categoryFilter || stressCats.some((c) => cfg.categoryFilter.has(c))) {
       stressRes = await runHardStressSuite(runCfg, () =>
         printHeader(`Suite B — Targeted Hard Stress Suite [${tag}]`),
       );
-      if (stressRes.length) printSummaryLine(`HARD STRESS AVG (${stressRes.length})`, aggregate(stressRes));
+      if (stressRes.length)
+        printSummaryLine(`HARD STRESS AVG (${stressRes.length})`, aggregate(stressRes));
     }
   }
 
@@ -2136,7 +2544,8 @@ async function runForFrontend(frontendKind, cfg, engineKind = null, activeModelP
   // Per-category breakdown
   const byCategory = {};
   for (const r of allRes) {
-    (byCategory[r.category] ??= []).push(r);
+    if (!byCategory[r.category]) byCategory[r.category] = [];
+    byCategory[r.category].push(r);
   }
   const categorySummary = {};
   console.log(`\n=== Category Breakdown & Overall Score [${tag}] ===`);
@@ -2148,7 +2557,8 @@ async function runForFrontend(frontendKind, cfg, engineKind = null, activeModelP
     );
   }
   const wallSec = Number(((performance.now() - t0) / 1000).toFixed(1));
-  const runnerEntry = frontendKind === 'neural' ? cachedNeuralRunners.get(`${effEngine}:${effModelPath}`) : null;
+  const runnerEntry =
+    frontendKind === 'neural' ? cachedNeuralRunners.get(`${effEngine}:${effModelPath}`) : null;
   const initSuffix = runnerEntry ? `, init=${runnerEntry.coldInitMs}ms` : '';
   console.log(
     `  >>> OVERALL HARD SCORE [${tag}]: ${overallScore.toFixed(1)} / 100  (ASAP=${asapAgg.score.toFixed(1)}, Stress=${stressAgg.score.toFixed(1)}, avg=${allAgg.msPerFrame.toFixed(3)}ms/f${initSuffix}, wall=${wallSec}s)`,
@@ -2175,9 +2585,10 @@ async function runForFrontend(frontendKind, cfg, engineKind = null, activeModelP
 }
 
 function buildAndPrintHeadToHead(ortRun, wasmRun) {
-  const speedup = wasmRun.summary.all.msPerFrame > 0
-    ? Number((ortRun.summary.all.msPerFrame / wasmRun.summary.all.msPerFrame).toFixed(2))
-    : 0;
+  const speedup =
+    wasmRun.summary.all.msPerFrame > 0
+      ? Number((ortRun.summary.all.msPerFrame / wasmRun.summary.all.msPerFrame).toFixed(2))
+      : 0;
   const scoreDelta = Number((wasmRun.overallScore - ortRun.overallScore).toFixed(1));
   const initSpeedup =
     ortRun.coldInitMs && wasmRun.coldInitMs
@@ -2213,7 +2624,7 @@ function buildAndPrintHeadToHead(ortRun, wasmRun) {
 
 const argv = process.argv.slice(2);
 function getArg(name) {
-  const eq = argv.find(a => a.startsWith(`--${name}=`));
+  const eq = argv.find((a) => a.startsWith(`--${name}=`));
   if (eq) return eq.slice(name.length + 3);
   const idx = argv.indexOf(`--${name}`);
   if (idx >= 0 && idx + 1 < argv.length && !argv[idx + 1].startsWith('--')) return argv[idx + 1];
@@ -2223,8 +2634,12 @@ function getArg(name) {
 const defaultBinModelPath = resolvePublicAsset(path.join('models', 'score_follow_stream.bin'));
 const defaultOnnxModelPath = resolvePublicAsset(path.join('models', 'score_follow_stream.onnx'));
 const explicitModel = getArg('model');
-const binModelPath = getArg('bin-model') ?? (explicitModel && explicitModel.endsWith('.bin') ? explicitModel : defaultBinModelPath);
-const onnxModelPath = getArg('onnx-model') ?? (explicitModel && explicitModel.endsWith('.onnx') ? explicitModel : defaultOnnxModelPath);
+const binModelPath =
+  getArg('bin-model') ??
+  (explicitModel && explicitModel.endsWith('.bin') ? explicitModel : defaultBinModelPath);
+const onnxModelPath =
+  getArg('onnx-model') ??
+  (explicitModel && explicitModel.endsWith('.onnx') ? explicitModel : defaultOnnxModelPath);
 
 const engineArgRaw = getArg('engine');
 const resolvedEngine = (() => {
@@ -2244,19 +2659,34 @@ const resolvedEngine = (() => {
 
 const activeSingleModelPath =
   resolvedEngine === 'wasm'
-    ? (explicitModel && !explicitModel.endsWith('.onnx') ? explicitModel : binModelPath)
-    : (explicitModel && !explicitModel.endsWith('.bin') ? explicitModel : onnxModelPath);
+    ? explicitModel && !explicitModel.endsWith('.onnx')
+      ? explicitModel
+      : binModelPath
+    : explicitModel && !explicitModel.endsWith('.bin')
+      ? explicitModel
+      : onnxModelPath;
 const hasAnyNeuralModel =
-  fs.existsSync(binModelPath) || fs.existsSync(onnxModelPath) || Boolean(explicitModel && fs.existsSync(explicitModel));
+  fs.existsSync(binModelPath) ||
+  fs.existsSync(onnxModelPath) ||
+  Boolean(explicitModel && fs.existsSync(explicitModel));
 const frontendArg = getArg('frontend') ?? (hasAnyNeuralModel ? 'neural' : 'dsp');
 const suiteArg = getArg('suite') ?? 'all';
 const catArg = getArg('category');
-const categoryFilter = catArg ? new Set(catArg.split(',').map(s => s.trim()).filter(Boolean)) : null;
+const categoryFilter = catArg
+  ? new Set(
+      catArg
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    )
+  : null;
 const caseFilter = getArg('case') ?? null;
 const full = argv.includes('--full');
 const maxSec = Number(getArg('max-sec') ?? 75);
 const jsonPath = getArg('json') ?? null;
-const cacheDir = getArg('cache-dir') ?? path.join(os.tmpdir(), `opuslin-score-follow-bench-hard-${CACHE_SCHEMA_VERSION}`);
+const cacheDir =
+  getArg('cache-dir') ??
+  path.join(os.tmpdir(), `opuslin-score-follow-bench-hard-${CACHE_SCHEMA_VERSION}`);
 const useCache = !argv.includes('--no-cache');
 const asapDir = getArg('asap-dir') ?? DEFAULT_ASAP_ALIGNED_DIR;
 const asapRawDir = getArg('asap-raw-dir') ?? DEFAULT_ASAP_RAW_DIR;
@@ -2312,7 +2742,12 @@ try {
       report.runs.neural_wasm = await runForFrontend('neural', cfg, 'wasm', binModelPath);
       report.headToHead = buildAndPrintHeadToHead(report.runs.neural_ort, report.runs.neural_wasm);
     } else {
-      report.runs.neural = await runForFrontend('neural', cfg, resolvedEngine, activeSingleModelPath);
+      report.runs.neural = await runForFrontend(
+        'neural',
+        cfg,
+        resolvedEngine,
+        activeSingleModelPath,
+      );
     }
   } else if (resolvedEngine === 'both') {
     report.runs.neural_ort = await runForFrontend('neural', cfg, 'ort', onnxModelPath);

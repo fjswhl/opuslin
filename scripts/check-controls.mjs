@@ -29,7 +29,13 @@ const files = ts.sys.readDirectory('src', ['.tsx', '.jsx'], ['src/vendor']);
 const interactiveTags = new Set(['a', 'button', 'Button']);
 
 for (const file of files) {
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
   function report(node, message) {
     const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
     console.error(file + ':' + (line + 1) + ' ' + message);
@@ -40,7 +46,8 @@ for (const file of files) {
       (p) => ts.isJsxAttribute(p) && p.name.getText(source) === 'className',
     );
     if (!attr?.initializer) return [];
-    if (ts.isStringLiteral(attr.initializer)) return attr.initializer.text.split(/\s+/).filter(Boolean);
+    if (ts.isStringLiteral(attr.initializer))
+      return attr.initializer.text.split(/\s+/).filter(Boolean);
     return [];
   }
   function hasAsChild(opening) {
@@ -57,13 +64,20 @@ for (const file of files) {
     );
     const hiddenFile =
       attrs.get('type') === 'file' &&
-      (attrs.has('hidden') || /(?:^|\s)(?:hidden|sr-only)(?:\s|$)/.test(attrs.get('className') || ''));
+      (attrs.has('hidden') ||
+        /(?:^|\s)(?:hidden|sr-only)(?:\s|$)/.test(attrs.get('className') || ''));
 
     // Native form controls check
-    if (['select', 'option', 'optgroup', 'datalist'].includes(tag)) report(opening, 'Use ui/select.');
-    if (tag === 'input' && !hiddenFile && !['src/components/ui/input.tsx', 'src/components/ui/slider.tsx'].includes(file))
+    if (['select', 'option', 'optgroup', 'datalist'].includes(tag))
+      report(opening, 'Use ui/select.');
+    if (
+      tag === 'input' &&
+      !hiddenFile &&
+      !['src/components/ui/input.tsx', 'src/components/ui/slider.tsx'].includes(file)
+    )
       report(opening, 'Use the shared Input, Checkbox or Slider.');
-    if (tag === 'textarea' && file !== 'src/components/ui/textarea.tsx') report(opening, 'Use ui/textarea.');
+    if (tag === 'textarea' && file !== 'src/components/ui/textarea.tsx')
+      report(opening, 'Use ui/textarea.');
 
     // Tailwind v4 @layer components vs Button/Card utilities guard
     if (tag === 'Button' || tag === 'Card') {
@@ -75,7 +89,11 @@ for (const file of files) {
             `<${tag}> uses @layer components grid class ".${cls}" without Tailwind "grid" utility override (defeated by ${tag}'s flex utility).`,
           );
         }
-        if (componentCenterClasses.has(cls) && !tokens.includes('grid') && !tokens.includes('items-center')) {
+        if (
+          componentCenterClasses.has(cls) &&
+          !tokens.includes('grid') &&
+          !tokens.includes('items-center')
+        ) {
           report(
             opening,
             `<${tag}> uses @layer components centering class ".${cls}" without "grid" or "items-center" utility override.`,
@@ -87,7 +105,12 @@ for (const file of files) {
     // Prevent legacy hash-based app route hrefs (keep in-page fragment anchors allowed).
     if (tag === 'a') {
       const href = attrs.get('href');
-      if (href && /^#(?:library|browse|picks|works|composers|albums|records|listen|profile|about|transcribe|identify|editor|studio|stand|key)(?:\/|\?|$)/.test(href)) {
+      if (
+        href &&
+        /^#(?:library|browse|picks|works|composers|albums|records|listen|profile|about|transcribe|identify|editor|studio|stand|key)(?:\/|\?|$)/.test(
+          href,
+        )
+      ) {
         report(opening, `Use path routing instead of legacy hash route href="${href}".`);
       }
     }
@@ -132,7 +155,9 @@ try {
     Array.isArray(showcase?.composers) &&
     showcase.composers.length >= 6;
   if (!ok) {
-    console.error('catalog/works/discover-showcase.json is incomplete. Run scripts/update-discover-showcase.mjs.');
+    console.error(
+      'catalog/works/discover-showcase.json is incomplete. Run scripts/update-discover-showcase.mjs.',
+    );
     process.exitCode = 1;
   }
 } catch (error) {

@@ -92,7 +92,13 @@ describe('PageTurnController', () => {
     expect(
       controller.evaluate(
         score,
-        makeEstimate({ timeSec: 7.0, scoreTime: 7.0, timelineIndex: 3, measureNumber: 4, rowIndex: 0 }),
+        makeEstimate({
+          timeSec: 7.0,
+          scoreTime: 7.0,
+          timelineIndex: 3,
+          measureNumber: 4,
+          rowIndex: 0,
+        }),
         layout,
       ),
     ).toEqual({ action: 'none' });
@@ -100,7 +106,13 @@ describe('PageTurnController', () => {
     // Enter lookahead zone at the end of trailing group 1 (bar 8, scoreTime = 14.5 -> 1.5s remaining)
     const firstTick = controller.evaluate(
       score,
-      makeEstimate({ timeSec: 14.5, scoreTime: 14.5, timelineIndex: 7, measureNumber: 8, rowIndex: 1 }),
+      makeEstimate({
+        timeSec: 14.5,
+        scoreTime: 14.5,
+        timelineIndex: 7,
+        measureNumber: 8,
+        rowIndex: 1,
+      }),
       layout,
     );
     // Requires sustained hold >= 0.24s before firing
@@ -108,7 +120,13 @@ describe('PageTurnController', () => {
 
     const confirmed = controller.evaluate(
       score,
-      makeEstimate({ timeSec: 14.8, scoreTime: 14.8, timelineIndex: 7, measureNumber: 8, rowIndex: 1 }),
+      makeEstimate({
+        timeSec: 14.8,
+        scoreTime: 14.8,
+        timelineIndex: 7,
+        measureNumber: 8,
+        rowIndex: 1,
+      }),
       layout,
     );
     expect(confirmed.action).toBe('turn_next');
@@ -123,14 +141,26 @@ describe('PageTurnController', () => {
     expect(
       controller.evaluate(
         score,
-        makeEstimate({ timeSec: 14.5, scoreTime: 14.5, timelineIndex: 7, rowIndex: 1, confidence: 0.25 }),
+        makeEstimate({
+          timeSec: 14.5,
+          scoreTime: 14.5,
+          timelineIndex: 7,
+          rowIndex: 1,
+          confidence: 0.25,
+        }),
         layout,
       ).action,
     ).toBe('none');
     expect(
       controller.evaluate(
         score,
-        makeEstimate({ timeSec: 15.2, scoreTime: 15.2, timelineIndex: 7, rowIndex: 1, confidence: 0.30 }),
+        makeEstimate({
+          timeSec: 15.2,
+          scoreTime: 15.2,
+          timelineIndex: 7,
+          rowIndex: 1,
+          confidence: 0.3,
+        }),
         layout,
       ).action,
     ).toBe('none');
@@ -140,7 +170,13 @@ describe('PageTurnController', () => {
     expect(
       controller.evaluate(
         score,
-        makeEstimate({ timeSec: 15.8, scoreTime: 15.8, timelineIndex: 7, rowIndex: 1, confidence: 0.95 }),
+        makeEstimate({
+          timeSec: 15.8,
+          scoreTime: 15.8,
+          timelineIndex: 7,
+          rowIndex: 1,
+          confidence: 0.95,
+        }),
         layout,
       ).action,
     ).toBe('none');
@@ -149,14 +185,26 @@ describe('PageTurnController', () => {
     expect(
       controller.evaluate(
         score,
-        makeEstimate({ timeSec: 16.6, scoreTime: 15.0, timelineIndex: 7, rowIndex: 1, confidence: 0.95 }),
+        makeEstimate({
+          timeSec: 16.6,
+          scoreTime: 15.0,
+          timelineIndex: 7,
+          rowIndex: 1,
+          confidence: 0.95,
+        }),
         layout,
       ).action,
     ).toBe('none');
     expect(
       controller.evaluate(
         score,
-        makeEstimate({ timeSec: 16.9, scoreTime: 15.3, timelineIndex: 7, rowIndex: 1, confidence: 0.95 }),
+        makeEstimate({
+          timeSec: 16.9,
+          scoreTime: 15.3,
+          timelineIndex: 7,
+          rowIndex: 1,
+          confidence: 0.95,
+        }),
         layout,
       ).action,
     ).toBe('turn_next');
@@ -166,7 +214,13 @@ describe('PageTurnController', () => {
     expect(
       controller.evaluate(
         score,
-        makeEstimate({ timeSec: 17.5, scoreTime: 23.0, timelineIndex: 11, rowIndex: 2, confidence: 0.95 }),
+        makeEstimate({
+          timeSec: 17.5,
+          scoreTime: 23.0,
+          timelineIndex: 11,
+          rowIndex: 2,
+          confidence: 0.95,
+        }),
         nextLayout,
       ).action,
     ).toBe('none');
@@ -190,7 +244,13 @@ describe('PageTurnController', () => {
     expect(
       controller.evaluate(
         score,
-        makeEstimate({ timeSec: 5.0, timelineIndex: 20, measureNumber: 21, rowIndex: 5, jumpKind: 'global' }),
+        makeEstimate({
+          timeSec: 5.0,
+          timelineIndex: 20,
+          measureNumber: 21,
+          rowIndex: 5,
+          jumpKind: 'global',
+        }),
         layout,
       ),
     ).toEqual({ action: 'none' });
@@ -216,14 +276,28 @@ describe('PageTurnController', () => {
     expect(
       controller.evaluate(
         score,
-        makeEstimate({ timeSec: 20.0, timelineIndex: 0, measureNumber: 1, rowIndex: 0, jumpKind: 'repeat', confidence: 0.8 }),
+        makeEstimate({
+          timeSec: 20.0,
+          timelineIndex: 0,
+          measureNumber: 1,
+          rowIndex: 0,
+          jumpKind: 'repeat',
+          confidence: 0.8,
+        }),
         laterLayout,
       ).action,
     ).toBe('none');
     expect(
       controller.evaluate(
         score,
-        makeEstimate({ timeSec: 20.2, timelineIndex: 0, measureNumber: 1, rowIndex: 0, jumpKind: 'repeat', confidence: 0.8 }),
+        makeEstimate({
+          timeSec: 20.2,
+          timelineIndex: 0,
+          measureNumber: 1,
+          rowIndex: 0,
+          jumpKind: 'repeat',
+          confidence: 0.8,
+        }),
         laterLayout,
       ),
     ).toMatchObject({ action: 'jump_bar', targetBar: 1 });
@@ -349,11 +423,11 @@ function makeSyntheticAlignmentScore(numBars = 24, eventsPerBar = 8, ioi = 0.22)
     // so playing Bar 1..4 while anchored at Bar 17 cleanly triggers off-page shadow retrieval
     // in both neural and DSP modes, while keeping per-bar motifs non-periodic.
     const scale = b >= 16 && b < 24 ? blackScale : whiteScale;
-    const rhStep = (b * 5 + localIdx * 2 + (b * b)) % scale.length;
+    const rhStep = (b * 5 + localIdx * 2 + b * b) % scale.length;
     const rhOct = 60 + 12 * ((b + localIdx) % 2);
     const rhBase = rhOct + scale[rhStep];
     const rhTop = rhOct + 12 + scale[(rhStep + 2) % scale.length];
-    const lhStep = (b * 3 + localIdx + (b * b)) % scale.length;
+    const lhStep = (b * 3 + localIdx + b * b) % scale.length;
     const lhBase = 36 + scale[lhStep];
     // Bar 4 (index 4): RH rests for events 1..6 to exercise single-hand rest bridges
     const rhSilent = b === 4 && localIdx >= 1 && localIdx <= 6;
@@ -436,8 +510,10 @@ function makeObsForEvent(
 ): AcousticObservation {
   const onset88 = new Float32Array(88);
   const frame88 = new Float32Array(88);
-  const onsetPitches = hand === 'rh' ? ev.rhOnsetPitches : hand === 'lh' ? ev.lhOnsetPitches : ev.onsetPitches;
-  const activePitches = hand === 'rh' ? ev.rhActivePitches : hand === 'lh' ? ev.lhActivePitches : ev.activePitches;
+  const onsetPitches =
+    hand === 'rh' ? ev.rhOnsetPitches : hand === 'lh' ? ev.lhOnsetPitches : ev.onsetPitches;
+  const activePitches =
+    hand === 'rh' ? ev.rhActivePitches : hand === 'lh' ? ev.lhActivePitches : ev.activePitches;
   const chroma12 = new Float32Array(
     hand === 'rh' ? ev.chromaRh : hand === 'lh' ? ev.chromaLh : ev.chromaBoth,
   );
@@ -478,7 +554,11 @@ function makeSilentObs(timeSec: number, isNeural: boolean): AcousticObservation 
   };
 }
 
-function expectEstimatesEqual(sparse: FollowEstimate, dense: FollowEstimate, frameLabel: string): void {
+function expectEstimatesEqual(
+  sparse: FollowEstimate,
+  dense: FollowEstimate,
+  frameLabel: string,
+): void {
   expect(sparse.eventIndex, `${frameLabel} eventIndex`).toBe(dense.eventIndex);
   expect(sparse.timelineIndex, `${frameLabel} timelineIndex`).toBe(dense.timelineIndex);
   expect(sparse.measureNumber, `${frameLabel} measureNumber`).toBe(dense.measureNumber);
@@ -488,11 +568,25 @@ function expectEstimatesEqual(sparse: FollowEstimate, dense: FollowEstimate, fra
   expect(sparse.listeningActive, `${frameLabel} listeningActive`).toBe(dense.listeningActive);
   expect(sparse.relocalized, `${frameLabel} relocalized`).toBe(dense.relocalized);
   expect(sparse.jumpKind, `${frameLabel} jumpKind`).toBe(dense.jumpKind);
-  expect(Math.abs(sparse.timeSec - dense.timeSec), `${frameLabel} timeSec`).toBeLessThanOrEqual(1e-5);
-  expect(Math.abs(sparse.scoreTime - dense.scoreTime), `${frameLabel} scoreTime`).toBeLessThanOrEqual(1e-5);
-  expect(Math.abs(sparse.tempoRatio - dense.tempoRatio), `${frameLabel} tempoRatio`).toBeLessThanOrEqual(1e-5);
-  expect(Math.abs(sparse.confidence - dense.confidence), `${frameLabel} confidence`).toBeLessThanOrEqual(1e-5);
-  expect(Math.abs(sparse.tuningCents - dense.tuningCents), `${frameLabel} tuningCents`).toBeLessThanOrEqual(1e-5);
+  expect(Math.abs(sparse.timeSec - dense.timeSec), `${frameLabel} timeSec`).toBeLessThanOrEqual(
+    1e-5,
+  );
+  expect(
+    Math.abs(sparse.scoreTime - dense.scoreTime),
+    `${frameLabel} scoreTime`,
+  ).toBeLessThanOrEqual(1e-5);
+  expect(
+    Math.abs(sparse.tempoRatio - dense.tempoRatio),
+    `${frameLabel} tempoRatio`,
+  ).toBeLessThanOrEqual(1e-5);
+  expect(
+    Math.abs(sparse.confidence - dense.confidence),
+    `${frameLabel} confidence`,
+  ).toBeLessThanOrEqual(1e-5);
+  expect(
+    Math.abs(sparse.tuningCents - dense.tuningCents),
+    `${frameLabel} tuningCents`,
+  ).toBeLessThanOrEqual(1e-5);
   expect(Math.abs(sparse.level - dense.level), `${frameLabel} level`).toBeLessThanOrEqual(1e-5);
   expect(
     Math.abs((sparse.barProgress ?? 0) - (dense.barProgress ?? 0)),
@@ -650,7 +744,7 @@ function makeShiftedObs(obs: AcousticObservation, semitoneDelta: number): Acoust
     }
   }
   for (let c = 0; c < 12; c++) {
-    const dst = ((c + semitoneDelta) % 12 + 12) % 12;
+    const dst = (((c + semitoneDelta) % 12) + 12) % 12;
     chroma12[dst] = obs.chroma12[c];
   }
   return {
@@ -675,7 +769,12 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
       const barTick = bar * ppq * 4;
       // Beat 0: Bass note + sustained RH melody
       tr.addNote({ midi: 48, ticks: barTick, durationTicks: ppq, velocity: 0.72 }); // C3 (LH)
-      tr.addNote({ midi: 74 + (bar % 2), ticks: barTick, durationTicks: ppq * 3.5, velocity: 0.85 }); // D5/Eb5 (RH held)
+      tr.addNote({
+        midi: 74 + (bar % 2),
+        ticks: barTick,
+        durationTicks: ppq * 3.5,
+        velocity: 0.85,
+      }); // D5/Eb5 (RH held)
       // Beat 1: Mid-register LH triad crossing above middle C while RH still holds D5!
       tr.addNote({ midi: 55, ticks: barTick + ppq, durationTicks: ppq, velocity: 0.6 }); // G3 (LH)
       tr.addNote({ midi: 60, ticks: barTick + ppq, durationTicks: ppq, velocity: 0.6 }); // C4 (LH)
@@ -697,7 +796,10 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
 
     // Beat 1 & Beat 2 triads (G3, C4, E4) while RH holds D5 must be classified as LH, not split at 60!
     const triadEvents = compiled.events.filter(
-      (ev) => ev.onsetPitches.includes(55) && ev.onsetPitches.includes(60) && ev.onsetPitches.includes(64),
+      (ev) =>
+        ev.onsetPitches.includes(55) &&
+        ev.onsetPitches.includes(60) &&
+        ev.onsetPitches.includes(64),
     );
     expect(triadEvents.length).toBeGreaterThanOrEqual(6);
     for (const ev of triadEvents) {
@@ -980,14 +1082,45 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
 
     // 4-event phrase ending with a stretched cadential chord & breath gap
     const eventsSpec = [
-      { tick: 0, pitches: [48, 60, 64, 72], perfStart: 0.0, perfDur: 0.48, vels: [82, 42, 40, 102] },
-      { tick: ppq, pitches: [53, 60, 65, 74], perfStart: 0.50, perfDur: 0.48, vels: [80, 44, 42, 100] },
-      { tick: ppq * 2, pitches: [55, 62, 67, 76], perfStart: 1.02, perfDur: 0.50, vels: [84, 42, 40, 104] },
+      {
+        tick: 0,
+        pitches: [48, 60, 64, 72],
+        perfStart: 0.0,
+        perfDur: 0.48,
+        vels: [82, 42, 40, 102],
+      },
+      {
+        tick: ppq,
+        pitches: [53, 60, 65, 74],
+        perfStart: 0.5,
+        perfDur: 0.48,
+        vels: [80, 44, 42, 100],
+      },
+      {
+        tick: ppq * 2,
+        pitches: [55, 62, 67, 76],
+        perfStart: 1.02,
+        perfDur: 0.5,
+        vels: [84, 42, 40, 104],
+      },
       // Cadential arrival stretched 1.8x in performance with clear breath gap before next phrase!
-      { tick: ppq * 3, pitches: [48, 60, 64, 72], perfStart: 1.56, perfDur: 0.72, vels: [88, 45, 42, 106] },
-      { tick: ppq * 4, pitches: [50, 62, 65, 74], perfStart: 2.52, perfDur: 0.48, vels: [78, 44, 40, 96] },
+      {
+        tick: ppq * 3,
+        pitches: [48, 60, 64, 72],
+        perfStart: 1.56,
+        perfDur: 0.72,
+        vels: [88, 45, 42, 106],
+      },
+      {
+        tick: ppq * 4,
+        pitches: [50, 62, 65, 74],
+        perfStart: 2.52,
+        perfDur: 0.48,
+        vels: [78, 44, 40, 96],
+      },
     ];
-    const perfNotes: Array<{ p: number; s: number; d: number; v?: number; scoreTime?: number }> = [];
+    const perfNotes: Array<{ p: number; s: number; d: number; v?: number; scoreTime?: number }> =
+      [];
     for (const sp of eventsSpec) {
       const scoreTime = (sp.tick / ppq) * 0.5;
       sp.pitches.forEach((p, i) => {
@@ -1044,7 +1177,14 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
     expect(
       ctrl.evaluate(
         score,
-        makeEstimate({ timeSec: 14.5, scoreTime: 14.5, eventIndex: 7, timelineIndex: 7, measureNumber: 8, rowIndex: 1 }),
+        makeEstimate({
+          timeSec: 14.5,
+          scoreTime: 14.5,
+          eventIndex: 7,
+          timelineIndex: 7,
+          measureNumber: 8,
+          rowIndex: 1,
+        }),
         layout,
       ).action,
     ).toBe('none');
@@ -1052,7 +1192,14 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
     expect(
       ctrl.evaluate(
         score,
-        makeEstimate({ timeSec: 14.67, scoreTime: 14.67, eventIndex: 7, timelineIndex: 7, measureNumber: 8, rowIndex: 1 }),
+        makeEstimate({
+          timeSec: 14.67,
+          scoreTime: 14.67,
+          eventIndex: 7,
+          timelineIndex: 7,
+          measureNumber: 8,
+          rowIndex: 1,
+        }),
         layout,
       ).action,
     ).toBe('turn_next');
@@ -1106,7 +1253,9 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
       ...score.events[1].activePitches,
       ...score.events[2].activePitches,
     ]);
-    const distractorPitches = [37, 42, 46, 54, 61, 66, 70, 78].filter((p) => !openingPitches.has(p));
+    const distractorPitches = [37, 42, 46, 54, 61, 66, 70, 78].filter(
+      (p) => !openingPitches.has(p),
+    );
 
     let maxEventIndex = 0;
     let maxConfidence = 0;
@@ -1115,7 +1264,10 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
       const onset88 = new Float32Array(88);
       const frame88 = new Float32Array(88);
       const isClick = f % 17 === 3;
-      const active = [distractorPitches[f % distractorPitches.length], distractorPitches[(f + 2) % distractorPitches.length]];
+      const active = [
+        distractorPitches[f % distractorPitches.length],
+        distractorPitches[(f + 2) % distractorPitches.length],
+      ];
       for (const p of active) {
         frame88[p - 21] = 0.72;
         if (isClick) onset88[p - 21] = 0.85;
@@ -1160,8 +1312,14 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
       }
 
       expect(engine.getSemiShift(), `${isNeural ? 'neural' : 'dsp'} semiShift`).toBe(-1);
-      expect(lastEst!.eventIndex, `${isNeural ? 'neural' : 'dsp'} tracked event`).toBeGreaterThanOrEqual(20);
-      expect(lastEst!.tuningCents, `${isNeural ? 'neural' : 'dsp'} tuningCents`).toBeCloseTo(-100, 3);
+      expect(
+        lastEst!.eventIndex,
+        `${isNeural ? 'neural' : 'dsp'} tracked event`,
+      ).toBeGreaterThanOrEqual(20);
+      expect(lastEst!.tuningCents, `${isNeural ? 'neural' : 'dsp'} tuningCents`).toBeCloseTo(
+        -100,
+        3,
+      );
     }
   });
 
@@ -1194,9 +1352,10 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
             if (f === 0) base.onset88[k] = 0.87;
           }
         }
-        const obs = e === 0
-          ? { ...base, tuningCents: 42.4 }
-          : { ...makeShiftedObs(base, -1), tuningCents: 42.4 };
+        const obs =
+          e === 0
+            ? { ...base, tuningCents: 42.4 }
+            : { ...makeShiftedObs(base, -1), tuningCents: 42.4 };
         const sEst = sparse.stepAudio(obs);
         const dEst = dense.stepAudio(obs);
         expectEstimatesEqual(sEst, dEst, `detune-m65c-partial:e${e}:f${f}`);
@@ -1318,7 +1477,13 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
     expect(
       ctrl.evaluate(
         score,
-        makeEstimate({ timeSec: 10.0, scoreTime: 27.0, timelineIndex: 13, measureNumber: 14, rowIndex: 3 }),
+        makeEstimate({
+          timeSec: 10.0,
+          scoreTime: 27.0,
+          timelineIndex: 13,
+          measureNumber: 14,
+          rowIndex: 3,
+        }),
         layout,
       ).action,
     ).toBe('none');
@@ -1327,14 +1492,28 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
     expect(
       ctrl.evaluate(
         score,
-        makeEstimate({ timeSec: 10.2, scoreTime: 15.0, timelineIndex: 7, measureNumber: 8, rowIndex: 1, jumpKind: 'local_retry' }),
+        makeEstimate({
+          timeSec: 10.2,
+          scoreTime: 15.0,
+          timelineIndex: 7,
+          measureNumber: 8,
+          rowIndex: 1,
+          jumpKind: 'local_retry',
+        }),
         layout,
       ).action,
     ).toBe('none');
     expect(
       ctrl.evaluate(
         score,
-        makeEstimate({ timeSec: 10.6, scoreTime: 15.4, timelineIndex: 7, measureNumber: 8, rowIndex: 1, jumpKind: 'local_retry' }),
+        makeEstimate({
+          timeSec: 10.6,
+          scoreTime: 15.4,
+          timelineIndex: 7,
+          measureNumber: 8,
+          rowIndex: 1,
+          jumpKind: 'local_retry',
+        }),
         layout,
       ).action,
     ).toBe('none');
@@ -1344,21 +1523,41 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
     expect(
       ctrl.evaluate(
         score,
-        makeEstimate({ timeSec: 12.0, scoreTime: 16.5, timelineIndex: 8, measureNumber: 9, rowIndex: 2 }),
+        makeEstimate({
+          timeSec: 12.0,
+          scoreTime: 16.5,
+          timelineIndex: 8,
+          measureNumber: 9,
+          rowIndex: 2,
+        }),
         layout,
       ).action,
     ).toBe('none');
     expect(
       ctrl.evaluate(
         score,
-        makeEstimate({ timeSec: 12.2, scoreTime: 15.0, timelineIndex: 7, measureNumber: 8, rowIndex: 1, jumpKind: 'local_retry' }),
+        makeEstimate({
+          timeSec: 12.2,
+          scoreTime: 15.0,
+          timelineIndex: 7,
+          measureNumber: 8,
+          rowIndex: 1,
+          jumpKind: 'local_retry',
+        }),
         layout,
       ).action,
     ).toBe('none');
     expect(
       ctrl.evaluate(
         score,
-        makeEstimate({ timeSec: 12.5, scoreTime: 15.3, timelineIndex: 7, measureNumber: 8, rowIndex: 1, jumpKind: 'local_retry' }),
+        makeEstimate({
+          timeSec: 12.5,
+          scoreTime: 15.3,
+          timelineIndex: 7,
+          measureNumber: 8,
+          rowIndex: 1,
+          jumpKind: 'local_retry',
+        }),
         layout,
       ),
     ).toMatchObject({ action: 'jump_bar', targetBar: 8 });
@@ -1380,14 +1579,26 @@ describe('P0 & P2 Score-Following Engine Upgrades', () => {
     expect(
       ctrl.evaluate(
         score,
-        makeEstimate({ timeSec: 38.5, scoreTime: 38.5, timelineIndex: 19, measureNumber: 20, rowIndex: 4 }),
+        makeEstimate({
+          timeSec: 38.5,
+          scoreTime: 38.5,
+          timelineIndex: 19,
+          measureNumber: 20,
+          rowIndex: 4,
+        }),
         finalOddLayout,
       ).action,
     ).toBe('none');
     expect(
       ctrl.evaluate(
         score,
-        makeEstimate({ timeSec: 38.8, scoreTime: 38.8, timelineIndex: 19, measureNumber: 20, rowIndex: 4 }),
+        makeEstimate({
+          timeSec: 38.8,
+          scoreTime: 38.8,
+          timelineIndex: 19,
+          measureNumber: 20,
+          rowIndex: 4,
+        }),
         finalOddLayout,
       ).action,
     ).toBe('turn_next');

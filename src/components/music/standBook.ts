@@ -1,6 +1,12 @@
 import type { Midi } from '@tonejs/midi';
 import type { RawArpeggioAnnotation, SimpleNote } from '../../engine/arpeggio';
-import { atTime, barOccurrence, followTimeline, readFollowScore, type FollowScore } from '../../engine/followScore';
+import {
+  atTime,
+  barOccurrence,
+  followTimeline,
+  readFollowScore,
+  type FollowScore,
+} from '../../engine/followScore';
 import { pianoPlayer } from '../../engine/instances';
 import { hasAudioCache } from '../../engine/audioCache';
 import { playOrnaments, type ScoreOrnament } from '../../engine/ornaments';
@@ -10,7 +16,11 @@ import { composerName, getPreset, label } from '../../engine/presets';
 import type { StandLayoutSnapshot } from '../../engine/scoreFollow/types';
 import { display, t } from '../../i18n';
 import type { StandMode } from '../../navigation';
-import { buildFeaturedPicksQueue, getPlaybackTime, usePlaybackStore } from '../../store/playbackStore';
+import {
+  buildFeaturedPicksQueue,
+  getPlaybackTime,
+  usePlaybackStore,
+} from '../../store/playbackStore';
 import { albums, recordAudio, useRecords } from '../../store/recordPlayer';
 import { loadPresetSource, useScoreStore } from '../../store/useScoreStore';
 import { useStudioStore } from '../../store/useStudioStore';
@@ -76,7 +86,9 @@ export function saveStandBookmarks(id: string, bookmarks: readonly StandBookmark
   if (!id) return;
   try {
     localStorage.setItem(bookmarksKey(id), JSON.stringify(bookmarks));
-  } catch { /* Private browsing may disable storage. */ }
+  } catch {
+    /* Private browsing may disable storage. */
+  }
 }
 
 export interface StandPlaybackSnapshot {
@@ -99,9 +111,7 @@ export interface StandPlaybackController {
 }
 
 export type PlaybackPageAction =
-  | { action: 'none' }
-  | { action: 'turn_next' }
-  | { action: 'jump'; bar: number; preview: boolean };
+  { action: 'none' } | { action: 'turn_next' } | { action: 'jump'; bar: number; preview: boolean };
 
 export function midiToSimpleNotes(
   midi: Midi,
@@ -109,13 +119,15 @@ export function midiToSimpleNotes(
 ): { notes: SimpleNote[]; duration: number } {
   const base: SimpleNote[] = midi.tracks
     .flatMap((track) =>
-      track.notes.map((n): SimpleNote => ({
-        p: n.midi,
-        s: n.time,
-        d: n.duration,
-        v: Math.round(n.velocity * 127),
-        scoreTime: n.time,
-      })),
+      track.notes.map(
+        (n): SimpleNote => ({
+          p: n.midi,
+          s: n.time,
+          d: n.duration,
+          v: Math.round(n.velocity * 127),
+          scoreTime: n.time,
+        }),
+      ),
     )
     .sort((a, b) => a.s - b.s || a.p - b.p);
   const notes = ornaments.length ? playOrnaments(base, ornaments) : base;
@@ -281,7 +293,9 @@ export function createScorePlaybackController(
     for (const listener of listeners) {
       try {
         listener();
-      } catch { /* ignore subscriber errors */ }
+      } catch {
+        /* ignore subscriber errors */
+      }
     }
   };
 
@@ -292,7 +306,8 @@ export function createScorePlaybackController(
 
   const getDuration = () => cachedTrack?.duration ?? midi.duration;
 
-  const getCurrentTime = () => (ownedPlayback && playing ? pianoPlayer.getCurrentTime() : offsetSec);
+  const getCurrentTime = () =>
+    ownedPlayback && playing ? pianoPlayer.getCurrentTime() : offsetSec;
 
   const getSnapshot = (): StandPlaybackSnapshot => ({
     playing,
@@ -413,8 +428,16 @@ export function createScorePlaybackController(
  * of the visible spread) and full-page spread turning, plus jumps on repeats or mid-piece entry.
  */
 export function resolvePlaybackPageAction(
-  layout: Pick<StandLayoutSnapshot, 'systemsPerGroup' | 'groupCount' | 'half' | 'first' | 'second' | 'base' | 'preview'>,
-  timeline: ReadonlyArray<{ bar: { number: number; row: number }; start: number; end: number; pass: number }>,
+  layout: Pick<
+    StandLayoutSnapshot,
+    'systemsPerGroup' | 'groupCount' | 'half' | 'first' | 'second' | 'base' | 'preview'
+  >,
+  timeline: ReadonlyArray<{
+    bar: { number: number; row: number };
+    start: number;
+    end: number;
+    pass: number;
+  }>,
   timelineIndex: number,
   currentSec: number,
   preTurnLeadSec = 2.2,
@@ -424,7 +447,10 @@ export function resolvePlaybackPageAction(
   }
   const entry = timeline[timelineIndex];
   const systemsPerGroup = Math.max(1, layout.systemsPerGroup);
-  const activeGroup = Math.max(0, Math.min(layout.groupCount - 1, Math.floor(entry.bar.row / systemsPerGroup)));
+  const activeGroup = Math.max(
+    0,
+    Math.min(layout.groupCount - 1, Math.floor(entry.bar.row / systemsPerGroup)),
+  );
 
   const onFirst = activeGroup === layout.first;
   const onSecond = activeGroup === layout.second;
@@ -451,7 +477,10 @@ export function resolvePlaybackPageAction(
   while (lastInGroup + 1 < timeline.length) {
     const next = timeline[lastInGroup + 1];
     if (next.pass !== entry.pass) break;
-    const nextGroup = Math.max(0, Math.min(layout.groupCount - 1, Math.floor(next.bar.row / systemsPerGroup)));
+    const nextGroup = Math.max(
+      0,
+      Math.min(layout.groupCount - 1, Math.floor(next.bar.row / systemsPerGroup)),
+    );
     if (nextGroup !== trailingGroup) break;
     lastInGroup++;
   }
@@ -464,20 +493,36 @@ export function resolvePlaybackPageAction(
   return { action: 'none' };
 }
 
-async function openSource({ id, mode }: StandRequest, direct: boolean, compact: boolean, signal: AbortSignal) {
-  const album = albums.find(a => a.score === id);
+async function openSource(
+  { id, mode }: StandRequest,
+  direct: boolean,
+  compact: boolean,
+  signal: AbortSignal,
+) {
+  const album = albums.find((a) => a.score === id);
   const pb = usePlaybackStore.getState();
-  const useCachedSync = (mode === 'record' && Boolean(album)) ||
-    (mode === 'track' && !direct && pb.backend === 'cache' && pb.activePiece?.scoreId === id && hasAudioCache(id));
+  const useCachedSync =
+    (mode === 'record' && Boolean(album)) ||
+    (mode === 'track' &&
+      !direct &&
+      pb.backend === 'cache' &&
+      pb.activePiece?.scoreId === id &&
+      hasAudioCache(id));
   if (useCachedSync && album) {
-    const earlyPagesPromise = fetchEarlySheet(album.score, undefined, compact, signal).catch(() => undefined);
+    const earlyPagesPromise = fetchEarlySheet(album.score, undefined, compact, signal).catch(
+      () => undefined,
+    );
     const [{ loadCachedSyncData }, marksMod] = await Promise.all([
       import('../../engine/audioCacheSync'),
       import('../../engine/editionMarks').catch(() => undefined),
     ]);
     const index = albums.indexOf(album);
     const syncData = await loadCachedSyncData(album.score, signal);
-    const marks = marksMod?.editionMarks(album.score, syncData.midi, `composer = "${album.artist}"`);
+    const marks = marksMod?.editionMarks(
+      album.score,
+      syncData.midi,
+      `composer = "${album.artist}"`,
+    );
     const playback = createRecordPlaybackController(index, {
       duration: syncData.duration,
       time: () => getPlaybackTime(),
@@ -511,7 +556,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, compact: 
   }
   if (mode === 'track' && !direct) {
     const studio = useStudioStore.getState();
-    const take = studio.takes.find(item => item.id === studio.activeTakeId);
+    const take = studio.takes.find((item) => item.id === studio.activeTakeId);
     if (!studio.loadSheetPages || !studio.scoreMidi || !take || (studio.pieceId ?? '') !== id)
       throw Error('No active edition');
     const track = studio.getActiveTrackData();
@@ -533,11 +578,13 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, compact: 
       ornaments: studio.ornaments,
       rawAnnotations: studio.rawAnnotations,
       midi: studio.scoreMidi,
-      notes: studio.activeTrack === 'score' ? [] : take.scoreClock ?? track.notes,
+      notes: studio.activeTrack === 'score' ? [] : (take.scoreClock ?? track.notes),
       performanceNotes,
-      duration: track.duration, loadPages: studio.loadSheetPages,
+      duration: track.duration,
+      loadPages: studio.loadSheetPages,
       earlyPagesPromise: undefined as Promise<string[] | undefined> | undefined,
-      at: pianoPlayer.getCurrentTime(), play: studio.playFrom,
+      at: pianoPlayer.getCurrentTime(),
+      play: studio.playFrom,
       playback,
     };
   }
@@ -545,15 +592,20 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, compact: 
   const preset = await getPreset(id, signal);
   signal.throwIfAborted();
   // Fetch the precompiled / bundled sheet layout in parallel with raw source download & MIDI preparation.
-  const earlyPagesPromise = fetchEarlySheet(preset.id, preset.url, compact, signal).catch(() => undefined);
+  const earlyPagesPromise = fetchEarlySheet(preset.id, preset.url, compact, signal).catch(
+    () => undefined,
+  );
   const { lyCode, importedScore } = await loadPresetSource(preset, signal);
   signal.throwIfAborted();
   const piece = await preparePiece(id, lyCode.trim(), importedScore, preset.url);
   const lyComposer = lyCode.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1];
-  const composer = preset.composer || importedScore?.composer || album?.artist || lyComposer || undefined;
+  const composer =
+    preset.composer || importedScore?.composer || album?.artist || lyComposer || undefined;
   const playback = createScorePlaybackController(piece.scoreMidi, piece.ornaments);
   return {
-    title: album ? t(album.title) : label(preset, 'displayName') || preset.title || label(preset, 'name'),
+    title: album
+      ? t(album.title)
+      : label(preset, 'displayName') || preset.title || label(preset, 'name'),
     credit: album ? album.artist + ' · ' + album.opus : composerName(preset.composer),
     composer,
     ornaments: piece.ornaments,
@@ -574,7 +626,12 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, compact: 
 
 // Anchor by printed measure, not by page. The same measure may move between
 // systems as the screen changes, or occur twice in the performed timeline.
-export async function openBook(request: StandRequest, direct: boolean, compact: boolean, signal: AbortSignal): Promise<Book> {
+export async function openBook(
+  request: StandRequest,
+  direct: boolean,
+  compact: boolean,
+  signal: AbortSignal,
+): Promise<Book> {
   const source = await openSource(request, direct, compact, signal);
   signal.throwIfAborted();
   const earlyPages = source.earlyPagesPromise ? await source.earlyPagesPromise : undefined;
@@ -596,7 +653,10 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
     times.set(bar, timeline[barOccurrence(timeline, indexes, pivot)]);
   }
   const rows = score.rows.map((row, index) => ({
-    row, index, measures: [] as Measure[], ratio: (row.bottom - row.top + 1.4) / (row.right - row.left + 4),
+    row,
+    index,
+    measures: [] as Measure[],
+    ratio: (row.bottom - row.top + 1.4) / (row.right - row.left + 4),
   }));
   for (const measure of score.measures) rows[measure.row].measures.push(measure);
   let anchor = timeline[pivot]?.bar.number ?? score.measures[0].number;
@@ -604,12 +664,22 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
     try {
       const raw = localStorage.getItem(positionKey(request.id));
       const saved = raw === null ? NaN : Number(raw);
-      if (score.measures.some(m => m.number === saved)) anchor = saved;
-    } catch { /* Private browsing may disable preferences. */ }
+      if (score.measures.some((m) => m.number === saved)) anchor = saved;
+    } catch {
+      /* Private browsing may disable preferences. */
+    }
   }
   return {
-    score, rows, pages, anchor, times, timeline, playback: source.playback,
-    title: source.title, credit: source.credit, play: source.play,
+    score,
+    rows,
+    pages,
+    anchor,
+    times,
+    timeline,
+    playback: source.playback,
+    title: source.title,
+    credit: source.credit,
+    play: source.play,
     midi: source.midi,
     ornaments: source.ornaments,
     rawAnnotations: source.rawAnnotations,
@@ -620,7 +690,12 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
 }
 export type Book = {
   score: FollowScore;
-  rows: Array<{ row: FollowScore['rows'][number]; index: number; measures: Measure[]; ratio: number }>;
+  rows: Array<{
+    row: FollowScore['rows'][number];
+    index: number;
+    measures: Measure[];
+    ratio: number;
+  }>;
   pages: string[];
   anchor: number;
   times: Map<Measure, Timeline[number]>;
@@ -688,8 +763,14 @@ export function measureProgressX(
   return null;
 }
 
-export function fitBook(rows: Book['rows'], width: number, height: number, spread: boolean, large: boolean) {
-  const available = spread ? (width - Math.round(width * .04)) / 2 : width;
+export function fitBook(
+  rows: Book['rows'],
+  width: number,
+  height: number,
+  spread: boolean,
+  large: boolean,
+) {
+  const available = spread ? (width - Math.round(width * 0.04)) / 2 : width;
   const slot = (spread ? height : height / 2) - (height < 280 ? 0 : 26);
   // Keep a constant system count across the book. Taller passages fit locally
   // without forcing unrelated pages to shrink or either half to scroll.

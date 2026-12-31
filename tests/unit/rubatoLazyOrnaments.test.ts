@@ -2,10 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Midi } from '@tonejs/midi';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  registerNeuralOrnamentRealizer,
-  type ScoreOrnament,
-} from '@/engine/ornaments';
+import { registerNeuralOrnamentRealizer, type ScoreOrnament } from '@/engine/ornaments';
 import type { ModelScore, Performance, RenderRequest } from '@/engine/performance/types';
 
 const ensureOrnamentNetV6Mock = vi.fn();
@@ -153,7 +150,8 @@ describe('renderLocal non-blocking startup', () => {
     ensureOrnamentNetV6Mock.mockReturnValue(new Promise(() => {}));
 
     const { renderLocal } = await import('@/engine/performance/client');
-    const partials: Array<{ doneW: number; totalW: number; readyNotes: number; backend: string }> = [];
+    const partials: Array<{ doneW: number; totalW: number; readyNotes: number; backend: string }> =
+      [];
 
     const result = await renderLocal(
       makeRenderRequest(),
@@ -334,7 +332,12 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
         _progress: unknown,
         _signal: AbortSignal,
         _preferGpu: boolean,
-        onPartial?: (out: Performance & { backend: 'WASM' }, d: number, t: number, r: number) => void,
+        onPartial?: (
+          out: Performance & { backend: 'WASM' },
+          d: number,
+          t: number,
+          r: number,
+        ) => void,
       ) => {
         onPartial?.({ ...perf, backend: 'WASM' }, 1, 2, perf.notes.length);
         return { ...perf, backend: 'WASM' };
@@ -382,7 +385,12 @@ describe('useStudioStore lazy ornament loading and hot-replacement', () => {
         _progress: unknown,
         _signal: AbortSignal,
         _preferGpu: boolean,
-        onPartial?: (out: Performance & { backend: 'WASM' }, d: number, t: number, r: number) => void,
+        onPartial?: (
+          out: Performance & { backend: 'WASM' },
+          d: number,
+          t: number,
+          r: number,
+        ) => void,
       ) => {
         onPartial?.({ ...perf, backend: 'WASM' }, 1, 2, perf.notes.length);
         return { ...perf, backend: 'WASM' };

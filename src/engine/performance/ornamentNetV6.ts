@@ -78,9 +78,8 @@ export class NeuralOrnamentEngineV6 {
 
   predict(ctx: Float32Array, styleId = 0, zStyle?: Float32Array): OrnamentHeadPrediction {
     const sid = clamp(Math.round(styleId), 0, Math.max(0, this.styleProtos.length - 1));
-    const z = zStyle && zStyle.length === STYLE_DIM
-      ? zStyle
-      : this.styleProtos[sid] ?? ZERO_STYLE;
+    const z =
+      zStyle && zStyle.length === STYLE_DIM ? zStyle : (this.styleProtos[sid] ?? ZERO_STYLE);
 
     const inp = new Float32Array(this.inDim + STYLE_DIM);
     inp.set(ctx.subarray(0, Math.min(this.inDim, ctx.length)), 0);
@@ -143,7 +142,8 @@ function buildOrnamentCtxV11(
   ctx[10] = clamp(Math.log2(Math.max(0.05, span)), -3.5, 2.5);
   ctx[11] = clamp(Math.log2(beatSec), -2.5, 1.5);
   ctx[12] = clamp(
-    Math.log2(Math.max(0.02, mark.writtenDuration / Math.max(0.1, mark.quarterSeconds)) + 0.05) / 2.5,
+    Math.log2(Math.max(0.02, mark.writtenDuration / Math.max(0.1, mark.quarterSeconds)) + 0.05) /
+      2.5,
     -1.5,
     2.0,
   );
@@ -159,36 +159,49 @@ function buildOrnamentCtxV11(
   if (isGrace) {
     populateOrnamentNeighborCtxFromPitches(ctx, host.p, next ? [next.p] : []);
   } else if (mark.kind === 'tremolo') {
-    populateOrnamentNeighborCtx(ctx, Math.max(0, mark.upper - host.p), Math.max(0, host.p - mark.lower));
+    populateOrnamentNeighborCtx(
+      ctx,
+      Math.max(0, mark.upper - host.p),
+      Math.max(0, host.p - mark.lower),
+    );
   } else if (mark.kind === 'mordent') {
     populateOrnamentNeighborCtx(ctx, 0, Math.max(0, host.p - mark.lower));
   } else if (mark.kind === 'trill' || mark.kind === 'prall') {
     const usesLower = Boolean(hasNachschlag || mark.ending || mark.departure !== undefined);
-    populateOrnamentNeighborCtx(ctx, Math.max(0, mark.upper - host.p), usesLower ? Math.max(0, host.p - mark.lower) : 0);
+    populateOrnamentNeighborCtx(
+      ctx,
+      Math.max(0, mark.upper - host.p),
+      usesLower ? Math.max(0, host.p - mark.lower) : 0,
+    );
   } else {
-    populateOrnamentNeighborCtx(ctx, Math.max(0, mark.upper - host.p), Math.max(0, host.p - mark.lower));
+    populateOrnamentNeighborCtx(
+      ctx,
+      Math.max(0, mark.upper - host.p),
+      Math.max(0, host.p - mark.lower),
+    );
   }
 
   if (jointCtx) {
-    ctx[24] = clamp(jointCtx[0], -1.0, 1.0);   // phrase_tension
-    ctx[25] = clamp(jointCtx[1], 0.0, 1.0);    // pos_in_phrase
-    ctx[26] = clamp(jointCtx[2], 0.0, 1.0);    // is_phrase_cadence
+    ctx[24] = clamp(jointCtx[0], -1.0, 1.0); // phrase_tension
+    ctx[25] = clamp(jointCtx[1], 0.0, 1.0); // pos_in_phrase
+    ctx[26] = clamp(jointCtx[2], 0.0, 1.0); // is_phrase_cadence
     ctx[27] = clamp(jointCtx[3], -1.45, 1.45); // log_tempo_local
     if (engine.inDim >= 40) {
       if (jointCtx.length >= 16) {
-        for (let k = 0; k < 12; k++) ctx[28 + k] = Number.isFinite(jointCtx[4 + k]) ? jointCtx[4 + k] : 0;
+        for (let k = 0; k < 12; k++)
+          ctx[28 + k] = Number.isFinite(jointCtx[4 + k]) ? jointCtx[4 + k] : 0;
       } else {
         ctx[28] = 0.0;
         ctx[29] = ctx[27];
         ctx[30] = ctx[24];
         ctx[31] = 0.25;
         ctx[32] = 0.35;
-        ctx[33] = -0.20 * ctx[26];
+        ctx[33] = -0.2 * ctx[26];
         ctx[34] = Math.max(0.0, ctx[24]);
         ctx[35] = 0.0;
         ctx[36] = 0.75;
         ctx[37] = 0.45;
-        ctx[38] = 0.40;
+        ctx[38] = 0.4;
         ctx[39] = 0.15;
       }
     }
@@ -199,7 +212,7 @@ function buildOrnamentCtxV11(
       ctx[32] = 0.35;
       ctx[36] = 0.75;
       ctx[37] = 0.45;
-      ctx[38] = 0.40;
+      ctx[38] = 0.4;
       ctx[39] = 0.15;
     }
   }
@@ -244,7 +257,8 @@ export function buildHlOrnamentTag32(
   tag[10] = clamp(Math.log2(Math.max(0.05, span)), -3.5, 2.5);
   tag[11] = clamp(Math.log2(Math.max(0.15, beatSec)), -2.5, 1.5);
   tag[12] = clamp(
-    Math.log2(Math.max(0.02, mark.writtenDuration / Math.max(0.1, mark.quarterSeconds)) + 0.05) / 2.5,
+    Math.log2(Math.max(0.02, mark.writtenDuration / Math.max(0.1, mark.quarterSeconds)) + 0.05) /
+      2.5,
     -1.5,
     2.0,
   );
@@ -259,17 +273,30 @@ export function buildHlOrnamentTag32(
   tag[21] = clamp(span / Math.max(0.15, beatSec), 0, 6) / 3;
 
   if (isGrace) {
-    const np = neighborPitches && neighborPitches.length > 0 ? neighborPitches : next ? [next.p] : [];
+    const np =
+      neighborPitches && neighborPitches.length > 0 ? neighborPitches : next ? [next.p] : [];
     populateOrnamentNeighborCtxFromPitches(tag, host.p, np);
   } else if (mark.kind === 'tremolo') {
-    populateOrnamentNeighborCtx(tag, Math.max(0, mark.upper - host.p), Math.max(0, host.p - mark.lower));
+    populateOrnamentNeighborCtx(
+      tag,
+      Math.max(0, mark.upper - host.p),
+      Math.max(0, host.p - mark.lower),
+    );
   } else if (mark.kind === 'mordent') {
     populateOrnamentNeighborCtx(tag, 0, Math.max(0, host.p - mark.lower));
   } else if (mark.kind === 'trill' || mark.kind === 'prall') {
     const usesLower = Boolean(hasNachschlag || mark.ending || mark.departure !== undefined);
-    populateOrnamentNeighborCtx(tag, Math.max(0, mark.upper - host.p), usesLower ? Math.max(0, host.p - mark.lower) : 0);
+    populateOrnamentNeighborCtx(
+      tag,
+      Math.max(0, mark.upper - host.p),
+      usesLower ? Math.max(0, host.p - mark.lower) : 0,
+    );
   } else {
-    populateOrnamentNeighborCtx(tag, Math.max(0, mark.upper - host.p), Math.max(0, host.p - mark.lower));
+    populateOrnamentNeighborCtx(
+      tag,
+      Math.max(0, mark.upper - host.p),
+      Math.max(0, host.p - mark.lower),
+    );
   }
 
   if (jointCtx) {
@@ -294,7 +321,11 @@ function mergeNeuralLegatoContext(
 ): HlOrnamentPrediction {
   if (!microGestureRaw || microGestureRaw.length < 44) return hlPred;
   const mg = decodeMicroGestureHeadV12(microGestureRaw);
-  const blendedLegato = clamp(0.55 * hlPred.legato + 0.45 * clamp(mg.legato, 0.72, 1.35), 0.35, 2.0);
+  const blendedLegato = clamp(
+    0.55 * hlPred.legato + 0.45 * clamp(mg.legato, 0.72, 1.35),
+    0.35,
+    2.0,
+  );
   return { ...hlPred, legato: blendedLegato };
 }
 
@@ -309,7 +340,11 @@ export function realizeOrnamentFromPred(
   mark: ScoreOrnament,
   prev: SimpleNote | undefined,
   next: SimpleNote | undefined,
-  resolvePred: (span: number, beatSec: number, hasNachschlag: boolean) => OrnamentHeadPrediction | MicroGestureHeadPrediction,
+  resolvePred: (
+    span: number,
+    beatSec: number,
+    hasNachschlag: boolean,
+  ) => OrnamentHeadPrediction | MicroGestureHeadPrediction,
   flourish = 0,
 ): SimpleNote[] | null {
   if (host.p !== mark.pitch || mark.chordTremolo) return null;
@@ -318,7 +353,7 @@ export function realizeOrnamentFromPred(
   // while keeping pitch skeleton 100% score-faithful and `FollowScorePanel` anchors strictly intact!
   if (mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura') {
     const princS = next ? next.s : host.s + Math.max(0.04, host.d);
-    const baseLead = Math.max(0.020, princS - host.s);
+    const baseLead = Math.max(0.02, princS - host.s);
     const gestureSpan = Math.max(0.05, baseLead + (next ? Math.max(0.04, next.d) : 0.25));
     const stretch = next && mark.writtenGap > 0 ? clamp(baseLead / mark.writtenGap, 0.4, 2.5) : 1.0;
     const beatSec = Math.max(0.15, mark.quarterSeconds * stretch);
@@ -327,22 +362,30 @@ export function realizeOrnamentFromPred(
     const isAcc = mark.kind === 'acciaccatura';
     const stretchOct = clamp(pred.hostStretch ?? 0, -0.22, 0.22);
     const stretchMul = Math.pow(2, stretchOct * 0.45);
-    const prevBound = prev ? Math.max(0, prev.s + Math.min(0.025, Math.max(0.012, (princS - prev.s) * 0.25))) : Math.max(0, host.s - 0.10);
+    const prevBound = prev
+      ? Math.max(0, prev.s + Math.min(0.025, Math.max(0.012, (princS - prev.s) * 0.25)))
+      : Math.max(0, host.s - 0.1);
     const maxAvailLead = Math.max(0.022, princS - prevBound);
     const neuralLead = isMicroGesturePred(pred)
-      ? clamp(Math.pow(2, pred.graceDurLog) * stretchMul, isAcc ? 0.026 : 0.048, isAcc ? 0.12 : 0.28)
+      ? clamp(
+          Math.pow(2, pred.graceDurLog) * stretchMul,
+          isAcc ? 0.026 : 0.048,
+          isAcc ? 0.12 : 0.28,
+        )
       : clamp(pred.landing * gestureSpan * stretchMul, isAcc ? 0.032 : 0.055, isAcc ? 0.115 : 0.28);
-    const shapedLead = clamp(0.60 * neuralLead + 0.40 * baseLead, isAcc ? 0.026 : 0.046, Math.min(maxAvailLead, isAcc ? 0.125 : 0.30));
+    const shapedLead = clamp(
+      0.6 * neuralLead + 0.4 * baseLead,
+      isAcc ? 0.026 : 0.046,
+      Math.min(maxAvailLead, isAcc ? 0.125 : 0.3),
+    );
     const s = Math.max(prevBound, princS - shapedLead);
     const samePitchNext = Boolean(next && next.p === host.p);
-    const maxDur = samePitchNext ? Math.max(0.020, shapedLead - 0.010) : Math.max(0.032, shapedLead + 0.024);
+    const maxDur = samePitchNext
+      ? Math.max(0.02, shapedLead - 0.01)
+      : Math.max(0.032, shapedLead + 0.024);
     const dur = clamp(shapedLead * clamp(pred.legato, 0.72, 1.22), 0.022, maxDur);
     const velDelta = isMicroGesturePred(pred) ? pred.graceVelDelta * 14 : pred.vel16[0] * 18 * 0.55;
-    const vel = clamp(
-      Math.round(host.v + velDelta + (isAcc ? -3 : 2)),
-      16,
-      118,
-    );
+    const vel = clamp(Math.round(host.v + velDelta + (isAcc ? -3 : 2)), 16, 118);
     return [{ p: host.p, s, d: dur, v: vel, scoreTime: host.scoreTime ?? host.s }];
   }
 
@@ -372,38 +415,41 @@ export function realizeOrnamentFromPred(
   if (mark.tailTurn) {
     const { offset, upper, lower } = mark.tailTurn;
     const split = baseSpan * offset;
-    const tail: SimpleNote = { ...host, s: host.s + split, d: baseSpan - split, scoreTime: host.scoreTime ?? host.s };
+    const tail: SimpleNote = {
+      ...host,
+      s: host.s + split,
+      d: baseSpan - split,
+      scoreTime: host.scoreTime ?? host.s,
+    };
     const headMark: ScoreOrnament = {
       ...mark,
       tailTurn: undefined,
       nachschlag: true,
       writtenDuration: mark.writtenDuration * offset,
     };
-    const headNotes =
-      realizeOrnamentFromPred(
-        { ...host, d: split },
-        { ...headMark, writtenGap: headMark.writtenDuration },
-        prev,
-        tail,
-        resolvePred,
-        flourish,
-      ) ?? [{ ...host, d: split }];
-    const tailNotes =
-      realizeOrnamentFromPred(
-        tail,
-        {
-          ...headMark,
-          kind: 'turn',
-          upper,
-          lower,
-          writtenDuration: mark.writtenDuration * (1 - offset),
-          writtenGap: mark.writtenGap - headMark.writtenDuration,
-        },
-        host,
-        next,
-        resolvePred,
-        flourish,
-      ) ?? [tail];
+    const headNotes = realizeOrnamentFromPred(
+      { ...host, d: split },
+      { ...headMark, writtenGap: headMark.writtenDuration },
+      prev,
+      tail,
+      resolvePred,
+      flourish,
+    ) ?? [{ ...host, d: split }];
+    const tailNotes = realizeOrnamentFromPred(
+      tail,
+      {
+        ...headMark,
+        kind: 'turn',
+        upper,
+        lower,
+        writtenDuration: mark.writtenDuration * (1 - offset),
+        writtenGap: mark.writtenGap - headMark.writtenDuration,
+      },
+      host,
+      next,
+      resolvePred,
+      flourish,
+    ) ?? [tail];
     return [...headNotes, ...tailNotes];
   }
 
@@ -412,12 +458,16 @@ export function realizeOrnamentFromPred(
   const writtenDurQ = mark.writtenDuration / Math.max(0.1, mark.quarterSeconds);
   const isAscendingStepwiseTrill =
     (mark.kind === 'trill' || mark.kind === 'prallmordent') &&
-    writtenDurQ >= 0.70 &&
+    writtenDurQ >= 0.7 &&
     next !== undefined &&
     next.p > host.p &&
     next.p - host.p <= 2;
   const hasNachschlag = Boolean(
-    mark.ending || mark.departure !== undefined || mark.tailTurn || mark.nachschlag || isAscendingStepwiseTrill,
+    mark.ending ||
+      mark.departure !== undefined ||
+      mark.tailTurn ||
+      mark.nachschlag ||
+      isAscendingStepwiseTrill,
   );
 
   const pred = resolvePred(baseSpan, beatSec, hasNachschlag);
@@ -430,10 +480,10 @@ export function realizeOrnamentFromPred(
   const rawStretchMul = Math.pow(2, hostStretchOct * 0.55); // [0.90, 1.12]
   const protectFullSpan = mark.kind === 'trill' && (baseSpan >= 0.55 || hasNachschlag);
   const stretchMul = protectFullSpan ? Math.max(1.0, rawStretchMul) : rawStretchMul;
-  const maxSafeSpan = next ? Math.max(baseSpan, gap - 0.010) : baseSpan * 1.12;
+  const maxSafeSpan = next ? Math.max(baseSpan, gap - 0.01) : baseSpan * 1.12;
   const span = clamp(
     baseSpan * stretchMul,
-    Math.max(0.045, protectFullSpan ? baseSpan : baseSpan * 0.90),
+    Math.max(0.045, protectFullSpan ? baseSpan : baseSpan * 0.9),
     Math.min(maxSafeSpan, baseSpan * 1.12),
   );
   const rateStretch = Math.pow(2, -hostStretchOct * 0.28);
@@ -442,12 +492,16 @@ export function realizeOrnamentFromPred(
 
   // Single-note & alternating two-note tremolos routed through OrnamentNetV11 (`ctx[40] = 1`)
   if (kind === 'tremolo') {
-    const k = mark.beats ? clamp(Math.round(mark.beats), 2, 2048) : clamp(Math.round(pred.kPred), 3, 24);
+    const k = mark.beats
+      ? clamp(Math.round(mark.beats), 2, 2048)
+      : clamp(Math.round(pred.kPred), 3, 24);
     if (span / k < 0.002) return null;
     const isSingle = upper === lower;
     const pitches = isSingle
       ? Array.from({ length: k }, () => p)
-      : Array.from({ length: k }, (_, i) => ((i % 2 === 0) === (mark.start === 'upper') ? upper : lower));
+      : Array.from({ length: k }, (_, i) =>
+          (i % 2 === 0) === (mark.start === 'upper') ? upper : lower,
+        );
     if (pitches.some((mp) => !Number.isInteger(mp) || mp < 21 || mp > 108)) return null;
 
     const landing = clamp(Math.max(pred.landing, (k - 1) / (k + 0.15)), 0.72, 0.985);
@@ -485,10 +539,13 @@ export function realizeOrnamentFromPred(
       }
       const dur =
         i === k - 1
-          ? Math.max(0.025, Math.min(gap - onsets[i], (span - onsets[i]) * clamp(pred.legato, 0.85, 1.05)))
+          ? Math.max(
+              0.025,
+              Math.min(gap - onsets[i], (span - onsets[i]) * clamp(pred.legato, 0.85, 1.05)),
+            )
           : isSingle
             ? Math.max(0.015, Math.min(ioi * clamp(pred.legato, 0.62, 0.92), sameKeyGap - 0.008))
-            : Math.max(0.020, Math.min(ioi * clamp(pred.legato, 0.85, 1.25), sameKeyGap - 0.010));
+            : Math.max(0.02, Math.min(ioi * clamp(pred.legato, 0.85, 1.25), sameKeyGap - 0.01));
       const vShift = interp16(pred.vel16, u) * 18 * 0.55 + (i === 0 ? 0 : -4);
       const vel = clamp(Math.round(host.v + vShift), 16, 118);
       realized.push({
@@ -507,7 +564,8 @@ export function realizeOrnamentFromPred(
     mark.baroque ||
     mark.period === 'baroque' ||
     (mark.period === 'classical' && mark.writtenDuration >= mark.quarterSeconds);
-  const start = mark.start ?? (kind === 'trill' && upperStart && prev?.p !== upper ? 'upper' : 'main');
+  const start =
+    mark.start ?? (kind === 'trill' && upperStart && prev?.p !== upper ? 'upper' : 'main');
   const first = start === 'upper' ? upper : start === 'below' ? lower : p;
 
   const isLongTrill = kind === 'trill' && span >= 0.55;
@@ -519,7 +577,9 @@ export function realizeOrnamentFromPred(
     const opening = kind === 'turn' ? upper : lower;
     const resolution = kind === 'turn' ? lower : upper;
     const count = clamp(Math.round(mark.beats ?? (mark.start === 'main' ? 5 : 4)), 3, 6);
-    pitches = Array.from({ length: count - 2 }, (_, i) => ((i % 2 === 0) === (mark.start !== 'main') ? opening : p));
+    pitches = Array.from({ length: count - 2 }, (_, i) =>
+      (i % 2 === 0) === (mark.start !== 'main') ? opening : p,
+    );
     pitches.push(resolution, p);
     if (mark.start) pitches[0] = first;
   } else if (kind === 'upprall' || kind === 'downprall') {
@@ -537,17 +597,26 @@ export function realizeOrnamentFromPred(
     // modulated smoothly by neural `hostStretch` (`rateStretch`) so singing trills breathe naturally.
     const regRate = p >= 84 ? 15.8 : p >= 72 ? 15.2 : p >= 62 ? 14.3 : 12.2;
     const detailScale = 1 + clamp(flourish, -0.5, 0.8) * 0.22;
-    const neuralRate = (pred.kPred / Math.max(0.18, Math.min(span, 1.45))) * detailScale * rateStretch;
+    const neuralRate =
+      (pred.kPred / Math.max(0.18, Math.min(span, 1.45))) * detailScale * rateStretch;
     const musicalRate = isLongTrill
-      ? clamp(0.45 * regRate + 0.55 * clamp(neuralRate, 10.5, 16.6), p < 62 ? 10.5 : 12.2, p < 62 ? 13.8 : 16.6)
+      ? clamp(
+          0.45 * regRate + 0.55 * clamp(neuralRate, 10.5, 16.6),
+          p < 62 ? 10.5 : 12.2,
+          p < 62 ? 13.8 : 16.6,
+        )
       : clamp(neuralRate, 9.0, 16.6);
     const maxFeasible = Math.max(
       3,
-      Math.floor(span / (isLongTrill ? 0.048 : isRomantic ? 0.060 : 0.050)),
+      Math.floor(span / (isLongTrill ? 0.048 : isRomantic ? 0.06 : 0.05)),
     );
     let targetK = mark.beats
       ? Math.round(mark.beats)
-      : clamp(Math.round(isLongTrill ? span * musicalRate : pred.kPred * detailScale * rateStretch), 3, Math.min(64, maxFeasible));
+      : clamp(
+          Math.round(isLongTrill ? span * musicalRate : pred.kPred * detailScale * rateStretch),
+          3,
+          Math.min(64, maxFeasible),
+        );
     // Align final trill pitch cleanly into the resolution / following grace note.
     const wantEndMain = !(next && next.p === p);
     const startIsMain = first === p;
@@ -563,12 +632,14 @@ export function realizeOrnamentFromPred(
   if (mark.approach !== undefined && mark.approach !== pitches[0]) pitches.unshift(mark.approach);
   if (mark.departure !== undefined) pitches.push(mark.departure, p);
   else if (mark.ending) pitches.push(lower, p);
-  if (pitches.length < 2 || pitches.some((mp) => !Number.isInteger(mp) || mp < 21 || mp > 108)) return null;
+  if (pitches.length < 2 || pitches.some((mp) => !Number.isInteger(mp) || mp < 21 || mp > 108))
+    return null;
 
   const k = pitches.length;
   const isTurn = kind === 'turn' || kind === 'reverseturn';
   const isShortWave = kind === 'prall' || kind === 'mordent';
-  const isPrepared = kind === 'prallmordent' || kind === 'downprall' || kind === 'upprall' || pitches[0] === upper;
+  const isPrepared =
+    kind === 'prallmordent' || kind === 'downprall' || kind === 'upprall' || pitches[0] === upper;
   let defaultNeuralLanding: number;
   if (kind === 'trill') {
     if (isLongTrill) {
@@ -601,30 +672,34 @@ export function realizeOrnamentFromPred(
       );
     } else {
       const nominal = clamp(((k - 1) * idealStepSec) / span, 0.24, 0.76);
-      defaultNeuralLanding = clamp(pred.landing, nominal * 0.82, Math.min(0.80, nominal * 1.32));
+      defaultNeuralLanding = clamp(pred.landing, nominal * 0.82, Math.min(0.8, nominal * 1.32));
     }
   } else if (isShortWave) {
     // Physically playable concert-grand prall/mordent pace: never crushes into <50 ms twitches!
     const idealStepSec = isRomantic
       ? clamp(0.056 + 0.026 * beatSec, 0.064, 0.088)
-      : clamp(0.048 + 0.020 * beatSec, 0.052, 0.072);
+      : clamp(0.048 + 0.02 * beatSec, 0.052, 0.072);
     if (span <= k * idealStepSec * 1.18) {
       const flowLanding = (k - 1) / (k + 0.12);
       defaultNeuralLanding = clamp(
         pred.landing,
         flowLanding - 0.04,
-        Math.min(0.70, (k - 1) / k + 0.015),
+        Math.min(0.7, (k - 1) / k + 0.015),
       );
     } else {
       const nominal = clamp(((k - 1) * idealStepSec) / span, 0.18, 0.66);
-      defaultNeuralLanding = clamp(pred.landing, nominal * 0.82, Math.min(0.70, nominal * 1.26));
+      defaultNeuralLanding = clamp(pred.landing, nominal * 0.82, Math.min(0.7, nominal * 1.26));
     }
   } else {
     const idealStepSec = isRomantic
-      ? clamp(0.060 + 0.032 * beatSec, 0.068, 0.100)
-      : clamp(0.050 + 0.024 * beatSec, 0.056, 0.082);
+      ? clamp(0.06 + 0.032 * beatSec, 0.068, 0.1)
+      : clamp(0.05 + 0.024 * beatSec, 0.056, 0.082);
     const nominal = clamp(((k - 1) * idealStepSec) / Math.max(0.05, span), 0.34, 0.82);
-    defaultNeuralLanding = clamp(pred.landing, Math.max(0.36, nominal * 0.82), Math.min(0.86, nominal * 1.25));
+    defaultNeuralLanding = clamp(
+      pred.landing,
+      Math.max(0.36, nominal * 0.82),
+      Math.min(0.86, nominal * 1.25),
+    );
   }
   const inferredLanding =
     mark.second === undefined
@@ -653,7 +728,7 @@ export function realizeOrnamentFromPred(
       if (dt > dtMax) dtMax = dt;
     }
     const neuralHasTimingShape = dtMax / Math.max(1e-4, dtMin) >= 1.12;
-    const neuralTimingWeight = neuralHasTimingShape ? 0.60 : 0.35;
+    const neuralTimingWeight = neuralHasTimingShape ? 0.6 : 0.35;
     const stretchTailMul = clamp(1.0 + hostStretchOct * 1.35, 0.72, 1.32);
 
     const weights = new Float64Array(k - 1);
@@ -664,20 +739,32 @@ export function realizeOrnamentFromPred(
       const nHi = interp16(pred.timing16, (i + 1) / (k - 1));
       const neuralW = Math.max(0.35, (nHi - nLo) * (k - 1));
       const openBreath =
-        i === 0 ? (isRomantic ? 0.54 : 0.26)
-        : i === 1 ? (isRomantic ? 0.21 : 0.1)
-        : i === 2 ? (isRomantic ? 0.08 : 0.04)
-        : 0;
+        i === 0
+          ? isRomantic
+            ? 0.54
+            : 0.26
+          : i === 1
+            ? isRomantic
+              ? 0.21
+              : 0.1
+            : i === 2
+              ? isRomantic
+                ? 0.08
+                : 0.04
+              : 0;
       const midBloom = isVeryLongTrill
         ? -0.06 * Math.sin(Math.pow(clamp((u - 0.12) / 0.62, 0, 1), 0.9) * Math.PI)
         : 0;
-      const lingerScale = pred.turnLinger !== undefined ? 0.65 + 0.70 * clamp(pred.turnLinger, 0, 1) : 1.0;
-      const tailRit = isRomantic && u > 0.66
-        ? Math.pow((u - 0.66) / 0.34, 1.65) * 0.42 * lingerScale * stretchTailMul
-        : 0;
+      const lingerScale =
+        pred.turnLinger !== undefined ? 0.65 + 0.7 * clamp(pred.turnLinger, 0, 1) : 1.0;
+      const tailRit =
+        isRomantic && u > 0.66
+          ? Math.pow((u - 0.66) / 0.34, 1.65) * 0.42 * lingerScale * stretchTailMul
+          : 0;
       const organicWave = 0.026 * Math.sin(u * Math.PI * (isVeryLongTrill ? 4.2 : 2.8) + (p % 7));
       const breathW = 0.89 + openBreath + midBloom + tailRit + organicWave;
-      const w = (1 - neuralTimingWeight) * breathW + neuralTimingWeight * clamp(neuralW, 0.58, 1.55);
+      const w =
+        (1 - neuralTimingWeight) * breathW + neuralTimingWeight * clamp(neuralW, 0.58, 1.55);
       weights[i] = w;
       wTotal += w;
     }
@@ -700,8 +787,8 @@ export function realizeOrnamentFromPred(
     }
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 1; i < k - 1; i++) {
-        if (weights[i] > weights[i - 1] * 1.30) weights[i] = weights[i - 1] * 1.30;
-        else if (weights[i] < weights[i - 1] / 1.30) weights[i] = weights[i - 1] / 1.30;
+        if (weights[i] > weights[i - 1] * 1.3) weights[i] = weights[i - 1] * 1.3;
+        else if (weights[i] < weights[i - 1] / 1.3) weights[i] = weights[i - 1] / 1.3;
       }
     }
     let wTotal = 0;
@@ -754,7 +841,11 @@ export function realizeOrnamentFromPred(
   const peakBoost = isVeryLongTrill ? 8.0 : 6.5;
   const maxBodyVel = host.v <= 90 ? 68 : clamp(Math.round(68 + (host.v - 90) * 1.1), 68, 84);
   const minBodyVel = host.v >= 82 ? 58 : host.v >= 72 ? 54 : 26;
-  const entryVel = clamp(Math.round(host.v * 0.88 - (p >= 92 ? 4 : 2)), 40, Math.min(86, maxBodyVel + 6));
+  const entryVel = clamp(
+    Math.round(host.v * 0.88 - (p >= 92 ? 4 : 2)),
+    40,
+    Math.min(86, maxBodyVel + 6),
+  );
   const nextVel = next ? clamp(next.v, 36, 94) : baseBodyVel + 4;
 
   const realized: SimpleNote[] = [];
@@ -789,13 +880,16 @@ export function realizeOrnamentFromPred(
         const startDip = i === 1 ? -3.0 : i === 2 ? -1.5 : 0;
         const tailTaper =
           u > 0.65
-            ? -Math.pow((u - 0.65) / 0.35, 1.4) * 4.5 + (nextVel - baseBodyVel) * 0.14 * ((u - 0.65) / 0.35)
+            ? -Math.pow((u - 0.65) / 0.35, 1.4) * 4.5 +
+              (nextVel - baseBodyVel) * 0.14 * ((u - 0.65) / 0.35)
             : 0;
         const neuralV = interp16(pred.vel16, u) * 20 * 0.55;
         const fingerAsym = pitches[i] === p ? 1.3 : -1.7;
         const microHuman = Math.sin(i * 1.618 + (p % 5)) * 1.1;
         vel = clamp(
-          Math.round(baseBodyVel + swell + startDip + tailTaper + neuralV + fingerAsym + microHuman),
+          Math.round(
+            baseBodyVel + swell + startDip + tailTaper + neuralV + fingerAsym + microHuman,
+          ),
           minBodyVel,
           maxBodyVel,
         );
@@ -804,7 +898,10 @@ export function realizeOrnamentFromPred(
     } else {
       dur =
         i === k - 1
-          ? Math.max(0.04, Math.min(gap - onsets[i], (span - onsets[i]) * clamp(pred.legato, 0.95, 1.08)))
+          ? Math.max(
+              0.04,
+              Math.min(gap - onsets[i], (span - onsets[i]) * clamp(pred.legato, 0.95, 1.08)),
+            )
           : Math.max(0.03, ioi * clamp(pred.legato, 0.88, 1.12));
       const vShift = interp16(pred.vel16, u) * 32 * 0.52;
       const trillBodyOffset = kind === 'trill' ? (i === 0 ? 0 : -5) : 0;
@@ -839,7 +936,10 @@ export function realizeOrnamentNeuralV6(
     prev,
     next,
     (span, beatSec, hasNachschlag) =>
-      engine.predict(buildOrnamentCtxV11(engine, host, mark, prev, next, span, beatSec, hasNachschlag, jointCtx), styleId),
+      engine.predict(
+        buildOrnamentCtxV11(engine, host, mark, prev, next, span, beatSec, hasNachschlag, jointCtx),
+        styleId,
+      ),
     flourish,
   );
 }
@@ -878,7 +978,16 @@ export function realizeOrnamentHl(
     prev,
     next,
     (span, beatSec, hasNachschlag) => {
-      const tag = buildHlOrnamentTag32(host, mark, prev, next, span, beatSec, hasNachschlag, jointCtx);
+      const tag = buildHlOrnamentTag32(
+        host,
+        mark,
+        prev,
+        next,
+        span,
+        beatSec,
+        hasNachschlag,
+        jointCtx,
+      );
       const hlPred = predictHlOrnament(tag, { kindId, spanSec: span });
       return mergeNeuralLegatoContext(hlPred, microGestureRaw);
     },
@@ -914,7 +1023,12 @@ function realizeGraceGroupFromPred(
   marks: ScoreOrnament[],
   prev: SimpleNote | undefined,
   principal: SimpleNote | undefined,
-  resolvePred: (leadNote: SimpleNote, leadMark: ScoreOrnament, gestureSpan: number, beatSec: number) => OrnamentHeadPrediction | MicroGestureHeadPrediction,
+  resolvePred: (
+    leadNote: SimpleNote,
+    leadMark: ScoreOrnament,
+    gestureSpan: number,
+    beatSec: number,
+  ) => OrnamentHeadPrediction | MicroGestureHeadPrediction,
 ): SimpleNote[] | null {
   if (!notes.length || notes.length !== marks.length) return null;
   const steps: Array<{ indices: number[]; baseS: number }> = [];
@@ -928,9 +1042,14 @@ function realizeGraceGroupFromPred(
   }
   const leadNote = notes[0];
   const leadMark = marks[0];
-  const princS = principal ? principal.s : notes[notes.length - 1].s + Math.max(0.04, notes[notes.length - 1].d);
+  const princS = principal
+    ? principal.s
+    : notes[notes.length - 1].s + Math.max(0.04, notes[notes.length - 1].d);
   const baseTotalLead = Math.max(0.025 * steps.length, princS - leadNote.s);
-  const gestureSpan = Math.max(0.06, baseTotalLead + (principal ? Math.max(0.04, principal.d) : 0.25));
+  const gestureSpan = Math.max(
+    0.06,
+    baseTotalLead + (principal ? Math.max(0.04, principal.d) : 0.25),
+  );
   const beatSec = Math.max(0.15, leadMark.quarterSeconds);
   const pred = resolvePred(leadNote, leadMark, gestureSpan, beatSec);
 
@@ -941,11 +1060,19 @@ function realizeGraceGroupFromPred(
     ? Math.max(0, prev.s + Math.min(0.025, Math.max(0.012, (princS - prev.s) * 0.2)))
     : Math.max(0, leadNote.s - 0.12);
   const maxAvailLead = Math.max(0.022 * steps.length, princS - prevBound);
-  const minPerStep = isAcc ? 0.024 : 0.040;
+  const minPerStep = isAcc ? 0.024 : 0.04;
   const maxPerStep = isAcc ? 0.105 : 0.22;
   const neuralTotal = isMicroGesturePred(pred)
-    ? clamp(Math.pow(2, pred.graceDurLog) * steps.length * stretchMul, minPerStep * steps.length, maxPerStep * steps.length)
-    : clamp(pred.landing * gestureSpan * stretchMul, minPerStep * steps.length, maxPerStep * steps.length);
+    ? clamp(
+        Math.pow(2, pred.graceDurLog) * steps.length * stretchMul,
+        minPerStep * steps.length,
+        maxPerStep * steps.length,
+      )
+    : clamp(
+        pred.landing * gestureSpan * stretchMul,
+        minPerStep * steps.length,
+        maxPerStep * steps.length,
+      );
   const totalLead = clamp(
     0.45 * neuralTotal + 0.55 * baseTotalLead,
     minPerStep * steps.length,
@@ -958,7 +1085,8 @@ function realizeGraceGroupFromPred(
   for (let j = 0; j < m; j++) {
     const u = j / m;
     const nu = 0.45 * u + 0.55 * interp16(pred.timing16, u);
-    const s = j === 0 ? groupStart : Math.max(stepOnsets[j - 1] + 0.014, groupStart + nu * totalLead);
+    const s =
+      j === 0 ? groupStart : Math.max(stepOnsets[j - 1] + 0.014, groupStart + nu * totalLead);
     stepOnsets.push(Math.min(s, princS - (m - j) * 0.014));
   }
 
@@ -1005,8 +1133,26 @@ export function realizeGraceGroupNeuralV6(
   _flourish = 0,
   jointCtx?: OrnamentContextTuple,
 ): SimpleNote[] | null {
-  return realizeGraceGroupFromPred(notes, marks, prev, principal, (leadNote, leadMark, gestureSpan, beatSec) =>
-    engine.predict(buildOrnamentCtxV11(engine, leadNote, leadMark, prev, principal, gestureSpan, beatSec, false, jointCtx), styleId),
+  return realizeGraceGroupFromPred(
+    notes,
+    marks,
+    prev,
+    principal,
+    (leadNote, leadMark, gestureSpan, beatSec) =>
+      engine.predict(
+        buildOrnamentCtxV11(
+          engine,
+          leadNote,
+          leadMark,
+          prev,
+          principal,
+          gestureSpan,
+          beatSec,
+          false,
+          jointCtx,
+        ),
+        styleId,
+      ),
   );
 }
 
@@ -1037,21 +1183,30 @@ export function realizeGraceGroupHl(
   const neighborPitches: number[] = [];
   for (let i = 1; i < notes.length; i++) neighborPitches.push(notes[i].p);
   if (principal) neighborPitches.push(principal.p);
-  return realizeGraceGroupFromPred(notes, marks, prev, principal, (leadNote, leadMark, gestureSpan, beatSec) => {
-    const kindId = hlOrnamentKindIdFromName(leadMark.kind);
-    const tag = buildHlOrnamentTag32(
-      leadNote,
-      leadMark,
-      prev,
-      principal,
-      gestureSpan,
-      beatSec,
-      false,
-      jointCtx,
-      neighborPitches,
-    );
-    return mergeNeuralLegatoContext(predictHlOrnament(tag, { kindId, spanSec: gestureSpan }), microGestureRaw);
-  });
+  return realizeGraceGroupFromPred(
+    notes,
+    marks,
+    prev,
+    principal,
+    (leadNote, leadMark, gestureSpan, beatSec) => {
+      const kindId = hlOrnamentKindIdFromName(leadMark.kind);
+      const tag = buildHlOrnamentTag32(
+        leadNote,
+        leadMark,
+        prev,
+        principal,
+        gestureSpan,
+        beatSec,
+        false,
+        jointCtx,
+        neighborPitches,
+      );
+      return mergeNeuralLegatoContext(
+        predictHlOrnament(tag, { kindId, spanSec: gestureSpan }),
+        microGestureRaw,
+      );
+    },
+  );
 }
 
 function realizeChordTremoloFromPred(
@@ -1080,7 +1235,7 @@ function realizeChordTremoloFromPred(
       const nLo = interp16(pred.timing16, idx / totalK);
       const nHi = interp16(pred.timing16, (idx + 1) / totalK);
       const neuralW = clamp((nHi - nLo) * totalK, 0.78, 1.25);
-      weights[j] = 0.60 + 0.40 * neuralW;
+      weights[j] = 0.6 + 0.4 * neuralW;
       wTot += weights[j];
     }
     let acc = 0;
@@ -1088,7 +1243,7 @@ function realizeChordTremoloFromPred(
       const idx = half * count + j;
       const stepD = (weights[j] / wTot) * hSpan;
       onsets[idx] = hStart + acc;
-      durs[idx] = Math.max(0.012, stepD * clamp(pred.legato, 0.80, 1.05));
+      durs[idx] = Math.max(0.012, stepD * clamp(pred.legato, 0.8, 1.05));
       const u = idx / Math.max(1, totalK - 1);
       velShifts[idx] = interp16(pred.vel16, u) * 16 * 0.55 + (idx < 2 ? 0 : -4);
       acc += stepD;
@@ -1119,7 +1274,20 @@ export function realizeChordTremoloNeuralV6(
 ): { onsets: number[]; durs: number[]; velShifts: number[]; softRepeat: boolean } | null {
   const beatSec = Math.max(0.15, markA.quarterSeconds);
   return realizeChordTremoloFromPred(count, spans, start, middle, (totalSpan) =>
-    engine.predict(buildOrnamentCtxV11(engine, leadA, markA, prev, next ?? leadB, totalSpan, beatSec, false, jointCtx), styleId),
+    engine.predict(
+      buildOrnamentCtxV11(
+        engine,
+        leadA,
+        markA,
+        prev,
+        next ?? leadB,
+        totalSpan,
+        beatSec,
+        false,
+        jointCtx,
+      ),
+      styleId,
+    ),
   );
 }
 
@@ -1154,8 +1322,20 @@ export function realizeChordTremoloHl(
   const beatSec = Math.max(0.15, markA.quarterSeconds);
   const kindId = hlOrnamentKindIdFromName(markA.kind);
   return realizeChordTremoloFromPred(count, spans, start, middle, (totalSpan) => {
-    const tag = buildHlOrnamentTag32(leadA, markA, prev, next ?? leadB, totalSpan, beatSec, false, jointCtx);
-    return mergeNeuralLegatoContext(predictHlOrnament(tag, { kindId, spanSec: totalSpan }), microGestureRaw);
+    const tag = buildHlOrnamentTag32(
+      leadA,
+      markA,
+      prev,
+      next ?? leadB,
+      totalSpan,
+      beatSec,
+      false,
+      jointCtx,
+    );
+    return mergeNeuralLegatoContext(
+      predictHlOrnament(tag, { kindId, spanSec: totalSpan }),
+      microGestureRaw,
+    );
   });
 }
 
@@ -1171,13 +1351,37 @@ function syncOrnamentRealizers(): void {
     active
       ? (host, mark, prev, next, styleId, flourish, jointCtx, microGestureRaw) => {
           if (embeddedMicroGestureV12Active) {
-            return realizeOrnamentHybridV12(host, mark, prev, next, flourish, jointCtx, microGestureRaw);
+            return realizeOrnamentHybridV12(
+              host,
+              mark,
+              prev,
+              next,
+              flourish,
+              jointCtx,
+              microGestureRaw,
+            );
           }
           if (microGestureRaw && microGestureRaw.length >= 44) {
-            return realizeOrnamentMicroGestureV12(host, mark, prev, next, microGestureRaw, flourish);
+            return realizeOrnamentMicroGestureV12(
+              host,
+              mark,
+              prev,
+              next,
+              microGestureRaw,
+              flourish,
+            );
           }
           if (engine) {
-            return realizeOrnamentNeuralV6(host, mark, prev, next, engine, styleId, flourish, jointCtx);
+            return realizeOrnamentNeuralV6(
+              host,
+              mark,
+              prev,
+              next,
+              engine,
+              styleId,
+              flourish,
+              jointCtx,
+            );
           }
           return realizeOrnamentHl(host, mark, prev, next, flourish, jointCtx);
         }
@@ -1194,11 +1398,34 @@ function syncOrnamentRealizers(): void {
               return realizeGraceGroupMicroGestureV12(notes, marks, prev, princ, microGestureRaw);
             }
             if (engine) {
-              return realizeGraceGroupNeuralV6(notes, marks, prev, princ, engine, styleId, flourish, jointCtx);
+              return realizeGraceGroupNeuralV6(
+                notes,
+                marks,
+                prev,
+                princ,
+                engine,
+                styleId,
+                flourish,
+                jointCtx,
+              );
             }
             return realizeGraceGroupHl(notes, marks, prev, princ, jointCtx);
           },
-          chordTremolo: (leadA, leadB, markA, count, spans, start, middle, prev, next, styleId, flourish, jointCtx, microGestureRaw) => {
+          chordTremolo: (
+            leadA,
+            leadB,
+            markA,
+            count,
+            spans,
+            start,
+            middle,
+            prev,
+            next,
+            styleId,
+            flourish,
+            jointCtx,
+            microGestureRaw,
+          ) => {
             if (embeddedMicroGestureV12Active) {
               return realizeChordTremoloHl(
                 leadA,
@@ -1215,7 +1442,13 @@ function syncOrnamentRealizers(): void {
               );
             }
             if (microGestureRaw && microGestureRaw.length >= 44) {
-              return realizeChordTremoloMicroGestureV12(count, spans, start, middle, microGestureRaw);
+              return realizeChordTremoloMicroGestureV12(
+                count,
+                spans,
+                start,
+                middle,
+                microGestureRaw,
+              );
             }
             if (engine) {
               return realizeChordTremoloNeuralV6(
@@ -1234,7 +1467,18 @@ function syncOrnamentRealizers(): void {
                 jointCtx,
               );
             }
-            return realizeChordTremoloHl(leadA, leadB, markA, count, spans, start, middle, prev, next, jointCtx);
+            return realizeChordTremoloHl(
+              leadA,
+              leadB,
+              markA,
+              count,
+              spans,
+              start,
+              middle,
+              prev,
+              next,
+              jointCtx,
+            );
           },
         }
       : null,
@@ -1286,7 +1530,14 @@ export function ensureOrnamentNetV6(read = unpackAsset): Promise<NeuralOrnamentE
       const pack = (
         graphs as Record<
           string,
-          { size: number; chunkSize: number; stride: number; parts: string[]; revision: string; version?: number }
+          {
+            size: number;
+            chunkSize: number;
+            stride: number;
+            parts: string[];
+            revision: string;
+            version?: number;
+          }
         >
       )['rubato_ornaments'];
       if (!pack) {
@@ -1296,7 +1547,10 @@ export function ensureOrnamentNetV6(read = unpackAsset): Promise<NeuralOrnamentE
       return read({ path: '/performance-packs/rubato_ornaments', pack }).then((bytes) => {
         const json = JSON.parse(new TextDecoder().decode(bytes)) as OrnamentNetV6Json;
         if (
-          (json.version !== 6 && json.version !== 9 && json.version !== 10 && json.version !== 11) ||
+          (json.version !== 6 &&
+            json.version !== 9 &&
+            json.version !== 10 &&
+            json.version !== 11) ||
           !json.weights
         ) {
           activateHlOrnamentFallback(true);

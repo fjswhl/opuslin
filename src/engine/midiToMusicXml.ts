@@ -89,12 +89,14 @@ interface NotationPiece {
 
 // Krumhansl-Schmuckler major & minor key profiles (C = index 0 .. B = index 11)
 const KS_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
-const KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+const KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
 
 // Circle of fifths for major tonics (pitch class 0..11 -> preferred fifths in [-5..6])
 const MAJOR_PC_TO_FIFTHS: number[] = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
 // Relative major of minor tonic `pc` is `(pc + 3) % 12`
-const MINOR_PC_TO_FIFTHS: number[] = MAJOR_PC_TO_FIFTHS.map((_, pc) => MAJOR_PC_TO_FIFTHS[(pc + 3) % 12]);
+const MINOR_PC_TO_FIFTHS: number[] = MAJOR_PC_TO_FIFTHS.map(
+  (_, pc) => MAJOR_PC_TO_FIFTHS[(pc + 3) % 12],
+);
 
 // GM program names for clean part labeling
 const GM_FAMILIES: Array<[number, number, string, string, string]> = [
@@ -115,7 +117,10 @@ const GM_FAMILIES: Array<[number, number, string, string, string]> = [
   [80, 95, 'Synth', 'Syn.', 'synth.tone'],
 ];
 
-function gmInstrumentMeta(program: number, trackName?: string): { name: string; abbr: string; sound: string } {
+function gmInstrumentMeta(
+  program: number,
+  trackName?: string,
+): { name: string; abbr: string; sound: string } {
   for (const [lo, hi, name, abbr, sound] of GM_FAMILIES) {
     if (program >= lo && program <= hi) {
       return { name, abbr, sound };
@@ -144,7 +149,7 @@ function isBassProgram(program: number): boolean {
     program === 43 || // Contrabass
     program === 57 || // Trombone
     program === 58 || // Tuba
-    program === 70    // Bassoon
+    program === 70 // Bassoon
   );
 }
 
@@ -225,12 +230,32 @@ function estimateKeyFifths(allNotes: RawNote[], midi: Midi): number {
 
 // Spelling tables for sharp keys vs flat keys
 const SHARP_SPELLINGS: Array<[string, number]> = [
-  ['C', 0], ['C', 1], ['D', 0], ['D', 1], ['E', 0], ['F', 0],
-  ['F', 1], ['G', 0], ['G', 1], ['A', 0], ['A', 1], ['B', 0],
+  ['C', 0],
+  ['C', 1],
+  ['D', 0],
+  ['D', 1],
+  ['E', 0],
+  ['F', 0],
+  ['F', 1],
+  ['G', 0],
+  ['G', 1],
+  ['A', 0],
+  ['A', 1],
+  ['B', 0],
 ];
 const FLAT_SPELLINGS: Array<[string, number]> = [
-  ['C', 0], ['D', -1], ['D', 0], ['E', -1], ['E', 0], ['F', 0],
-  ['G', -1], ['G', 0], ['A', -1], ['A', 0], ['B', -1], ['B', 0],
+  ['C', 0],
+  ['D', -1],
+  ['D', 0],
+  ['E', -1],
+  ['E', 0],
+  ['F', 0],
+  ['G', -1],
+  ['G', 0],
+  ['A', -1],
+  ['A', 0],
+  ['B', -1],
+  ['B', 0],
 ];
 
 function midiPitchToSpelling(
@@ -261,7 +286,11 @@ function midiPitchToSpelling(
  * - Merges two-track RH/LH piano MIDIs into a single 2-staff Piano Grand Staff preserving track hand assignment.
  * - Ensures any Piano/Keyboard part gets a standard 2-staff Grand Staff (G/2 + F/4), NEVER 3 staves / Alto clef.
  */
-function buildPartsFromMidi(midi: Midi, muteChannels: Set<number>, preferPianoGrandStaff: boolean): PartSpec[] {
+function buildPartsFromMidi(
+  midi: Midi,
+  muteChannels: Set<number>,
+  preferPianoGrandStaff: boolean,
+): PartSpec[] {
   interface RawTrackBucket {
     channel: number;
     program: number;
@@ -567,7 +596,10 @@ function buildCleanStaffTimeline(
         !barDivStarts.has(endDiv)
       ) {
         endDiv = startDiv + dur + sixteenthDiv;
-      } else if (isCleanDur(dur - sixteenthDiv, divisions) && dur - sixteenthDiv >= sixteenthDiv * 2) {
+      } else if (
+        isCleanDur(dur - sixteenthDiv, divisions) &&
+        dur - sixteenthDiv >= sixteenthDiv * 2
+      ) {
         // Otherwise only shorten if the tail is free (followed by silence, not legato into next note)
         if (nextStart > endDiv) {
           endDiv = startDiv + dur - sixteenthDiv;
@@ -647,7 +679,7 @@ function splitIntervalIntoPieces(
   const isCompound = beatType === 8 && beats >= 6 && beats % 3 === 0;
   const beatDivs = isCompound
     ? Math.round((3 * divisions * 4) / beatType) // dotted quarter = 6 in 6/8
-    : Math.round((divisions * 4) / beatType);    // quarter = 4 in 4/4, 3/4, 2/4
+    : Math.round((divisions * 4) / beatType); // quarter = 4 in 4/4, 3/4, 2/4
   const halfBarDiv = beats === 4 && beatType === 4 ? measureDivs / 2 : -1;
 
   // Candidate representable durations from largest to smallest
@@ -663,7 +695,10 @@ function splitIntervalIntoPieces(
     Math.round(divisions * 0.25),
     Math.round(divisions * 0.125),
     1,
-  ].filter((d, idx, arr) => d >= 1 && arr.indexOf(d) === idx && durationToTypeAndDots(d, divisions) !== null);
+  ].filter(
+    (d, idx, arr) =>
+      d >= 1 && arr.indexOf(d) === idx && durationToTypeAndDots(d, divisions) !== null,
+  );
 
   let pos = startInMeasure;
   while (pos < endInMeasure) {
@@ -705,7 +740,14 @@ function splitIntervalIntoPieces(
       // Avoid dotted rests unless compound meter or starting on a strong beat
       if (isRest && info.dots > 0 && !isCompound && pos % beatDivs !== 0) continue;
       // Avoid half rest starting on beat 2 in 4/4
-      if (isRest && beats === 4 && beatType === 4 && c === divisions * 2 && pos !== 0 && pos !== halfBarDiv) {
+      if (
+        isRest &&
+        beats === 4 &&
+        beatType === 4 &&
+        c === divisions * 2 &&
+        pos !== 0 &&
+        pos !== halfBarDiv
+      ) {
         continue;
       }
       chosen = c;
@@ -747,7 +789,9 @@ function computeBeams(
   beatType: number,
   divisions: number,
 ): Array<Array<{ num: number; value: 'begin' | 'continue' | 'end' }>> {
-  const out: Array<Array<{ num: number; value: 'begin' | 'continue' | 'end' }>> = pieces.map(() => []);
+  const out: Array<Array<{ num: number; value: 'begin' | 'continue' | 'end' }>> = pieces.map(
+    () => [],
+  );
   const isCompound = beatType === 8 && beats >= 6 && beats % 3 === 0;
   // Beam in quarter-note beats (4/4, 3/4, 2/4) or dotted-quarter groups (6/8, 12/8)
   const groupDivs = isCompound
@@ -1104,7 +1148,8 @@ export function convertMidiToMusicXml(
       if (ticks <= 0) return 0;
       const sec = midi.header.ticksToSeconds(ticks);
       if (sec <= sortedSec[0]) return Math.max(0, roundHalfToEven(sortedQ[0] * divisions));
-      if (sec >= sortedSec[totalN - 1]) return Math.max(0, roundHalfToEven(sortedQ[totalN - 1] * divisions));
+      if (sec >= sortedSec[totalN - 1])
+        return Math.max(0, roundHalfToEven(sortedQ[totalN - 1] * divisions));
       let lo = 0;
       let hi = totalN - 1;
       while (lo + 1 < hi) {
@@ -1113,7 +1158,10 @@ export function convertMidiToMusicXml(
         else hi = mid;
       }
       const dx = sortedSec[hi] - sortedSec[lo];
-      const q = dx > 1e-9 ? sortedQ[lo] + ((sec - sortedSec[lo]) / dx) * (sortedQ[hi] - sortedQ[lo]) : sortedQ[lo];
+      const q =
+        dx > 1e-9
+          ? sortedQ[lo] + ((sec - sortedSec[lo]) / dx) * (sortedQ[hi] - sortedQ[lo])
+          : sortedQ[lo];
       return Math.max(0, roundHalfToEven(q * divisions));
     };
 
@@ -1255,7 +1303,12 @@ export function convertMidiToMusicXml(
     } else {
       const qNotes: QuantizedNote[] = part.notes.map((n, idx) => {
         if (preQ) {
-          return { pitch: n.pitch, startDiv: preQ[idx].startDiv, endDiv: preQ[idx].endDiv, staff: 1 };
+          return {
+            pitch: n.pitch,
+            startDiv: preQ[idx].startDiv,
+            endDiv: preQ[idx].endDiv,
+            staff: 1,
+          };
         }
         const startDiv = Math.max(0, Math.round((n.ticks * divisions) / ppq));
         const durDiv = Math.max(1, Math.round((n.durationTicks * divisions) / ppq));
@@ -1270,7 +1323,8 @@ export function convertMidiToMusicXml(
   const creator = (options.creator || '').trim();
 
   let xml = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n';
-  xml += '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n';
+  xml +=
+    '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n';
   xml += '<score-partwise version="4.0">\n';
   if (title) {
     xml += '  <work>\n';

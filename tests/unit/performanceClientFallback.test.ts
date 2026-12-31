@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ModelScore, Performance, RenderRequest, Update } from '../../src/engine/performance/types';
+import type {
+  ModelScore,
+  Performance,
+  RenderRequest,
+  Update,
+} from '../../src/engine/performance/types';
 
 vi.mock('../../src/engine/performance/ornamentNetV6', () => ({
   ensureOrnamentNetV6: vi.fn(async () => null),
@@ -271,7 +276,13 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
       if (msg.backend === 'WebGPU' && 'model' in msg) {
         // Macro step completes (done=1), then window 0 stalls forever.
         queueMicrotask(() => {
-          worker.emitMessage({ id: msg.id as number, status: 'progress', done: 1, total: 4, loading: false });
+          worker.emitMessage({
+            id: msg.id as number,
+            status: 'progress',
+            done: 1,
+            total: 4,
+            loading: false,
+          });
         });
       } else if (msg.backend === 'WASM' && 'model' in msg) {
         queueMicrotask(() => {
@@ -317,7 +328,13 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
     const total = 40_925_060;
     for (let step = 1; step <= 6; step++) {
       await vi.advanceTimersByTimeAsync(2_000);
-      gpuWorker.emitMessage({ id: gpuReqId, status: 'progress', done: step * 6_500_000, total, loading: true });
+      gpuWorker.emitMessage({
+        id: gpuReqId,
+        status: 'progress',
+        done: step * 6_500_000,
+        total,
+        loading: true,
+      });
     }
 
     expect(gpuWorker.terminated).toBe(false);
@@ -342,7 +359,13 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
         gpuReqId = msg.id as number;
         // Worker signals download start (0 / 39.7 MB, loading=true) right away.
         queueMicrotask(() => {
-          worker.emitMessage({ id: gpuReqId, status: 'progress', done: 0, total: 39_713_736, loading: true });
+          worker.emitMessage({
+            id: gpuReqId,
+            status: 'progress',
+            done: 0,
+            total: 39_713_736,
+            loading: true,
+          });
         });
       } else if (msg.backend === 'WASM' && 'model' in msg) {
         queueMicrotask(() => {
@@ -389,11 +412,29 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
     const gpuWorker = FakeWorker.instances[0];
 
     // Cold download starts and finishes at 14s
-    gpuWorker.emitMessage({ id: gpuReqId, status: 'progress', done: 0, total: 40_000_000, loading: true });
+    gpuWorker.emitMessage({
+      id: gpuReqId,
+      status: 'progress',
+      done: 0,
+      total: 40_000_000,
+      loading: true,
+    });
     await vi.advanceTimersByTimeAsync(7_000);
-    gpuWorker.emitMessage({ id: gpuReqId, status: 'progress', done: 20_000_000, total: 40_000_000, loading: true });
+    gpuWorker.emitMessage({
+      id: gpuReqId,
+      status: 'progress',
+      done: 20_000_000,
+      total: 40_000_000,
+      loading: true,
+    });
     await vi.advanceTimersByTimeAsync(7_000);
-    gpuWorker.emitMessage({ id: gpuReqId, status: 'progress', done: 40_000_000, total: 40_000_000, loading: true });
+    gpuWorker.emitMessage({
+      id: gpuReqId,
+      status: 'progress',
+      done: 40_000_000,
+      total: 40_000_000,
+      loading: true,
+    });
 
     // Cold WGSL shader compilation + weight upload + TempoCalibrator takes 6s (< 8s) -> emits done=1
     await vi.advanceTimersByTimeAsync(6_000);

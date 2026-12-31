@@ -99,7 +99,8 @@ export default defineMessages({
   },
   '上传录音或手机录屏、现场弹奏或桌面内录，实时生成五线谱，并支持原声对比回放与多格式导出。': {
     en: 'Upload audio or screen recordings, record live, or capture desktop audio — engrave sheet music in real time with A/B playback and multi-format export.',
-    'zh-TW': '上傳錄音或手機螢幕錄影、現場彈奏或桌面內錄，即時生成五線譜，並支援原聲對照回放與多格式匯出。',
+    'zh-TW':
+      '上傳錄音或手機螢幕錄影、現場彈奏或桌面內錄，即時生成五線譜，並支援原聲對照回放與多格式匯出。',
     ja: '音声・画面録画の読み込み、生演奏の録音、デスクトップ音声の収録からリアルタイムで五線譜を作成。原音比較再生や多形式書き出しに対応します。',
     ko: '녹음이나 화면 녹화 업로드, 실시간 연주 녹음, 데스크톱 오디오 캡처로 오선보를 실시간 생성하고 원음 비교 재생과 다양한 형식 내보내기를 지원해요.',
     de: 'Audio oder Bildschirmaufnahme laden, live spielen oder Desktop-Ton mitschneiden – mit Live-Notensatz, A/B-Hörvergleich und Export.',
@@ -113,14 +114,16 @@ export default defineMessages({
     de: 'Lade eine Audiodatei oder starte eine Aufnahme, um hier live die Noten zu sehen',
     fr: 'Importez un audio ou démarrez l’enregistrement pour voir la partition s’afficher ici',
   },
-  '专攻纯钢琴录音：还原真实触键力度与延音踏板，AI 自动识别调号、拍号与左右手大谱表，首次下载约 54 MB。': {
-    en: 'Built for solo piano recordings: captures expressive velocity and sustain pedal, and engraves key signature, meter, and two-hand grand staff automatically (~54 MB first download).',
-    'zh-TW': '專攻純鋼琴錄音：還原真實觸鍵力度與延音踏板，由 AI 自動辨識調號、拍號與左右手大譜表，首次下載約 54 MB。',
-    ja: 'ピアノ独奏録音に特化。自然な強弱とサステインペダルを再現し、調号・拍子・左右大譜表を AI が自動浄書します（初回ダウンロード 約 54 MB）。',
-    ko: '피아노 독주 녹음에 특화된 모델이에요. 자연스러운 타건 강도와 서스테인 페달을 재현하고 AI가 조표, 박자표, 양손 큰보표를 자동 인식해요(최초 다운로드 약 54 MB).',
-    de: 'Speziell für Soloklavier-Aufnahmen: erfasst Anschlagstärke und Haltepedal und setzt Tonart, Taktart und zweihändiges Klaviersystem automatisch (Erstdownload ca. 54 MB).',
-    fr: 'Conçu pour le piano solo : capte la vélocité et la pédale forte, puis grave automatiquement l’armure, le chiffrage et la double portée (~54 Mo au premier téléchargement).',
-  },
+  '专攻纯钢琴录音：还原真实触键力度与延音踏板，AI 自动识别调号、拍号与左右手大谱表，首次下载约 54 MB。':
+    {
+      en: 'Built for solo piano recordings: captures expressive velocity and sustain pedal, and engraves key signature, meter, and two-hand grand staff automatically (~54 MB first download).',
+      'zh-TW':
+        '專攻純鋼琴錄音：還原真實觸鍵力度與延音踏板，由 AI 自動辨識調號、拍號與左右手大譜表，首次下載約 54 MB。',
+      ja: 'ピアノ独奏録音に特化。自然な強弱とサステインペダルを再現し、調号・拍子・左右大譜表を AI が自動浄書します（初回ダウンロード 約 54 MB）。',
+      ko: '피아노 독주 녹음에 특화된 모델이에요. 자연스러운 타건 강도와 서스테인 페달을 재현하고 AI가 조표, 박자표, 양손 큰보표를 자동 인식해요(최초 다운로드 약 54 MB).',
+      de: 'Speziell für Soloklavier-Aufnahmen: erfasst Anschlagstärke und Haltepedal und setzt Tonart, Taktart und zweihändiges Klaviersystem automatisch (Erstdownload ca. 54 MB).',
+      fr: 'Conçu pour le piano solo : capte la vélocité et la pédale forte, puis grave automatiquement l’armure, le chiffrage et la double portée (~54 Mo au premier téléchargement).',
+    },
   '仅识别钢琴（钢琴录音推荐）': {
     en: 'Piano only (solo piano)',
     'zh-TW': '僅辨識鋼琴（鋼琴錄音推薦）',
@@ -137,7 +140,7 @@ export default defineMessages({
     de: 'Ab Takt {0} abspielen',
     fr: 'Lire depuis la mesure {0}',
   },
-  '任意中间小节与慢练均可认': {
+  任意中间小节与慢练均可认: {
     en: 'Start at any bar or half tempo',
     'zh-TW': '任意中間小節與慢練皆可辨識',
     ja: '曲の途中やゆっくり練習にも対応',
@@ -161,7 +164,7 @@ export default defineMessages({
     de: 'Mehrere Instrumentenspuren (Vollständiges Ensemble)',
     fr: 'Pistes multi-instruments (Ensemble complet)',
   },
-  '停止听音': {
+  停止听音: {
     en: 'Stop listening',
     'zh-TW': '停止聽音',
     ja: '聴音を停止',
@@ -169,7 +172,7 @@ export default defineMessages({
     de: 'Zuhören stoppen',
     fr: 'Arrêter l’écoute',
   },
-  '停止并完成扒谱': {
+  停止并完成扒谱: {
     en: 'Stop & Finish',
     'zh-TW': '停止並完成採譜',
     ja: '停止して採譜を完了',
@@ -185,7 +188,7 @@ export default defineMessages({
     de: '{0} klassische Klavierpartituren',
     fr: '{0} partitions de piano classique',
   },
-  '关闭提示': {
+  关闭提示: {
     en: 'Dismiss notice',
     'zh-TW': '關閉提示',
     ja: '通知を閉じる',
@@ -193,7 +196,7 @@ export default defineMessages({
     de: 'Hinweis schließen',
     fr: 'Fermer l’avis',
   },
-  '关闭时留在当前页对比试听与导出': {
+  关闭时留在当前页对比试听与导出: {
     en: 'When off, stay here for A/B playback and direct export',
     'zh-TW': '關閉時留在目前頁面進行對照試聽與匯出',
     ja: 'オフにするとこの画面に留まり、比較試聴や書き出しができます',
@@ -201,7 +204,7 @@ export default defineMessages({
     de: 'Deaktiviert: Hier für A/B-Vergleich und Export bleiben',
     fr: 'Si désactivé, reste ici pour comparer et exporter',
   },
-  '其他相近作品': {
+  其他相近作品: {
     en: 'Other close matches',
     'zh-TW': '其他相近作品',
     ja: 'その他の近い候補',
@@ -217,7 +220,7 @@ export default defineMessages({
     de: 'Desktop-/Tabaudio aufnehmen',
     fr: 'Capturer audio système / onglet',
   },
-  '再试一次': {
+  再试一次: {
     en: 'Try again',
     'zh-TW': '再試一次',
     ja: 'もう一度試す',
@@ -225,7 +228,7 @@ export default defineMessages({
     de: 'Erneut versuchen',
     fr: 'Réessayer',
   },
-  '刚刚': {
+  刚刚: {
     en: 'Just now',
     'zh-TW': '剛剛',
     ja: 'たった今',
@@ -233,7 +236,7 @@ export default defineMessages({
     de: 'Gerade eben',
     fr: 'À l’instant',
   },
-  '原声对照': {
+  原声对照: {
     en: 'Original',
     'zh-TW': '原聲對照',
     ja: '原音',
@@ -241,7 +244,7 @@ export default defineMessages({
     de: 'Original',
     fr: 'Original',
   },
-  '去听音扒谱直接扒成乐谱': {
+  去听音扒谱直接扒成乐谱: {
     en: 'Transcribe directly instead',
     'zh-TW': '前往聽音採譜直接轉成樂譜',
     ja: '耳コピ採譜でそのまま楽譜にする',
@@ -249,7 +252,7 @@ export default defineMessages({
     de: 'Stattdessen direkt transkribieren',
     fr: 'Transcrire directement en partition',
   },
-  '古典钢琴听音识曲': {
+  古典钢琴听音识曲: {
     en: 'URTEXT ACOUSTIC GALLERY',
     'zh-TW': '古典鋼琴聽音識曲',
     ja: 'クラシックピアノ曲認識',
@@ -257,7 +260,7 @@ export default defineMessages({
     de: 'URTEXT-KLANGGALERIE',
     fr: 'RECONNAISSANCE DE PIANO CLASSIQUE',
   },
-  '合奏': {
+  合奏: {
     en: 'Ensemble',
     'zh-TW': '合奏',
     ja: 'アンサンブル',
@@ -265,7 +268,7 @@ export default defineMessages({
     de: 'Ensemble',
     fr: 'Ensemble',
   },
-  '听音与打谱设置': {
+  听音与打谱设置: {
     en: 'Transcription Settings',
     'zh-TW': '聽音與採譜設定',
     ja: '採譜設定',
@@ -273,7 +276,7 @@ export default defineMessages({
     de: 'Transkriptionseinstellungen',
     fr: 'Réglages de transcription',
   },
-  '听音识曲加载进度': {
+  听音识曲加载进度: {
     en: 'Piece identification loading progress',
     'zh-TW': '聽音識曲載入進度',
     ja: '曲認識の読み込み進行状況',
@@ -281,7 +284,7 @@ export default defineMessages({
     de: 'Ladefortschritt der Stückerkennung',
     fr: 'Progression du chargement de la reconnaissance',
   },
-  '听音识曲暂时不可用': {
+  听音识曲暂时不可用: {
     en: 'Audio identification unavailable',
     'zh-TW': '聽音識曲暫時無法使用',
     ja: '曲認識は現在利用できません',
@@ -289,7 +292,7 @@ export default defineMessages({
     de: 'Klangerkennung derzeit nicht verfügbar',
     fr: 'Reconnaissance audio indisponible',
   },
-  '在演奏室打开': {
+  在演奏室打开: {
     en: 'Open in Studio',
     'zh-TW': '於演奏室開啟',
     ja: 'スタジオで開く',
@@ -297,7 +300,7 @@ export default defineMessages({
     de: 'Im Studio öffnen',
     fr: 'Ouvrir dans le Studio',
   },
-  '在演奏室试听': {
+  在演奏室试听: {
     en: 'Open in Studio',
     'zh-TW': '於演奏室試聽',
     ja: 'スタジオで聴く',
@@ -313,7 +316,7 @@ export default defineMessages({
     de: 'Im Studio öffnen · Takt {0}',
     fr: 'Ouvrir au studio · Mesure {0}',
   },
-  '在谱架打开': {
+  在谱架打开: {
     en: 'Open on Stand',
     'zh-TW': '於譜架開啟',
     ja: '譜面台で開く',
@@ -321,7 +324,7 @@ export default defineMessages({
     de: 'Auf Notenpult öffnen',
     fr: 'Ouvrir au pupitre',
   },
-  '在谱架练琴': {
+  在谱架练琴: {
     en: 'Practice on stand',
     'zh-TW': '於譜架練琴',
     ja: '譜面台で練習',
@@ -329,7 +332,7 @@ export default defineMessages({
     de: 'Am Notenpult üben',
     fr: 'Travailler au pupitre',
   },
-  '声部与编配': {
+  声部与编配: {
     en: 'Arrangement',
     'zh-TW': '聲部與編配',
     ja: '編成とアレンジ',
@@ -337,7 +340,7 @@ export default defineMessages({
     de: 'Arrangement',
     fr: 'Arrangement',
   },
-  '声音来源': {
+  声音来源: {
     en: 'Input source',
     'zh-TW': '聲音來源',
     ja: '入力ソース',
@@ -345,7 +348,7 @@ export default defineMessages({
     de: 'Audioquelle',
     fr: 'Source audio',
   },
-  '完成后自动进入演奏室': {
+  完成后自动进入演奏室: {
     en: 'Auto-open Studio when finished',
     'zh-TW': '完成後自動進入演奏室',
     ja: '完了後に自動でスタジオを開く',
@@ -361,7 +364,7 @@ export default defineMessages({
     de: 'Behält alle Instrumentenspuren bei und ermöglicht die Wiedergabe mit Ensemble- und Schlagzeugklängen.',
     fr: 'Conserve toutes les pistes instrumentales avec lecture complète multi-instruments et percussions.',
   },
-  '实时听到的琴键': {
+  实时听到的琴键: {
     en: 'Live heard piano keys',
     'zh-TW': '即時聽到的琴鍵',
     ja: 'リアルタイム検出鍵盤',
@@ -377,7 +380,7 @@ export default defineMessages({
     de: 'Live-Transkription fehlgeschlagen.',
     fr: 'Échec de la transcription en direct.',
   },
-  '实时扒谱五线谱预览': {
+  实时扒谱五线谱预览: {
     en: 'Live transcribed sheet music preview',
     'zh-TW': '即時採譜五線譜預覽',
     ja: 'リアルタイム採譜・五線譜プレビュー',
@@ -385,7 +388,7 @@ export default defineMessages({
     de: 'Live-Notenvorschau der Transkription',
     fr: 'Aperçu de la partition transcrite en direct',
   },
-  '实时扒谱钢琴卷帘预览': {
+  实时扒谱钢琴卷帘预览: {
     en: 'Live transcription piano roll preview',
     'zh-TW': '即時採譜鋼琴捲簾預覽',
     ja: 'リアルタイム採譜ピアノロール表示',
@@ -393,7 +396,7 @@ export default defineMessages({
     de: 'Live-Pianorollen-Vorschau der Transkription',
     fr: 'Aperçu du rouleau de transcription en direct',
   },
-  '实时预览视图': {
+  实时预览视图: {
     en: 'Live preview view',
     'zh-TW': '即時預覽檢視',
     ja: 'リアルタイム表示モード',
@@ -409,7 +412,7 @@ export default defineMessages({
     de: 'Fasst Gesang, Streicher, Gitarre, Bass usw. zu einem spielbaren zweihändigen Klavierauszug zusammen.',
     fr: 'Fusionne chant, cordes, guitare, basse, etc. en une double portée jouable au piano.',
   },
-  '已从本地恢复草稿': {
+  已从本地恢复草稿: {
     en: 'Draft restored locally',
     'zh-TW': '已從本機恢復草稿',
     ja: 'ローカル下書きを復元しました',
@@ -449,7 +452,7 @@ export default defineMessages({
     de: '{0} bei {1} für die Mikrofonaufnahme pausiert',
     fr: '{0} mis en pause à {1} pour la capture audio',
   },
-  '已识别': {
+  已识别: {
     en: 'Matched',
     'zh-TW': '已辨識',
     ja: '一致',
@@ -457,7 +460,7 @@ export default defineMessages({
     de: 'Erkannt',
     fr: 'Identifiée',
   },
-  '已识别曲目': {
+  已识别曲目: {
     en: 'Piece identified',
     'zh-TW': '已辨識曲目',
     ja: '認識された作品',
@@ -473,7 +476,7 @@ export default defineMessages({
     de: 'Stück erkannt · Siegel antippen für weitere Erkennung',
     fr: 'Pièce reconnue · touchez le sceau pour continuer l’écoute',
   },
-  '开始扒谱': {
+  开始扒谱: {
     en: 'Transcribe',
     'zh-TW': '開始採譜',
     ja: '採譜を開始',
@@ -481,7 +484,7 @@ export default defineMessages({
     de: 'Transkribieren',
     fr: 'Transcrire',
   },
-  '开始麦克风录音': {
+  开始麦克风录音: {
     en: 'Start mic recording',
     'zh-TW': '開始麥克風錄音',
     ja: 'マイク録音を開始',
@@ -497,7 +500,7 @@ export default defineMessages({
     de: 'Spiele oder starte 5–8 Sekunden einer beliebigen klassischen Klavierpassage. Erkanntes Werk, Titelmotiv und Taktposition erscheinen hier live.',
     fr: 'Jouez ou diffusez 5 à 8 secondes de n’importe quel passage de piano classique. L’œuvre identifiée, sa gravure et la mesure s’affichent en direct.',
   },
-  '当前': {
+  当前: {
     en: 'Now',
     'zh-TW': '目前',
     ja: '現在',
@@ -537,7 +540,7 @@ export default defineMessages({
     de: 'Systemaudio-Aufnahme wird auf diesem Browser oder Gerät nicht unterstützt. Nutze stattdessen das Mikrofon.',
     fr: 'La capture de l’audio système n’est pas prise en charge sur ce navigateur ou cet appareil. Utilisez le microphone.',
   },
-  '录音节拍器': {
+  录音节拍器: {
     en: 'Recording metronome',
     'zh-TW': '錄音節拍器',
     ja: '録音メトロノーム',
@@ -545,7 +548,7 @@ export default defineMessages({
     de: 'Aufnahme-Metronom',
     fr: 'Métronome d’enregistrement',
   },
-  '快速标准': {
+  快速标准: {
     en: 'Fast standard',
     'zh-TW': '快速標準',
     ja: '高速スタンダード',
@@ -561,7 +564,7 @@ export default defineMessages({
     de: 'Schnell Standard (Empfohlen)',
     fr: 'Standard rapide (Recommandé)',
   },
-  '扒谱回放': {
+  扒谱回放: {
     en: 'Transcribed',
     'zh-TW': '採譜回放',
     ja: '採譜再生',
@@ -569,7 +572,7 @@ export default defineMessages({
     de: 'Transkribiert',
     fr: 'Transcrit',
   },
-  '扒谱方式': {
+  扒谱方式: {
     en: 'Transcription mode',
     'zh-TW': '採譜方式',
     ja: '採譜モード',
@@ -577,7 +580,7 @@ export default defineMessages({
     de: 'Transkriptionsmodus',
     fr: 'Mode de transcription',
   },
-  '扒谱试听与对照': {
+  扒谱试听与对照: {
     en: 'Playback and A/B comparison',
     'zh-TW': '採譜試聽與對照',
     ja: '試聴と A/B 比較',
@@ -585,7 +588,7 @@ export default defineMessages({
     de: 'Wiedergabe & A/B-Vergleich',
     fr: 'Écoute et comparaison A/B',
   },
-  '拍号': {
+  拍号: {
     en: 'Meter',
     'zh-TW': '拍號',
     ja: '拍子',
@@ -593,7 +596,7 @@ export default defineMessages({
     de: 'Taktart',
     fr: 'Mesure',
   },
-  '拖入音乐文件或手机录屏视频': {
+  拖入音乐文件或手机录屏视频: {
     en: 'Drop an audio file or phone screen recording',
     'zh-TW': '拖曳音訊檔案或手機螢幕錄影影片',
     ja: '音声ファイルまたは画面録画動画をドロップ',
@@ -633,7 +636,7 @@ export default defineMessages({
     de: 'Notensatz läuft…',
     fr: 'Gravure…',
   },
-  '播放进度': {
+  播放进度: {
     en: 'Playback progress',
     'zh-TW': '播放進度',
     ja: '再生位置',
@@ -657,7 +660,7 @@ export default defineMessages({
     de: 'Zu Schnell & Standard (Small) wechseln',
     fr: 'Passer au mode rapide (Small)',
   },
-  '改用电脑声音': {
+  改用电脑声音: {
     en: 'Use system audio',
     'zh-TW': '改用電腦音訊',
     ja: 'システム音声に切替',
@@ -665,7 +668,7 @@ export default defineMessages({
     de: 'Systemaudio nutzen',
     fr: 'Utiliser l’audio système',
   },
-  '改用麦克风': {
+  改用麦克风: {
     en: 'Use microphone',
     'zh-TW': '改用麥克風',
     ja: 'マイクに切替',
@@ -673,7 +676,7 @@ export default defineMessages({
     de: 'Mikrofon nutzen',
     fr: 'Utiliser le microphone',
   },
-  '放弃': {
+  放弃: {
     en: 'Discard',
     'zh-TW': '放棄',
     ja: '破棄',
@@ -729,7 +732,7 @@ export default defineMessages({
     de: 'Systemaudio konnte nicht erfasst werden. Prüfe die Audio-Freigabe im Browser oder nutze das Mikrofon.',
     fr: 'Impossible de capturer l’audio système. Vérifiez la prise en charge du partage audio ou utilisez le microphone.',
   },
-  '暂停中': {
+  暂停中: {
     en: 'Paused',
     'zh-TW': '暫停中',
     ja: '一時停止中',
@@ -745,7 +748,7 @@ export default defineMessages({
     de: 'Dieser Ausschnitt wurde im Klassik-Katalog nicht gefunden. Spiele näher am Instrument eine klare Phrase von 6–8 Sekunden.',
     fr: 'Impossible d’associer cet extrait au catalogue classique. Rapprochez-vous du piano et jouez une phrase claire de 6 à 8 secondes.',
   },
-  '曲目特点': {
+  曲目特点: {
     en: 'Highlights',
     'zh-TW': '曲目特點',
     ja: '特徴',
@@ -753,7 +756,7 @@ export default defineMessages({
     de: 'Merkmale',
     fr: 'Points clés',
   },
-  '更换文件': {
+  更换文件: {
     en: 'Change file',
     'zh-TW': '更換檔案',
     ja: 'ファイルを変更',
@@ -769,7 +772,7 @@ export default defineMessages({
     de: 'Besser für komplexe Harmonik und Mehrspur-Trennung (Erstdownload ca. 145 MB).',
     fr: 'Plus performant pour les harmonies complexes et la séparation multi-instruments (~145 Mo au premier téléchargement).',
   },
-  '最近识别': {
+  最近识别: {
     en: 'Recently identified',
     'zh-TW': '最近辨識',
     ja: '最近の認識履歴',
@@ -777,7 +780,7 @@ export default defineMessages({
     de: 'Zuletzt erkannt',
     fr: 'Reconnues récemment',
   },
-  '未匹配到曲库作品': {
+  未匹配到曲库作品: {
     en: 'No catalog match yet',
     'zh-TW': '尚未比對到曲庫作品',
     ja: '曲目録に一致する曲が見つかりません',
@@ -817,7 +820,7 @@ export default defineMessages({
     de: 'Keine spielbaren Noten erkannt. Probiere den Modus „Beliebiges Stück → Klavierauszug“ oder prüfe die Lautstärke.',
     fr: 'Aucune note exploitable détectée. Essayez le mode « Tout morceau → Réduction piano » ou vérifiez le niveau sonore.',
   },
-  '本地草稿': {
+  本地草稿: {
     en: 'Saved drafts',
     'zh-TW': '本機草稿',
     ja: '保存済みの下書き',
@@ -833,7 +836,7 @@ export default defineMessages({
     de: 'Lokale Erkennung: {0} / {1} Abschnitte · {2} Noten',
     fr: 'Transcription locale : {0} / {1} segments · {2} notes',
   },
-  '模型加载异常': {
+  模型加载异常: {
     en: 'Model Error',
     'zh-TW': '模型載入異常',
     ja: 'モデル読込エラー',
@@ -937,7 +940,7 @@ export default defineMessages({
     de: 'Live-Aufnahme läuft (Sprachfilter aus) · {0} fertig / {1} in Warteschlange',
     fr: 'Enregistrement en direct (traitement vocal désactivé) · {0} traités / {1} en file',
   },
-  '混合试听': {
+  混合试听: {
     en: 'Mix',
     'zh-TW': '混合試聽',
     ja: 'ミックス',
@@ -945,7 +948,7 @@ export default defineMessages({
     de: 'Mix',
     fr: 'Mixte',
   },
-  '清空': {
+  清空: {
     en: 'Clear',
     'zh-TW': '清空',
     ja: 'クリア',
@@ -953,7 +956,7 @@ export default defineMessages({
     de: 'Leeren',
     fr: 'Effacer',
   },
-  '清空草稿': {
+  清空草稿: {
     en: 'Clear drafts',
     'zh-TW': '清空草稿',
     ja: '下書きを消去',
@@ -969,7 +972,7 @@ export default defineMessages({
     de: 'Studio · Takt {0}',
     fr: 'Studio · Mesure {0}',
   },
-  '点击开始听音': {
+  点击开始听音: {
     en: 'Start listening',
     'zh-TW': '點擊開始聽音',
     ja: '聴音を開始',
@@ -979,7 +982,8 @@ export default defineMessages({
   },
   '点击开始现场录音；如需无损内录手机播放的音乐，可先用系统录屏再从「音频 / 录屏文件」导入。': {
     en: 'Tap to record via microphone. To capture music playing on your phone, screen-record it and open the video in “Audio / Video File”.',
-    'zh-TW': '點擊開始現場錄音；如需無損錄下手機播放的音樂，可先以系統螢幕錄影錄製，再從「音訊 / 螢幕錄影檔」匯入。',
+    'zh-TW':
+      '點擊開始現場錄音；如需無損錄下手機播放的音樂，可先以系統螢幕錄影錄製，再從「音訊 / 螢幕錄影檔」匯入。',
     ja: 'タップしてライブ録音を開始します。スマホで流れる音楽を劣化なく取り込むには、画面録画してから「音声 / 動画ファイル」で開いてください。',
     ko: '눌러서 마이크 녹음을 시작하세요. 휴대폰에서 나오는 음악을 채보하려면 화면 녹화 후 ‘오디오 / 영상 파일’에서 가져와 주세요.',
     de: 'Tippe für eine Live-Aufnahme. Für verlustfreies Mitschneiden am Smartphone nutze die Bildschirmaufnahme und öffne das Video unter „Audio-/Videodatei“.',
@@ -991,7 +995,7 @@ export default defineMessages({
     ja: '再生を押すとグランドピアノまたはフルアンサンブル音色を自動読み込みします',
     ko: '재생을 누르면 콘서트 피아노 또는 전체 앙상블 음색을 자동으로 불러옵니다',
     de: 'Drücke auf Wiedergabe, um Konzertflügel- oder Ensembleklang zu laden',
-    fr: 'Appuyez sur lecture pour charger le piano de concert ou l\'ensemble complet',
+    fr: "Appuyez sur lecture pour charger le piano de concert ou l'ensemble complet",
   },
   '独立离线扒谱工作室 · 音频仅在本机处理': {
     en: 'Standalone Offline Audio-to-Score Studio · 100% On-Device',
@@ -1009,7 +1013,7 @@ export default defineMessages({
     de: 'Live / Systemaudio',
     fr: 'Direct / Audio système',
   },
-  '电脑声音': {
+  电脑声音: {
     en: 'System audio',
     'zh-TW': '電腦音訊',
     ja: 'システム音声',
@@ -1017,7 +1021,7 @@ export default defineMessages({
     de: 'Systemaudio',
     fr: 'Audio système',
   },
-  '离线就绪': {
+  离线就绪: {
     en: 'Offline Ready',
     'zh-TW': '離線就緒',
     ja: 'オフライン対応済み',
@@ -1033,7 +1037,7 @@ export default defineMessages({
     de: 'Takt {0} / {1}',
     fr: 'Mesure {0} / {1}',
   },
-  '等待钢琴声响起': {
+  等待钢琴声响起: {
     en: 'Ready when you play',
     'zh-TW': '等待鋼琴聲響起',
     ja: '演奏を始めると認識します',
@@ -1041,7 +1045,7 @@ export default defineMessages({
     de: 'Bereit, sobald du spielst',
     fr: 'Prêt dès que vous jouez',
   },
-  '纯钢琴': {
+  纯钢琴: {
     en: 'Solo Piano',
     'zh-TW': '純鋼琴',
     ja: 'ピアノ独奏',
@@ -1049,7 +1053,7 @@ export default defineMessages({
     de: 'Soloklavier',
     fr: 'Piano solo',
   },
-  '纯钢琴专用': {
+  纯钢琴专用: {
     en: 'Solo piano',
     'zh-TW': '純鋼琴專用',
     ja: 'ソロピアノ専用',
@@ -1065,7 +1069,7 @@ export default defineMessages({
     de: 'Solo-Klavier (Empfohlen)',
     fr: 'Piano solo (Recommandé)',
   },
-  '自动估算': {
+  自动估算: {
     en: 'Auto',
     'zh-TW': '自動估算',
     ja: '自動',
@@ -1081,7 +1085,7 @@ export default defineMessages({
     de: 'Automatisch gespeichert: {0}',
     fr: 'Enregistré auto : {0}',
   },
-  '识别中': {
+  识别中: {
     en: 'Matching',
     'zh-TW': '辨識中',
     ja: '照合中',
@@ -1089,7 +1093,7 @@ export default defineMessages({
     de: 'Erkennt…',
     fr: 'Analyse',
   },
-  '识别精度': {
+  识别精度: {
     en: 'Model Quality',
     'zh-TW': '辨識精準度',
     ja: '認識精度',
@@ -1097,7 +1101,7 @@ export default defineMessages({
     de: 'Modellqualität',
     fr: 'Qualité du modèle',
   },
-  '试听音源切换': {
+  试听音源切换: {
     en: 'Playback source switch',
     'zh-TW': '試聽音源切換',
     ja: '再生ソース切替',
@@ -1137,7 +1141,7 @@ export default defineMessages({
     de: 'Tippe auf das Siegel oben, um zu starten oder zu stoppen. Beim Wechsel zum nächsten Stück wird automatisch aktualisiert.',
     fr: 'Touchez le sceau ci-dessus pour démarrer ou arrêter. Passez à une autre pièce à tout moment pour actualiser.',
   },
-  '轻点中央印盘开始听音': {
+  轻点中央印盘开始听音: {
     en: 'Tap the center seal to begin listening',
     'zh-TW': '輕點中央印盤開始聽音',
     ja: '中央の印をタップして聴音を開始',
@@ -1145,7 +1149,7 @@ export default defineMessages({
     de: 'Tippe auf das Siegel in der Mitte, um zuzuhören',
     fr: 'Touchez le sceau central pour commencer l’écoute',
   },
-  '返回作品': {
+  返回作品: {
     en: 'Return to piece',
     'zh-TW': '返回作品',
     ja: '作品に戻る',
@@ -1161,7 +1165,7 @@ export default defineMessages({
     de: 'Kontinuierlich · 100 % lokal & offline',
     fr: 'Continu · 100 % hors ligne sur l’appareil',
   },
-  '连续识曲中': {
+  连续识曲中: {
     en: 'Continuous',
     'zh-TW': '連續識曲中',
     ja: '連続認識中',
@@ -1169,7 +1173,7 @@ export default defineMessages({
     de: 'Fortlaufend',
     fr: 'Mode continu',
   },
-  '选择文件': {
+  选择文件: {
     en: 'Choose File',
     'zh-TW': '選擇檔案',
     ja: 'ファイルを選択',
@@ -1193,7 +1197,7 @@ export default defineMessages({
     de: 'Tempo BPM',
     fr: 'Tempo BPM',
   },
-  '重新授权并重试': {
+  重新授权并重试: {
     en: 'Try again',
     'zh-TW': '重新授權並重試',
     ja: '再試行',
@@ -1225,7 +1229,7 @@ export default defineMessages({
     de: 'Die Audiotranskription ist fehlgeschlagen. Prüfe das Audioformat und versuche es erneut oder nutze einen kürzeren Ausschnitt.',
     fr: 'La transcription audio a échoué. Vérifiez le format audio et réessayez, ou testez un extrait plus court.',
   },
-  '音频扒谱进度': {
+  音频扒谱进度: {
     en: 'Audio transcription progress',
     'zh-TW': '音訊扒譜進度',
     ja: '音声採譜の進行状況',
@@ -1233,7 +1237,7 @@ export default defineMessages({
     de: 'Fortschritt der Audiotranskription',
     fr: 'Progression de la transcription audio',
   },
-  '预载': {
+  预载: {
     en: 'Preload',
     'zh-TW': '預載',
     ja: '事前読込',
@@ -1241,7 +1245,7 @@ export default defineMessages({
     de: 'Vorladen',
     fr: 'Précharger',
   },
-  '高精度合奏': {
+  高精度合奏: {
     en: 'High-accuracy ensemble',
     'zh-TW': '高精度合奏',
     ja: '高精度アンサンブル',

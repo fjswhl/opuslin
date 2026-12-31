@@ -159,14 +159,16 @@ class FakeMediaMetadata {
   }
 }
 
-function createHarness(opts: {
-  audioOpts?: FakeAudioOptions;
-  unsupportedActions?: MediaSessionAction[];
-  positionThrottleMs?: number;
-  withAudioSession?: boolean;
-  withDocumentBody?: boolean;
-  baseUrl?: string;
-} = {}) {
+function createHarness(
+  opts: {
+    audioOpts?: FakeAudioOptions;
+    unsupportedActions?: MediaSessionAction[];
+    positionThrottleMs?: number;
+    withAudioSession?: boolean;
+    withDocumentBody?: boolean;
+    baseUrl?: string;
+  } = {},
+) {
   let currentTimeMs = 1000;
   let audioEl: FakeKeepaliveAudio | null = null;
   const createdUrls: string[] = [];
@@ -175,7 +177,10 @@ function createHarness(opts: {
   const metadataAssignments: Array<MediaMetadata | null> = [];
   const playbackStateAssignments: MediaSessionPlaybackState[] = [];
   const actionHandlers = new Map<MediaSessionAction, MediaSessionActionHandler | null>();
-  const setActionCalls: Array<{ action: MediaSessionAction; handler: MediaSessionActionHandler | null }> = [];
+  const setActionCalls: Array<{
+    action: MediaSessionAction;
+    handler: MediaSessionActionHandler | null;
+  }> = [];
   const positionCalls: Array<MediaPositionState | undefined> = [];
   const appendedNodes: unknown[] = [];
   const unsupported = new Set(opts.unsupportedActions ?? []);
@@ -209,17 +214,18 @@ function createHarness(opts: {
   };
 
   const audioSession = opts.withAudioSession === false ? undefined : { type: 'auto' };
-  const docBody = opts.withDocumentBody === false
-    ? null
-    : {
-        appendChild(node: unknown) {
-          appendedNodes.push(node);
-          if (node && typeof node === 'object') {
-            (node as { parentNode?: unknown }).parentNode = docBody;
-          }
-          return node;
-        },
-      };
+  const docBody =
+    opts.withDocumentBody === false
+      ? null
+      : {
+          appendChild(node: unknown) {
+            appendedNodes.push(node);
+            if (node && typeof node === 'object') {
+              (node as { parentNode?: unknown }).parentNode = docBody;
+            }
+            return node;
+          },
+        };
 
   const controller = createMediaSessionController({
     navigator: { mediaSession: mediaSessionMock, audioSession },
@@ -345,7 +351,10 @@ describe('resolveMediaArtwork', () => {
     ]);
 
     // SVG-only input falls back cleanly to raster PNG defaults
-    const svgOnly = resolveMediaArtwork(['/icons/opuslin.svg', 'data:image/svg+xml;utf8,<svg/>'], base);
+    const svgOnly = resolveMediaArtwork(
+      ['/icons/opuslin.svg', 'data:image/svg+xml;utf8,<svg/>'],
+      base,
+    );
     expect(svgOnly).toHaveLength(2);
     expect(svgOnly[0].type).toBe('image/png');
     expect(svgOnly[1].src).toBe('https://opuslin.uk/icons/opuslin-512.png');
@@ -821,12 +830,20 @@ describe('UnifiedMediaSessionController', () => {
     expect(h.positionCalls[2]).toEqual({ duration: 540, position: 540, playbackRate: 1 });
 
     // Negative position clamped to 0, negative playbackRate coerced to 1
-    h.controller.setPositionState('playback', { duration: 540, position: -5, playbackRate: -2 }, { force: true });
+    h.controller.setPositionState(
+      'playback',
+      { duration: 540, position: -5, playbackRate: -2 },
+      { force: true },
+    );
     expect(h.positionCalls[3]).toEqual({ duration: 540, position: 0, playbackRate: 1 });
 
     // Keepalive 15s loop wrap ('seeked' / 'playing') re-syncs projected real piece position
     // so Safari/Chromium never overwrite the OS scrubber with 0:00 / 0:15
-    h.controller.setPositionState('playback', { duration: 540, position: 30, playbackRate: 1 }, { force: true });
+    h.controller.setPositionState(
+      'playback',
+      { duration: 540, position: 30, playbackRate: 1 },
+      { force: true },
+    );
     h.advanceTime(15000);
     const el = h.getAudio()!;
     el.dispatch('seeked');
@@ -843,7 +860,11 @@ describe('UnifiedMediaSessionController', () => {
     // Non-positive / non-finite duration clears position state cleanly without throwing
     h.controller.setPositionState('playback', { duration: 0, position: 0 });
     expect(h.positionCalls.at(-1)).toBeUndefined();
-    h.controller.setPositionState('playback', { duration: Number.NaN, position: 5 }, { force: true });
+    h.controller.setPositionState(
+      'playback',
+      { duration: Number.NaN, position: 5 },
+      { force: true },
+    );
     expect(h.positionCalls.at(-1)).toBeUndefined();
   });
 

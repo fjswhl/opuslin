@@ -16,7 +16,8 @@ export function useListReturn(detail: boolean, ready = true) {
     const item = saved.id ? document.getElementById(saved.id) : null;
     if (saved.keyboard && item) item.focus({ preventScroll: true });
     window.scrollTo(0, saved.y);
-    const nextState = history.state && typeof history.state === 'object' ? { ...history.state } : {};
+    const nextState =
+      history.state && typeof history.state === 'object' ? { ...history.state } : {};
     delete (nextState as Record<string, unknown>).listReturn;
     history.replaceState(nextState, '');
   }, [detail, ready]);
@@ -28,7 +29,10 @@ export function useListReturn(detail: boolean, ready = true) {
       keyboard: event.detail === 0,
       y: window.scrollY,
     };
-    const nextState = history.state && typeof history.state === 'object' ? { ...history.state, listReturn } : { listReturn };
+    const nextState =
+      history.state && typeof history.state === 'object'
+        ? { ...history.state, listReturn }
+        : { listReturn };
     history.replaceState(nextState, '');
   };
 }

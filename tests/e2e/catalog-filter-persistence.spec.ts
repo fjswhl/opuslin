@@ -105,7 +105,10 @@ test.describe('Catalog filter & state persistence in URL', () => {
     await expect(page.locator('.shell.page-editor')).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/browse\/scores\?genre=nocturne&pages=2$/);
-    await expect(page.getByRole('button', { name: '夜晚聆听' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '夜晚聆听' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await expect(page.locator('[data-score="mock_nocturne_p2"]')).toBeVisible();
     await expect(backLink).toContainText('曲库');
     await expect(backLink).toHaveAttribute('href', '/browse');
@@ -116,16 +119,25 @@ test.describe('Catalog filter & state persistence in URL', () => {
 
     // 4. Reload filtered URL and verify persistence
     await page.goto('/browse/scores?genre=nocturne&pages=2');
-    await expect(page.getByRole('button', { name: '夜晚聆听' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '夜晚聆听' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await expect(page.locator('[data-score="mock_nocturne_p2"]')).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('button', { name: '夜晚聆听' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '夜晚聆听' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await expect(page.locator('[data-score="mock_nocturne_p2"]')).toBeVisible();
 
     // 5. Invalid query params fall back cleanly to defaults
     await page.goto('/browse/scores?genre=invalid_genre&pages=-5');
     await expect(page).toHaveURL(/\/browse\/scores$/);
-    await expect(page.getByRole('button', { name: '夜晚聆听' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('button', { name: '夜晚聆听' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   test('Albums (/albums): preserves Nocturne genre filter and offset across album/editor round-trip and reload', async ({

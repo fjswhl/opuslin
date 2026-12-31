@@ -35,9 +35,7 @@ export default function StandFollowSettings({
   const hasMultipleSources = midiSupported || systemAudioSupported;
   const rawTuningCents = followEst?.tuningCents ?? 0;
   const showTuning =
-    followPhase === 'active' &&
-    Number.isFinite(rawTuningCents) &&
-    Math.abs(rawTuningCents) >= 6;
+    followPhase === 'active' && Number.isFinite(rawTuningCents) && Math.abs(rawTuningCents) >= 6;
   const roundedTuningCents = Math.round(rawTuningCents);
   const tuningLabel = showTuning
     ? `A4 ${roundedTuningCents > 0 ? '+' : ''}${roundedTuningCents}c`
@@ -65,7 +63,9 @@ export default function StandFollowSettings({
               onValueChange={(v) => onSourceChange(v as FollowInputSource)}
             >
               <SelectOption value="mic">{tf('麦克风')}</SelectOption>
-              {systemAudioSupported && <SelectOption value="system">{tf('电脑/标签页声音')}</SelectOption>}
+              {systemAudioSupported && (
+                <SelectOption value="system">{tf('电脑/标签页声音')}</SelectOption>
+              )}
               {midiSupported && <SelectOption value="midi">{tf('MIDI 电钢')}</SelectOption>}
             </Select>
           </div>
@@ -76,7 +76,9 @@ export default function StandFollowSettings({
               <div className="stand-follow-meter" aria-hidden="true">
                 <span
                   className="stand-follow-meter-fill"
-                  style={{ transform: `scaleX(${Math.max(0, Math.min(1, followEst?.level ?? 0))})` }}
+                  style={{
+                    transform: `scaleX(${Math.max(0, Math.min(1, followEst?.level ?? 0))})`,
+                  }}
                 />
               </div>
               <span className="stand-follow-telemetry">

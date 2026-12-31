@@ -1,12 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import {
-  ChevronDown,
-  Menu,
-  Mic,
-  Search,
-  User,
-  X,
-} from 'lucide-react';
+import { ChevronDown, Menu, Mic, Search, User, X } from 'lucide-react';
 import { t } from '../../i18n';
 import { currentUrl, linkUrl, type Page } from '../../navigation';
 import { HeaderMenu } from '../../routes';
@@ -39,14 +32,25 @@ export function RecordHeader({
   online,
   hasAccount,
 }: Props) {
-  const catalogue = page === 'browse' || page === 'works' || page === 'albums' || page === 'composers' || page === 'playlists';
+  const catalogue =
+    page === 'browse' ||
+    page === 'works' ||
+    page === 'albums' ||
+    page === 'composers' ||
+    page === 'playlists';
   const canSearch = page === 'library' || page === 'records' || catalogue;
   const compact = detail || !canSearch;
   const liveFilter = !compact && page !== 'library';
-  const searchLabel = !detail && page === 'composers' ? t('搜索作曲家') :
-    page === 'playlists' ? t('搜索播放列表、曲名或作曲家') :
-    !detail && page === 'albums' ? t('搜索作品集、作曲家或曲名') :
-    !detail && page === 'records' ? t('搜索曲名、作曲家') : t('搜索曲名、作曲家或作品编号');
+  const searchLabel =
+    !detail && page === 'composers'
+      ? t('搜索作曲家')
+      : page === 'playlists'
+        ? t('搜索播放列表、曲名或作曲家')
+        : !detail && page === 'albums'
+          ? t('搜索作品集、作曲家或曲名')
+          : !detail && page === 'records'
+            ? t('搜索曲名、作曲家')
+            : t('搜索曲名、作曲家或作品编号');
   const [searching, setSearching] = useState(false);
   const [draft, setDraft] = useState(query);
   const composingRef = useRef(false);
@@ -69,11 +73,15 @@ export function RecordHeader({
     void HeaderMenu.preload().catch(() => {});
   }, []);
   useEffect(() => {
+    void page;
+    void detail;
     setMenuOpen(false);
     setToolsOpen(false);
     setSearching(false);
   }, [page, detail]);
   useEffect(() => {
+    void page;
+    void detail;
     setDraft(query);
   }, [query, page, detail]);
 
@@ -90,10 +98,14 @@ export function RecordHeader({
       aria-expanded={toolsOpen}
       onPointerEnter={preloadMenu}
       onFocus={preloadMenu}
-      onClick={toolsMounted ? undefined : () => {
-        setToolsMounted(true);
-        setToolsOpen(true);
-      }}
+      onClick={
+        toolsMounted
+          ? undefined
+          : () => {
+              setToolsMounted(true);
+              setToolsOpen(true);
+            }
+      }
     >
       <span>{t('工具')}</span>
       <ChevronDown size={14} aria-hidden="true" />
@@ -111,10 +123,14 @@ export function RecordHeader({
       aria-expanded={menuOpen}
       onPointerEnter={preloadMenu}
       onFocus={preloadMenu}
-      onClick={menuMounted ? undefined : () => {
-        setMenuMounted(true);
-        setMenuOpen(true);
-      }}
+      onClick={
+        menuMounted
+          ? undefined
+          : () => {
+              setMenuMounted(true);
+              setMenuOpen(true);
+            }
+      }
     >
       <Menu />
     </Button>
@@ -127,16 +143,15 @@ export function RecordHeader({
       data-detail={detail}
       data-compact-search={compact || undefined}
     >
-      <a
-        className="wordmark"
-        href="/"
-        aria-label={'Opuslin · ' + t('发现')}
-        onClick={goHome}
-      >
+      <a className="wordmark" href="/" aria-label={'Opuslin · ' + t('发现')} onClick={goHome}>
         <img src="/icons/opuslin-signature.svg" alt="Opuslin" width="146" height="35" />
       </a>
       <nav aria-label={t('工作空间')}>
-        <a href="/" aria-current={page === 'library' || page === 'picks' ? 'page' : undefined} onClick={goHome}>
+        <a
+          href="/"
+          aria-current={page === 'library' || page === 'picks' ? 'page' : undefined}
+          onClick={goHome}
+        >
           {t('发现')}
           <i aria-hidden="true" />
         </a>
@@ -223,88 +238,91 @@ export function RecordHeader({
           moreTrigger
         )}
       </div>
-      <form
-        className={'record-search' + (searchOpen ? ' is-open' : '')}
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (composingRef.current) return;
-          const trimmed = draft.trim();
-          if (submitSearch) submitSearch(trimmed);
-          else setQuery(trimmed);
-          if (compact && trimmed) setSearching(false);
-        }}
-      >
-        <Search aria-hidden="true" />
-        <Input
-          ref={searchRef}
-          name="q"
-          value={draft}
-          maxLength={100}
-          placeholder={searchLabel}
-          aria-label={searchLabel}
-          onCompositionStart={() => {
-            composingRef.current = true;
+      <search style={{ display: 'contents' }}>
+        <form
+          className={'record-search' + (searchOpen ? ' is-open' : '')}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (composingRef.current) return;
+            const trimmed = draft.trim();
+            if (submitSearch) submitSearch(trimmed);
+            else setQuery(trimmed);
+            if (compact && trimmed) setSearching(false);
           }}
-          onCompositionEnd={(e) => {
-            composingRef.current = false;
-            const next = e.currentTarget.value;
-            setDraft(next);
-            if (liveFilter) setQuery(next);
-          }}
-          onChange={(e) => {
-            const next = e.target.value;
-            setDraft(next);
-            if (liveFilter && !composingRef.current && !(e.nativeEvent as InputEvent | undefined)?.isComposing) {
-              setQuery(next);
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229)) {
-              e.preventDefault();
-              return;
-            }
-            if (e.key === 'Escape') {
+        >
+          <Search aria-hidden="true" />
+          <Input
+            ref={searchRef}
+            name="q"
+            value={draft}
+            maxLength={100}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
+            onCompositionStart={() => {
+              composingRef.current = true;
+            }}
+            onCompositionEnd={(e) => {
               composingRef.current = false;
-              setDraft('');
-              if (liveFilter) setQuery('');
-              setSearching(false);
-            }
-          }}
-        />
-        {draft ? (
-          <div className="record-search-actions">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t('清除搜索')}
-              onClick={() => {
+              const next = e.currentTarget.value;
+              setDraft(next);
+              if (liveFilter) setQuery(next);
+            }}
+            onChange={(e) => {
+              const next = e.target.value;
+              setDraft(next);
+              if (
+                liveFilter &&
+                !composingRef.current &&
+                !(e.nativeEvent as InputEvent | undefined)?.isComposing
+              ) {
+                setQuery(next);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (
+                e.key === 'Enter' &&
+                (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229)
+              ) {
+                e.preventDefault();
+                return;
+              }
+              if (e.key === 'Escape') {
                 composingRef.current = false;
                 setDraft('');
                 if (liveFilter) setQuery('');
-                searchRef.current?.focus();
-              }}
-            >
-              <X />
+                setSearching(false);
+              }
+            }}
+          />
+          {draft ? (
+            <div className="record-search-actions">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={t('清除搜索')}
+                onClick={() => {
+                  composingRef.current = false;
+                  setDraft('');
+                  if (liveFilter) setQuery('');
+                  searchRef.current?.focus();
+                }}
+              >
+                <X />
+              </Button>
+              <Button type="submit" size="sm" className="search-submit">
+                {t('搜索')}
+              </Button>
+            </div>
+          ) : (
+            <Button asChild variant="ghost" size="icon" className="search-identify">
+              <a href="/identify" aria-label={t('听音识曲')} title={t('听音识曲')}>
+                <Mic />
+              </a>
             </Button>
-            <Button type="submit" size="sm" className="search-submit">
-              {t('搜索')}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="search-identify"
-          >
-            <a href="/identify" aria-label={t('听音识曲')} title={t('听音识曲')}>
-              <Mic />
-            </a>
-          </Button>
-        )}
-      </form>
+          )}
+        </form>
+      </search>
     </header>
   );
 }

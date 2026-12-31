@@ -18,7 +18,9 @@ vi.mock('@/routes', () => {
   const GrandPianoStage = Object.assign(
     ({ className, onFallbackView }: { className?: string; onFallbackView?: () => void }) => (
       <div data-testid="mock-grand-stage" className={className}>
-        <button type="button" onClick={onFallbackView}>fallback-to-score</button>
+        <button type="button" onClick={onFallbackView}>
+          fallback-to-score
+        </button>
       </div>
     ),
     { preload: () => grandPianoPreload() },
@@ -27,7 +29,9 @@ vi.mock('@/routes', () => {
 });
 
 vi.mock('@/components/music/PlaybackKeyboard', () => ({
-  PlaybackKeyboard: () => <div data-testid="mock-playback-keyboard" className="playback-keyboard" />,
+  PlaybackKeyboard: () => (
+    <div data-testid="mock-playback-keyboard" className="playback-keyboard" />
+  ),
 }));
 
 import { ScoreReaderShell } from '@/components/music/ScoreReaderShell';
@@ -37,6 +41,45 @@ import { useReaderTopOffset } from '@/components/music/useReaderTopOffset';
 const fakeMidi = {} as Midi;
 const fakeNotes: SimpleNote[] = [{ p: 60, s: 0, d: 1, v: 80, ch: 0 }];
 const fakeBars = [{ start: 0 }, { start: 2 }];
+
+function OffsetHarness({
+  enabled,
+  dep = 0,
+  topValue = 120.4,
+}: {
+  enabled: boolean;
+  dep?: number;
+  topValue?: number;
+}) {
+  const reader = useRef<HTMLDivElement>(null);
+  useReaderTopOffset(reader, enabled, [dep]);
+  return (
+    <div data-testid="outer">
+      <div data-testid="desk">
+        <div
+          data-testid="reader"
+          ref={(el) => {
+            reader.current = el;
+            if (el) {
+              el.getBoundingClientRect = () =>
+                ({
+                  top: topValue,
+                  left: 0,
+                  right: 0,
+                  bottom: topValue + 200,
+                  width: 360,
+                  height: 200,
+                  x: 0,
+                  y: topValue,
+                  toJSON: () => {},
+                }) as DOMRect;
+            }
+          }}
+        />
+      </div>
+    </div>
+  );
+}
 
 describe('useReaderTopOffset', () => {
   let resizeCallbacks: ResizeObserverCallback[] = [];
@@ -84,35 +127,6 @@ describe('useReaderTopOffset', () => {
     }
   });
 
-  function OffsetHarness({
-    enabled,
-    dep = 0,
-    topValue = 120.4,
-  }: {
-    enabled: boolean;
-    dep?: number;
-    topValue?: number;
-  }) {
-    const reader = useRef<HTMLDivElement>(null);
-    useReaderTopOffset(reader, enabled, [dep]);
-    return (
-      <div data-testid="outer">
-        <div data-testid="desk">
-          <div
-            data-testid="reader"
-            ref={(el) => {
-              reader.current = el;
-              if (el) {
-                el.getBoundingClientRect = () =>
-                  ({ top: topValue, left: 0, right: 0, bottom: topValue + 200, width: 360, height: 200, x: 0, y: topValue, toJSON: () => {} }) as DOMRect;
-              }
-            }}
-          />
-        </div>
-      </div>
-    );
-  }
-
   it('sets --reader-top on both desktop and mobile viewports, observes desk and desk.parentElement, and cleans up on unmount', () => {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 40 });
     const removeListenerSpy = vi.spyOn(window, 'removeEventListener');
@@ -136,7 +150,9 @@ describe('useReaderTopOffset', () => {
     // Re-measure on ResizeObserver callback
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 70 });
     act(() => {
-      resizeCallbacks.forEach((cb) => cb([], {} as ResizeObserver));
+      for (const cb of resizeCallbacks) {
+        cb([], {} as ResizeObserver);
+      }
     });
     expect(readerEl.style.getPropertyValue('--reader-top')).toBe('190px');
 
@@ -276,8 +292,16 @@ describe('ScoreReaderShell', () => {
         playing={false}
         bookTitle="Nocturne"
         scoreFallback={<p role="alert">随奏谱加载失败。</p>}
-        waterfallFallback={<div className="desk-roll-wait" role="alert">瀑布加载失败</div>}
-        grandFallback={<div className="desk-roll-wait" role="alert">钢琴加载失败</div>}
+        waterfallFallback={
+          <div className="desk-roll-wait" role="alert">
+            瀑布加载失败
+          </div>
+        }
+        grandFallback={
+          <div className="desk-roll-wait" role="alert">
+            钢琴加载失败
+          </div>
+        }
       />,
     );
 
@@ -485,7 +509,9 @@ describe('ScoreReaderShell', () => {
     expect(screen.getByTestId('score-panel')).toBeInTheDocument();
     expect(screen.queryByTestId('mock-playback-keyboard')).not.toBeInTheDocument();
     // Waterfall appears before score book in DOM order
-    expect(roll.compareDocumentPosition(scoreBook!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      roll.compareDocumentPosition(scoreBook!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     // Harmony controls & footer remain intact in split mode
     expect(screen.getByRole('button', { name: '和声' })).toHaveAttribute('aria-pressed', 'true');
@@ -520,6 +546,36 @@ describe('ScoreReaderShell', () => {
   });
 });
 
+function SplitTriggerHarness({ hideTrigger = false }: { hideTrigger?: boolean }) {
+  const { expanded, trigger, exitTrigger, toggle } = useReaderFullscreen();
+  return (
+    <div data-testid="reader" data-expanded={String(expanded)}>
+      {!hideTrigger && (
+        <button type="button" ref={trigger} onClick={toggle}>
+          Enter fullscreen
+        </button>
+      )}
+      {expanded && (
+        <button type="button" ref={exitTrigger} onClick={toggle}>
+          Exit fullscreen
+        </button>
+      )}
+    </div>
+  );
+}
+
+function SingleTriggerHarness() {
+  const { expanded, trigger, toggle } = useReaderFullscreen();
+  return (
+    <div data-testid="reader" data-expanded={String(expanded)}>
+      <button type="button" ref={trigger} onClick={toggle}>
+        {expanded ? 'Exit fullscreen' : 'Enter fullscreen'}
+      </button>
+      <button type="button">Inner control</button>
+    </div>
+  );
+}
+
 describe('useReaderFullscreen', () => {
   let originalFullscreenEnabled: PropertyDescriptor | undefined;
   let originalFullscreenElement: PropertyDescriptor | undefined;
@@ -547,36 +603,6 @@ describe('useReaderFullscreen', () => {
     document.documentElement.requestFullscreen = originalRequestFullscreen;
     document.exitFullscreen = originalExitFullscreen;
   });
-
-  function SplitTriggerHarness({ hideTrigger = false }: { hideTrigger?: boolean }) {
-    const { expanded, trigger, exitTrigger, toggle } = useReaderFullscreen();
-    return (
-      <div data-testid="reader" data-expanded={String(expanded)}>
-        {!hideTrigger && (
-          <button type="button" ref={trigger} onClick={toggle}>
-            Enter fullscreen
-          </button>
-        )}
-        {expanded && (
-          <button type="button" ref={exitTrigger} onClick={toggle}>
-            Exit fullscreen
-          </button>
-        )}
-      </div>
-    );
-  }
-
-  function SingleTriggerHarness() {
-    const { expanded, trigger, toggle } = useReaderFullscreen();
-    return (
-      <div data-testid="reader" data-expanded={String(expanded)}>
-        <button type="button" ref={trigger} onClick={toggle}>
-          {expanded ? 'Exit fullscreen' : 'Enter fullscreen'}
-        </button>
-        <button type="button">Inner control</button>
-      </div>
-    );
-  }
 
   it('does not steal focus on initial mount', () => {
     render(

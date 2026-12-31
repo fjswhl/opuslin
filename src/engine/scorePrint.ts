@@ -63,7 +63,8 @@ export async function renderPaper(
       images.push(
         await new Promise<Blob>((resolve, reject) =>
           canvas.toBlob(
-            (blob) => (blob?.type === 'image/jpeg' ? resolve(blob) : reject(Error('Image encoding failed'))),
+            (blob) =>
+              blob?.type === 'image/jpeg' ? resolve(blob) : reject(Error('Image encoding failed')),
             'image/jpeg',
             0.96,
           ),
@@ -132,7 +133,13 @@ export function scorePdf({ paper, images }: PrintedScore) {
   const start = cursor;
   append('xref\n0 ' + (positions.length + 1) + '\n0000000000 65535 f \n');
   for (const position of positions) append(String(position).padStart(10, '0') + ' 00000 n \n');
-  append('trailer\n<< /Root 1 0 R /Size ' + (positions.length + 1) + ' >>\nstartxref\n' + start + '\n%%EOF\n');
+  append(
+    'trailer\n<< /Root 1 0 R /Size ' +
+      (positions.length + 1) +
+      ' >>\nstartxref\n' +
+      start +
+      '\n%%EOF\n',
+  );
   return new Blob(chunks, { type: 'application/pdf' });
 }
 
@@ -148,7 +155,9 @@ export async function printScore({ paper, images }: PrintedScore, signal: AbortS
   const urls = images.map((img) => URL.createObjectURL(img));
   function clear() {
     host.remove();
-    urls.forEach((url) => URL.revokeObjectURL(url));
+    urls.forEach((url) => {
+      URL.revokeObjectURL(url);
+    });
     window.removeEventListener('afterprint', clear);
   }
   try {

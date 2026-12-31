@@ -24,7 +24,15 @@ export type DurationBucket = '<1s' | '1-3s' | '3-10s' | '10-30s' | '>30s';
 export type ResultCountBucket = '0' | '1-5' | '6-20' | '20+';
 
 const SHARE_ROUTE_RE = /(\/(?:studio|p)\/)[0-9a-f]{32}(?![0-9a-f])/gi;
-const SAFE_QUERY_PARAMS = new Set(['t', 'composer', 'collection', 'genre', 'period', 'view', 'goal']);
+const SAFE_QUERY_PARAMS = new Set([
+  't',
+  'composer',
+  'collection',
+  'genre',
+  'period',
+  'view',
+  'goal',
+]);
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const MAX_SESSION_EXCEPTIONS = 10;
 
@@ -71,7 +79,10 @@ export function sanitizeTextForException(text: string): string {
     .replace(SHARE_ROUTE_RE, '$1:share')
     .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [token]')
     .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[email]')
-    .replace(/(?:file:\/\/\/[^\s)'"]+|[A-Za-z]:\\[^\s)'"]+|\/(?:Users|home)\/[^\s)'"]+)/g, '[path]');
+    .replace(
+      /(?:file:\/\/\/[^\s)'"]+|[A-Za-z]:\\[^\s)'"]+|\/(?:Users|home)\/[^\s)'"]+)/g,
+      '[path]',
+    );
 }
 
 export function sanitizeSearchQuery(raw: string): string | undefined {
@@ -138,8 +149,10 @@ export function sanitizeEvent(event: CaptureResult | null): CaptureResult | null
         const stack = item.stacktrace as { frames?: Array<Record<string, unknown>> } | undefined;
         if (Array.isArray(stack?.frames)) {
           for (const frame of stack.frames) {
-            if (typeof frame.filename === 'string') frame.filename = sanitizeTextForException(frame.filename);
-            if (typeof frame.abs_path === 'string') frame.abs_path = sanitizeTextForException(frame.abs_path);
+            if (typeof frame.filename === 'string')
+              frame.filename = sanitizeTextForException(frame.filename);
+            if (typeof frame.abs_path === 'string')
+              frame.abs_path = sanitizeTextForException(frame.abs_path);
           }
         }
       }
@@ -148,10 +161,13 @@ export function sanitizeEvent(event: CaptureResult | null): CaptureResult | null
   return event;
 }
 
-export function isPrivacyOptedOut(nav: Navigator | undefined = typeof navigator !== 'undefined' ? navigator : undefined): boolean {
+export function isPrivacyOptedOut(
+  nav: Navigator | undefined = typeof navigator !== 'undefined' ? navigator : undefined,
+): boolean {
   if (!nav) return true;
   if (nav.doNotTrack === '1') return true;
-  if ((nav as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true) return true;
+  if ((nav as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true)
+    return true;
   if (nav.webdriver === true) return true;
   return false;
 }
@@ -187,7 +203,11 @@ function captureErrorSafe(error: unknown, source: 'window_error' | 'unhandled_re
   const err =
     error instanceof Error
       ? error
-      : new Error(sanitizeTextForException(typeof error === 'string' ? error : String(error ?? 'Unknown error')));
+      : new Error(
+          sanitizeTextForException(
+            typeof error === 'string' ? error : String(error ?? 'Unknown error'),
+          ),
+        );
   try {
     client.captureException(err, { error_source: source });
   } catch {
@@ -248,7 +268,8 @@ export async function dispatchCommand(cmd: QueuedAnalyticsCommand) {
         for (const [k, v] of Object.entries(cmd.properties)) {
           if (v === undefined) continue;
           if (k === '_bytes' && typeof v === 'number') cleaned.size_bucket = sizeBucket(v);
-          else if (k === '_durationMs' && typeof v === 'number') cleaned.duration_bucket = durationBucket(v);
+          else if (k === '_durationMs' && typeof v === 'number')
+            cleaned.duration_bucket = durationBucket(v);
           else cleaned[k] = v;
         }
       }
@@ -259,7 +280,10 @@ export async function dispatchCommand(cmd: QueuedAnalyticsCommand) {
   }
 }
 
-export async function bootRuntime(locale: string, pending: QueuedAnalyticsCommand[]): Promise<typeof dispatchCommand | null> {
+export async function bootRuntime(
+  locale: string,
+  pending: QueuedAnalyticsCommand[],
+): Promise<typeof dispatchCommand | null> {
   currentLocale = locale;
   if (client) return dispatchCommand;
   if (loading || !shouldEnableAnalytics()) return null;
@@ -303,13 +327,18 @@ export async function bootRuntime(locale: string, pending: QueuedAnalyticsComman
     if (!initialized && typeof window !== 'undefined') {
       initialized = true;
       window.addEventListener('error', (event) => {
-        if (event.error || event.message) captureErrorSafe(event.error ?? event.message, 'window_error');
+        if (event.error || event.message)
+          captureErrorSafe(event.error ?? event.message, 'window_error');
       });
       window.addEventListener('unhandledrejection', (event) => {
         captureErrorSafe(event.reason, 'unhandled_rejection');
       });
       window.addEventListener('appinstalled', () => {
-        void dispatchCommand({ type: 'capture', event: 'pwa_installed', properties: { app_host: window.location.hostname } });
+        void dispatchCommand({
+          type: 'capture',
+          event: 'pwa_installed',
+          properties: { app_host: window.location.hostname },
+        });
       });
     }
     while (pending.length) {

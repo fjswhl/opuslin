@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   AlertCircle,
   LoaderCircle,
@@ -12,9 +12,24 @@ import {
   SkipForward,
   Square,
 } from 'lucide-react';
-import { isChineseLocale, showsLocalizedComposer, t, useLocale, type Locale, type MessageKey } from '../i18n';
+import {
+  isChineseLocale,
+  showsLocalizedComposer,
+  t,
+  useLocale,
+  type Locale,
+  type MessageKey,
+} from '../i18n';
 import { useSpaceShortcut } from '../lib/spaceShortcut';
-import { HOME_PATH, canonicalPathname, currentUrl, editorHref, isPublicScoreId, linkUrl, standRoute } from '../navigation';
+import {
+  HOME_PATH,
+  canonicalPathname,
+  currentUrl,
+  editorHref,
+  isPublicScoreId,
+  linkUrl,
+  standRoute,
+} from '../navigation';
 import {
   getPlaybackDuration,
   getPlaybackTime,
@@ -117,7 +132,7 @@ function PlayerTimeline({
   const pendingSeekRef = useRef<number | null>(null);
   const syncRef = useRef<((force?: boolean) => void) | null>(null);
 
-  const commitScrub = () => {
+  const commitScrub = useCallback(() => {
     if (!isScrubbingRef.current) return;
     isScrubbingRef.current = false;
     const target = pendingSeekRef.current;
@@ -127,16 +142,17 @@ function PlayerTimeline({
     } else {
       syncRef.current?.(true);
     }
-  };
+  }, []);
 
-  const cancelScrub = () => {
+  const cancelScrub = useCallback(() => {
     if (!isScrubbingRef.current) return;
     isScrubbingRef.current = false;
     pendingSeekRef.current = null;
     syncRef.current?.(true);
-  };
+  }, []);
 
   useEffect(() => {
+    void pieceKey;
     return () => {
       isScrubbingRef.current = false;
       pendingSeekRef.current = null;
@@ -152,9 +168,10 @@ function PlayerTimeline({
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
     };
-  }, []);
+  }, [commitScrub, cancelScrub]);
 
   useEffect(() => {
+    void pieceKey;
     let timer = 0;
     let lastMax = '';
     let lastVal = '';
@@ -225,7 +242,9 @@ function PlayerTimeline({
 
   return (
     <div className="player-timeline sample-progress">
-      <span ref={nowRef} id="timeTxt">0:00</span>
+      <span ref={nowRef} id="timeTxt">
+        0:00
+      </span>
       <Slider
         ref={sliderRef}
         id="seekSlider"
@@ -253,7 +272,8 @@ function PlayerTimeline({
             }
             if (nowRef.current) {
               const previewText = clock(clamped);
-              if (nowRef.current.textContent !== previewText) nowRef.current.textContent = previewText;
+              if (nowRef.current.textContent !== previewText)
+                nowRef.current.textContent = previewText;
             }
             return;
           }
@@ -297,20 +317,19 @@ export function PlayerBar({
 
   const displayTitle = resolveDisplayTitle(activePiece, locale);
   const displayArtist = resolveDisplayArtist(activePiece, locale);
-  const subtitleParts = activeView && activePiece?.trackLabel
-    ? [activePiece.trackLabel, activePiece.keyBadge]
-    : [displayArtist, activePiece?.opus || activePiece?.trackLabel, activePiece?.keyBadge];
+  const subtitleParts =
+    activeView && activePiece?.trackLabel
+      ? [activePiece.trackLabel, activePiece.keyBadge]
+      : [displayArtist, activePiece?.opus || activePiece?.trackLabel, activePiece?.keyBadge];
   const displaySubtitle = subtitleParts.filter(Boolean).join(' · ');
 
   const curUrl = currentUrl();
   const curPath = canonicalPathname(location.pathname);
   const safeReturnHref =
-    returnHref && returnHref !== curUrl && returnHref !== curPath
-      ? returnHref
-      : HOME_PATH;
+    returnHref && returnHref !== curUrl && returnHref !== curPath ? returnHref : HOME_PATH;
   const linkHref = activeView
     ? safeReturnHref
-    : (activePiece?.href || editorHref(activePiece?.scoreId));
+    : activePiece?.href || editorHref(activePiece?.scoreId);
 
   const coverIndex = activePiece?.coverIndex;
   const jacketProps =
@@ -360,12 +379,11 @@ export function PlayerBar({
   };
 
   return (
-    <div
+    <section
       className="record-bar player"
       data-playing={playing}
       data-active-view={activeView ? 'true' : undefined}
       data-tracks={hasQueue ? 'true' : undefined}
-      role="region"
       aria-label={t('唱片播放器')}
     >
       {failed && (
@@ -466,6 +484,6 @@ export function PlayerBar({
         playing={playing}
         initialDuration={duration}
       />
-    </div>
+    </section>
   );
 }

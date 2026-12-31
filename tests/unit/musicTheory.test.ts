@@ -1,12 +1,7 @@
 import { Midi } from '@tonejs/midi';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import {
-  analyzeHarmony,
-  keyNames,
-  readLilyChords,
-  readWrittenChord,
-} from '@/engine/harmony';
+import { analyzeHarmony, keyNames, readLilyChords, readWrittenChord } from '@/engine/harmony';
 import { interval } from '@/engine/keyInterval';
 import {
   changedKey,
@@ -19,7 +14,11 @@ import {
 } from '@/engine/modes';
 import { pitchRange, suggestions, type Edition } from '@/engine/transpose';
 
-function makeMidiWithKey(key: string, scale: 'major' | 'minor' = 'major', notes: { midi: number; ticks: number; durationTicks: number }[] = []): Midi {
+function makeMidiWithKey(
+  key: string,
+  scale: 'major' | 'minor' = 'major',
+  notes: { midi: number; ticks: number; durationTicks: number }[] = [],
+): Midi {
   const midi = new Midi();
   midi.header.keySignatures.push({ key, scale, ticks: 0 });
   const track = midi.addTrack();

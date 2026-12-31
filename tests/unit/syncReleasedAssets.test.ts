@@ -24,11 +24,21 @@ const noopLogger = { log: () => {}, warn: () => {}, error: () => {} };
 
 describe('ETag normalization and comparison', () => {
   it('normalizes quoted, weak, uppercase, and whitespace-padded ETags', () => {
-    expect(normalizeEtag('"465a8bc6fdefd85c72214b2703dfbdfb"')).toBe('465a8bc6fdefd85c72214b2703dfbdfb');
-    expect(normalizeEtag('W/"465a8bc6fdefd85c72214b2703dfbdfb"')).toBe('465a8bc6fdefd85c72214b2703dfbdfb');
-    expect(normalizeEtag('w/"465A8BC6FDEFD85C72214B2703DFBDFB"')).toBe('465A8BC6FDEFD85C72214B2703DFBDFB');
-    expect(normalizeEtag('  "23ee68e16f161f68ec13c725fa17520c"  ')).toBe('23ee68e16f161f68ec13c725fa17520c');
-    expect(normalizeEtag('23ee68e16f161f68ec13c725fa17520c')).toBe('23ee68e16f161f68ec13c725fa17520c');
+    expect(normalizeEtag('"465a8bc6fdefd85c72214b2703dfbdfb"')).toBe(
+      '465a8bc6fdefd85c72214b2703dfbdfb',
+    );
+    expect(normalizeEtag('W/"465a8bc6fdefd85c72214b2703dfbdfb"')).toBe(
+      '465a8bc6fdefd85c72214b2703dfbdfb',
+    );
+    expect(normalizeEtag('w/"465A8BC6FDEFD85C72214B2703DFBDFB"')).toBe(
+      '465A8BC6FDEFD85C72214B2703DFBDFB',
+    );
+    expect(normalizeEtag('  "23ee68e16f161f68ec13c725fa17520c"  ')).toBe(
+      '23ee68e16f161f68ec13c725fa17520c',
+    );
+    expect(normalizeEtag('23ee68e16f161f68ec13c725fa17520c')).toBe(
+      '23ee68e16f161f68ec13c725fa17520c',
+    );
   });
 
   it('returns null for missing or empty ETags', () => {
@@ -50,7 +60,9 @@ describe('ETag normalization and comparison', () => {
     expect(isMatchingEtag('"3e18800659df6bdc664d041fa1d4ed56"', rev)).toBe(false);
     // Multipart ETag containing a hyphen must always be treated as stale
     expect(isMatchingEtag(`"${rev}-12"`, rev)).toBe(false);
-    expect(isMatchingEtag('"23ee68e16f161f68ec13c725fa17520c-8"', '23ee68e16f161f68ec13c725fa17520c-8')).toBe(false);
+    expect(
+      isMatchingEtag('"23ee68e16f161f68ec13c725fa17520c-8"', '23ee68e16f161f68ec13c725fa17520c-8'),
+    ).toBe(false);
     // Missing / empty
     expect(isMatchingEtag(null, rev)).toBe(false);
     expect(isMatchingEtag('""', rev)).toBe(false);
@@ -155,7 +167,9 @@ describe('Remote HEAD probe and sync behavior', () => {
       res.end();
     });
 
-    await new Promise<void>((resolveListen) => server.listen(0, '127.0.0.1', () => resolveListen()));
+    await new Promise<void>((resolveListen) =>
+      server.listen(0, '127.0.0.1', () => resolveListen()),
+    );
     const { port } = server.address() as AddressInfo;
     const origin = `http://127.0.0.1:${port}`;
 
@@ -238,7 +252,10 @@ describe('Remote HEAD probe and sync behavior', () => {
         },
         {
           command: 'node_modules/.bin/wrangler',
-          args: buildWranglerPutArgs(assets[0], join(tempDir, 'soundfonts', 'abbey_steinway_d.sf3')),
+          args: buildWranglerPutArgs(
+            assets[0],
+            join(tempDir, 'soundfonts', 'abbey_steinway_d.sf3'),
+          ),
         },
       ]);
     } finally {
@@ -251,13 +268,18 @@ describe('Remote HEAD probe and sync behavior', () => {
     const tempDir = await mkdtemp(join(tmpdir(), 'opuslin-asset-md5-'));
     try {
       const commands: string[] = [];
-      const fetchMock = vi.fn(async () => new Response(null, { status: 404 })) as unknown as typeof fetch;
+      const fetchMock = vi.fn(
+        async () => new Response(null, { status: 404 }),
+      ) as unknown as typeof fetch;
       const runCmd = vi.fn(async (command: string, args: string[]) => {
         commands.push(command);
         if (command === 'gh') {
           const dirIndex = args.indexOf('--dir');
           const patternIndex = args.indexOf('--pattern');
-          await writeFile(join(args[dirIndex + 1], args[patternIndex + 1]), Buffer.from('corrupt-payload'));
+          await writeFile(
+            join(args[dirIndex + 1], args[patternIndex + 1]),
+            Buffer.from('corrupt-payload'),
+          );
         }
       });
 
@@ -335,6 +357,8 @@ describe('deploy.yml workflow invariants', () => {
     expect(workflow).not.toContain('transkunBackbone');
     expect(workflow).toContain('run: node scripts/sync-released-assets.mjs');
     expect(workflow).toContain('run: node scripts/sync-released-assets.mjs --publish');
-    expect(workflow).toContain("PIANORA_PACK_ORIGIN: ${{ vars.VITE_R2_PUBLIC_ORIGIN || 'https://opuslin.uk' }}");
+    expect(workflow).toContain(
+      "PIANORA_PACK_ORIGIN: ${{ vars.VITE_R2_PUBLIC_ORIGIN || 'https://opuslin.uk' }}",
+    );
   });
 });

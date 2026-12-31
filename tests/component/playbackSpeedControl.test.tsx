@@ -14,9 +14,7 @@ afterEach(() => {
 describe('PlaybackSpeedControl component', () => {
   it('opens popover, applies presets and 5% slider steps, and resets to 1.0x in one click', async () => {
     const onRateChange = vi.fn();
-    const { rerender } = render(
-      <PlaybackSpeedControl rate={1.0} onRateChange={onRateChange} />,
-    );
+    const { rerender } = render(<PlaybackSpeedControl rate={1.0} onRateChange={onRateChange} />);
 
     const trigger = screen.getByRole('button', { name: /1\.0x/ });
     expect(trigger).toBeTruthy();

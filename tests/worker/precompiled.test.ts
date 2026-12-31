@@ -40,24 +40,46 @@ describe('catalog/precompiled helpers', () => {
     expect(PRECOMPILED_OBJECT_PREFIX).toBe('catalog/precompiled/');
 
     expect(precompiledSheetKey(HASH_A, 'wide')).toBe(`catalog/precompiled/s1/${HASH_A}.wide.bin`);
-    expect(precompiledSheetKey(HASH_A, 'compact')).toBe(`catalog/precompiled/s1/${HASH_A}.compact.bin`);
-    expect(precompiledSheetKey(HASH_A, 'wide', 's3')).toBe(`catalog/precompiled/s3/${HASH_A}.wide.bin`);
+    expect(precompiledSheetKey(HASH_A, 'compact')).toBe(
+      `catalog/precompiled/s1/${HASH_A}.compact.bin`,
+    );
+    expect(precompiledSheetKey(HASH_A, 'wide', 's3')).toBe(
+      `catalog/precompiled/s3/${HASH_A}.wide.bin`,
+    );
 
     expect(precompiledXmlSheetKey(HASH_A, 'wide')).toBe(`catalog/precompiled/s2/${HASH_A}.wide.br`);
-    expect(precompiledXmlSheetKey(HASH_A, 'compact')).toBe(`catalog/precompiled/s2/${HASH_A}.compact.br`);
-    expect(precompiledXmlSheetKey(HASH_A, 'compact', 's4')).toBe(`catalog/precompiled/s4/${HASH_A}.compact.br`);
+    expect(precompiledXmlSheetKey(HASH_A, 'compact')).toBe(
+      `catalog/precompiled/s2/${HASH_A}.compact.br`,
+    );
+    expect(precompiledXmlSheetKey(HASH_A, 'compact', 's4')).toBe(
+      `catalog/precompiled/s4/${HASH_A}.compact.br`,
+    );
 
     expect(precompiledPlaybackKey(HASH_A)).toBe(`catalog/precompiled/p1/${HASH_A}.playback.bin`);
-    expect(precompiledPlaybackKey(HASH_A, 'p2')).toBe(`catalog/precompiled/p2/${HASH_A}.playback.bin`);
+    expect(precompiledPlaybackKey(HASH_A, 'p2')).toBe(
+      `catalog/precompiled/p2/${HASH_A}.playback.bin`,
+    );
 
-    expect(precompiledSheetUrl(HASH_B, 'wide')).toBe(`/api/catalog/precompiled/s1/${HASH_B}.wide.bin`);
-    expect(precompiledSheetUrl(HASH_B, 'compact', 's3')).toBe(`/api/catalog/precompiled/s3/${HASH_B}.compact.bin`);
+    expect(precompiledSheetUrl(HASH_B, 'wide')).toBe(
+      `/api/catalog/precompiled/s1/${HASH_B}.wide.bin`,
+    );
+    expect(precompiledSheetUrl(HASH_B, 'compact', 's3')).toBe(
+      `/api/catalog/precompiled/s3/${HASH_B}.compact.bin`,
+    );
 
-    expect(precompiledXmlSheetUrl(HASH_B, 'wide')).toBe(`/api/catalog/precompiled/s2/${HASH_B}.wide.br`);
-    expect(precompiledXmlSheetUrl(HASH_B, 'compact', 's4')).toBe(`/api/catalog/precompiled/s4/${HASH_B}.compact.br`);
+    expect(precompiledXmlSheetUrl(HASH_B, 'wide')).toBe(
+      `/api/catalog/precompiled/s2/${HASH_B}.wide.br`,
+    );
+    expect(precompiledXmlSheetUrl(HASH_B, 'compact', 's4')).toBe(
+      `/api/catalog/precompiled/s4/${HASH_B}.compact.br`,
+    );
 
-    expect(precompiledPlaybackUrl(HASH_B)).toBe(`/api/catalog/precompiled/p1/${HASH_B}.playback.bin`);
-    expect(precompiledPlaybackUrl(HASH_B, 'p2')).toBe(`/api/catalog/precompiled/p2/${HASH_B}.playback.bin`);
+    expect(precompiledPlaybackUrl(HASH_B)).toBe(
+      `/api/catalog/precompiled/p1/${HASH_B}.playback.bin`,
+    );
+    expect(precompiledPlaybackUrl(HASH_B, 'p2')).toBe(
+      `/api/catalog/precompiled/p2/${HASH_B}.playback.bin`,
+    );
   });
 
   it('parses valid catalog score URLs and rejects unsupported extensions or malformed paths', () => {
@@ -148,9 +170,30 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     const env = { CATALOG: db, BIG_FILES: r2 };
     const ctx = createExecutionContext();
 
-    const wideJson = JSON.stringify({ v: 's1', hash: HASH_A, kind: 'wide', format: 'ly', pages: ['<svg data-row-ink="1"></svg>'] });
-    const compactJson = JSON.stringify({ v: 's1', hash: HASH_A, kind: 'compact', format: 'xml', pages: ['<svg></svg>'], layout: { pages: [{}], rows: [{}], measures: [{}] } });
-    const playbackJson = JSON.stringify({ v: 'p1', hash: HASH_A, midiBase64: 'TVRoZA==', expressionText: 'e', ornamentText: '', rawAnnotations: [], writtenChords: [] });
+    const wideJson = JSON.stringify({
+      v: 's1',
+      hash: HASH_A,
+      kind: 'wide',
+      format: 'ly',
+      pages: ['<svg data-row-ink="1"></svg>'],
+    });
+    const compactJson = JSON.stringify({
+      v: 's1',
+      hash: HASH_A,
+      kind: 'compact',
+      format: 'xml',
+      pages: ['<svg></svg>'],
+      layout: { pages: [{}], rows: [{}], measures: [{}] },
+    });
+    const playbackJson = JSON.stringify({
+      v: 'p1',
+      hash: HASH_A,
+      midiBase64: 'TVRoZA==',
+      expressionText: 'e',
+      ornamentText: '',
+      rawAnnotations: [],
+      writtenChords: [],
+    });
 
     const wideBytes = gzipSync(Buffer.from(wideJson, 'utf8'));
     const compactBytes = gzipSync(Buffer.from(compactJson, 'utf8'));
@@ -161,9 +204,24 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     await r2.put(precompiledPlaybackKey(HASH_A), playbackBytes);
 
     const cases = [
-      { url: precompiledSheetUrl(HASH_A, 'wide'), expectedEtag: `"s1-${HASH_A}-wide"`, expectedBytes: wideBytes, expectedJson: wideJson },
-      { url: precompiledSheetUrl(HASH_A, 'compact'), expectedEtag: `"s1-${HASH_A}-compact"`, expectedBytes: compactBytes, expectedJson: compactJson },
-      { url: precompiledPlaybackUrl(HASH_A), expectedEtag: `"p1-${HASH_A}-playback"`, expectedBytes: playbackBytes, expectedJson: playbackJson },
+      {
+        url: precompiledSheetUrl(HASH_A, 'wide'),
+        expectedEtag: `"s1-${HASH_A}-wide"`,
+        expectedBytes: wideBytes,
+        expectedJson: wideJson,
+      },
+      {
+        url: precompiledSheetUrl(HASH_A, 'compact'),
+        expectedEtag: `"s1-${HASH_A}-compact"`,
+        expectedBytes: compactBytes,
+        expectedJson: compactJson,
+      },
+      {
+        url: precompiledPlaybackUrl(HASH_A),
+        expectedEtag: `"p1-${HASH_A}-playback"`,
+        expectedBytes: playbackBytes,
+        expectedJson: playbackJson,
+      },
     ];
 
     for (const c of cases) {
@@ -172,7 +230,9 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
       expect(res.headers.get('content-type')).toBe('application/octet-stream');
       expect(res.headers.get('content-length')).toBe(String(c.expectedBytes.byteLength));
       expect(res.headers.get('content-encoding')).toBeNull();
-      expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+      expect(res.headers.get('cache-control')).toBe(
+        'public, max-age=31536000, immutable, no-transform',
+      );
       expect(res.headers.get('content-security-policy')).toBe("sandbox; default-src 'none'");
       expect(res.headers.get('x-content-type-options')).toBe('nosniff');
       expect(res.headers.get('cross-origin-resource-policy')).toBe('same-origin');
@@ -196,7 +256,9 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(headWarm.headers.get('content-type')).toBe('application/octet-stream');
     expect(headWarm.headers.get('content-length')).toBe(String(wideBytes.byteLength));
     expect(headWarm.headers.get('etag')).toBe(`"s1-${HASH_A}-wide"`);
-    expect(headWarm.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(headWarm.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
 
     // Cold HEAD populates edge cache cleanly so subsequent GET serves full payload without hitting R2 again
     clearWorkerCache();
@@ -339,7 +401,9 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
       expect(res304.status, inm).toBe(304);
       expect(res304.body).toBeNull();
       expect(res304.headers.get('etag')).toBe(etag);
-      expect(res304.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+      expect(res304.headers.get('cache-control')).toBe(
+        'public, max-age=31536000, immutable, no-transform',
+      );
       expect(res304.headers.get('x-content-type-options')).toBe('nosniff');
       expect(res304.headers.get('cross-origin-resource-policy')).toBe('same-origin');
       expect(res304.headers.get('content-type')).toBeNull();
@@ -372,7 +436,9 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(warm304.status).toBe(304);
     expect(warm304.body).toBeNull();
     expect(warm304.headers.get('etag')).toBe(etag);
-    expect(warm304.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(warm304.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(headSpy).toHaveBeenCalledTimes(0);
     expect(getSpy).toHaveBeenCalledTimes(0);
   });
@@ -496,7 +562,9 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(cold304.body).toBeNull();
     expect(cold304.headers.get('etag')).toBe(expectedEtag);
     expect(cold304.headers.get('vary')).toBe('Accept-Encoding');
-    expect(cold304.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(cold304.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(headSpy).toHaveBeenCalledTimes(1);
     expect(getSpy).toHaveBeenCalledTimes(0);
 
@@ -511,7 +579,9 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(res200.headers.get('content-encoding')).toBe('br');
     expect(res200.headers.get('content-length')).toBe(String(xmlBr.byteLength));
     expect(res200.headers.get('vary')).toBe('Accept-Encoding');
-    expect(res200.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(res200.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(res200.headers.get('content-security-policy')).toBe("sandbox; default-src 'none'");
     expect(res200.headers.get('x-content-type-options')).toBe('nosniff');
     expect(res200.headers.get('cross-origin-resource-policy')).toBe('same-origin');
@@ -646,7 +716,9 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(coldRes.headers.get('content-length')).toBe(String(xmlBr.byteLength));
     expect(coldRes.headers.get('vary')).toBe('Accept-Encoding');
     expect(coldRes.headers.get('etag')).toBe(expectedEtag);
-    expect(coldRes.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(coldRes.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(coldRes.headers.get('content-security-policy')).toBe("sandbox; default-src 'none'");
     expect(coldRes.headers.get('x-content-type-options')).toBe('nosniff');
     expect(coldRes.headers.get('cross-origin-resource-policy')).toBe('same-origin');
@@ -655,7 +727,12 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(brotliDecompressSync(coldBytes).toString('utf8')).toBe(xmlJson);
     await ctx.flush();
 
-    expect(responseInits.some((entry) => entry.status === 200 && entry.encodeBody === 'manual' && entry.contentEncoding === 'br')).toBe(true);
+    expect(
+      responseInits.some(
+        (entry) =>
+          entry.status === 200 && entry.encodeBody === 'manual' && entry.contentEncoding === 'br',
+      ),
+    ).toBe(true);
     expect(putSpy).toHaveBeenCalledTimes(1);
     const [putKeyArg, putResArg] = putSpy.mock.calls[0];
     expect(putKeyArg instanceof Request ? putKeyArg.url : String(putKeyArg)).toBe(cacheKeyUrl);
@@ -665,7 +742,9 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(putResArg.headers.get('vary')).toBeNull();
     expect(putResArg.headers.get('content-length')).toBe(String(xmlBr.byteLength));
     expect(putResArg.headers.get('etag')).toBe(expectedEtag);
-    expect(putResArg.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(putResArg.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
 
     // Confirm raw entry stored in caches.default is at ?_br=1 (NOT bare url) with exact raw Brotli bytes
     expect(await caches.default.match(new Request(url))).toBeUndefined();
@@ -690,13 +769,20 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(warmRes.headers.get('content-length')).toBe(String(xmlBr.byteLength));
     expect(warmRes.headers.get('vary')).toBe('Accept-Encoding');
     expect(warmRes.headers.get('etag')).toBe(expectedEtag);
-    expect(warmRes.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(warmRes.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(warmRes.headers.get('content-security-policy')).toBe("sandbox; default-src 'none'");
     expect(warmRes.headers.get('x-content-type-options')).toBe('nosniff');
     expect(warmRes.headers.get('cross-origin-resource-policy')).toBe('same-origin');
     expect(Buffer.from(await warmRes.arrayBuffer()).equals(xmlBr)).toBe(true);
     expect(getSpy).toHaveBeenCalledTimes(1);
-    expect(responseInits.some((entry) => entry.status === 200 && entry.encodeBody === 'manual' && entry.contentEncoding === 'br')).toBe(true);
+    expect(
+      responseInits.some(
+        (entry) =>
+          entry.status === 200 && entry.encodeBody === 'manual' && entry.contentEncoding === 'br',
+      ),
+    ).toBe(true);
 
     // 3. Simulated Cloudflare Edge mangled cache entry (weakened W/ ETag, no content-encoding, no content-length, cf-cache-status: HIT, age: 42)
     await caches.default.put(
@@ -727,14 +813,20 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(mangledWarmGet.headers.get('etag')).toBe(expectedEtag);
     expect(mangledWarmGet.headers.get('cf-cache-status')).toBe('HIT');
     expect(mangledWarmGet.headers.get('age')).toBe('42');
-    expect(mangledWarmGet.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
-    expect(mangledWarmGet.headers.get('content-security-policy')).toBe("sandbox; default-src 'none'");
+    expect(mangledWarmGet.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
+    expect(mangledWarmGet.headers.get('content-security-policy')).toBe(
+      "sandbox; default-src 'none'",
+    );
     expect(mangledWarmGet.headers.get('x-content-type-options')).toBe('nosniff');
     expect(mangledWarmGet.headers.get('cross-origin-resource-policy')).toBe('same-origin');
     const mangledBytes = Buffer.from(await mangledWarmGet.arrayBuffer());
     expect(mangledBytes.equals(xmlBr)).toBe(true);
     expect(brotliDecompressSync(mangledBytes).toString('utf8')).toBe(xmlJson);
-    expect(responseInits.some((entry) => entry.status === 200 && entry.encodeBody === 'manual')).toBe(true);
+    expect(
+      responseInits.some((entry) => entry.status === 200 && entry.encodeBody === 'manual'),
+    ).toBe(true);
 
     // Warm 304 on mangled cache entry still returns strong ETag + Vary: Accept-Encoding + cache-control
     const mangledWarm304 = await catalogApi(
@@ -748,7 +840,9 @@ describe('worker/catalog precompiled artifacts (/api/catalog/precompiled/*)', ()
     expect(mangledWarm304.body).toBeNull();
     expect(mangledWarm304.headers.get('etag')).toBe(expectedEtag);
     expect(mangledWarm304.headers.get('vary')).toBe('Accept-Encoding');
-    expect(mangledWarm304.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(mangledWarm304.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(mangledWarm304.headers.get('cf-cache-status')).toBe('HIT');
     expect(mangledWarm304.headers.get('age')).toBe('42');
 

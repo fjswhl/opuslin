@@ -15,7 +15,10 @@ import type { EditionArt } from '@/components/records/coverDesign';
 const worksDir = join(process.cwd(), 'catalog/works');
 const shardsDir = join(worksDir, 'album-shards');
 const rawAlbums = JSON.parse(readFileSync(join(worksDir, 'albums.json'), 'utf8')) as Album[];
-const rawOpenings = JSON.parse(readFileSync(join(worksDir, 'openings.json'), 'utf8')) as Record<string, EditionArt>;
+const rawOpenings = JSON.parse(readFileSync(join(worksDir, 'openings.json'), 'utf8')) as Record<
+  string,
+  EditionArt
+>;
 
 describe('static album lookup shards and lazy search indexing', () => {
   const originalFetch = globalThis.fetch;
@@ -32,7 +35,9 @@ describe('static album lookup shards and lazy search indexing', () => {
   });
 
   it('emits 64 deterministic shard files covering all scores, albums, aliases, and cycles', () => {
-    const files = readdirSync(shardsDir).filter((name) => name.endsWith('.json')).sort();
+    const files = readdirSync(shardsDir)
+      .filter((name) => name.endsWith('.json'))
+      .sort();
     expect(files.length).toBe(64);
     expect(files.filter((f) => /^s[0-9a-f]{2}\.json$/.test(f)).length).toBe(24);
     expect(files.filter((f) => /^a[0-9a-f]{2}\.json$/.test(f)).length).toBe(39);
@@ -52,7 +57,10 @@ describe('static album lookup shards and lazy search indexing', () => {
       for (const [k, v] of Object.entries(data)) albumMap.set(k, v);
     }
 
-    const cyclesMap = JSON.parse(readFileSync(join(shardsDir, 'cycles.json'), 'utf8')) as Record<string, Album>;
+    const cyclesMap = JSON.parse(readFileSync(join(shardsDir, 'cycles.json'), 'utf8')) as Record<
+      string,
+      Album
+    >;
 
     for (const [scoreId, fullAlbum] of index.byScore.entries()) {
       const expectedScoreFile = `s${(albumShardHash(scoreId) % 24).toString(16).padStart(2, '0')}.json`;

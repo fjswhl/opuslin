@@ -1,7 +1,7 @@
 import { defineMessages } from '../define';
 
 export default defineMessages({
-  '乐谱': {
+  乐谱: {
     en: 'Scores',
     'zh-TW': '樂譜',
     ja: '楽譜',
@@ -9,7 +9,7 @@ export default defineMessages({
     de: 'Noten',
     fr: 'Partitions',
   },
-  '乐谱文件或名称无效': {
+  乐谱文件或名称无效: {
     en: 'Invalid score file or title.',
     'zh-TW': '樂譜檔案或名稱無效',
     ja: '楽譜ファイルまたは曲名が無効です。',
@@ -17,7 +17,7 @@ export default defineMessages({
     de: 'Ungültige Notendatei oder ungültiger Titel.',
     fr: 'Fichier de partition ou titre invalide.',
   },
-  '云端存储与账号': {
+  云端存储与账号: {
     en: 'Cloud storage & account',
     'zh-TW': '雲端儲存與帳號',
     ja: 'クラウド容量とアカウント',
@@ -33,7 +33,7 @@ export default defineMessages({
     de: 'Cloud-Speicher oder Tageslimit erreicht. Details findest du unter „Mein Profil“.',
     fr: 'L’espace cloud ou le quota quotidien est atteint. Consultez Mon profil pour plus de détails.',
   },
-  '仅看演奏': {
+  仅看演奏: {
     en: 'Show performances',
     'zh-TW': '僅看演奏',
     ja: '演奏のみ表示',
@@ -41,7 +41,7 @@ export default defineMessages({
     de: 'Nur Einspielungen',
     fr: 'Interprétations uniquement',
   },
-  '仅自己可见': {
+  仅自己可见: {
     en: 'Private',
     'zh-TW': '僅自己可見',
     ja: '非公開',
@@ -57,7 +57,7 @@ export default defineMessages({
     de: 'Dein heutiges Gastlimit ist erreicht. Melde dich an, um fortzufahren, oder versuche es nach 00:00 Uhr UTC erneut.',
     fr: 'Vous avez atteint la limite invité du jour. Connectez-vous pour continuer ou réessayez après minuit UTC.',
   },
-  '作品操作': {
+  作品操作: {
     en: 'More actions',
     'zh-TW': '作品操作',
     ja: 'その他の操作',
@@ -65,7 +65,7 @@ export default defineMessages({
     de: 'Weitere Aktionen',
     fr: 'Actions sur l’œuvre',
   },
-  '全部作品': {
+  全部作品: {
     en: 'All works',
     'zh-TW': '全部作品',
     ja: 'すべて',
@@ -81,7 +81,7 @@ export default defineMessages({
     de: 'Freigabelimit erreicht. Beende zuerst eine andere Freigabe.',
     fr: 'Limite de partages atteinte. Désactivez d’abord un autre lien.',
   },
-  '公开分享演奏': {
+  公开分享演奏: {
     en: 'Share performance publicly',
     'zh-TW': '公開分享演奏',
     ja: '演奏を公開共有',
@@ -97,7 +97,7 @@ export default defineMessages({
     de: 'Alle mit diesem Link können zuhören, das MIDI herunterladen und die gespeicherten Noten ansehen.',
     fr: 'Toute personne disposant du lien peut écouter, télécharger le MIDI et consulter la partition enregistrée.',
   },
-  '删除云端作品': {
+  删除云端作品: {
     en: 'Delete cloud item',
     'zh-TW': '刪除雲端作品',
     ja: 'クラウド作品を削除',
@@ -113,7 +113,7 @@ export default defineMessages({
     de: 'Maximale Dateigröße beim Speichern: 12 MB.',
     fr: 'La taille maximale par enregistrement est de 12 Mo.',
   },
-  '取消公开分享': {
+  取消公开分享: {
     en: 'Stop sharing',
     'zh-TW': '取消公開分享',
     ja: '共有を停止',
@@ -129,7 +129,7 @@ export default defineMessages({
     de: '„{0}“ und alle Anhänge werden dauerhaft aus deiner Cloud-Bibliothek gelöscht und zugehörige Freigabelinks aufgehoben. Lokale Kopien bleiben erhalten.',
     fr: 'Supprime définitivement « {0} » et ses pièces jointes de votre bibliothèque cloud, et révoque tout lien de partage. Les copies locales ne sont pas affectées.',
   },
-  '已分享': {
+  已分享: {
     en: 'Shared',
     'zh-TW': '已分享',
     ja: '共有中',
@@ -201,7 +201,7 @@ export default defineMessages({
     de: 'Angemeldet. Wähle die Aktion erneut, um zu starten.',
     fr: 'Connecté. Cliquez de nouveau pour démarrer.',
   },
-  '我的曲库': {
+  我的曲库: {
     en: 'My Library',
     'zh-TW': '我的曲庫',
     ja: 'マイライブラリ',
@@ -209,7 +209,7 @@ export default defineMessages({
     de: 'Meine Bibliothek',
     fr: 'Ma bibliothèque',
   },
-  '打开分享页': {
+  打开分享页: {
     en: 'Open shared performance',
     'zh-TW': '開啟分享頁',
     ja: '共有ページを開く',
@@ -217,7 +217,7 @@ export default defineMessages({
     de: 'Geteilte Einspielung öffnen',
     fr: 'Ouvrir la page partagée',
   },
-  '打开演奏': {
+  打开演奏: {
     en: 'Open performance',
     'zh-TW': '開啟演奏',
     ja: '演奏を開く',
@@ -225,7 +225,7 @@ export default defineMessages({
     de: 'Einspielung öffnen',
     fr: 'Ouvrir l’interprétation',
   },
-  '提交注销申请': {
+  提交注销申请: {
     en: 'Submit request',
     'zh-TW': '提交刪除申請',
     ja: '申請を送信',
@@ -233,7 +233,7 @@ export default defineMessages({
     de: 'Antrag absenden',
     fr: 'Envoyer la demande',
   },
-  '撤回注销申请': {
+  撤回注销申请: {
     en: 'Withdraw request',
     'zh-TW': '撤回刪除申請',
     ja: '削除申請を取り消す',
@@ -241,7 +241,7 @@ export default defineMessages({
     de: 'Antrag zurückziehen',
     fr: 'Retirer la demande',
   },
-  '文件格式无效': {
+  文件格式无效: {
     en: 'Invalid file format.',
     'zh-TW': '檔案格式無效',
     ja: '無効なファイル形式です。',
@@ -265,7 +265,7 @@ export default defineMessages({
     de: 'Diese Partitur konnte nicht geöffnet werden.',
     fr: 'Impossible d’ouvrir cette partition.',
   },
-  '暂无此类作品': {
+  暂无此类作品: {
     en: 'No works in this category',
     'zh-TW': '尚無此類作品',
     ja: 'この区分の作品はまだありません',
@@ -273,7 +273,7 @@ export default defineMessages({
     de: 'Keine Werke in dieser Kategorie',
     fr: 'Aucune œuvre dans cette catégorie',
   },
-  '曲库里还没有作品': {
+  曲库里还没有作品: {
     en: 'Your collection is empty',
     'zh-TW': '曲庫裡還沒有作品',
     ja: 'コレクションはまだ空です',
@@ -289,7 +289,7 @@ export default defineMessages({
     de: 'Alle mit diesem Link können sich diese Einspielung anhören.',
     fr: 'Toute personne disposant du lien peut écouter cette interprétation.',
   },
-  '未找到作品': {
+  未找到作品: {
     en: 'Score not found.',
     'zh-TW': '找不到作品',
     ja: '楽譜が見つかりませんでした。',
@@ -313,7 +313,7 @@ export default defineMessages({
     de: 'Tageslimits werden um 00:00 Uhr UTC zurückgesetzt. Durch Löschen von Cloud-Einträgen wird Speicherplatz frei.',
     fr: 'Les quotas quotidiens se réinitialisent à minuit UTC. Supprimez des éléments du cloud pour libérer de l’espace.',
   },
-  '永久删除': {
+  永久删除: {
     en: 'Delete permanently',
     'zh-TW': '永久刪除',
     ja: '完全に削除',
@@ -345,7 +345,7 @@ export default defineMessages({
     de: 'Gäste können 3 Einspielungen pro Tag erzeugen. Zuhören und Partitur-Mitlesen sind unbegrenzt.',
     fr: 'Les invités peuvent générer 3 interprétations par jour. L’écoute et le suivi de partition sont illimités.',
   },
-  '演奏': {
+  演奏: {
     en: 'Performances',
     'zh-TW': '演奏',
     ja: '演奏',
@@ -353,15 +353,17 @@ export default defineMessages({
     de: 'Einspielungen',
     fr: 'Interprétations',
   },
-  '申请后将立即撤销所有分享并暂停云端新增。维护者会核实并删除账号和云端数据。开始处理前可撤回申请，原分享链接不会恢复。请先备份。': {
-    en: 'Back up your work first. This request immediately revokes all shares and pauses new saves. The maintainers will review the request and delete the account and its cloud data. You can withdraw it before processing starts. Previous links will stay revoked.',
-    'zh-TW': '申請後將立即撤銷所有分享並暫停雲端新增。維護團隊核實後將刪除帳號與雲端資料。開始處理前可撤回申請，原分享連結不會恢復。請先備份。',
-    ja: '先にデータのバックアップをお取りください。申請すると直ちにすべての公開共有が解除され、新規保存が停止します。管理者が確認のうえアカウントとクラウドデータを削除します。処理開始前なら申請を取り消せますが、以前の共有リンクは復活しません。',
-    ko: '먼저 중요한 작업을 백업해 주세요. 신청 즉시 모든 공유 링크가 해제되고 새 클라우드 저장이 중단돼요. 운영자가 확인 후 계정과 클라우드 데이터를 삭제해요. 처리 시작 전 철회할 수 있지만 기존 공유 링크는 복구되지 않아요.',
-    de: 'Sichere zuerst deine Daten. Mit diesem Antrag werden alle Freigaben sofort widerrufen und neue Speicherungen pausiert. Das Team prüft den Antrag und löscht Konto sowie Cloud-Daten. Bis zum Bearbeitungsbeginn kannst du den Antrag zurückziehen; alte Freigabelinks bleiben deaktiviert.',
-    fr: 'Sauvegardez d’abord vos fichiers. Cette demande révoque immédiatement tous les partages et suspend les nouveaux enregistrements. Les mainteneurs vérifieront la demande puis supprimeront le compte et ses données cloud. Vous pouvez la retirer avant le début du traitement ; les anciens liens resteront désactivés.',
-  },
-  '申请注销账号': {
+  '申请后将立即撤销所有分享并暂停云端新增。维护者会核实并删除账号和云端数据。开始处理前可撤回申请，原分享链接不会恢复。请先备份。':
+    {
+      en: 'Back up your work first. This request immediately revokes all shares and pauses new saves. The maintainers will review the request and delete the account and its cloud data. You can withdraw it before processing starts. Previous links will stay revoked.',
+      'zh-TW':
+        '申請後將立即撤銷所有分享並暫停雲端新增。維護團隊核實後將刪除帳號與雲端資料。開始處理前可撤回申請，原分享連結不會恢復。請先備份。',
+      ja: '先にデータのバックアップをお取りください。申請すると直ちにすべての公開共有が解除され、新規保存が停止します。管理者が確認のうえアカウントとクラウドデータを削除します。処理開始前なら申請を取り消せますが、以前の共有リンクは復活しません。',
+      ko: '먼저 중요한 작업을 백업해 주세요. 신청 즉시 모든 공유 링크가 해제되고 새 클라우드 저장이 중단돼요. 운영자가 확인 후 계정과 클라우드 데이터를 삭제해요. 처리 시작 전 철회할 수 있지만 기존 공유 링크는 복구되지 않아요.',
+      de: 'Sichere zuerst deine Daten. Mit diesem Antrag werden alle Freigaben sofort widerrufen und neue Speicherungen pausiert. Das Team prüft den Antrag und löscht Konto sowie Cloud-Daten. Bis zum Bearbeitungsbeginn kannst du den Antrag zurückziehen; alte Freigabelinks bleiben deaktiviert.',
+      fr: 'Sauvegardez d’abord vos fichiers. Cette demande révoque immédiatement tous les partages et suspend les nouveaux enregistrements. Les mainteneurs vérifieront la demande puis supprimeront le compte et ses données cloud. Vous pouvez la retirer avant le début du traitement ; les anciens liens resteront désactivés.',
+    },
+  申请注销账号: {
     en: 'Request account deletion',
     'zh-TW': '申請刪除帳號',
     ja: 'アカウント削除を申請',
@@ -417,7 +419,7 @@ export default defineMessages({
     de: 'Öffne zuerst eine Partitur.',
     fr: 'Ouvrez d’abord une partition.',
   },
-  '请先登录': {
+  请先登录: {
     en: 'Sign in first.',
     'zh-TW': '請先登入',
     ja: '先にログインしてください。',
@@ -425,7 +427,7 @@ export default defineMessages({
     de: 'Bitte zuerst anmelden.',
     fr: 'Connectez-vous d’abord.',
   },
-  '调性版本': {
+  调性版本: {
     en: 'Saved key',
     'zh-TW': '調性版本',
     ja: '保存した調',
@@ -433,7 +435,7 @@ export default defineMessages({
     de: 'Gespeicherte Tonart',
     fr: 'Tonalité enregistrée',
   },
-  '退出登录': {
+  退出登录: {
     en: 'Sign out',
     'zh-TW': '登出',
     ja: 'ログアウト',

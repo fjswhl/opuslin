@@ -30,10 +30,7 @@ import {
   useFeaturedGuides,
   useFeaturedSets,
 } from '../repertoire/useEditorialDiscovery';
-import {
-  localizePlaylistText,
-  playlistCategoryLabel,
-} from '../repertoire/playlistCatalog';
+import { localizePlaylistText, playlistCategoryLabel } from '../repertoire/playlistCatalog';
 import {
   useCuratedPlaylistStarter,
   useFeaturedPlaylists,
@@ -105,19 +102,10 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
     playlistError,
     clearPlaylistError,
   } = useCuratedPlaylistStarter(openScore);
-  const {
-    startingSet,
-    startSet,
-    retrySet,
-    setError,
-    clearSetError,
-  } = useCuratedSetStarter(openScore);
-  const {
-    roaming,
-    startRandomLibrary,
-    roamError,
-    clearRoamError,
-  } = useRandomLibraryStarter(openScore);
+  const { startingSet, startSet, retrySet, setError, clearSetError } =
+    useCuratedSetStarter(openScore);
+  const { roaming, startRandomLibrary, roamError, clearRoamError } =
+    useRandomLibraryStarter(openScore);
 
   function clearPlaybackErrors() {
     clearPlaylistError();
@@ -210,9 +198,9 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                 <a className="discover-playlist-link" href={playlistHref(playlist.id)}>
                   <div className="discover-playlist-top">
                     <span className="discover-playlist-stack" aria-hidden="true">
-                      {playlist.covers.map((cover, i) => (
+                      {playlist.covers.map((cover) => (
                         <Jacket
-                          key={cover.albumId + '-' + i}
+                          key={`${cover.albumId}-${cover.title}`}
                           albumId={cover.albumId}
                           art={cover.art as EditionArt}
                           title={cover.title}
@@ -230,7 +218,9 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
                   </div>
                   <p className="discover-playlist-tagline">{tagline}</p>
                   <div className="discover-playlist-meta">
-                    <span className="whitespace-nowrap">{t('{0} 首可听', playlist.trackCount)}</span>
+                    <span className="whitespace-nowrap">
+                      {t('{0} 首可听', playlist.trackCount)}
+                    </span>
                     <span aria-hidden="true">·</span>
                     <span className="whitespace-nowrap">
                       {t('约 {0} 分钟', playlist.estimatedMinutes)}
@@ -257,7 +247,10 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
         </div>
       </section>
 
-      <section className="discover-section discover-guides" aria-labelledby="discover-guides-heading">
+      <section
+        className="discover-section discover-guides"
+        aria-labelledby="discover-guides-heading"
+      >
         <div className="discover-section-head">
           <div>
             <div className="kicker">
@@ -265,9 +258,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
               {t('看见乐谱')}
             </div>
             <h2 id="discover-guides-heading">{t('跟着谱听')}</h2>
-            <p className="discover-section-lead">
-              {t('在乐谱与和声中，听懂决定性的几小节')}
-            </p>
+            <p className="discover-section-lead">{t('在乐谱与和声中，听懂决定性的几小节')}</p>
           </div>
           <Button asChild variant="ghost" size="sm">
             <a href="/browse/themes">
@@ -322,7 +313,10 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
         </div>
       </section>
 
-      <section className="discover-section discover-cycles" aria-labelledby="discover-cycles-heading">
+      <section
+        className="discover-section discover-cycles"
+        aria-labelledby="discover-cycles-heading"
+      >
         <div className="discover-section-head">
           <div>
             <div className="kicker">
@@ -330,9 +324,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
               {t('完整套曲')}
             </div>
             <h2 id="discover-cycles-heading">{t('整套听')}</h2>
-            <p className="discover-section-lead">
-              {t('按原出版顺序连播整套名作')}
-            </p>
+            <p className="discover-section-lead">{t('按原出版顺序连播整套名作')}</p>
           </div>
           <Button asChild variant="ghost" size="sm">
             <a href="/browse/sets">
@@ -368,14 +360,10 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
             return (
               <article className="cycle-card" key={set.id}>
                 <a className="cycle-link" href={setHref(set)}>
-                  <span
-                    className="cycle-stack"
-                    data-count={set.covers.length}
-                    aria-hidden="true"
-                  >
-                    {set.covers.map((cover, i) => (
+                  <span className="cycle-stack" data-count={set.covers.length} aria-hidden="true">
+                    {set.covers.map((cover) => (
                       <Jacket
-                        key={cover.albumId + '-' + i}
+                        key={`${cover.albumId}-${cover.title}`}
                         albumId={cover.albumId}
                         art={cover.art as EditionArt}
                         title={cover.title}
@@ -409,7 +397,10 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
         </div>
       </section>
 
-      <section className="discover-section discover-browse" aria-labelledby="discover-archive-heading">
+      <section
+        className="discover-section discover-browse"
+        aria-labelledby="discover-archive-heading"
+      >
         <div className="discover-section-head">
           <div>
             <div className="kicker">
@@ -513,11 +504,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
           </div>
           <div className="cabinet-grid">
             {showcase.composers.map((composer) => (
-              <a
-                key={composer.id}
-                className="cabinet-card"
-                href={composerHref(composer.id)}
-              >
+              <a key={composer.id} className="cabinet-card" href={composerHref(composer.id)}>
                 <span className="cabinet-thumb">
                   <Jacket
                     albumId={composer.cover.albumId}
@@ -563,9 +550,7 @@ export default function DiscoverShowcase({ openScore, importScore, pipelineBusy 
               {t('演奏台与工具')}
             </div>
             <h3>{t('带上你的乐谱，或从录音开始')}</h3>
-            <p>
-              {t('在浏览器中免费导入自己的乐谱、听音识别钢琴曲目，或从录音自动提取乐谱。')}
-            </p>
+            <p>{t('在浏览器中免费导入自己的乐谱、听音识别钢琴曲目，或从录音自动提取乐谱。')}</p>
           </div>
           <div className="workshop-actions">
             <Button disabled={pipelineBusy} onClick={importScore}>

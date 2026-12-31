@@ -177,7 +177,7 @@ export default defineMessages({
     de: '{0} s · {1} Takes',
     fr: '{0} s · Prises : {1}',
   },
-  '三角钢琴': {
+  三角钢琴: {
     en: 'Grand piano',
     'zh-TW': '三角鋼琴',
     ja: 'グランドピアノ',
@@ -185,7 +185,7 @@ export default defineMessages({
     de: 'Konzertflügel',
     fr: 'Piano à queue',
   },
-  '专注研谱': {
+  专注研谱: {
     en: 'Focus score',
     'zh-TW': '專注研譜',
     ja: '譜面に集中',
@@ -193,7 +193,7 @@ export default defineMessages({
     de: 'Fokus Partitur',
     fr: 'Focus partition',
   },
-  '中止': {
+  中止: {
     en: 'Stopped',
     'zh-TW': '中止',
     ja: '中止',
@@ -201,7 +201,7 @@ export default defineMessages({
     de: 'Abgebrochen',
     fr: 'Arrêté',
   },
-  '云端保存说明': {
+  云端保存说明: {
     en: 'About cloud saves',
     'zh-TW': '雲端儲存說明',
     ja: 'クラウド保存について',
@@ -209,7 +209,7 @@ export default defineMessages({
     de: 'Über Cloud-Speicher',
     fr: 'À propos de la sauvegarde cloud',
   },
-  '交响张力': {
+  交响张力: {
     en: 'Symphonic Tension',
     'zh-TW': '交響張力',
     ja: '交響的スケール',
@@ -233,7 +233,7 @@ export default defineMessages({
     de: '{0} wird aus dem Cache geladen · {1} / {2} Blöcke',
     fr: 'Restauration de {0} depuis le cache · {1} / {2} blocs',
   },
-  '保存': {
+  保存: {
     en: 'Save',
     'zh-TW': '儲存',
     ja: '保存',
@@ -241,7 +241,7 @@ export default defineMessages({
     de: 'Speichern',
     fr: 'Enregistrer',
   },
-  '保存到曲库': {
+  保存到曲库: {
     en: 'Save to library',
     'zh-TW': '儲存至曲庫',
     ja: 'ライブラリに保存',
@@ -249,7 +249,7 @@ export default defineMessages({
     de: 'In Bibliothek speichern',
     fr: 'Enregistrer dans la bibliothèque',
   },
-  '保存到演奏记录': {
+  保存到演奏记录: {
     en: 'Save take',
     'zh-TW': '儲存到演奏記錄',
     ja: 'このテイクを保存',
@@ -257,7 +257,7 @@ export default defineMessages({
     de: 'Einspielung speichern',
     fr: 'Enregistrer la prise',
   },
-  '保存最终演奏': {
+  保存最终演奏: {
     en: 'Save final performance',
     'zh-TW': '儲存最終演奏',
     ja: '最終演奏を保存',
@@ -265,7 +265,7 @@ export default defineMessages({
     de: 'Finale Einspielung speichern',
     fr: 'Enregistrer l’interprétation finale',
   },
-  '偏快': {
+  偏快: {
     en: 'Brisk',
     'zh-TW': '偏快',
     ja: 'やや速め',
@@ -273,7 +273,7 @@ export default defineMessages({
     de: 'Zügig',
     fr: 'Allant',
   },
-  '偏慢': {
+  偏慢: {
     en: 'Unhurried',
     'zh-TW': '偏慢',
     ja: 'ゆったり',
@@ -281,7 +281,7 @@ export default defineMessages({
     de: 'Getragen',
     fr: 'Posé',
   },
-  '克制': {
+  克制: {
     en: 'Subtle',
     'zh-TW': '內斂',
     ja: '控えめ',
@@ -305,7 +305,7 @@ export default defineMessages({
     de: 'Edle klassische Proportionen und klare Phrasierung für Mozart und Schubert.',
     fr: 'Proportions classiques raffinées et phrasé lucide pour Mozart et Schubert.',
   },
-  '典雅歌唱': {
+  典雅歌唱: {
     en: 'Lyrical Singing',
     'zh-TW': '典雅歌唱',
     ja: '優雅な歌心',
@@ -313,7 +313,7 @@ export default defineMessages({
     de: 'Lyrisch-Singend',
     fr: 'Chant noble',
   },
-  '再来一种弹法': {
+  再来一种弹法: {
     en: 'Try another reading',
     'zh-TW': '再試一種彈法',
     ja: '別の解釈を試す',
@@ -329,7 +329,7 @@ export default defineMessages({
     de: 'Souveräne rhythmische Präzision und kristallklare Struktur.',
     fr: 'Rigueur rythmique maîtrisée et toucher cristallin d’une grande clarté.',
   },
-  '准备乐谱': {
+  准备乐谱: {
     en: 'Prepare score',
     'zh-TW': '準備樂譜',
     ja: '楽譜を準備',
@@ -353,7 +353,7 @@ export default defineMessages({
     de: '{0}-Partitur und KI-Engine werden vorbereitet…',
     fr: 'Préparation de la partition {0} et du moteur IA…',
   },
-  '分享': {
+  分享: {
     en: 'Share',
     'zh-TW': '分享',
     ja: '共有',
@@ -361,7 +361,7 @@ export default defineMessages({
     de: 'Teilen',
     fr: 'Partager',
   },
-  '分享演奏': {
+  分享演奏: {
     en: 'Share performance',
     'zh-TW': '分享演奏',
     ja: '演奏を共有',
@@ -369,7 +369,7 @@ export default defineMessages({
     de: 'Einspielung teilen',
     fr: 'Partager l’interprétation',
   },
-  '切换': {
+  切换: {
     en: 'Apply',
     'zh-TW': '切換',
     ja: '切替',
@@ -417,7 +417,7 @@ export default defineMessages({
     de: 'Klavierklang wird geladen…',
     fr: 'Chargement du piano…',
   },
-  '华丽': {
+  华丽: {
     en: 'Florid',
     'zh-TW': '華麗',
     ja: '華やか',
@@ -425,7 +425,7 @@ export default defineMessages({
     de: 'Ausgeschmückt',
     fr: 'Ornés',
   },
-  '印象光影': {
+  印象光影: {
     en: 'Impressionist Mist',
     'zh-TW': '印象光影',
     ja: '印象派の光彩',
@@ -433,7 +433,7 @@ export default defineMessages({
     de: 'Impressionistischer Glanz',
     fr: 'Clair-obscur impressionniste',
   },
-  '厚重诗意': {
+  厚重诗意: {
     en: 'Rich Poetic',
     'zh-TW': '厚重詩意',
     ja: '重厚な詩情',
@@ -441,7 +441,7 @@ export default defineMessages({
     de: 'Klangvoll-Poetisch',
     fr: 'Poésie profonde',
   },
-  '原始演奏': {
+  原始演奏: {
     en: 'Original performance',
     'zh-TW': '原始演奏',
     ja: '元の演奏',
@@ -449,7 +449,7 @@ export default defineMessages({
     de: 'Originaleinspielung',
     fr: 'Interprétation d’origine',
   },
-  '取消生成': {
+  取消生成: {
     en: 'Cancel generation',
     'zh-TW': '取消生成',
     ja: '生成をキャンセル',
@@ -457,7 +457,7 @@ export default defineMessages({
     de: 'Erzeugung abbrechen',
     fr: 'Annuler la génération',
   },
-  '变体编号': {
+  变体编号: {
     en: 'Variation number',
     'zh-TW': '變體編號',
     ja: 'バリエーション番号',
@@ -473,7 +473,7 @@ export default defineMessages({
     de: 'Eine Partitur, mehrere Deutungen',
     fr: 'Une partition, plusieurs lectures',
   },
-  '含蓄自然': {
+  含蓄自然: {
     en: 'Subtle',
     'zh-TW': '含蓄自然',
     ja: '控えめ',
@@ -481,7 +481,7 @@ export default defineMessages({
     de: 'Dezent',
     fr: 'Subtil',
   },
-  '呼吸大': {
+  呼吸大: {
     en: 'Free rubato',
     'zh-TW': '彈性速度大',
     ja: '自在なルバート',
@@ -489,7 +489,7 @@ export default defineMessages({
     de: 'Freies Rubato',
     fr: 'Rubato libre',
   },
-  '呼吸弹性': {
+  呼吸弹性: {
     en: 'Rubato flow',
     'zh-TW': '呼吸彈性',
     ja: 'ルバートの呼吸',
@@ -513,7 +513,7 @@ export default defineMessages({
     de: 'Mittl. Anschlag {0} ({1}–{2})',
     fr: 'Vélocité moyenne {0} ({1}–{2})',
   },
-  '声部平衡': {
+  声部平衡: {
     en: 'Voicing',
     'zh-TW': '聲部平衡',
     ja: '声部バランス',
@@ -521,7 +521,7 @@ export default defineMessages({
     de: 'Stimmführung',
     fr: 'Équilibre des voix',
   },
-  '多乐器合奏': {
+  多乐器合奏: {
     en: 'Multi-instrument ensemble',
     'zh-TW': '多樂器合奏',
     ja: 'マルチ楽器アンサンブル',
@@ -537,7 +537,7 @@ export default defineMessages({
     de: 'Kräftige Dynamikkontraste und ausdrucksvolles Rubato für romantische Werke.',
     fr: 'Contrastes dynamiques affirmés et rubato expressif pour le répertoire romantique.',
   },
-  '失败': {
+  失败: {
     en: 'Failed',
     'zh-TW': '失敗',
     ja: '失敗',
@@ -553,7 +553,7 @@ export default defineMessages({
     de: 'Schimmerndes Halbpedal und duftige Klangfarben für Debussy und Ravel.',
     fr: 'Demi-pédale lumineuse et nuances voilées — idéal pour Debussy et Ravel.',
   },
-  '宏大史诗': {
+  宏大史诗: {
     en: 'Monumental Epic',
     'zh-TW': '宏大史詩',
     ja: '壮大かつ深遠',
@@ -569,7 +569,7 @@ export default defineMessages({
     de: 'WAV exportieren',
     fr: 'Exporter WAV',
   },
-  '左手轻柔度': {
+  左手轻柔度: {
     en: 'Left-hand softness',
     'zh-TW': '左手輕柔度',
     ja: '左手のやわらかさ',
@@ -585,7 +585,7 @@ export default defineMessages({
     de: 'In „Meine Bibliothek“ gespeichert.',
     fr: 'Enregistré dans Ma bibliothèque.',
   },
-  '已取消生成': {
+  已取消生成: {
     en: 'Generation canceled',
     'zh-TW': '已取消生成',
     ja: '生成をキャンセルしました',
@@ -593,7 +593,7 @@ export default defineMessages({
     de: 'Erzeugung abgebrochen',
     fr: 'Génération annulée',
   },
-  '已存入演奏记录': {
+  已存入演奏记录: {
     en: 'Saved to takes',
     'zh-TW': '已存入演奏記錄',
     ja: '保存済みテイクに追加済み',
@@ -609,7 +609,7 @@ export default defineMessages({
     de: 'Knackige Artikulation, sparsames Pedal und klare Stimmführung – ideal für Bach.',
     fr: 'Articulation nette, pédale sobre et contrepoint limpide — idéal pour Bach.',
   },
-  '干脆清透': {
+  干脆清透: {
     en: 'Crisp',
     'zh-TW': '乾脆清透',
     ja: 'クリア',
@@ -625,7 +625,7 @@ export default defineMessages({
     de: 'Dies ist eine aufgezeichnete MIDI-Einspielung. Passen Sie oben Klang und Raumhall an.',
     fr: 'Il s’agit d’un enregistrement MIDI. Ajustez le piano et la réverbération ci-dessus pour écouter.',
   },
-  '待运行': {
+  待运行: {
     en: 'Pending',
     'zh-TW': '待執行',
     ja: '待機中',
@@ -633,7 +633,7 @@ export default defineMessages({
     de: 'Ausstehend',
     fr: 'En attente',
   },
-  '忠于谱面': {
+  忠于谱面: {
     en: 'Literal',
     'zh-TW': '忠於譜面',
     ja: '楽譜に忠実',
@@ -641,7 +641,7 @@ export default defineMessages({
     de: 'Notentreu',
     fr: 'Fidèle',
   },
-  '恢复原演奏': {
+  恢复原演奏: {
     en: 'Reset performance',
     'zh-TW': '恢復原演奏',
     ja: '元の演奏に戻す',
@@ -649,7 +649,7 @@ export default defineMessages({
     de: 'Zurücksetzen',
     fr: 'Rétablir l’interprétation',
   },
-  '戏剧浪漫': {
+  戏剧浪漫: {
     en: 'Dramatic Romantic',
     'zh-TW': '戲劇浪漫',
     ja: '劇的ロマン',
@@ -657,7 +657,7 @@ export default defineMessages({
     de: 'Dramatisch-Romantisch',
     fr: 'Romantique dramatique',
   },
-  '打开听音扒谱': {
+  打开听音扒谱: {
     en: 'Open Audio Transcriber',
     'zh-TW': '開啟聽音採譜',
     ja: '耳コピ採譜を開く',
@@ -665,7 +665,7 @@ export default defineMessages({
     de: 'Audio-Transkription öffnen',
     fr: 'Ouvrir la transcription',
   },
-  '技术参数': {
+  技术参数: {
     en: 'Technical details',
     'zh-TW': '技術參數',
     ja: '詳細パラメータ',
@@ -719,9 +719,9 @@ export default defineMessages({
     ja: 'このブラウザに保存された演奏を読み込めませんでした。',
     ko: '이 브라우저에 저장된 연주를 읽을 수 없습니다.',
     de: 'Dieser Browser konnte deine gespeicherten Einspielungen nicht lesen.',
-    fr: 'Ce navigateur n\'a pas pu lire vos prises enregistrées.',
+    fr: "Ce navigateur n'a pas pu lire vos prises enregistrées.",
   },
-  '明晰': {
+  明晰: {
     en: 'Crisp',
     'zh-TW': '明晰',
     ja: '明晰',
@@ -729,7 +729,7 @@ export default defineMessages({
     de: 'Klar',
     fr: 'Clair',
   },
-  '明晰复调': {
+  明晰复调: {
     en: 'Crisp Polyphonic',
     'zh-TW': '明晰複調',
     ja: '明晰ポリフォニー',
@@ -745,7 +745,7 @@ export default defineMessages({
     de: 'MIDI-Mitlese-Partitur anzeigen',
     fr: 'Afficher le suivi MIDI',
   },
-  '更多演绎维度': {
+  更多演绎维度: {
     en: 'More expression controls',
     'zh-TW': '更多演繹維度',
     ja: 'さらに細かく調整',
@@ -753,7 +753,7 @@ export default defineMessages({
     de: 'Weitere Ausdrucksregler',
     fr: 'Plus de réglages',
   },
-  '更多风格': {
+  更多风格: {
     en: 'More styles',
     'zh-TW': '更多風格',
     ja: '他のスタイル',
@@ -769,7 +769,7 @@ export default defineMessages({
     de: 'Weitere Stile ({0})',
     fr: 'Autres styles ({0})',
   },
-  '更自由': {
+  更自由: {
     en: 'Free',
     'zh-TW': '更自由',
     ja: 'より自由に',
@@ -777,7 +777,7 @@ export default defineMessages({
     de: 'Freier',
     fr: 'Libre',
   },
-  '最终演奏': {
+  最终演奏: {
     en: 'Final performance',
     'zh-TW': '最終演奏',
     ja: '最終テイク',
@@ -785,7 +785,7 @@ export default defineMessages({
     de: 'Finale Einspielung',
     fr: 'Interprétation finale',
   },
-  '有力': {
+  有力: {
     en: 'Firm',
     'zh-TW': '有力',
     ja: '力強く',
@@ -793,7 +793,7 @@ export default defineMessages({
     de: 'Kräftig',
     fr: 'Ferme',
   },
-  '有起伏': {
+  有起伏: {
     en: 'Some rubato',
     'zh-TW': '有起伏',
     ja: 'ほどよい揺らぎ',
@@ -817,7 +817,7 @@ export default defineMessages({
     de: 'Lokaler SoundFont2 ({0}, {1} MB) mit Saitenresonanz und Konzertsaal-Faltungshall',
     fr: 'SoundFont2 local ({0}, {1} Mo) avec résonance des cordes et convolution de salle',
   },
-  '查看谱面': {
+  查看谱面: {
     en: 'View score',
     'zh-TW': '檢視譜面',
     ja: '楽譜を見る',
@@ -825,7 +825,7 @@ export default defineMessages({
     de: 'Noten ansehen',
     fr: 'Voir la partition',
   },
-  '歌唱': {
+  歌唱: {
     en: 'Lyrical',
     'zh-TW': '歌唱性',
     ja: '歌うように',
@@ -847,7 +847,7 @@ export default defineMessages({
     ja: '表情豊かな演奏を読み込み中 · {0}%',
     ko: '표현력 있는 연주 불러오는 중 · {0}%',
     de: 'Ausdrucksvolles Spiel wird geladen · {0} %',
-    fr: 'Chargement de l\'interprétation expressive · {0} %',
+    fr: "Chargement de l'interprétation expressive · {0} %",
   },
   '正在本机演奏 · 第 {0}/{1} 版 · {2}%': {
     en: 'Performing on device · Take {0}/{1} · {2}%',
@@ -855,7 +855,7 @@ export default defineMessages({
     ja: '端末で演奏中 · テイク {0}/{1} · {2}%',
     ko: '기기에서 연주 중 · 테이크 {0}/{1} · {2}%',
     de: 'Wird auf dem Gerät gespielt · Einspielung {0}/{1} · {2} %',
-    fr: 'Interprétation sur l\'appareil · Prise {0}/{1} · {2} %',
+    fr: "Interprétation sur l'appareil · Prise {0}/{1} · {2} %",
   },
   '正在渲染 WAV 音频，部分操作暂不可用…': {
     en: 'Rendering WAV audio… Controls are paused until export finishes.',
@@ -889,7 +889,7 @@ export default defineMessages({
     de: 'Satter Klangkörper und poetische Weite mit nachdenklicher Ruhe.',
     fr: 'Sonorité pleine et ampleur poétique d’une grande profondeur.',
   },
-  '流行抒情': {
+  流行抒情: {
     en: 'Pop Lyrical',
     'zh-TW': '流行抒情',
     ja: 'ポップ・リリカル',
@@ -897,7 +897,7 @@ export default defineMessages({
     de: 'Pop-Lyrisch',
     fr: 'Pop lyrique',
   },
-  '浓郁丰润': {
+  浓郁丰润: {
     en: 'Lush',
     'zh-TW': '濃郁豐潤',
     ja: '豊潤',
@@ -921,7 +921,7 @@ export default defineMessages({
     de: 'Warme Mittelstimmen und fließende Lyrik für romantische Literatur.',
     fr: 'Voix intérieures chaleureuses et lyrisme fluide pour les œuvres romantiques.',
   },
-  '温润叙事': {
+  温润叙事: {
     en: 'Warm Narrative',
     'zh-TW': '溫潤敘事',
     ja: '温かな語り口',
@@ -937,7 +937,7 @@ export default defineMessages({
     de: 'Wird gerendert…',
     fr: 'Rendu en cours…',
   },
-  '演奏室准备就绪': {
+  演奏室准备就绪: {
     en: 'Studio Ready',
     'zh-TW': '演奏室已就緒',
     ja: 'スタジオ準備完了',
@@ -945,7 +945,7 @@ export default defineMessages({
     de: 'Studio bereit',
     fr: 'Studio prêt',
   },
-  '演奏工具': {
+  演奏工具: {
     en: 'Studio tools',
     'zh-TW': '演奏工具',
     ja: 'スタジオツール',
@@ -969,7 +969,7 @@ export default defineMessages({
     de: 'Deine Einspielung ist bereit, konnte aber im Browser-Verlauf nicht gespeichert werden.',
     fr: 'Votre interprétation est prête, mais ce navigateur n’a pas pu l’enregistrer dans l’historique.',
   },
-  '演奏气质': {
+  演奏气质: {
     en: 'Interpretation style',
     'zh-TW': '演奏氣質',
     ja: '演奏スタイル',
@@ -977,7 +977,7 @@ export default defineMessages({
     de: 'Spielstil',
     fr: 'Style d’interprétation',
   },
-  '演奏版本': {
+  演奏版本: {
     en: 'Performance take',
     'zh-TW': '演奏版本',
     ja: '演奏テイク',
@@ -985,7 +985,7 @@ export default defineMessages({
     de: 'Take',
     fr: 'Prise',
   },
-  '演奏自由度': {
+  演奏自由度: {
     en: 'Expression',
     'zh-TW': '演奏自由度',
     ja: '表現の自由度',
@@ -993,15 +993,15 @@ export default defineMessages({
     de: 'Ausdruck',
     fr: 'Expression',
   },
-  '演奏记录': {
+  演奏记录: {
     en: 'Performance log',
     'zh-TW': '演奏記錄',
     ja: '演奏ログ',
     ko: '연주 기록',
     de: 'Einspielungsprotokoll',
-    fr: 'Journal d\'interprétation',
+    fr: "Journal d'interprétation",
   },
-  '演奏速度': {
+  演奏速度: {
     en: 'Tempo',
     'zh-TW': '演奏速度',
     ja: 'テンポ',
@@ -1009,7 +1009,7 @@ export default defineMessages({
     de: 'Tempo',
     fr: 'Tempo',
   },
-  '演奏链接': {
+  演奏链接: {
     en: 'Performance link',
     'zh-TW': '演奏連結',
     ja: '演奏リンク',
@@ -1017,7 +1017,7 @@ export default defineMessages({
     de: 'Link zur Einspielung',
     fr: 'Lien de l’interprétation',
   },
-  '演奏风格': {
+  演奏风格: {
     en: 'Performance style',
     'zh-TW': '演奏風格',
     ja: '演奏スタイル',
@@ -1025,7 +1025,7 @@ export default defineMessages({
     de: 'Spielstil',
     fr: 'Style d’interprétation',
   },
-  '演绎微调': {
+  演绎微调: {
     en: 'Expression',
     'zh-TW': '演繹微調',
     ja: '表現の微調整',
@@ -1033,7 +1033,7 @@ export default defineMessages({
     de: 'Ausdruck',
     fr: 'Interprétation',
   },
-  '澄澈细腻': {
+  澄澈细腻: {
     en: 'Luminous Delicate',
     'zh-TW': '澄澈細膩',
     ja: '透明で繊細',
@@ -1049,7 +1049,7 @@ export default defineMessages({
     de: 'Durchscheinende Schattierungen und feine Eleganz für Mozart und lyrische Stücke.',
     fr: 'Nuances translucides et délicatesse pour Mozart et les pièces lyriques.',
   },
-  '灵动线条': {
+  灵动线条: {
     en: 'Agile Contrapuntal',
     'zh-TW': '靈動線條',
     ja: '軽快な声部対話',
@@ -1057,7 +1057,7 @@ export default defineMessages({
     de: 'Beweglich-Kontrapunktisch',
     fr: 'Lignes agiles',
   },
-  '炽烈奔放': {
+  炽烈奔放: {
     en: 'Fiery Passionate',
     'zh-TW': '熾烈奔放',
     ja: '情熱的疾走',
@@ -1065,7 +1065,7 @@ export default defineMessages({
     de: 'Feurig-Leidenschaftlich',
     fr: 'Ardent et fougueux',
   },
-  '理性精准': {
+  理性精准: {
     en: 'Architectural Precision',
     'zh-TW': '理性精準',
     ja: '端正な構築美',
@@ -1073,7 +1073,7 @@ export default defineMessages({
     de: 'Architektonisch-Präzise',
     fr: 'Précision architecturale',
   },
-  '琶音滚奏时长': {
+  琶音滚奏时长: {
     en: 'Arpeggio roll duration',
     'zh-TW': '琶音滾奏時長',
     ja: 'アルペジオのロール時間',
@@ -1081,7 +1081,7 @@ export default defineMessages({
     de: 'Arpeggio-Rolldauer',
     fr: 'Durée du déploiement d’arpège',
   },
-  '生成演奏': {
+  生成演奏: {
     en: 'New take',
     'zh-TW': '生成演奏',
     ja: '新しいテイク',
@@ -1089,7 +1089,7 @@ export default defineMessages({
     de: 'Neuer Take',
     fr: 'Nouvelle prise',
   },
-  '生成演奏进度': {
+  生成演奏进度: {
     en: 'Performance generation progress',
     'zh-TW': '生成演奏進度',
     ja: '演奏生成の進行状況',
@@ -1097,7 +1097,7 @@ export default defineMessages({
     de: 'Fortschritt der Aufführungserzeugung',
     fr: 'Progression de la génération de l’interprétation',
   },
-  '生成版本数': {
+  生成版本数: {
     en: 'Number of takes',
     'zh-TW': '生成版本數',
     ja: '生成テイク数',
@@ -1113,7 +1113,7 @@ export default defineMessages({
     de: 'Treibende Energie und feurige Spontaneität für Allegros und Etüden.',
     fr: 'Élan irrésistible et fougue spontanée pour les allegros et études.',
   },
-  '知性古典': {
+  知性古典: {
     en: 'Classical Poise',
     'zh-TW': '知性古典',
     ja: '知的な古典美',
@@ -1121,7 +1121,7 @@ export default defineMessages({
     de: 'Klassische Eleganz',
     fr: 'Classicisme éclairé',
   },
-  '短促': {
+  短促: {
     en: 'Detached',
     'zh-TW': '短促',
     ja: '短め',
@@ -1137,7 +1137,7 @@ export default defineMessages({
     de: 'Singende Melodieführung über ruhigem Puls – optimiert für Pop- und Filmmusik.',
     fr: 'Mélodie chantante sur une pulsation stable, idéale pour la pop et les musiques de film.',
   },
-  '突出伴奏': {
+  突出伴奏: {
     en: 'Accompaniment',
     'zh-TW': '突出伴奏',
     ja: '伴奏を際立たせる',
@@ -1145,7 +1145,7 @@ export default defineMessages({
     de: 'Begleitung',
     fr: 'Accompagnement',
   },
-  '突出旋律': {
+  突出旋律: {
     en: 'Bring out the melody',
     'zh-TW': '突出旋律',
     ja: '旋律を際立たせる',
@@ -1153,7 +1153,7 @@ export default defineMessages({
     de: 'Melodie hervorheben',
     fr: 'Mettre la mélodie en valeur',
   },
-  '符号精准还原': {
+  符号精准还原: {
     en: 'Restore score markings',
     'zh-TW': '符號精準還原',
     ja: '記譜記号の正確な復元',
@@ -1193,7 +1193,7 @@ export default defineMessages({
     de: 'Rotstift: Wo der KI-Pianist verzögert oder vorwärtsdrängt',
     fr: 'Crayon rouge : ralentissements et accélérations de l’IA par rapport à la partition',
   },
-  '自然': {
+  自然: {
     en: 'Natural',
     'zh-TW': '自然',
     ja: '自然',
@@ -1201,7 +1201,7 @@ export default defineMessages({
     de: 'Natürlich',
     fr: 'Naturel',
   },
-  '自由吟唱': {
+  自由吟唱: {
     en: 'Free',
     'zh-TW': '自由吟唱',
     ja: '自由',
@@ -1209,7 +1209,7 @@ export default defineMessages({
     de: 'Frei',
     fr: 'Libre',
   },
-  '舒展': {
+  舒展: {
     en: 'Flexible',
     'zh-TW': '舒展',
     ja: 'ゆったり自在',
@@ -1225,7 +1225,7 @@ export default defineMessages({
     de: '{0} wird geladen · {1} / {2} Blöcke',
     fr: 'Téléchargement de {0} · {1} / {2} blocs',
   },
-  '表现力演奏': {
+  表现力演奏: {
     en: 'Expressive playback',
     'zh-TW': '表現力演奏',
     ja: '表情豊かな演奏',
@@ -1233,7 +1233,7 @@ export default defineMessages({
     de: 'Ausdrucksvolles Spiel',
     fr: 'Interprétation expressive',
   },
-  '装饰音': {
+  装饰音: {
     en: 'Ornaments',
     'zh-TW': '裝飾音',
     ja: '装飾音',
@@ -1241,7 +1241,7 @@ export default defineMessages({
     de: 'Verzierungen',
     fr: 'Ornements',
   },
-  '装饰音提取': {
+  装饰音提取: {
     en: 'Extract ornaments',
     'zh-TW': '裝飾音擷取',
     ja: '装飾音の抽出',
@@ -1249,7 +1249,7 @@ export default defineMessages({
     de: 'Verzierungen extrahieren',
     fr: 'Extraction des ornements',
   },
-  '规整': {
+  规整: {
     en: 'Steady',
     'zh-TW': '規整',
     ja: '端正',
@@ -1257,7 +1257,7 @@ export default defineMessages({
     de: 'Streng',
     fr: 'Régulier',
   },
-  '触键': {
+  触键: {
     en: 'Touch',
     'zh-TW': '觸鍵',
     ja: 'タッチ',
@@ -1265,7 +1265,7 @@ export default defineMessages({
     de: 'Anschlag',
     fr: 'Toucher',
   },
-  '触键有力': {
+  触键有力: {
     en: 'Firm touch',
     'zh-TW': '觸鍵有力',
     ja: '力強いタッチ',
@@ -1273,7 +1273,7 @@ export default defineMessages({
     de: 'Kräftiger Anschlag',
     fr: 'Toucher ferme',
   },
-  '触键轻柔': {
+  触键轻柔: {
     en: 'Light touch',
     'zh-TW': '觸鍵輕柔',
     ja: '繊細なタッチ',
@@ -1281,7 +1281,7 @@ export default defineMessages({
     de: 'Sanfter Anschlag',
     fr: 'Toucher léger',
   },
-  '试听音轨': {
+  试听音轨: {
     en: 'Playback track',
     'zh-TW': '試聽音軌',
     ja: '再生トラック',
@@ -1313,7 +1313,7 @@ export default defineMessages({
     de: 'Edler Gesangston und müheloses Rubato – ideal für Chopin.',
     fr: 'Ligne chantante noble et rubato naturel — idéal pour Chopin.',
   },
-  '踏板润度': {
+  踏板润度: {
     en: 'Pedal richness',
     'zh-TW': '踏板潤度',
     ja: 'ペダルの響き',
@@ -1321,7 +1321,7 @@ export default defineMessages({
     de: 'Pedalfülle',
     fr: 'Richesse pédale',
   },
-  '轻柔': {
+  轻柔: {
     en: 'Soft',
     'zh-TW': '輕柔',
     ja: '繊細',
@@ -1329,7 +1329,7 @@ export default defineMessages({
     de: 'Sanft',
     fr: 'Doux',
   },
-  '轻柔托底': {
+  轻柔托底: {
     en: 'Gentle',
     'zh-TW': '輕柔托底',
     ja: 'やわらかく',
@@ -1345,7 +1345,7 @@ export default defineMessages({
     de: 'Leichtfüßige Stimmführung und transparentes Pedal für Barock und Klassik.',
     fr: 'Dialogue alerte des voix et pédale transparente pour le baroque et le classique.',
   },
-  '较快': {
+  较快: {
     en: 'Faster',
     'zh-TW': '較快',
     ja: '速め',
@@ -1353,7 +1353,7 @@ export default defineMessages({
     de: 'Schneller',
     fr: 'Plus vif',
   },
-  '较慢': {
+  较慢: {
     en: 'Slower',
     'zh-TW': '較慢',
     ja: '遅め',
@@ -1369,7 +1369,7 @@ export default defineMessages({
     de: 'Beim Hören anpassen – ändert nur diesen Take.',
     fr: 'Ajustez pendant l’écoute. Seule cette prise est modifiée.',
   },
-  '返回听音扒谱': {
+  返回听音扒谱: {
     en: 'Return to Transcribe',
     'zh-TW': '返回聽音採譜',
     ja: '耳コピ採譜へ戻る',
@@ -1377,7 +1377,7 @@ export default defineMessages({
     de: 'Zur Audio-Transkription',
     fr: 'Retour à la transcription',
   },
-  '返回我的音乐': {
+  返回我的音乐: {
     en: 'Return to My music',
     'zh-TW': '返回我的音樂',
     ja: 'マイ音楽へ戻る',
@@ -1385,7 +1385,7 @@ export default defineMessages({
     de: 'Zurück zu Meine Musik',
     fr: 'Retour à Ma musique',
   },
-  '返回播放页': {
+  返回播放页: {
     en: 'Back to player',
     'zh-TW': '返回播放頁',
     ja: 'プレーヤーへ戻る',
@@ -1407,7 +1407,7 @@ export default defineMessages({
     ja: 'この端末にはまだ保存された演奏がありません。',
     ko: '이 기기에 저장된 연주가 아직 없습니다.',
     de: 'Auf diesem Gerät sind noch keine Einspielungen gespeichert.',
-    fr: 'Aucune prise enregistrée sur cet appareil pour l\'instant.',
+    fr: "Aucune prise enregistrée sur cet appareil pour l'instant.",
   },
   '这条生成记录已不可用。': {
     en: 'This generation is no longer available.',
@@ -1417,7 +1417,7 @@ export default defineMessages({
     de: 'Dieser Verlaufseintrag ist nicht mehr verfügbar.',
     fr: 'Cette génération n’est plus disponible.',
   },
-  '连奏程度': {
+  连奏程度: {
     en: 'Articulation',
     'zh-TW': '連奏程度',
     ja: 'アーティキュレーション',
@@ -1425,7 +1425,7 @@ export default defineMessages({
     de: 'Artikulation',
     fr: 'Articulation',
   },
-  '连贯': {
+  连贯: {
     en: 'Connected',
     'zh-TW': '連貫',
     ja: 'なめらか',
@@ -1433,7 +1433,7 @@ export default defineMessages({
     de: 'Gebunden',
     fr: 'Legato',
   },
-  '退出专注': {
+  退出专注: {
     en: 'Show console',
     'zh-TW': '顯示控制台',
     ja: 'パネルを表示',
@@ -1449,7 +1449,7 @@ export default defineMessages({
     de: 'Für Pop- oder Filmmusik empfiehlt sich „Pop-Lyrisch“',
     fr: 'Pour la pop ou les musiques de film, essayez « Pop lyrique »',
   },
-  '速度稳': {
+  速度稳: {
     en: 'Steady tempo',
     'zh-TW': '速度穩',
     ja: '安定したテンポ',
@@ -1457,7 +1457,7 @@ export default defineMessages({
     de: 'Stabiles Tempo',
     fr: 'Tempo stable',
   },
-  '重新演绎': {
+  重新演绎: {
     en: 'Re-interpret',
     'zh-TW': '重新演繹',
     ja: '新しく演奏する',
@@ -1465,7 +1465,7 @@ export default defineMessages({
     de: 'Neu interpretieren',
     fr: 'Réinterpréter',
   },
-  '重新生成演奏': {
+  重新生成演奏: {
     en: 'Regenerate performance',
     'zh-TW': '重新生成演奏',
     ja: '演奏を再生成',
@@ -1473,7 +1473,7 @@ export default defineMessages({
     de: 'Einspielung neu erzeugen',
     fr: 'Régénérer l’interprétation',
   },
-  '钢琴卷帘': {
+  钢琴卷帘: {
     en: 'Piano roll',
     'zh-TW': '鋼琴捲簾',
     ja: 'ピアノロール',
@@ -1481,7 +1481,7 @@ export default defineMessages({
     de: 'Pianorolle',
     fr: 'Rouleau de piano',
   },
-  '钢琴音色待加载': {
+  钢琴音色待加载: {
     en: 'Piano sound pending',
     'zh-TW': '鋼琴音色待載入',
     ja: 'ピアノ音源 未読込',
@@ -1497,7 +1497,7 @@ export default defineMessages({
     de: 'Donnernder Bass, kristallklare Höhen und elektrisierende Dramatik.',
     fr: 'Basses puissantes, aigus cristallins et tension dramatique saisissante.',
   },
-  '雷霆炫技': {
+  雷霆炫技: {
     en: 'Thunderous Virtuoso',
     'zh-TW': '雷霆炫技',
     ja: '豪快ヴィルトゥオーゾ',
@@ -1505,7 +1505,7 @@ export default defineMessages({
     de: 'Virtuos-Kraftvoll',
     fr: 'Virtuose fulgurant',
   },
-  '静谧': {
+  静谧: {
     en: 'Intimate',
     'zh-TW': '靜謐',
     ja: '親密',
@@ -1513,7 +1513,7 @@ export default defineMessages({
     de: 'Intim',
     fr: 'Intime',
   },
-  '音乐厅三角钢琴': {
+  音乐厅三角钢琴: {
     en: 'Concert grand',
     'zh-TW': '音樂廳平台鋼琴',
     ja: 'コンサートグランド',
@@ -1529,7 +1529,7 @@ export default defineMessages({
     de: 'Klavierklang konnte nicht geladen werden. Bitte erneut versuchen.',
     fr: 'Impossible de charger le son du piano. Réessayez.',
   },
-  '风格浓度': {
+  风格浓度: {
     en: 'Style strength',
     'zh-TW': '風格濃度',
     ja: 'スタイル強度',
@@ -1537,7 +1537,7 @@ export default defineMessages({
     de: 'Stilintensität',
     fr: 'Intensité du style',
   },
-  '饱满清晰': {
+  饱满清晰: {
     en: 'Bold',
     'zh-TW': '飽滿清晰',
     ja: '明瞭',
@@ -1545,7 +1545,7 @@ export default defineMessages({
     de: 'Präsent',
     fr: 'Présente',
   },
-  '鲜明强烈': {
+  鲜明强烈: {
     en: 'Expressive',
     'zh-TW': '鮮明強烈',
     ja: '鮮明に',

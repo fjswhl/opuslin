@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Design, Scene } from './coverDesign';
 
-const series = (n: number, render: (i: number) => ReactNode) => Array.from({ length: n }, (_, i) => render(i));
+const series = (n: number, render: (i: number) => ReactNode) =>
+  Array.from({ length: n }, (_, i) => render(i));
 const round = Math.round;
 const point = (x: number, y: number) => round(x) + ' ' + round(y);
 
@@ -108,7 +109,7 @@ function Hills({ pitch, beat, at, size, draw, deep, mid, accent, light, ground }
           crest = round(90 + pitch(9 - i) * 118);
         const curve = `M-2 ${y} Q${crest} ${y + 54 - 102 * (i % 2)} 302 ${y + 17 - (i % 2) * 43}`;
         return (
-          <g key={i}>
+          <g key={curve}>
             <path d={curve + 'V350H-2Z'} fill={fill} />
             {series(8, (j) => (
               <path
@@ -153,15 +154,40 @@ function Garden({ draw, pitch, beat, at, size, deep, mid, accent, light, ground 
         />
       ))}
       {series(7, (i) => (
-        <g key={i}>{leaf(42, 302, 56 + pitch(i) * 132, i * 22 - 36, i % 2 ? deep : accent, i % 2 ? mid : deep)}</g>
+        <g key={i}>
+          {leaf(
+            42,
+            302,
+            56 + pitch(i) * 132,
+            i * 22 - 36,
+            i % 2 ? deep : accent,
+            i % 2 ? mid : deep,
+          )}
+        </g>
       ))}
       {series(5, (i) => (
-        <g key={i}>{leaf(265, 316, 55 + pitch(i + 7) * 137, i * 23 - 64, i % 2 ? mid : deep, i % 2 ? deep : accent)}</g>
+        <g key={i}>
+          {leaf(
+            265,
+            316,
+            55 + pitch(i + 7) * 137,
+            i * 23 - 64,
+            i % 2 ? mid : deep,
+            i % 2 ? deep : accent,
+          )}
+        </g>
       ))}
       <ellipse cx={x - 15} cy={260} rx="58" ry="9" fill={deep} />
       {series(size, (i) => (
         <g key={i}>
-          {leaf(x - 15, 254, 26 + pitch(i) * 21, at(i) * 146 - 73, i % 2 ? light : ground, i % 2 ? accent : light)}
+          {leaf(
+            x - 15,
+            254,
+            26 + pitch(i) * 21,
+            at(i) * 146 - 73,
+            i % 2 ? light : ground,
+            i % 2 ? accent : light,
+          )}
         </g>
       ))}
     </>
@@ -173,7 +199,12 @@ function Bloom({ pitch, beat, at, size, draw, deep, mid, accent, light }: Design
     y = round(145 + draw(5) * 42);
   return (
     <>
-      <path stroke={light} strokeWidth="4" fill="none" d={`M${x} ${y} Q${x - 42} 243 ${x + 4} 311`} />
+      <path
+        stroke={light}
+        strokeWidth="4"
+        fill="none"
+        d={`M${x} ${y} Q${x - 42} 243 ${x + 4} 311`}
+      />
       {series(6, (i) => (
         <g key={i}>
           {leaf(
@@ -182,13 +213,20 @@ function Bloom({ pitch, beat, at, size, draw, deep, mid, accent, light }: Design
             74 + pitch(i + 4) * 78,
             i % 2 ? 38 + i * 7 : -66 - i * 4,
             i % 3 ? deep : mid,
-            i % 2 ? mid : light
+            i % 2 ? mid : light,
           )}
         </g>
       ))}
       {series(size, (i) => (
         <g key={i}>
-          {leaf(x, y, 42 + pitch(i) * 36, at(i) * 360 + draw(4) * 70, i % 3 ? accent : light, i % 3 ? light : mid)}
+          {leaf(
+            x,
+            y,
+            42 + pitch(i) * 36,
+            at(i) * 360 + draw(4) * 70,
+            i % 3 ? accent : light,
+            i % 3 ? light : mid,
+          )}
         </g>
       ))}
       <circle cx={x} cy={y} r="19" fill={deep} />
@@ -208,7 +246,8 @@ function Bloom({ pitch, beat, at, size, draw, deep, mid, accent, light }: Design
 function Arcade({ pitch, at, beat, size, draw, deep, mid, accent, light, ground }: Design) {
   const count = 3 + Math.floor(draw(4) * 4);
   const w = 300 / count;
-  const arch = (x: number, y: number, r: number) => `M${point(x - r, 310)} V${y} a${r} ${r} 0 0 1 ${r * 2} 0 V310`;
+  const arch = (x: number, y: number, r: number) =>
+    `M${point(x - r, 310)} V${y} a${r} ${r} 0 0 1 ${r * 2} 0 V310`;
   return (
     <>
       <circle cx={round(52 + draw(3) * 185)} cy="146" r="44" fill={accent} />
@@ -351,7 +390,10 @@ function Fan({ pitch, beat, draw, size, deep, mid, accent, light }: Design) {
           const r = round(90 + pitch(i) * 85);
           return (
             <g key={i} transform={'rotate(' + ((i * 232) / size / 2 - 114) + ')'}>
-              <path fill={[light, deep, mid, deep][i % 4]} d={`M0 0L-3 -${r}h${round(11 + beat(i) * 8)}Z`} />
+              <path
+                fill={[light, deep, mid, deep][i % 4]}
+                d={`M0 0L-3 -${r}h${round(11 + beat(i) * 8)}Z`}
+              />
               <path stroke={i % 2 ? light : deep} strokeWidth="1.2" d={`M0 -46L3 -${r - 5}`} />
             </g>
           );
@@ -401,7 +443,9 @@ function Stairs({ pitch, beat, at, size, deep, mid, draw, accent, light }: Desig
             <path fill={i % 2 ? mid : deep} d={`M0 0H${w + 1}V210H0Z`} />
             <path fill={light} d={`M0 0l16 -14h${w}l-16 14Z`} />
             <path stroke={light} strokeWidth="1.5" d="M3 5V210" />
-            {i % 3 === 1 && <circle cx={w / 2 + 7} cy={-8 - 8 * beat(i)} r={8 * beat(i)} fill={deep} />}
+            {i % 3 === 1 && (
+              <circle cx={w / 2 + 7} cy={-8 - 8 * beat(i)} r={8 * beat(i)} fill={deep} />
+            )}
           </g>
         );
       })}
@@ -411,7 +455,8 @@ function Stairs({ pitch, beat, at, size, deep, mid, draw, accent, light }: Desig
 
 function Mobile({ draw, pitch, beat, deep, mid, accent, light, type }: Design) {
   const x = round(draw(5) * 49 + 118);
-  const arm = (a: number, b: number, y: number) => `M${a} ${y + 6} Q${(a + b) / 2} ${y - 17} ${b} ${y}`;
+  const arm = (a: number, b: number, y: number) =>
+    `M${a} ${y + 6} Q${(a + b) / 2} ${y - 17} ${b} ${y}`;
   return (
     <>
       <path
@@ -425,7 +470,12 @@ function Mobile({ draw, pitch, beat, deep, mid, accent, light, type }: Design) {
           r = round(13 + beat(i) * 10);
         return (
           <g key={cx}>
-            <path d={`M${cx} ${[182, 169, 176, 153, 140, 147][i]}V${cy}`} stroke={type} fill="none" strokeWidth="1.4" />
+            <path
+              d={`M${cx} ${[182, 169, 176, 153, 140, 147][i]}V${cy}`}
+              stroke={type}
+              fill="none"
+              strokeWidth="1.4"
+            />
             <g transform={`translate(${cx} ${cy}) rotate(${round(draw(6 + i) * 180)})`}>
               <circle r={r} fill={[accent, mid, light][i % 3]} />
               <path d={`M-${r} 0a${r} ${r} 0 0 0 ${r * 2} 0Z`} fill={i % 2 ? deep : accent} />
@@ -503,7 +553,11 @@ export function Print({ design }: { design: Design }) {
       <g>
         <circle cx="150" cy="193" r="95" fill={keepSky ? ground : mid} />
         <g transform="translate(23 21) scale(.85)">{picture}</g>
-        <path fill={ground} fillRule="evenodd" d={surround + 'M150 102a91 91 0 1 0 0 182a91 91 0 1 0 0 -182Z'} />
+        <path
+          fill={ground}
+          fillRule="evenodd"
+          d={surround + 'M150 102a91 91 0 1 0 0 182a91 91 0 1 0 0 -182Z'}
+        />
         {[95, 99, 103].map((r, i) => (
           <circle
             key={r}
@@ -528,10 +582,18 @@ export function Print({ design }: { design: Design }) {
   }
   if (frame === 'windows') {
     const heights = [0, 1, 2].map((i) => round(135 + design.pitch(i) * 38));
-    const windows = heights.map((h, i) => `M${15 + i * 93} 287 V${h} a42 42 0 0 1 84 0 V287Z`).join('');
+    const windows = heights
+      .map((h, i) => `M${15 + i * 93} 287 V${h} a42 42 0 0 1 84 0 V287Z`)
+      .join('');
     return (
       <g>
-        <rect x="10" y="89" width="280" height="205" fill={keepSky ? ground : draw(9) < 0.5 ? mid : deep} />
+        <rect
+          x="10"
+          y="89"
+          width="280"
+          height="205"
+          fill={keepSky ? ground : draw(9) < 0.5 ? mid : deep}
+        />
         {picture}
         <path d={surround + windows} fillRule="evenodd" fill={ground} />
         <path d={windows} stroke={type} strokeWidth="1.4" fill="none" />

@@ -1,4 +1,9 @@
-import type { GraphicalMusicPage, Note as ScoreNote, VexFlowMeasure, VexFlowVoiceEntry } from 'opensheetmusicdisplay';
+import type {
+  GraphicalMusicPage,
+  Note as ScoreNote,
+  VexFlowMeasure,
+  VexFlowVoiceEntry,
+} from 'opensheetmusicdisplay';
 import type Vex from 'vexflow';
 
 type StaveNote = Vex.Flow.StaveNote & {
@@ -19,7 +24,7 @@ type Onset = {
 // tuplets this can even reverse consecutive notes. Keep every simultaneous
 // event on a shared horizontal axis before OSMD draws beams and follow points.
 function spaceOnsets(column: VexFlowMeasure[]) {
-  if (!column[0]?.getVFStave || column.some(m => !m?.vfVoices || !m.staffEntries)) return;
+  if (!column[0]?.getVFStave || column.some((m) => !m?.vfVoices || !m.staffEntries)) return;
   const staff = column[0].getVFStave();
   const width = staff.getNoteEndX() - staff.getNoteStartX() - 10;
   if (!(width >= 100)) return;
@@ -29,15 +34,16 @@ function spaceOnsets(column: VexFlowMeasure[]) {
   const printed = new Set<Vex.Flow.StemmableNote>();
   const tied = new Map<ScoreNote, StaveNote>();
   for (const measure of column) {
-    for (const entry of measure.staffEntries) for (const voice of entry.graphicalVoiceEntries) {
-      const note = (voice as VexFlowVoiceEntry).vfStaveNote;
-      if (!note) continue;
-      for (const { sourceNote } of voice.notes) {
-        if (sourceNote.isRest() || !sourceNote.isVisible()) continue;
-        printed.add(note);
-        if (sourceNote.NoteTies?.length) tied.set(sourceNote, note as StaveNote);
+    for (const entry of measure.staffEntries)
+      for (const voice of entry.graphicalVoiceEntries) {
+        const note = (voice as VexFlowVoiceEntry).vfStaveNote;
+        if (!note) continue;
+        for (const { sourceNote } of voice.notes) {
+          if (sourceNote.isRest() || !sourceNote.isVisible()) continue;
+          printed.add(note);
+          if (sourceNote.NoteTies?.length) tied.set(sourceNote, note as StaveNote);
+        }
       }
-    }
   }
 
   const events = new Map<Vex.Flow.TickContext, Onset>();
@@ -57,14 +63,18 @@ function spaceOnsets(column: VexFlowMeasure[]) {
           }
           // OSMD can attach an in-staff clef to a hidden rhythmic carrier.
           const modifiers = note.getModifiers?.() ?? [];
-          if (modifiers.some(m => m.getCategory() === 'notesubgroup')) event.instruction = true;
+          if (modifiers.some((m) => m.getCategory() === 'notesubgroup')) event.instruction = true;
           if (printed.has(note) && note.getKeyProps && !note.isRest?.()) {
             const keys = note.getKeyProps();
-            if (modifiers.some(m => m.getCategory() === 'gracenotegroups')) event.grace = true;
+            if (modifiers.some((m) => m.getCategory() === 'gracenotegroups')) event.grace = true;
             const lines = event.lines.get(measure) ?? [];
-            lines.push(...keys.map(key => key.line));
+            lines.push(...keys.map((key) => key.line));
             event.lines.set(measure, lines);
-            event.shift = Math.max(event.shift, note.getXShift?.() ?? 0, keys.some(k => k.displaced) ? 1.6 : 0);
+            event.shift = Math.max(
+              event.shift,
+              note.getXShift?.() ?? 0,
+              keys.some((k) => k.displaced) ? 1.6 : 0,
+            );
           }
         }
         tick += length;
@@ -76,9 +86,11 @@ function spaceOnsets(column: VexFlowMeasure[]) {
   const ordered = Array.from(events.values()).sort((a, b) => a.tick - b.tick);
   // Separate grace groups have independent lead-ins. Keep their native
   // alignment when more than one beat carries an ornament.
-  if (ordered.filter(event => event.grace).length > 1) return;
+  if (ordered.filter((event) => event.grace).length > 1) return;
   const previous = new Map<VexFlowMeasure, Onset>();
-  let crowded = false, x = 0, shift = 0;
+  let crowded = false,
+    x = 0,
+    shift = 0;
   for (const event of ordered) {
     // Separate successive onsets across the piano. Give each staff extra
     // space for seconds, unisons, displaced heads and leading accidentals.
@@ -87,7 +99,7 @@ function spaceOnsets(column: VexFlowMeasure[]) {
     for (const [measure, lines] of event.lines) {
       const last = previous.get(measure);
       if (last) {
-        const close = last.lines.get(measure)!.some(a => lines.some(b => Math.abs(a - b) < 1));
+        const close = last.lines.get(measure)!.some((a) => lines.some((b) => Math.abs(a - b) < 1));
         const gap = event.context.getX() - last.context.getX();
         if (gap < (close ? 9.5 : 3)) crowded = true;
         const accidental = Math.min(21, event.context.getMetrics().extraLeftPx) * 0.64;
@@ -113,7 +125,8 @@ function spaceOnsets(column: VexFlowMeasure[]) {
     if (!ordered[i].grace && !ordered[i].instruction) continue;
     const end = ordered[i].context;
     const margin = end.getExtraPx();
-    const deficit = margin.left + margin.extraLeft + 13 - (end.getX() - ordered[i - 1].context.getX());
+    const deficit =
+      margin.left + margin.extraLeft + 13 - (end.getX() - ordered[i - 1].context.getX());
     if (deficit > 0) padding.set(end, deficit);
   }
   let tail = 0;
@@ -152,7 +165,8 @@ function spaceOnsets(column: VexFlowMeasure[]) {
 // put the next cursor target behind the preceding one.
 function usable(column: VexFlowMeasure[]) {
   const anchors = new Map<number, number>();
-  let left = Infinity, right = -Infinity;
+  let left = Infinity,
+    right = -Infinity;
   for (const measure of column) {
     const box = measure.PositionAndShape;
     left = Math.min(left, box.AbsolutePosition.x + (box.BorderLeft ?? 0));
@@ -160,16 +174,25 @@ function usable(column: VexFlowMeasure[]) {
     for (const entry of measure.staffEntries) {
       const time = entry.getAbsoluteTimestamp().RealValue;
       const x = entry.PositionAndShape.AbsolutePosition.x;
-      const pitched = entry.graphicalVoiceEntries.some(voice => voice.notes.some(n => !n.sourceNote.isRest()));
+      const pitched = entry.graphicalVoiceEntries.some((voice) =>
+        voice.notes.some((n) => !n.sourceNote.isRest()),
+      );
       if (!Number.isFinite(time) || !Number.isFinite(x)) return false;
       if (pitched || !anchors.has(time)) anchors.set(time, x);
     }
   }
   const xs = [...anchors].sort(([a], [b]) => a - b).map(([, x]) => x);
-  return xs.length > 1 && xs.every((x, i) => x >= left && x <= right &&
-    (i === 0 || x > xs[i - 1]) &&
-    ((i + 1 < xs.length ? (x + xs[i + 1]) / 2 : right) -
-      (i ? (x + xs[i - 1]) / 2 : left) >= 0.25));
+  return (
+    xs.length > 1 &&
+    xs.every(
+      (x, i) =>
+        x >= left &&
+        x <= right &&
+        (i === 0 || x > xs[i - 1]) &&
+        (i + 1 < xs.length ? (x + xs[i + 1]) / 2 : right) - (i ? (x + xs[i - 1]) / 2 : left) >=
+          0.25,
+    )
+  );
 }
 
 // Keep the existing second layout pass. Only wrap measure instances on
@@ -178,19 +201,20 @@ export function renderDenseSystems(pages: GraphicalMusicPage[], render: () => vo
   const saved = new Map<VexFlowMeasure, VexFlowMeasure['format']>();
   const adjusted = new Set<VexFlowMeasure[]>();
   try {
-    for (const page of pages) for (const system of page.MusicSystems ?? []) {
-      if (system.GraphicalMeasures?.length !== 1) continue;
-      const column = system.GraphicalMeasures[0] as VexFlowMeasure[];
-      if (!column?.some(m => m?.staffEntries?.length >= 20)) continue;
-      const measure = column[0];
-      if (!measure?.format || saved.has(measure)) continue;
-      const original = measure.format;
-      saved.set(measure, original);
-      measure.format = function (...args) {
-        original.apply(this, args);
-        if (spaceOnsets(column)) adjusted.add(column);
-      };
-    }
+    for (const page of pages)
+      for (const system of page.MusicSystems ?? []) {
+        if (system.GraphicalMeasures?.length !== 1) continue;
+        const column = system.GraphicalMeasures[0] as VexFlowMeasure[];
+        if (!column?.some((m) => m?.staffEntries?.length >= 20)) continue;
+        const measure = column[0];
+        if (!measure?.format || saved.has(measure)) continue;
+        const original = measure.format;
+        saved.set(measure, original);
+        measure.format = function (...args) {
+          original.apply(this, args);
+          if (spaceOnsets(column)) adjusted.add(column);
+        };
+      }
     render();
     // If a cross-voice adjustment made an onset unusable, keep normal
     // spacing for that column and lay out the passage once more.

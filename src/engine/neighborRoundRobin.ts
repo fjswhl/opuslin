@@ -84,10 +84,7 @@ function makeRepeatVariant(
  * Estimates a decoded sample's intrinsic fundamental phase `phi0 ∈ [0, 2π)` at `cursor = 0`
  * (cached once per `Float32Array`, `< 0.01 ms`, zero pre-decoding).
  */
-function measureSampleFundamentalPhase(
-  sampleData: Float32Array,
-  wSample: number,
-): number {
+function measureSampleFundamentalPhase(sampleData: Float32Array, wSample: number): number {
   const cached = samplePhaseCache.get(sampleData);
   if (cached !== undefined) return cached;
   const start = Math.min(192, Math.max(0, sampleData.length - 256));
@@ -144,9 +141,7 @@ export class NeighborRoundRobinTable {
   buildFromSoundBank(bank: BasicSoundBank): number {
     this.clear();
     if (!bank || !Array.isArray(bank.presets)) return 0;
-    const pianoPreset = bank.presets.find(
-      (p) => !p.isDrum && p.bankMSB === 0 && p.program === 0,
-    );
+    const pianoPreset = bank.presets.find((p) => !p.isDrum && p.bankMSB === 0 && p.program === 0);
     if (!pianoPreset) return 0;
 
     const covered = new Uint8Array(128);

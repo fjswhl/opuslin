@@ -34,8 +34,12 @@ function materializePreset(
     originalFile: entry.originalFile,
     importedScore: {
       ...entry.parsed,
-      get title() { return helpers.label(preset, 'name'); },
-      get composer() { return helpers.composerName(preset.composer); },
+      get title() {
+        return helpers.label(preset, 'name');
+      },
+      get composer() {
+        return helpers.composerName(preset.composer);
+      },
     },
     lyCode: '',
   };
@@ -55,7 +59,8 @@ export async function loadPresetSource(preset: ScorePreset, signal?: AbortSignal
   if (!job) {
     job = (async (): Promise<CachedPreset> => {
       const response = await fetch(preset.url);
-      if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw new Error();
+      if (!response.ok || response.headers.get('content-type')?.includes('text/html'))
+        throw new Error();
       const entry: CachedPreset = isDirectScoreFile(preset.url)
         ? await (async () => {
             const originalFile = new File([await response.blob()], preset.file.split('/').pop()!);
@@ -174,7 +179,16 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
   async importFile(file, requestedShift) {
     const request = ++revision;
     if (currentPage() === 'editor') replaceUrl('/editor');
-    set({ transposition: undefined, requestedShift, openTranspose: false, loading: true, error: '', playOnReady: false, albumPlayback: undefined, ...CLEAR_START });
+    set({
+      transposition: undefined,
+      requestedShift,
+      openTranspose: false,
+      loading: true,
+      error: '',
+      playOnReady: false,
+      albumPlayback: undefined,
+      ...CLEAR_START,
+    });
     try {
       if (isDirectScoreFile(file.name)) {
         const parsed = await parseDirectScoreFile(file);
@@ -183,7 +197,8 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
           trackLocalFileImported({ format: ext, bytes: file.size });
           trackPieceOpened({ source: 'local_import', isPublic: false, format: ext });
           set({
-            lyCode: '', selectedPreset: null,
+            lyCode: '',
+            selectedPreset: null,
             originalFile: file,
             importedScore: parsed,
             selectedPresetId: 'imported',
@@ -200,7 +215,8 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
         trackPieceOpened({ source: 'local_import', isPublic: false, format: ext });
         set({
           originalFile: file,
-          selectedPreset: null, lyCode: text,
+          selectedPreset: null,
+          lyCode: text,
           importedScore: null,
           selectedPresetId: 'custom',
           loading: false,
@@ -212,19 +228,34 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       if (request === revision) {
         set({
           loading: false,
-          error: errorText(err) || message("无法读取乐谱文件，请确认格式为 .ly / .mid / .musicxml / .mxl"),
+          error:
+            errorText(err) ||
+            message('无法读取乐谱文件，请确认格式为 .ly / .mid / .musicxml / .mxl'),
         });
       }
       return false;
     }
   },
 
-  async selectPreset(id, playOrHandoff = false, albumPlayback, startAtScoreTime, requestedShift, startAtPlaybackTime) {
+  async selectPreset(
+    id,
+    playOrHandoff = false,
+    albumPlayback,
+    startAtScoreTime,
+    requestedShift,
+    startAtPlaybackTime,
+  ) {
     const request = ++revision;
     const h: PlaybackHandoff =
       typeof playOrHandoff === 'object' && playOrHandoff
         ? playOrHandoff
-        : { play: playOrHandoff, albumPlayback, startAtScoreTime, requestedShift, startAtPlaybackTime };
+        : {
+            play: playOrHandoff,
+            albumPlayback,
+            startAtScoreTime,
+            requestedShift,
+            startAtPlaybackTime,
+          };
     if (h.albumPlayback?.mode) savePlaybackMode(h.albumPlayback.mode);
     if (currentPage() === 'editor') replaceUrl(editorHref(id));
     set((state) => ({
@@ -247,15 +278,18 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
       const { getPreset } = await import('../engine/presets');
       const preset = await getPreset(id);
       if (request !== revision) return;
-      set({selectedPreset:preset});
+      set({ selectedPreset: preset });
       const input = await loadPresetSource(preset);
       if (request === revision) set({ ...input, loading: false });
     } catch {
       if (request === revision)
         set({
-          selectedPreset: null, lyCode: '',
+          selectedPreset: null,
+          lyCode: '',
           loading: false,
-          error: navigator.onLine ? message("曲谱加载失败，请重新选择。") : message("本机尚未缓存这份乐谱，请联网打开一次。"),
+          error: navigator.onLine
+            ? message('曲谱加载失败，请重新选择。')
+            : message('本机尚未缓存这份乐谱，请联网打开一次。'),
         });
     }
   },

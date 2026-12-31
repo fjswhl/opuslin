@@ -112,7 +112,16 @@ export function runCommand(command, args) {
 }
 
 export function buildGhDownloadArgs(asset, dir) {
-  return ['release', 'download', asset.release, '--pattern', basename(asset.path), '--dir', dir, '--clobber'];
+  return [
+    'release',
+    'download',
+    asset.release,
+    '--pattern',
+    basename(asset.path),
+    '--dir',
+    dir,
+    '--clobber',
+  ];
 }
 
 export function buildWranglerPutArgs(asset, localPath) {
@@ -152,7 +161,9 @@ export async function syncReleasedAssets(options = {}) {
       continue;
     }
 
-    logger.log(`[assets] sync ${asset.path} (${probe.reason}${probe.etag ? `, remote etag=${probe.etag}` : ''})`);
+    logger.log(
+      `[assets] sync ${asset.path} (${probe.reason}${probe.etag ? `, remote etag=${probe.etag}` : ''})`,
+    );
     const localPath = join(publicDir, asset.path.replace(/^\/+/, ''));
     const dir = dirname(localPath);
     await mkdir(dir, { recursive: true });

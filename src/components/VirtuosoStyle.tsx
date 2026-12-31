@@ -22,14 +22,33 @@ const controls = [
 
 const presets = [
   ['歌唱', { rubato: 35, lhSoftness: 35, melody: 24, legato: 25, touch: -10, ornaments: 15 }],
-  ['明晰', { freedom: -22, rubato: -38, lhSoftness: -15, touch: 10, legato: -28, pedal: -42, ornaments: 20 }],
+  [
+    '明晰',
+    {
+      freedom: -22,
+      rubato: -38,
+      lhSoftness: -15,
+      touch: 10,
+      legato: -28,
+      pedal: -42,
+      ornaments: 20,
+    },
+  ],
   ['静谧', { touch: -45, lhSoftness: 40, rubato: 12, legato: 18, pedal: 15, ornaments: -45 }],
 ] as const;
 
 const primaryKeys = new Set<string>(['speed', 'rubato', 'lhSoftness', 'pedal', 'touch']);
 
-export function VirtuosoStyle({ live = false, compact = false }: { live?: boolean; compact?: boolean }) {
-  const take = useStudioStore((s) => (live ? s.takes.find((t) => t.id === s.activeTakeId) : undefined));
+export function VirtuosoStyle({
+  live = false,
+  compact = false,
+}: {
+  live?: boolean;
+  compact?: boolean;
+}) {
+  const take = useStudioStore((s) =>
+    live ? s.takes.find((t) => t.id === s.activeTakeId) : undefined,
+  );
   const initial = useStudioStore((s) => s.virtuosoStyle);
   const disabled = useStudioStore((s) => s.busy || s.exportingWav);
   const [saved, setSaved] = useState<Interpretation>();
@@ -69,23 +88,43 @@ export function VirtuosoStyle({ live = false, compact = false }: { live?: boolea
           step={1}
           value={v}
           disabled={disabled}
-          aria-valuetext={rate ? `${v}%` : v ? t(v > 0 ? max : min) + ' ' + Math.abs(v) : t(rubato ? '自然' : '原始演奏')}
+          aria-valuetext={
+            rate
+              ? `${v}%`
+              : v
+                ? t(v > 0 ? max : min) + ' ' + Math.abs(v)
+                : t(rubato ? '自然' : '原始演奏')
+          }
           onChange={(e) => change({ ...style, [key]: Number(e.target.value) - (rate ? 100 : 0) })}
         />
         <div className="vn-line vn-scale" aria-hidden="true">
-          <span>{t(min)}{rate && ' 50%'}</span>
+          <span>
+            {t(min)}
+            {rate && ' 50%'}
+          </span>
           {rate && <span>100%</span>}
           {rubato && <span>{t('自然')}</span>}
-          <span>{t(max)}{rate && ' 150%'}</span>
+          <span>
+            {t(max)}
+            {rate && ' 150%'}
+          </span>
         </div>
       </div>
     );
   };
   return (
-    <section className={compact ? 'vn-style vn-style-compact' : 'vn-style'} aria-label={t('演绎微调')}>
+    <section
+      className={compact ? 'vn-style vn-style-compact' : 'vn-style'}
+      aria-label={t('演绎微调')}
+    >
       <div className="vn-line">
         <h2>{compact ? t('演绎微调') : t('演奏风格')}</h2>
-        <Button variant="ghost" size="sm" disabled={disabled || !dirty} onClick={() => change(naturalStyle)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={disabled || !dirty}
+          onClick={() => change(naturalStyle)}
+        >
           <RotateCcw />
           {t('恢复原演奏')}
         </Button>
@@ -121,7 +160,12 @@ export function VirtuosoStyle({ live = false, compact = false }: { live?: boolea
             <span>
               {take ? formatTakeModelLabel(take.model, take.rubatoStyleId, t) : t('表现力演奏')}
             </span>
-            <Button size="sm" variant="outline" onClick={save} disabled={disabled || saving || saved === style}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={save}
+              disabled={disabled || saving || saved === style}
+            >
               {saved === style ? (
                 <>
                   <Check />

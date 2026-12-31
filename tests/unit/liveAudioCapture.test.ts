@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LinearResampler, supportsSystemAudio } from '@/engine/liveAudioCapture';
-import { LiveFollowAudioStream, supportsSystemAudioFollow, type AudioStreamState } from '@/engine/scoreFollow/liveAudioStream';
+import {
+  LiveFollowAudioStream,
+  supportsSystemAudioFollow,
+  type AudioStreamState,
+} from '@/engine/scoreFollow/liveAudioStream';
 import { LiveMicCapture, supportsSystemAudioCapture } from '@/engine/transcription/micCapture';
 
 interface FakeTrack {
@@ -48,7 +52,10 @@ interface FakeAudioEnv {
     createGain: ReturnType<typeof vi.fn>;
   };
   sourceNode: { connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> };
-  workletNode: { port: { onmessage: ((e: MessageEvent<Float32Array>) => void) | null }; disconnect: ReturnType<typeof vi.fn> };
+  workletNode: {
+    port: { onmessage: ((e: MessageEvent<Float32Array>) => void) | null };
+    disconnect: ReturnType<typeof vi.fn>;
+  };
   oscGainConnections: unknown[];
   docListeners: Map<string, Set<() => void>>;
   docHidden: { value: boolean };
@@ -61,7 +68,10 @@ function installBrowserAudioMocks(initialState = 'running', sampleRate = 48000):
   const destination = { __dest: true as const };
 
   const sourceNode = { connect: vi.fn(), disconnect: vi.fn() };
-  const workletNode = { port: { onmessage: null as ((e: MessageEvent<Float32Array>) => void) | null }, disconnect: vi.fn() };
+  const workletNode = {
+    port: { onmessage: null as ((e: MessageEvent<Float32Array>) => void) | null },
+    disconnect: vi.fn(),
+  };
 
   const ctx = {
     state: initialState,
@@ -90,18 +100,14 @@ function installBrowserAudioMocks(initialState = 'running', sampleRate = 48000):
     })),
   };
 
-  class FakeAudioContext {
-    constructor(opts?: unknown) {
-      if (opts !== undefined) ctxOptions.push(opts);
-      return ctx as unknown as FakeAudioContext;
-    }
-  }
-  class FakeAudioWorkletNode {
-    constructor(...args: unknown[]) {
-      workletArgs.push(args);
-      return workletNode as unknown as FakeAudioWorkletNode;
-    }
-  }
+  const FakeAudioContext = vi.fn(function fakeAudioContext(opts?: unknown) {
+    if (opts !== undefined) ctxOptions.push(opts);
+    return ctx;
+  });
+  const FakeAudioWorkletNode = vi.fn(function fakeAudioWorkletNode(...args: unknown[]) {
+    workletArgs.push(args);
+    return workletNode;
+  });
   class FakeMediaStream {
     constructor(public readonly tracks: unknown[]) {}
   }
@@ -131,7 +137,16 @@ function installBrowserAudioMocks(initialState = 'running', sampleRate = 48000):
   vi.stubGlobal('MediaStream', FakeMediaStream);
   vi.stubGlobal('document', fakeDocument);
 
-  return { ctxOptions, workletArgs, ctx, sourceNode, workletNode, oscGainConnections, docListeners, docHidden };
+  return {
+    ctxOptions,
+    workletArgs,
+    ctx,
+    sourceNode,
+    workletNode,
+    oscGainConnections,
+    docListeners,
+    docHidden,
+  };
 }
 
 describe('LinearResampler', () => {
@@ -216,10 +231,14 @@ describe('LiveFollowAudioStream & LiveMicCapture error messages, ownership, and 
     vi.stubGlobal('navigator', { mediaDevices: {} });
 
     const sysUnsupported = new LiveFollowAudioStream({ source: 'system', onFrame: vi.fn() });
-    await expect(sysUnsupported.start()).rejects.toThrow('当前浏览器不支持采集标签页或电脑系统声音。');
+    await expect(sysUnsupported.start()).rejects.toThrow(
+      '当前浏览器不支持采集标签页或电脑系统声音。',
+    );
 
     const micUnsupported = new LiveFollowAudioStream({ source: 'mic', onFrame: vi.fn() });
-    await expect(micUnsupported.start()).rejects.toThrow('当前浏览器不支持麦克风采集（需要 HTTPS 或本地安全环境）。');
+    await expect(micUnsupported.start()).rejects.toThrow(
+      '当前浏览器不支持麦克风采集（需要 HTTPS 或本地安全环境）。',
+    );
 
     const videoTrack = createFakeTrack('video');
     vi.stubGlobal('navigator', {
@@ -228,7 +247,9 @@ describe('LiveFollowAudioStream & LiveMicCapture error messages, ownership, and 
       },
     });
     const noAudio = new LiveFollowAudioStream({ source: 'system', onFrame: vi.fn() });
-    await expect(noAudio.start()).rejects.toThrow('未获取到系统/标签页声音，请在浏览器弹窗中勾选「共享音频」后重试。');
+    await expect(noAudio.start()).rejects.toThrow(
+      '未获取到系统/标签页声音，请在浏览器弹窗中勾选「共享音频」后重试。',
+    );
     expect(videoTrack.stop).toHaveBeenCalledTimes(1);
   });
 
@@ -239,7 +260,9 @@ describe('LiveFollowAudioStream & LiveMicCapture error messages, ownership, and 
     await expect(sysUnsupported.start()).rejects.toThrow('当前浏览器不支持录制标签页或系统声音。');
 
     const micUnsupported = new LiveMicCapture({ source: 'mic', onChunk: vi.fn() });
-    await expect(micUnsupported.start()).rejects.toThrow('当前浏览器不支持麦克风录音（需要 HTTPS 或 localhost 环境）。');
+    await expect(micUnsupported.start()).rejects.toThrow(
+      '当前浏览器不支持麦克风录音（需要 HTTPS 或 localhost 环境）。',
+    );
 
     const videoTrack = createFakeTrack('video');
     vi.stubGlobal('navigator', {
@@ -248,7 +271,9 @@ describe('LiveFollowAudioStream & LiveMicCapture error messages, ownership, and 
       },
     });
     const noAudio = new LiveMicCapture({ source: 'system', onChunk: vi.fn() });
-    await expect(noAudio.start()).rejects.toThrow('未获取到系统/标签页声音，请在浏览器弹窗中勾选「共享音频」后重试。');
+    await expect(noAudio.start()).rejects.toThrow(
+      '未获取到系统/标签页声音，请在浏览器弹窗中勾选「共享音频」后重试。',
+    );
     expect(videoTrack.stop).toHaveBeenCalledTimes(1);
   });
 
@@ -261,7 +286,11 @@ describe('LiveFollowAudioStream & LiveMicCapture error messages, ownership, and 
     await follow.start();
 
     expect(env.ctxOptions).toEqual([{ latencyHint: 'interactive' }]);
-    expect(env.workletArgs[0]).toEqual([env.ctx, 'pianora-pcm-recorder', { processorOptions: { blockSize: 256 } }]);
+    expect(env.workletArgs[0]).toEqual([
+      env.ctx,
+      'pianora-pcm-recorder',
+      { processorOptions: { blockSize: 256 } },
+    ]);
     expect(env.sourceNode.connect).toHaveBeenCalledTimes(1);
     expect(env.sourceNode.connect).toHaveBeenCalledWith(env.workletNode);
     expect(env.sourceNode.connect).not.toHaveBeenCalledWith(env.ctx.destination);

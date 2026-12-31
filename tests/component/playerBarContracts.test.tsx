@@ -63,9 +63,7 @@ describe('PlayerBar activeView and returnHref contracts', () => {
 
   it('falls back to / when returnHref matches the current path so Collapse player is never a self-link', () => {
     history.replaceState(null, '', '/editor/beethoven_fur_elise');
-    const { container } = render(
-      <PlayerBar activeView returnHref="/editor/beethoven_fur_elise" />,
-    );
+    const { container } = render(<PlayerBar activeView returnHref="/editor/beethoven_fur_elise" />);
     const link = container.querySelector('a.player-now');
     expect(link).toHaveAttribute('href', '/');
   });

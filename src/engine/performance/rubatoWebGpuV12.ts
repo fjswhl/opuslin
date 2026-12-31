@@ -149,7 +149,19 @@ function buildLoopedLayerPlanV12(spec: {
   coreKernels: readonly number[];
   codaKernels: readonly number[];
 }): LoopedLayerStepV12[] {
-  const { stackPrefix, dim: D, filmBaseOff, nPre, nCore, nCoda, maxLoops, loops, preKernels, coreKernels, codaKernels } = spec;
+  const {
+    stackPrefix,
+    dim: D,
+    filmBaseOff,
+    nPre,
+    nCore,
+    nCoda,
+    maxLoops,
+    loops,
+    preKernels,
+    coreKernels,
+    codaKernels,
+  } = spec;
   const plan: LoopedLayerStepV12[] = [];
   const coreStride = 7 * D;
 
@@ -203,7 +215,8 @@ function buildLoopedFilmTableV12(
   D: number,
 ): Float32Array {
   const cDim = sCond.length;
-  const totalF32 = (preFilms.length * 4 + maxLoops * coreFilms.length * 7 + codaFilms.length * 4) * D;
+  const totalF32 =
+    (preFilms.length * 4 + maxLoops * coreFilms.length * 7 + codaFilms.length * 4) * D;
   const out = new Float32Array(totalF32);
   let pos = 0;
 
@@ -233,7 +246,11 @@ function buildLoopedFilmTableV12(
   return out;
 }
 
-function buildPlainFilmTableV12(sCond: Float32Array, films: CpuLinearW8V12[], D: number): Float32Array {
+function buildPlainFilmTableV12(
+  sCond: Float32Array,
+  films: CpuLinearW8V12[],
+  D: number,
+): Float32Array {
   const out = new Float32Array(films.length * 4 * D);
   for (let i = 0; i < films.length; i++) {
     cpuMatvecW8V12(films[i], sCond, out.subarray(i * 4 * D, (i + 1) * 4 * D));
@@ -1658,25 +1675,25 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 // Compact Two-Phase Aliased Activation Arena (strictly <= 45 MiB!)
 // ============================================================================
 
-const D_BAR = OPUSLIN_V12_BAR_DIM;              // 192
-const D_BEAT = OPUSLIN_V12_BEAT_DIM;            // 192
-const D_BFLOW = OPUSLIN_V12_BEAT_FLOW_DIM;      // 192
-const D_BCRIT = OPUSLIN_V12_BEAT_CRITIC_DIM;    // 128
-const D_STEM = OPUSLIN_V12_STEM_DIM;            // 192
-const D_GROUP = OPUSLIN_V12_GROUP_DIM;          // 384
-const D_NREF = OPUSLIN_V12_NOTE_REFINER_DIM;    // 192
-const D_NFLOW = OPUSLIN_V12_NOTE_FLOW_DIM;      // 192
+const D_BAR = OPUSLIN_V12_BAR_DIM; // 192
+const D_BEAT = OPUSLIN_V12_BEAT_DIM; // 192
+const D_BFLOW = OPUSLIN_V12_BEAT_FLOW_DIM; // 192
+const D_BCRIT = OPUSLIN_V12_BEAT_CRITIC_DIM; // 128
+const D_STEM = OPUSLIN_V12_STEM_DIM; // 192
+const D_GROUP = OPUSLIN_V12_GROUP_DIM; // 384
+const D_NREF = OPUSLIN_V12_NOTE_REFINER_DIM; // 192
+const D_NFLOW = OPUSLIN_V12_NOTE_FLOW_DIM; // 192
 
-const BF_FILM_STRIDE = alignF32((1 * 4 + 3 * 2 * 7 + 1 * 4) * D_BAR);        // 9600
-const BS_FILM_STRIDE = alignF32((1 * 4 + 3 * 2 * 7 + 1 * 4) * D_BEAT);       // 9600
-const BC_FILM_STRIDE = alignF32((1 * 4 + 2 * 2 * 7 + 1 * 4) * D_BCRIT);      // 4608
-const STEM_FILM_STRIDE = alignF32(1 * 4 * D_STEM);                            // 768
-const GE_FILM_STRIDE = alignF32((1 * 4 + 4 * 4 * 7 + 1 * 4) * D_GROUP);      // 46080
-const NR_FILM_STRIDE = alignF32(2 * 4 * D_NREF);                              // 1536
+const BF_FILM_STRIDE = alignF32((1 * 4 + 3 * 2 * 7 + 1 * 4) * D_BAR); // 9600
+const BS_FILM_STRIDE = alignF32((1 * 4 + 3 * 2 * 7 + 1 * 4) * D_BEAT); // 9600
+const BC_FILM_STRIDE = alignF32((1 * 4 + 2 * 2 * 7 + 1 * 4) * D_BCRIT); // 4608
+const STEM_FILM_STRIDE = alignF32(1 * 4 * D_STEM); // 768
+const GE_FILM_STRIDE = alignF32((1 * 4 + 4 * 4 * 7 + 1 * 4) * D_GROUP); // 46080
+const NR_FILM_STRIDE = alignF32(2 * 4 * D_NREF); // 1536
 const SBIAS_STRIDE = 64;
-const BFLOW_COND_STRIDE = alignF32(2 * 9 * D_BFLOW + 2 * D_BFLOW);           // 3840
-const GFLOW_COND_STRIDE = alignF32(4 * 9 * D_GROUP + 2 * D_GROUP);           // 14592
-const NFLOW_COND_STRIDE = alignF32(2 * 9 * D_NFLOW + 2 * D_NFLOW);           // 3840
+const BFLOW_COND_STRIDE = alignF32(2 * 9 * D_BFLOW + 2 * D_BFLOW); // 3840
+const GFLOW_COND_STRIDE = alignF32(4 * 9 * D_GROUP + 2 * D_GROUP); // 14592
+const NFLOW_COND_STRIDE = alignF32(2 * 9 * D_NFLOW + 2 * D_NFLOW); // 3840
 
 // ── Region 1: Persistent Global & FiLM/AdaLN Tables ─────────────────────────
 const OFF_RES_SCALES = 0; // [0..11] beat_scale, [16..27] group_scale, [32..36] note_scale
@@ -1690,15 +1707,18 @@ const OFF_BAR_PLAN_C = OFF_BAR_CTX_C + alignF32(OPUSLIN_V12_MAX_BARS * D_BAR);
 const OFF_BAR_POOL = OFF_BAR_PLAN_C + alignF32(OPUSLIN_V12_MAX_BARS * OPUSLIN_V12_BAR_TARGET_DIM);
 
 const OFF_BEAT_IN = OFF_BAR_POOL + alignF32(D_BAR);
-const OFF_BEAT_BAR_IDX = OFF_BEAT_IN + alignF32(OPUSLIN_V12_MAX_BEATS * OPUSLIN_V12_BEAT_FEATURE_DIM);
+const OFF_BEAT_BAR_IDX =
+  OFF_BEAT_IN + alignF32(OPUSLIN_V12_MAX_BEATS * OPUSLIN_V12_BEAT_FEATURE_DIM);
 const OFF_BEAT_FO = OFF_BEAT_BAR_IDX + alignF32(OPUSLIN_V12_MAX_BEATS);
 const OFF_BEAT_QUARTER = OFF_BEAT_FO + alignF32(OPUSLIN_V12_MAX_BEATS);
 const OFF_BEAT_ATTR = OFF_BEAT_QUARTER + alignF32(OPUSLIN_V12_MAX_BEATS);
 const OFF_BEAT_CTX_U = OFF_BEAT_ATTR + alignF32(OPUSLIN_V12_MAX_BEATS * 4);
 const OFF_BEAT_PRIOR_U = OFF_BEAT_CTX_U + alignF32(OPUSLIN_V12_MAX_BEATS * D_BEAT);
-const OFF_BEAT_CTX_C = OFF_BEAT_PRIOR_U + alignF32(OPUSLIN_V12_MAX_BEATS * OPUSLIN_V12_BEAT_TARGET_DIM);
+const OFF_BEAT_CTX_C =
+  OFF_BEAT_PRIOR_U + alignF32(OPUSLIN_V12_MAX_BEATS * OPUSLIN_V12_BEAT_TARGET_DIM);
 const OFF_BEAT_PRIOR_C = OFF_BEAT_CTX_C + alignF32(OPUSLIN_V12_MAX_BEATS * D_BEAT);
-const OFF_BEAT_PLAN = OFF_BEAT_PRIOR_C + alignF32(OPUSLIN_V12_MAX_BEATS * OPUSLIN_V12_BEAT_TARGET_DIM);
+const OFF_BEAT_PLAN =
+  OFF_BEAT_PRIOR_C + alignF32(OPUSLIN_V12_MAX_BEATS * OPUSLIN_V12_BEAT_TARGET_DIM);
 
 const OFF_FILM_BF_U = OFF_BEAT_PLAN + alignF32(OPUSLIN_V12_MAX_BEATS * OPUSLIN_V12_BEAT_TARGET_DIM);
 const OFF_FILM_BF_C = OFF_FILM_BF_U + BF_FILM_STRIDE;
@@ -1740,7 +1760,8 @@ const OFF_PHASE_BASE = OFF_VU + alignF32(MAX_SCRATCH_ROWS * 12);
 
 // Phase A: BeatSpine + BeatFlow Bo16 + BeatCriticV12
 const OFF_A_BB_COND = OFF_PHASE_BASE;
-const OFF_A_BF_CTX_C = OFF_A_BB_COND + alignF32(OPUSLIN_V12_MAX_BEATS * OPUSLIN_V12_BEAT_BAR_COND_DIM);
+const OFF_A_BF_CTX_C =
+  OFF_A_BB_COND + alignF32(OPUSLIN_V12_MAX_BEATS * OPUSLIN_V12_BEAT_BAR_COND_DIM);
 const OFF_A_BF_CTX_U = OFF_A_BF_CTX_C + alignF32(OPUSLIN_V12_MAX_BEATS * D_BFLOW);
 const OFF_A_BF_MU = OFF_A_BF_CTX_U + alignF32(OPUSLIN_V12_MAX_BEATS * D_BFLOW);
 const OFF_A_BF_XT = OFF_A_BF_MU + alignF32(OPUSLIN_V12_MAX_BEATS * 12);
@@ -1758,7 +1779,8 @@ const PHASE_A_END = OFF_A_BC_SCORES + 64;
 
 // Phase B Base (kept live across window 3A -> 3B -> 4A -> 3C -> 4B -> 5)
 const OFF_B_NOTE_IN = OFF_PHASE_BASE;
-const OFF_B_NOTE_GIDX = OFF_B_NOTE_IN + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * OPUSLIN_V12_FEATURE_DIM);
+const OFF_B_NOTE_GIDX =
+  OFF_B_NOTE_IN + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * OPUSLIN_V12_FEATURE_DIM);
 const OFF_B_NOTE_ROPE_COS = OFF_B_NOTE_GIDX + alignF32(OPUSLIN_V12_MAX_WIN_NOTES);
 const OFF_B_NOTE_ROPE_SIN = OFF_B_NOTE_ROPE_COS + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * 16);
 const OFF_B_LOCAL_ATTR = OFF_B_NOTE_ROPE_SIN + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * 16);
@@ -1782,7 +1804,8 @@ const OFF_B_OVERLAY = OFF_B_Y_NOTE + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * 12);
 
 // Phase B Overlay 1: 3B GroupHuginn
 const OFF_B1_GB_COND = OFF_B_OVERLAY;
-const OFF_B1_ANCHOR12 = OFF_B1_GB_COND + alignF32(OPUSLIN_V12_MAX_GROUPS * OPUSLIN_V12_GROUP_BEAT_COND_DIM);
+const OFF_B1_ANCHOR12 =
+  OFF_B1_GB_COND + alignF32(OPUSLIN_V12_MAX_GROUPS * OPUSLIN_V12_GROUP_BEAT_COND_DIM);
 const OFF_B1_GE_LOOP_INJ = OFF_B1_ANCHOR12 + alignF32(OPUSLIN_V12_MAX_GROUPS * 12);
 const OFF_B1_GE_OUT_INJ = OFF_B1_GE_LOOP_INJ + alignF32(OPUSLIN_V12_MAX_GROUPS * D_GROUP);
 const PHASE_B1_END = OFF_B1_GE_OUT_INJ + alignF32(OPUSLIN_V12_MAX_GROUPS * D_GROUP);
@@ -1804,13 +1827,17 @@ const OFF_B3_HNOTE_C = OFF_B_OVERLAY;
 const OFF_B3_NF_CTX_C = OFF_B3_HNOTE_C + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * D_NREF);
 const OFF_B3_NF_CTX_U = OFF_B3_NF_CTX_C + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * D_NFLOW);
 const OFF_B3_MU_D5_C = OFF_B3_NF_CTX_U + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * D_NFLOW);
-const OFF_B3_MU_D5_U = OFF_B3_MU_D5_C + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * OPUSLIN_V12_NOTE_DELTA_DIM);
-const OFF_B3_N_PREF_PRED = OFF_B3_MU_D5_U + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * OPUSLIN_V12_NOTE_DELTA_DIM);
+const OFF_B3_MU_D5_U =
+  OFF_B3_MU_D5_C + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * OPUSLIN_V12_NOTE_DELTA_DIM);
+const OFF_B3_N_PREF_PRED =
+  OFF_B3_MU_D5_U + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * OPUSLIN_V12_NOTE_DELTA_DIM);
 const OFF_B3_N_PREF_R = OFF_B3_N_PREF_PRED + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * 12);
-const OFF_B3_N_INP_MASK = OFF_B3_N_PREF_R + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * OPUSLIN_V12_NOTE_DELTA_DIM);
+const OFF_B3_N_INP_MASK =
+  OFF_B3_N_PREF_R + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * OPUSLIN_V12_NOTE_DELTA_DIM);
 const OFF_B3_N_PREF_FEAT = OFF_B3_N_INP_MASK + alignF32(OPUSLIN_V12_MAX_WIN_NOTES);
 const OFF_B3_NF_XT = OFF_B3_N_PREF_FEAT + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * 8);
-const OFF_B3_MG_IDX = OFF_B3_NF_XT + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * OPUSLIN_V12_NOTE_DELTA_DIM);
+const OFF_B3_MG_IDX =
+  OFF_B3_NF_XT + alignF32(OPUSLIN_V12_MAX_WIN_NOTES * OPUSLIN_V12_NOTE_DELTA_DIM);
 const OFF_B3_MG_GATHER = OFF_B3_MG_IDX + alignF32(OPUSLIN_V12_MAX_MICRO_GESTURES * 2);
 const PHASE_B3_END = OFF_B3_MG_GATHER + alignF32(OPUSLIN_V12_MAX_MICRO_GESTURES * 576);
 
@@ -1855,8 +1882,24 @@ function computeFlowCondTableCpu(
   const cDim = net.tmlp1.n;
   const tEmb = new Float32Array(cDim);
   const dtEmb = new Float32Array(cDim);
-  computeSinusoidalEmbedCpuV12(tVal, net.tfreqs, net.temlp0, net.temlp1, net.tmlp0, net.tmlp1, tEmb);
-  computeSinusoidalEmbedCpuV12(dtVal, net.dtfreqs, net.dtemlp0, net.dtemlp1, net.dtmlp0, net.dtmlp1, dtEmb);
+  computeSinusoidalEmbedCpuV12(
+    tVal,
+    net.tfreqs,
+    net.temlp0,
+    net.temlp1,
+    net.tmlp0,
+    net.tmlp1,
+    tEmb,
+  );
+  computeSinusoidalEmbedCpuV12(
+    dtVal,
+    net.dtfreqs,
+    net.dtemlp0,
+    net.dtemlp1,
+    net.dtmlp0,
+    net.dtmlp1,
+    dtEmb,
+  );
 
   const sHid = new Float32Array(net.smlp0.n);
   const sEmb = new Float32Array(cDim);
@@ -2004,7 +2047,13 @@ export class RubatoWebGpuEngineV12 {
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
     if (this.weightsBytes === gpuWeights.byteLength) {
-      device.queue.writeBuffer(this.weightsBuf, 0, gpuWeights.buffer as ArrayBuffer, gpuWeights.byteOffset, gpuWeights.byteLength);
+      device.queue.writeBuffer(
+        this.weightsBuf,
+        0,
+        gpuWeights.buffer as ArrayBuffer,
+        gpuWeights.byteOffset,
+        gpuWeights.byteLength,
+      );
     } else {
       const padded = new Uint8Array(this.weightsBytes);
       padded.set(gpuWeights);
@@ -2023,10 +2072,15 @@ export class RubatoWebGpuEngineV12 {
     });
 
     // Read buffer: sized for the largest single readback (`barCtx[1024*192]` or `beatCtx[1536*192]` = 1.125 MiB!)
-    this.readBytes = alignF32(Math.max(
-      OPUSLIN_V12_MAX_BEATS * D_BEAT * 2 + OPUSLIN_V12_MAX_BEATS * 12,
-      OPUSLIN_V12_MAX_WIN_NOTES * 12 + OPUSLIN_V12_MAX_GROUPS * 12 + OPUSLIN_V12_MAX_MICRO_GESTURES * 576,
-    )) * 4;
+    this.readBytes =
+      alignF32(
+        Math.max(
+          OPUSLIN_V12_MAX_BEATS * D_BEAT * 2 + OPUSLIN_V12_MAX_BEATS * 12,
+          OPUSLIN_V12_MAX_WIN_NOTES * 12 +
+            OPUSLIN_V12_MAX_GROUPS * 12 +
+            OPUSLIN_V12_MAX_MICRO_GESTURES * 576,
+        ),
+      ) * 4;
     this.readBuf = device.createBuffer({
       size: this.readBytes,
       usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
@@ -2068,9 +2122,15 @@ export class RubatoWebGpuEngineV12 {
     this.bfS0 = ld.linF32('bf.s0');
     this.bfS1 = ld.linF32('bf.s1');
     this.bfLemb = ld.f32('bf.lemb');
-    this.bfPreFilms = Array.from({ length: this.cfg.bar_pre_layers }, (_, i) => ld.linW8(`bf.pre${i}.film`));
-    this.bfCoreFilms = Array.from({ length: this.cfg.bar_core_layers }, (_, i) => ld.linW8(`bf.c${i}.film`));
-    this.bfCodaFilms = Array.from({ length: this.cfg.bar_coda_layers }, (_, i) => ld.linW8(`bf.cod${i}.film`));
+    this.bfPreFilms = Array.from({ length: this.cfg.bar_pre_layers }, (_, i) =>
+      ld.linW8(`bf.pre${i}.film`),
+    );
+    this.bfCoreFilms = Array.from({ length: this.cfg.bar_core_layers }, (_, i) =>
+      ld.linW8(`bf.c${i}.film`),
+    );
+    this.bfCodaFilms = Array.from({ length: this.cfg.bar_coda_layers }, (_, i) =>
+      ld.linW8(`bf.cod${i}.film`),
+    );
     this.bfSbias = ld.linF32('bf.sbias');
     this.bfTb0 = ld.linF32('bf.tb0');
     this.bfTb1 = ld.linF32('bf.tb1');
@@ -2078,9 +2138,15 @@ export class RubatoWebGpuEngineV12 {
     this.bsS0 = ld.linF32('bs.s0');
     this.bsS1 = ld.linF32('bs.s1');
     this.bsLemb = ld.f32('bs.lemb');
-    this.bsPreFilms = Array.from({ length: this.cfg.beat_pre_layers }, (_, i) => ld.linW8(`bs.pre${i}.film`));
-    this.bsCoreFilms = Array.from({ length: this.cfg.beat_core_layers }, (_, i) => ld.linW8(`bs.c${i}.film`));
-    this.bsCodaFilms = Array.from({ length: this.cfg.beat_coda_layers }, (_, i) => ld.linW8(`bs.cod${i}.film`));
+    this.bsPreFilms = Array.from({ length: this.cfg.beat_pre_layers }, (_, i) =>
+      ld.linW8(`bs.pre${i}.film`),
+    );
+    this.bsCoreFilms = Array.from({ length: this.cfg.beat_core_layers }, (_, i) =>
+      ld.linW8(`bs.c${i}.film`),
+    );
+    this.bsCodaFilms = Array.from({ length: this.cfg.beat_coda_layers }, (_, i) =>
+      ld.linW8(`bs.cod${i}.film`),
+    );
     this.bsSbias = ld.linF32('bs.sbias');
 
     this.stS0 = ld.linF32('stem.s0');
@@ -2090,14 +2156,22 @@ export class RubatoWebGpuEngineV12 {
     this.geS0 = ld.linF32('ge.s0');
     this.geS1 = ld.linF32('ge.s1');
     this.geLemb = ld.f32('ge.lemb');
-    this.gePreFilms = Array.from({ length: this.cfg.group_pre_layers }, (_, i) => ld.linW8(`ge.pre${i}.film`));
-    this.geCoreFilms = Array.from({ length: this.cfg.group_core_layers }, (_, i) => ld.linW8(`ge.c${i}.film`));
-    this.geCodaFilms = Array.from({ length: this.cfg.group_coda_layers }, (_, i) => ld.linW8(`ge.cod${i}.film`));
+    this.gePreFilms = Array.from({ length: this.cfg.group_pre_layers }, (_, i) =>
+      ld.linW8(`ge.pre${i}.film`),
+    );
+    this.geCoreFilms = Array.from({ length: this.cfg.group_core_layers }, (_, i) =>
+      ld.linW8(`ge.c${i}.film`),
+    );
+    this.geCodaFilms = Array.from({ length: this.cfg.group_coda_layers }, (_, i) =>
+      ld.linW8(`ge.cod${i}.film`),
+    );
     this.geSbias = ld.linF32('ge.sbias');
 
     this.nrS0 = ld.linF32('nr.s0');
     this.nrS1 = ld.linF32('nr.s1');
-    this.nrFilms = Array.from({ length: this.cfg.note_refiner_layers }, (_, i) => ld.linW8(`nr.b${i}.film`));
+    this.nrFilms = Array.from({ length: this.cfg.note_refiner_layers }, (_, i) =>
+      ld.linW8(`nr.b${i}.film`),
+    );
     this.nrSbias = ld.linF32('nr.sbias');
 
     this.bflCond = loadFlowCond('bflow', this.cfg.beat_flow_layers);
@@ -2115,10 +2189,24 @@ export class RubatoWebGpuEngineV12 {
     if (useLegacyNeuralCritic) {
       const bcCond = ld.f32('bc.cond');
       const bcLemb = ld.f32('bc.lemb');
-      const bcPre = Array.from({ length: this.cfg.beat_critic_pre_layers }, (_, i) => ld.linW8(`bc.pre${i}.film`));
-      const bcCore = Array.from({ length: this.cfg.beat_critic_core_layers }, (_, i) => ld.linW8(`bc.c${i}.film`));
-      const bcCoda = Array.from({ length: this.cfg.beat_critic_coda_layers }, (_, i) => ld.linW8(`bc.cod${i}.film`));
-      const bcFilm = buildLoopedFilmTableV12(bcCond, bcLemb, bcPre, bcCore, bcCoda, this.cfg.beat_critic_max_loops, D_BCRIT);
+      const bcPre = Array.from({ length: this.cfg.beat_critic_pre_layers }, (_, i) =>
+        ld.linW8(`bc.pre${i}.film`),
+      );
+      const bcCore = Array.from({ length: this.cfg.beat_critic_core_layers }, (_, i) =>
+        ld.linW8(`bc.c${i}.film`),
+      );
+      const bcCoda = Array.from({ length: this.cfg.beat_critic_coda_layers }, (_, i) =>
+        ld.linW8(`bc.cod${i}.film`),
+      );
+      const bcFilm = buildLoopedFilmTableV12(
+        bcCond,
+        bcLemb,
+        bcPre,
+        bcCore,
+        bcCoda,
+        this.cfg.beat_critic_max_loops,
+        D_BCRIT,
+      );
       this.writeActF32(OFF_FILM_BC, bcFilm);
     }
 
@@ -2135,7 +2223,11 @@ export class RubatoWebGpuEngineV12 {
     blob: Uint8Array,
     dataOffset: number,
     useLegacyNeuralCritic: boolean,
-  ): { gpuWeights: Uint8Array; gpuTensors: Record<string, Orv12TensorDesc>; skippedBeatCriticBytes: number } {
+  ): {
+    gpuWeights: Uint8Array;
+    gpuTensors: Record<string, Orv12TensorDesc>;
+    skippedBeatCriticBytes: number;
+  } {
     const raw = blob.subarray(dataOffset);
     if (useLegacyNeuralCritic) {
       return { gpuWeights: raw, gpuTensors: header.tensors, skippedBeatCriticBytes: 0 };
@@ -2168,14 +2260,19 @@ export class RubatoWebGpuEngineV12 {
   static async create(
     blob: Uint8Array,
     onDeviceLost?: () => void,
-    options?: { forceF32?: boolean; maxWorkgroupStorageBytes?: number; useLegacyNeuralCritic?: boolean },
+    options?: {
+      forceF32?: boolean;
+      maxWorkgroupStorageBytes?: number;
+      useLegacyNeuralCritic?: boolean;
+    },
   ): Promise<RubatoWebGpuEngineV12> {
     if (typeof navigator === 'undefined' || !('gpu' in navigator) || !navigator.gpu) {
       throw new Error('WebGPU unavailable');
     }
     const adapter =
-      (await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null)) ??
-      (await navigator.gpu.requestAdapter().catch(() => null));
+      (await navigator.gpu
+        .requestAdapter({ powerPreference: 'high-performance' })
+        .catch(() => null)) ?? (await navigator.gpu.requestAdapter().catch(() => null));
     if (!adapter) throw new Error('No WebGPU adapter available');
 
     const { header, dataOffset } = parseOrv12Bundle(blob);
@@ -2192,14 +2289,25 @@ export class RubatoWebGpuEngineV12 {
     const weightsBytes = (gpuWeights.byteLength + 15) & ~15;
     const actBytes = ACT_TOTAL_F32_V12 * 4;
     const minStorageNeed = Math.max(weightsBytes, actBytes);
-    if (limits.maxStorageBufferBindingSize < minStorageNeed || limits.maxBufferSize < minStorageNeed) {
-      throw new Error(`WebGPU buffer limit too small (${limits.maxStorageBufferBindingSize} < ${minStorageNeed})`);
+    if (
+      limits.maxStorageBufferBindingSize < minStorageNeed ||
+      limits.maxBufferSize < minStorageNeed
+    ) {
+      throw new Error(
+        `WebGPU buffer limit too small (${limits.maxStorageBufferBindingSize} < ${minStorageNeed})`,
+      );
     }
-    if (limits.maxComputeInvocationsPerWorkgroup < 128 || limits.maxComputeWorkgroupStorageSize < 10240) {
+    if (
+      limits.maxComputeInvocationsPerWorkgroup < 128 ||
+      limits.maxComputeWorkgroupStorageSize < 10240
+    ) {
       throw new Error('WebGPU compute workgroup limit below v12 baseline');
     }
 
-    const reqStorage = Math.min(limits.maxStorageBufferBindingSize, Math.max(minStorageNeed, 128 * 1024 * 1024));
+    const reqStorage = Math.min(
+      limits.maxStorageBufferBindingSize,
+      Math.max(minStorageNeed, 128 * 1024 * 1024),
+    );
     const reqBuf = Math.min(limits.maxBufferSize, Math.max(minStorageNeed, 256 * 1024 * 1024));
     const device = await adapter.requestDevice({
       requiredFeatures: useF16 ? ['shader-f16'] : [],
@@ -2227,7 +2335,11 @@ export class RubatoWebGpuEngineV12 {
         entries: [
           { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
           { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-          { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', hasDynamicOffset: true } },
+          {
+            binding: 2,
+            visibility: GPUShaderStage.COMPUTE,
+            buffer: { type: 'uniform', hasDynamicOffset: true },
+          },
         ],
       });
       const layout = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
@@ -2265,7 +2377,8 @@ export class RubatoWebGpuEngineV12 {
         skippedBeatCriticBytes,
         bgl,
       );
-      const [pW8, pF32, pLN, pAttnBar3, pAttnBeat4, pAttnGroup8, pAttnLocal, pDw, pUtil] = await pipesPromise;
+      const [pW8, pF32, pLN, pAttnBar3, pAttnBeat4, pAttnGroup8, pAttnLocal, pDw, pUtil] =
+        await pipesPromise;
       engine.pW8 = pW8;
       engine.pF32 = pF32;
       engine.pLN = pLN;
@@ -2280,7 +2393,9 @@ export class RubatoWebGpuEngineV12 {
       const [oomErr, valErr] = await Promise.all([device.popErrorScope(), device.popErrorScope()]);
       if (oomErr || valErr) {
         engine.dispose();
-        throw new Error(`WebGPU v12 init failed: ${(valErr ?? oomErr)?.message ?? 'unknown error'}`);
+        throw new Error(
+          `WebGPU v12 init failed: ${(valErr ?? oomErr)?.message ?? 'unknown error'}`,
+        );
       }
       return engine;
     } catch (err) {
@@ -2319,11 +2434,23 @@ export class RubatoWebGpuEngineV12 {
   }
 
   private writeActF32(offF32: number, data: Float32Array) {
-    this.device.queue.writeBuffer(this.actBuf, offF32 * 4, data.buffer as ArrayBuffer, data.byteOffset, data.byteLength);
+    this.device.queue.writeBuffer(
+      this.actBuf,
+      offF32 * 4,
+      data.buffer as ArrayBuffer,
+      data.byteOffset,
+      data.byteLength,
+    );
   }
 
   private writeActU32(offF32: number, data: Uint32Array) {
-    this.device.queue.writeBuffer(this.actBuf, offF32 * 4, data.buffer as ArrayBuffer, data.byteOffset, data.byteLength);
+    this.device.queue.writeBuffer(
+      this.actBuf,
+      offF32 * 4,
+      data.buffer as ArrayBuffer,
+      data.byteOffset,
+      data.byteLength,
+    );
   }
 
   private writeActIntAsF32(offF32: number, data: ArrayLike<number>, len: number) {
@@ -2336,7 +2463,11 @@ export class RubatoWebGpuEngineV12 {
     return this.tensors[name].off >>> 2;
   }
 
-  private computeStyleCond(s0: CpuLinearF32V12, s1: CpuLinearF32V12, z: Float32Array): Float32Array {
+  private computeStyleCond(
+    s0: CpuLinearF32V12,
+    s1: CpuLinearF32V12,
+    z: Float32Array,
+  ): Float32Array {
     const h = new Float32Array(s0.n);
     const out = new Float32Array(s1.n);
     cpuMatvecF32V12(s0, z, h, true);
@@ -2355,7 +2486,11 @@ export class RubatoWebGpuEngineV12 {
     return this.cfg.global_tempo_bias_max * Math.tanh(out[0]);
   }
 
-  private uploadStyleTables(zStyle: Float32Array, zArc: Float32Array, styled: boolean): Float32Array {
+  private uploadStyleTables(
+    zStyle: Float32Array,
+    zArc: Float32Array,
+    styled: boolean,
+  ): Float32Array {
     const z40 = new Float32Array(40);
     z40.set(zStyle, 0);
     z40.set(zArc, 32);
@@ -2363,7 +2498,15 @@ export class RubatoWebGpuEngineV12 {
     const bfCond = this.computeStyleCond(this.bfS0, this.bfS1, z40);
     this.writeActF32(
       styled ? OFF_FILM_BF_C : OFF_FILM_BF_U,
-      buildLoopedFilmTableV12(bfCond, this.bfLemb, this.bfPreFilms, this.bfCoreFilms, this.bfCodaFilms, this.cfg.bar_max_loops, D_BAR),
+      buildLoopedFilmTableV12(
+        bfCond,
+        this.bfLemb,
+        this.bfPreFilms,
+        this.bfCoreFilms,
+        this.bfCodaFilms,
+        this.cfg.bar_max_loops,
+        D_BAR,
+      ),
     );
     const bfSb = new Float32Array(OPUSLIN_V12_BAR_TARGET_DIM);
     cpuMatvecF32V12(this.bfSbias, bfCond, bfSb);
@@ -2372,26 +2515,48 @@ export class RubatoWebGpuEngineV12 {
     const bsCond = this.computeStyleCond(this.bsS0, this.bsS1, z40);
     this.writeActF32(
       styled ? OFF_FILM_BS_C : OFF_FILM_BS_U,
-      buildLoopedFilmTableV12(bsCond, this.bsLemb, this.bsPreFilms, this.bsCoreFilms, this.bsCodaFilms, this.cfg.beat_max_loops, D_BEAT),
+      buildLoopedFilmTableV12(
+        bsCond,
+        this.bsLemb,
+        this.bsPreFilms,
+        this.bsCoreFilms,
+        this.bsCodaFilms,
+        this.cfg.beat_max_loops,
+        D_BEAT,
+      ),
     );
     const bsSb = new Float32Array(OPUSLIN_V12_BEAT_TARGET_DIM);
     cpuMatvecF32V12(this.bsSbias, bsCond, bsSb);
     this.writeActF32(styled ? OFF_SBIAS_BS_C : OFF_SBIAS_BS_U, bsSb);
 
     const stCond = this.computeStyleCond(this.stS0, this.stS1, zStyle);
-    this.writeActF32(styled ? OFF_FILM_STEM_C : OFF_FILM_STEM_U, buildPlainFilmTableV12(stCond, this.stFilms, D_STEM));
+    this.writeActF32(
+      styled ? OFF_FILM_STEM_C : OFF_FILM_STEM_U,
+      buildPlainFilmTableV12(stCond, this.stFilms, D_STEM),
+    );
 
     const geCond = this.computeStyleCond(this.geS0, this.geS1, z40);
     this.writeActF32(
       styled ? OFF_FILM_GE_C : OFF_FILM_GE_U,
-      buildLoopedFilmTableV12(geCond, this.geLemb, this.gePreFilms, this.geCoreFilms, this.geCodaFilms, this.cfg.group_max_loops, D_GROUP),
+      buildLoopedFilmTableV12(
+        geCond,
+        this.geLemb,
+        this.gePreFilms,
+        this.geCoreFilms,
+        this.geCodaFilms,
+        this.cfg.group_max_loops,
+        D_GROUP,
+      ),
     );
     const geSb = new Float32Array(OPUSLIN_V12_TARGET_DIM);
     cpuMatvecF32V12(this.geSbias, geCond, geSb);
     this.writeActF32(styled ? OFF_SBIAS_GE_C : OFF_SBIAS_GE_U, geSb);
 
     const nrCond = this.computeStyleCond(this.nrS0, this.nrS1, zStyle);
-    this.writeActF32(styled ? OFF_FILM_NR_C : OFF_FILM_NR_U, buildPlainFilmTableV12(nrCond, this.nrFilms, D_NREF));
+    this.writeActF32(
+      styled ? OFF_FILM_NR_C : OFF_FILM_NR_U,
+      buildPlainFilmTableV12(nrCond, this.nrFilms, D_NREF),
+    );
     const nrSb = new Float32Array(OPUSLIN_V12_NOTE_DELTA_DIM);
     cpuMatvecF32V12(this.nrSbias, nrCond, nrSb);
     this.writeActF32(styled ? OFF_SBIAS_NR_C : OFF_SBIAS_NR_U, nrSb);
@@ -2400,10 +2565,22 @@ export class RubatoWebGpuEngineV12 {
   }
 
   private pushUniform(
-    p0: number, p1: number, p2: number, p3: number,
-    p4 = 0, p5 = 0, p6 = 0, p7 = 0,
-    p8 = 0, p9 = 0, p10 = 0, p11 = 0,
-    f0 = 0, f1 = 0, f2 = 0, f3 = 0,
+    p0: number,
+    p1: number,
+    p2: number,
+    p3: number,
+    p4 = 0,
+    p5 = 0,
+    p6 = 0,
+    p7 = 0,
+    p8 = 0,
+    p9 = 0,
+    p10 = 0,
+    p11 = 0,
+    f0 = 0,
+    f1 = 0,
+    f2 = 0,
+    f3 = 0,
   ): number {
     const slot = this.uniSlot++;
     if (slot >= MAX_DISPATCH_SLOTS) throw new Error('ORV12 uniform ring overflow');
@@ -2429,15 +2606,28 @@ export class RubatoWebGpuEngineV12 {
 
   private dispW8(
     pass: GPUComputePassEncoder,
-    prefix: string, M: number, xOff: number, outOff: number, mode = 0, auxOff = 0,
+    prefix: string,
+    M: number,
+    xOff: number,
+    outOff: number,
+    mode = 0,
+    auxOff = 0,
   ) {
     const tw = this.tensors[`${prefix}.w`];
     const N = tw.shape[0];
     const Kpad = tw.k_pad ?? tw.shape[1];
     const uOff = this.pushUniform(
-      M, N, Kpad, mode,
-      xOff, outOff, this.u32Off(`${prefix}.w`), this.u32Off(`${prefix}.s`),
-      this.u32Off(`${prefix}.b`), auxOff, 0,
+      M,
+      N,
+      Kpad,
+      mode,
+      xOff,
+      outOff,
+      this.u32Off(`${prefix}.w`),
+      this.u32Off(`${prefix}.s`),
+      this.u32Off(`${prefix}.b`),
+      auxOff,
+      0,
     );
     pass.setPipeline(this.pW8);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
@@ -2446,14 +2636,30 @@ export class RubatoWebGpuEngineV12 {
 
   private dispF32(
     pass: GPUComputePassEncoder,
-    prefix: string, M: number, xOff: number, outOff: number, mode = 0, auxOff = 0, aux1 = 0, aux2 = 0,
+    prefix: string,
+    M: number,
+    xOff: number,
+    outOff: number,
+    mode = 0,
+    auxOff = 0,
+    aux1 = 0,
+    aux2 = 0,
   ) {
     const tw = this.tensors[`${prefix}.w`];
     const N = tw.shape[0];
     const K = tw.shape[1];
     const uOff = this.pushUniform(
-      M, N, K, mode,
-      xOff, outOff, this.u32Off(`${prefix}.w`), this.u32Off(`${prefix}.b`), auxOff, aux1, aux2,
+      M,
+      N,
+      K,
+      mode,
+      xOff,
+      outOff,
+      this.u32Off(`${prefix}.w`),
+      this.u32Off(`${prefix}.b`),
+      auxOff,
+      aux1,
+      aux2,
     );
     pass.setPipeline(this.pF32);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
@@ -2462,8 +2668,13 @@ export class RubatoWebGpuEngineV12 {
 
   private dispLN(
     pass: GPUComputePassEncoder,
-    M: number, D: number, mode: number, inOff: number, outOff: number,
-    lnPrefix: string | null, modOff = 0,
+    M: number,
+    D: number,
+    mode: number,
+    inOff: number,
+    outOff: number,
+    lnPrefix: string | null,
+    modOff = 0,
   ) {
     const gOff = lnPrefix ? this.u32Off(`${lnPrefix}.g`) : 0;
     const bOff = lnPrefix ? this.u32Off(`${lnPrefix}.b`) : 0;
@@ -2475,26 +2686,48 @@ export class RubatoWebGpuEngineV12 {
 
   private dispFullAttn(
     pass: GPUComputePassEncoder,
-    L: number, D: number, heads: number, qkvOff: number, outOff: number,
-    cosOff: number, sinOff: number, ropeInAct: boolean,
-    ebiasPrefix: string, loopIdx: number, graphMode: 'bar3' | 'beat4' | 'group8', batchSize = 1,
+    L: number,
+    D: number,
+    heads: number,
+    qkvOff: number,
+    outOff: number,
+    cosOff: number,
+    sinOff: number,
+    ropeInAct: boolean,
+    ebiasPrefix: string,
+    loopIdx: number,
+    graphMode: 'bar3' | 'beat4' | 'group8',
+    batchSize = 1,
   ) {
     const edgeCount =
-      graphMode === 'bar3' ? OPUSLIN_V12_NUM_BAR_EDGES
-      : graphMode === 'beat4' ? OPUSLIN_V12_NUM_BEAT_EDGES
-      : OPUSLIN_V12_NUM_GROUP_EDGES;
+      graphMode === 'bar3'
+        ? OPUSLIN_V12_NUM_BAR_EDGES
+        : graphMode === 'beat4'
+          ? OPUSLIN_V12_NUM_BEAT_EDGES
+          : OPUSLIN_V12_NUM_GROUP_EDGES;
     const ebOff = this.u32Off(ebiasPrefix) + loopIdx * heads * edgeCount;
     const attrOff =
-      graphMode === 'bar3' ? OFF_BAR_ATTR
-      : graphMode === 'beat4' ? OFF_BEAT_ATTR
-      : OFF_B_GRP_ATTR;
+      graphMode === 'bar3' ? OFF_BAR_ATTR : graphMode === 'beat4' ? OFF_BEAT_ATTR : OFF_B_GRP_ATTR;
     const uOff = this.pushUniform(
-      L, D, heads, qkvOff, outOff, cosOff, sinOff, ropeInAct ? 1 : 0, 1, ebOff, attrOff, 0,
+      L,
+      D,
+      heads,
+      qkvOff,
+      outOff,
+      cosOff,
+      sinOff,
+      ropeInAct ? 1 : 0,
+      1,
+      ebOff,
+      attrOff,
+      0,
     );
     const pipe =
-      graphMode === 'bar3' ? this.pAttnBar3
-      : graphMode === 'beat4' ? this.pAttnBeat4
-      : this.pAttnGroup8;
+      graphMode === 'bar3'
+        ? this.pAttnBar3
+        : graphMode === 'beat4'
+          ? this.pAttnBeat4
+          : this.pAttnGroup8;
     pass.setPipeline(pipe);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
     pass.dispatchWorkgroups(Math.ceil(L / 128), heads, batchSize);
@@ -2502,12 +2735,26 @@ export class RubatoWebGpuEngineV12 {
 
   private dispLocalAttn(
     pass: GPUComputePassEncoder,
-    N: number, D: number, heads: number, qkvOff: number, outOff: number,
+    N: number,
+    D: number,
+    heads: number,
+    qkvOff: number,
+    outOff: number,
     ebiasPrefix: string,
   ) {
     const uOff = this.pushUniform(
-      N, D, heads, qkvOff, outOff, OFF_B_NOTE_ROPE_COS, OFF_B_NOTE_ROPE_SIN, 1, 1,
-      this.u32Off(ebiasPrefix), OFF_B_LOCAL_ATTR, 0,
+      N,
+      D,
+      heads,
+      qkvOff,
+      outOff,
+      OFF_B_NOTE_ROPE_COS,
+      OFF_B_NOTE_ROPE_SIN,
+      1,
+      1,
+      this.u32Off(ebiasPrefix),
+      OFF_B_LOCAL_ATTR,
+      0,
     );
     pass.setPipeline(this.pAttnLocal);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
@@ -2515,20 +2762,46 @@ export class RubatoWebGpuEngineV12 {
   }
 
   private dispDw(
-    pass: GPUComputePassEncoder, prefix: string, L: number, D: number, K: number,
-    abOff: number, outOff: number, batchSize = 1,
+    pass: GPUComputePassEncoder,
+    prefix: string,
+    L: number,
+    D: number,
+    K: number,
+    abOff: number,
+    outOff: number,
+    batchSize = 1,
   ) {
-    const uOff = this.pushUniform(L, D, K, abOff, outOff, this.u32Off(`${prefix}.w`), this.u32Off(`${prefix}.b`));
+    const uOff = this.pushUniform(
+      L,
+      D,
+      K,
+      abOff,
+      outOff,
+      this.u32Off(`${prefix}.w`),
+      this.u32Off(`${prefix}.b`),
+    );
     pass.setPipeline(this.pDw);
     pass.setBindGroup(0, this.bindGroup, [uOff]);
     pass.dispatchWorkgroups(Math.ceil(D / 16), Math.ceil(L / 32), batchSize);
   }
 
   private dispUtil(
-    pass: GPUComputePassEncoder, count: number,
-    p0: number, p1: number, p2 = 0, p3 = 0, p4 = 0, p5 = 0, p6 = 0,
-    p7 = 0, p8 = 0, p9 = 0, p10 = 0, p11 = 0,
-    f0 = 0, f1 = 0,
+    pass: GPUComputePassEncoder,
+    count: number,
+    p0: number,
+    p1: number,
+    p2 = 0,
+    p3 = 0,
+    p4 = 0,
+    p5 = 0,
+    p6 = 0,
+    p7 = 0,
+    p8 = 0,
+    p9 = 0,
+    p10 = 0,
+    p11 = 0,
+    f0 = 0,
+    f1 = 0,
   ) {
     if (count <= 0) return;
     const uOff = this.pushUniform(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, f0, f1);
@@ -2539,8 +2812,14 @@ export class RubatoWebGpuEngineV12 {
 
   private encodeSwiGluFfn(
     pass: GPUComputePassEncoder,
-    prefix: string, rows: number, xOff: number, hOff: number, t1Off: number, t2Off: number,
-    outMode = 3, gateOff = 0,
+    prefix: string,
+    rows: number,
+    xOff: number,
+    hOff: number,
+    t1Off: number,
+    t2Off: number,
+    outMode = 3,
+    gateOff = 0,
   ) {
     const fDim = this.tensors[`${prefix}.ff12.w`].shape[0] >> 1;
     this.dispW8(pass, `${prefix}.ff12`, rows, hOff, t1Off, 0);
@@ -2549,7 +2828,10 @@ export class RubatoWebGpuEngineV12 {
   }
 
   private encodeSaveAnchorH0(
-    pass: GPUComputePassEncoder, agPrefix: string, rows: number, D: number,
+    pass: GPUComputePassEncoder,
+    agPrefix: string,
+    rows: number,
+    D: number,
   ) {
     this.dispUtil(pass, rows * D, 15, rows * D, OFF_X, OFF_H0);
     this.dispLN(pass, rows, D, 0, OFF_H0, OFF_H, `${agPrefix}.n0`);
@@ -2557,8 +2839,14 @@ export class RubatoWebGpuEngineV12 {
   }
 
   private encodeAnchorGate(
-    pass: GPUComputePassEncoder, agPrefix: string, rows: number, D: number, R: number, loopIdx: number,
-    injOff = 0, hasInj = false,
+    pass: GPUComputePassEncoder,
+    agPrefix: string,
+    rows: number,
+    D: number,
+    R: number,
+    loopIdx: number,
+    injOff = 0,
+    hasInj = false,
   ) {
     const lbOff = this.u32Off(`${agPrefix}.lb`) + loopIdx * R;
     this.dispLN(pass, rows, D, 0, OFF_X, OFF_H, `${agPrefix}.nh`);
@@ -2570,10 +2858,19 @@ export class RubatoWebGpuEngineV12 {
 
   private encodeConformerBlock(
     pass: GPUComputePassEncoder,
-    prefix: string, L: number, B: number, D: number, heads: number, kernel: number,
-    gatedLoop: boolean, filmOff: number,
-    cosOff: number, sinOff: number, ropeInAct: boolean,
-    loopIdx: number, graphMode: 'bar3' | 'beat4' | 'group8' | 'local2',
+    prefix: string,
+    L: number,
+    B: number,
+    D: number,
+    heads: number,
+    kernel: number,
+    gatedLoop: boolean,
+    filmOff: number,
+    cosOff: number,
+    sinOff: number,
+    ropeInAct: boolean,
+    loopIdx: number,
+    graphMode: 'bar3' | 'beat4' | 'group8' | 'local2',
   ) {
     const rows = B * L;
     const outMode = gatedLoop ? 4 : 3;
@@ -2587,7 +2884,21 @@ export class RubatoWebGpuEngineV12 {
     if (graphMode === 'local2') {
       this.dispLocalAttn(pass, L, D, heads, OFF_T1, OFF_T2, `${prefix}.ebias`);
     } else {
-      this.dispFullAttn(pass, L, D, heads, OFF_T1, OFF_T2, cosOff, sinOff, ropeInAct, `${prefix}.ebias`, loopIdx, graphMode, B);
+      this.dispFullAttn(
+        pass,
+        L,
+        D,
+        heads,
+        OFF_T1,
+        OFF_T2,
+        cosOff,
+        sinOff,
+        ropeInAct,
+        `${prefix}.ebias`,
+        loopIdx,
+        graphMode,
+        B,
+      );
     }
     this.dispW8(pass, `${prefix}.out`, rows, OFF_T2, OFF_X, outMode, g1Off);
 
@@ -2603,7 +2914,8 @@ export class RubatoWebGpuEngineV12 {
 
   private encodeLoopedStack(
     pass: GPUComputePassEncoder,
-    L: number, B: number,
+    L: number,
+    B: number,
     spec: {
       stackPrefix: string;
       dim: number;
@@ -2631,14 +2943,31 @@ export class RubatoWebGpuEngineV12 {
     for (const step of plan) {
       if (step.anchorBeforeLoop > 0) {
         this.encodeAnchorGate(
-          pass, agPrefix, rows, spec.dim, spec.gateRank, step.anchorBeforeLoop,
-          spec.loopInjOff ?? 0, spec.loopInjOff !== undefined,
+          pass,
+          agPrefix,
+          rows,
+          spec.dim,
+          spec.gateRank,
+          step.anchorBeforeLoop,
+          spec.loopInjOff ?? 0,
+          spec.loopInjOff !== undefined,
         );
       }
       this.encodeConformerBlock(
-        pass, step.prefix, L, B, spec.dim, spec.heads, step.kernel,
-        step.gated, step.filmOff, spec.cosOff, spec.sinOff, spec.ropeInAct,
-        step.loopIdx, spec.graphMode,
+        pass,
+        step.prefix,
+        L,
+        B,
+        spec.dim,
+        spec.heads,
+        step.kernel,
+        step.gated,
+        step.filmOff,
+        spec.cosOff,
+        spec.sinOff,
+        spec.ropeInAct,
+        step.loopIdx,
+        spec.graphMode,
       );
       if (step.saveH0After) {
         this.encodeSaveAnchorH0(pass, agPrefix, rows, spec.dim);
@@ -2648,8 +2977,16 @@ export class RubatoWebGpuEngineV12 {
 
   private encodeFlowBlock(
     pass: GPUComputePassEncoder,
-    prefix: string, L: number, B: number, D: number, heads: number, kernel: number,
-    cBase: number, cosOff: number, sinOff: number, ropeInAct: boolean,
+    prefix: string,
+    L: number,
+    B: number,
+    D: number,
+    heads: number,
+    kernel: number,
+    cBase: number,
+    cosOff: number,
+    sinOff: number,
+    ropeInAct: boolean,
     graphMode: 'beat4' | 'group8' | 'local2',
   ) {
     const rows = B * L;
@@ -2658,7 +2995,21 @@ export class RubatoWebGpuEngineV12 {
     if (graphMode === 'local2') {
       this.dispLocalAttn(pass, L, D, heads, OFF_T1, OFF_T2, `${prefix}.ebias`);
     } else {
-      this.dispFullAttn(pass, L, D, heads, OFF_T1, OFF_T2, cosOff, sinOff, ropeInAct, `${prefix}.ebias`, 0, graphMode, B);
+      this.dispFullAttn(
+        pass,
+        L,
+        D,
+        heads,
+        OFF_T1,
+        OFF_T2,
+        cosOff,
+        sinOff,
+        ropeInAct,
+        `${prefix}.ebias`,
+        0,
+        graphMode,
+        B,
+      );
     }
     this.dispW8(pass, `${prefix}.out`, rows, OFF_T2, OFF_X, 4, cBase + 2 * D);
 
@@ -2681,7 +3032,11 @@ export class RubatoWebGpuEngineV12 {
     const pass = cmd.beginComputePass();
     encode(pass);
     pass.end();
-    this.device.queue.writeBuffer(this.uniBuf, 0, this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4));
+    this.device.queue.writeBuffer(
+      this.uniBuf,
+      0,
+      this.uniCpu.subarray(0, (this.uniSlot * UNIFORM_STRIDE) / 4),
+    );
 
     let dstByte = 0;
     const slices: Array<{ byteOff: number; lenF32: number }> = [];
@@ -2704,7 +3059,9 @@ export class RubatoWebGpuEngineV12 {
     await this.readBuf.mapAsync(GPUMapMode.READ, 0, dstByte);
     const mapped = this.readBuf.getMappedRange(0, dstByte);
     const out = slices.map((s) =>
-      s.lenF32 > 0 ? new Float32Array(mapped.slice(s.byteOff, s.byteOff + s.lenF32 * 4)) : new Float32Array(0),
+      s.lenF32 > 0
+        ? new Float32Array(mapped.slice(s.byteOff, s.byteOff + s.lenF32 * 4))
+        : new Float32Array(0),
     );
     this.readBuf.unmap();
     return out;
@@ -2760,14 +3117,29 @@ export class RubatoWebGpuEngineV12 {
 
   private encodeBeatSpinePass(
     pass: GPUComputePassEncoder,
-    M: number, T: number,
-    barCtxOff: number, barPlanOff: number,
-    filmOff: number, sbiasOff: number,
-    outBeatCtxOff: number, outBeatPriorOff: number,
+    M: number,
+    T: number,
+    barCtxOff: number,
+    barPlanOff: number,
+    filmOff: number,
+    sbiasOff: number,
+    outBeatCtxOff: number,
+    outBeatPriorOff: number,
   ) {
     const cosOff = this.u32Off('rope.beat_cos');
     const sinOff = this.u32Off('rope.beat_sin');
-    this.dispUtil(pass, T * OPUSLIN_V12_BEAT_BAR_COND_DIM, 1, T, M, barCtxOff, barPlanOff, OFF_BEAT_BAR_IDX, OFF_BAR_FO, OFF_A_BB_COND);
+    this.dispUtil(
+      pass,
+      T * OPUSLIN_V12_BEAT_BAR_COND_DIM,
+      1,
+      T,
+      M,
+      barCtxOff,
+      barPlanOff,
+      OFF_BEAT_BAR_IDX,
+      OFF_BAR_FO,
+      OFF_A_BB_COND,
+    );
     this.dispW8(pass, 'bs.bproj', T, OFF_BEAT_IN, OFF_H, 0);
     this.dispW8(pass, 'bs.mproj', T, OFF_A_BB_COND, OFF_H, 3);
     this.dispLN(pass, T, D_BEAT, 1, OFF_H, OFF_T1, 'bs.in_ln');
@@ -2802,8 +3174,12 @@ export class RubatoWebGpuEngineV12 {
 
   private encodeBeatFlowStepPass(
     pass: GPUComputePassEncoder,
-    T: number, B: number,
-    xtOff: number, bfCtxOff: number, condOff: number, vOutOff: number,
+    T: number,
+    B: number,
+    xtOff: number,
+    bfCtxOff: number,
+    condOff: number,
+    vOutOff: number,
   ) {
     const rows = B * T;
     const cosOff = this.u32Off('rope.beat_cos');
@@ -2811,8 +3187,18 @@ export class RubatoWebGpuEngineV12 {
     this.dispF32(pass, 'bflow.xproj', rows, xtOff, OFF_X, 3, bfCtxOff, T);
     for (let i = 0; i < this.cfg.beat_flow_layers; i++) {
       this.encodeFlowBlock(
-        pass, `bflow.b${i}`, T, B, D_BFLOW, this.cfg.beat_flow_heads, this.cfg.beat_flow_kernels[i],
-        condOff + i * 9 * D_BFLOW, cosOff, sinOff, false, 'beat4',
+        pass,
+        `bflow.b${i}`,
+        T,
+        B,
+        D_BFLOW,
+        this.cfg.beat_flow_heads,
+        this.cfg.beat_flow_kernels[i],
+        condOff + i * 9 * D_BFLOW,
+        cosOff,
+        sinOff,
+        false,
+        'beat4',
       );
     }
     const fAdaOff = condOff + this.cfg.beat_flow_layers * 9 * D_BFLOW;
@@ -2824,13 +3210,26 @@ export class RubatoWebGpuEngineV12 {
 
   private encodeBeatCriticPass(
     pass: GPUComputePassEncoder,
-    T: number, B: number, candPlanOff: number, scoreSlot: number,
+    T: number,
+    B: number,
+    candPlanOff: number,
+    scoreSlot: number,
   ) {
     const rows = B * T;
     const cosOff = this.u32Off('rope.beat_cos');
     const sinOff = this.u32Off('rope.beat_sin');
 
-    this.dispUtil(pass, rows * OPUSLIN_V12_BEAT_CRITIC_IN_DIM, 9, T, OFF_BEAT_IN, candPlanOff, OFF_A_BC_IN, OFF_BEAT_FO, B);
+    this.dispUtil(
+      pass,
+      rows * OPUSLIN_V12_BEAT_CRITIC_IN_DIM,
+      9,
+      T,
+      OFF_BEAT_IN,
+      candPlanOff,
+      OFF_A_BC_IN,
+      OFF_BEAT_FO,
+      B,
+    );
     this.dispW8(pass, 'bc.in0', rows, OFF_A_BC_IN, OFF_H, 0);
     this.dispLN(pass, rows, D_BCRIT, 1, OFF_H, OFF_T1, 'bc.in_ln');
     this.dispW8(pass, 'bc.in1', rows, OFF_T1, OFF_X, 0);
@@ -2860,30 +3259,83 @@ export class RubatoWebGpuEngineV12 {
     this.dispF32(pass, 'bc.bh1', rows, OFF_T1, OFF_A_BC_TOK, 0);
     this.dispF32(pass, 'bc.pattn', rows, OFF_H, OFF_A_BC_PATTN, 0);
     this.dispUtil(pass, B, 10, T, OFF_A_BC_TOK, OFF_A_BC_PATTN, OFF_A_BC_TOUCH, OFF_A_BC_PSTATS, B);
-    this.dispUtil(pass, B * D_BCRIT, 11, T, OFF_H, OFF_A_BC_PATTN, OFF_A_BC_PSTATS, OFF_A_BC_POOL, B, D_BCRIT);
+    this.dispUtil(
+      pass,
+      B * D_BCRIT,
+      11,
+      T,
+      OFF_H,
+      OFF_A_BC_PATTN,
+      OFF_A_BC_PSTATS,
+      OFF_A_BC_POOL,
+      B,
+      D_BCRIT,
+    );
     this.dispF32(pass, 'bc.ah0', B, OFF_A_BC_POOL, OFF_A_BC_SH0, 5);
     this.dispF32(pass, 'bc.ah1', B, OFF_A_BC_SH0, OFF_A_BC_STRUCT, 0);
     // BeatCriticV12 blend: 0.40 * bt_score + 0.60 * arc_score!
-    this.dispUtil(pass, B, 12, OFF_A_BC_TOUCH, OFF_A_BC_STRUCT, OFF_A_BC_SCORES, scoreSlot, B, 0, 0, 0, 0, 0, 0, 0.40, 0.60);
+    this.dispUtil(
+      pass,
+      B,
+      12,
+      OFF_A_BC_TOUCH,
+      OFF_A_BC_STRUCT,
+      OFF_A_BC_SCORES,
+      scoreSlot,
+      B,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.4,
+      0.6,
+    );
   }
 
   // ── 3A: IntraChordStem (N <= 3072, d=192, Local-±16 + O(N) pool -> 384) ─────
 
   private encodeChordStemPass(
     pass: GPUComputePassEncoder,
-    N: number, G: number,
-    filmOff: number, outHStemOff: number, outHGrpInOff: number,
+    N: number,
+    G: number,
+    filmOff: number,
+    outHStemOff: number,
+    outHGrpInOff: number,
   ) {
     this.dispW8(pass, 'stem.in0', N, OFF_B_NOTE_IN, OFF_H, 0);
     this.dispLN(pass, N, D_STEM, 1, OFF_H, OFF_T1, 'stem.in_ln');
     this.dispW8(pass, 'stem.in1', N, OFF_T1, OFF_X, 0);
     this.encodeConformerBlock(
-      pass, 'stem.b0', N, 1, D_STEM, this.cfg.stem_heads, this.cfg.stem_kernel,
-      false, filmOff, OFF_B_NOTE_ROPE_COS, OFF_B_NOTE_ROPE_SIN, true, 0, 'local2',
+      pass,
+      'stem.b0',
+      N,
+      1,
+      D_STEM,
+      this.cfg.stem_heads,
+      this.cfg.stem_kernel,
+      false,
+      filmOff,
+      OFF_B_NOTE_ROPE_COS,
+      OFF_B_NOTE_ROPE_SIN,
+      true,
+      0,
+      'local2',
     );
     this.dispLN(pass, N, D_STEM, 0, OFF_X, outHStemOff, 'stem.ln');
     this.dispF32(pass, 'stem.pattn', N, outHStemOff, OFF_H, 0);
-    this.dispUtil(pass, G * D_STEM, 5, G, outHStemOff, OFF_H, OFF_B_GRP_SPAN_START, OFF_B_GRP_SPAN_LEN, OFF_T1);
+    this.dispUtil(
+      pass,
+      G * D_STEM,
+      5,
+      G,
+      outHStemOff,
+      OFF_H,
+      OFF_B_GRP_SPAN_START,
+      OFF_B_GRP_SPAN_LEN,
+      OFF_T1,
+    );
     this.dispW8(pass, 'stem.pproj', G, OFF_T1, OFF_X, 0);
     this.dispLN(pass, G, D_GROUP, 0, OFF_X, outHGrpInOff, 'stem.pln');
   }
@@ -2892,13 +3344,41 @@ export class RubatoWebGpuEngineV12 {
 
   private encodeGroupEncoderPass(
     pass: GPUComputePassEncoder,
-    G: number, T: number, encLoops: number,
-    beatCtxOff: number, hGrpInOff: number,
-    filmOff: number, sbiasOff: number,
-    outHGrpOff: number, outMuGrpOff: number,
+    G: number,
+    T: number,
+    encLoops: number,
+    beatCtxOff: number,
+    hGrpInOff: number,
+    filmOff: number,
+    sbiasOff: number,
+    outHGrpOff: number,
+    outMuGrpOff: number,
   ) {
-    this.dispUtil(pass, G * OPUSLIN_V12_GROUP_BEAT_COND_DIM, 3, G, T, beatCtxOff, OFF_BEAT_PLAN, OFF_B_GRP_BEAT_IDX, OFF_B_GRP_QUARTER, OFF_BEAT_QUARTER, OFF_B1_GB_COND);
-    this.dispUtil(pass, G * 12, 4, G, T, OFF_BEAT_PLAN, OFF_B_GRP_BEAT_IDX, OFF_B_GRP_QUARTER, OFF_BEAT_QUARTER, OFF_B1_ANCHOR12);
+    this.dispUtil(
+      pass,
+      G * OPUSLIN_V12_GROUP_BEAT_COND_DIM,
+      3,
+      G,
+      T,
+      beatCtxOff,
+      OFF_BEAT_PLAN,
+      OFF_B_GRP_BEAT_IDX,
+      OFF_B_GRP_QUARTER,
+      OFF_BEAT_QUARTER,
+      OFF_B1_GB_COND,
+    );
+    this.dispUtil(
+      pass,
+      G * 12,
+      4,
+      G,
+      T,
+      OFF_BEAT_PLAN,
+      OFF_B_GRP_BEAT_IDX,
+      OFF_B_GRP_QUARTER,
+      OFF_BEAT_QUARTER,
+      OFF_B1_ANCHOR12,
+    );
 
     this.dispW8(pass, 'ge.bin', G, OFF_B1_GB_COND, OFF_X, 0);
     this.dispUtil(pass, G * D_GROUP, 15, G * D_GROUP, OFF_X, OFF_X, 1, hGrpInOff);
@@ -2930,15 +3410,29 @@ export class RubatoWebGpuEngineV12 {
     this.dispUtil(pass, G * D_GROUP, 15, G * D_GROUP, OFF_X, OFF_X, 1, OFF_B1_GE_OUT_INJ);
     this.dispLN(pass, G, D_GROUP, 0, OFF_X, outHGrpOff, 'ge.fln');
     this.dispW8(pass, 'ge.p0', G, outHGrpOff, OFF_T1, 1);
-    this.dispF32(pass, 'ge.p1', G, OFF_T1, outMuGrpOff, 7, sbiasOff, OFF_B1_ANCHOR12, this.u32Off('ge.anc_scale'));
+    this.dispF32(
+      pass,
+      'ge.p1',
+      G,
+      OFF_T1,
+      outMuGrpOff,
+      7,
+      sbiasOff,
+      OFF_B1_ANCHOR12,
+      this.u32Off('ge.anc_scale'),
+    );
   }
 
   // ── 4A: GroupFlowHeadV12 step (G <= 1024, d=384, 4L, StepGate, group8) ─────
 
   private encodeGroupFlowStepPass(
     pass: GPUComputePassEncoder,
-    G: number, gfCtxOff: number, condOff: number,
-    hPrevOff: number, hasPrev: boolean, vOutOff: number,
+    G: number,
+    gfCtxOff: number,
+    condOff: number,
+    hPrevOff: number,
+    hasPrev: boolean,
+    vOutOff: number,
   ) {
     this.dispF32(pass, 'gf.xproj', G, OFF_B2_GF_XT, OFF_X, 3, gfCtxOff, G);
     if (hasPrev) {
@@ -2953,8 +3447,18 @@ export class RubatoWebGpuEngineV12 {
     }
     for (let i = 0; i < this.cfg.group_flow_layers; i++) {
       this.encodeFlowBlock(
-        pass, `gf.b${i}`, G, 1, D_GROUP, this.cfg.group_flow_heads, this.cfg.group_flow_kernels[i],
-        condOff + i * 9 * D_GROUP, OFF_B_GRP_ROPE_COS, OFF_B_GRP_ROPE_SIN, true, 'group8',
+        pass,
+        `gf.b${i}`,
+        G,
+        1,
+        D_GROUP,
+        this.cfg.group_flow_heads,
+        this.cfg.group_flow_kernels[i],
+        condOff + i * 9 * D_GROUP,
+        OFF_B_GRP_ROPE_COS,
+        OFF_B_GRP_ROPE_SIN,
+        true,
+        'group8',
       );
     }
     const fAdaOff = condOff + this.cfg.group_flow_layers * 9 * D_GROUP;
@@ -2966,10 +3470,15 @@ export class RubatoWebGpuEngineV12 {
 
   private encodeNoteRefinerPass(
     pass: GPUComputePassEncoder,
-    N: number, G: number,
-    hStemOff: number, hGrpOff: number,
-    filmOff: number, sbiasOff: number,
-    outHNoteOff: number, outMuD5Off: number, outNfCtxOff: number | null,
+    N: number,
+    G: number,
+    hStemOff: number,
+    hGrpOff: number,
+    filmOff: number,
+    sbiasOff: number,
+    outHNoteOff: number,
+    outMuD5Off: number,
+    outNfCtxOff: number | null,
   ) {
     this.dispW8(pass, 'nr.uproj', G, hGrpOff, OFF_T1, 0);
     this.dispF32(pass, 'nr.yproj', G, OFF_B_Y_GRP, OFF_T1, 6);
@@ -2978,8 +3487,20 @@ export class RubatoWebGpuEngineV12 {
 
     for (let i = 0; i < this.cfg.note_refiner_layers; i++) {
       this.encodeConformerBlock(
-        pass, `nr.b${i}`, N, 1, D_NREF, this.cfg.note_refiner_heads, this.cfg.note_refiner_kernels[i],
-        false, filmOff + i * 4 * D_NREF, OFF_B_NOTE_ROPE_COS, OFF_B_NOTE_ROPE_SIN, true, 0, 'local2',
+        pass,
+        `nr.b${i}`,
+        N,
+        1,
+        D_NREF,
+        this.cfg.note_refiner_heads,
+        this.cfg.note_refiner_kernels[i],
+        false,
+        filmOff + i * 4 * D_NREF,
+        OFF_B_NOTE_ROPE_COS,
+        OFF_B_NOTE_ROPE_SIN,
+        true,
+        0,
+        'local2',
       );
     }
     this.dispLN(pass, N, D_NREF, 0, OFF_X, outHNoteOff, 'nr.fln');
@@ -2994,13 +3515,26 @@ export class RubatoWebGpuEngineV12 {
 
   private encodeNoteFlowStepPass(
     pass: GPUComputePassEncoder,
-    N: number, nfCtxOff: number, condOff: number, vOutOff: number,
+    N: number,
+    nfCtxOff: number,
+    condOff: number,
+    vOutOff: number,
   ) {
     this.dispF32(pass, 'nf.xproj', N, OFF_B3_NF_XT, OFF_X, 3, nfCtxOff, N);
     for (let i = 0; i < this.cfg.note_flow_layers; i++) {
       this.encodeFlowBlock(
-        pass, `nf.b${i}`, N, 1, D_NFLOW, this.cfg.note_flow_heads, this.cfg.note_flow_kernels[i],
-        condOff + i * 9 * D_NFLOW, OFF_B_NOTE_ROPE_COS, OFF_B_NOTE_ROPE_SIN, true, 'local2',
+        pass,
+        `nf.b${i}`,
+        N,
+        1,
+        D_NFLOW,
+        this.cfg.note_flow_heads,
+        this.cfg.note_flow_kernels[i],
+        condOff + i * 9 * D_NFLOW,
+        OFF_B_NOTE_ROPE_COS,
+        OFF_B_NOTE_ROPE_SIN,
+        true,
+        'local2',
       );
     }
     const fAdaOff = condOff + this.cfg.note_flow_layers * 9 * D_NFLOW;
@@ -3029,7 +3563,15 @@ export class RubatoWebGpuEngineV12 {
     this.writeActU32(OFF_BAR_ATTR, barAttr);
 
     const [barCtxBlind] = await this.submitAndReadF32(
-      (pass) => this.encodeBarFormPass(pass, M, OFF_FILM_BF_U, OFF_SBIAS_BF_U, OFF_BAR_CTX_U, OFF_BAR_PLAN_U),
+      (pass) =>
+        this.encodeBarFormPass(
+          pass,
+          M,
+          OFF_FILM_BF_U,
+          OFF_SBIAS_BF_U,
+          OFF_BAR_CTX_U,
+          OFF_BAR_PLAN_U,
+        ),
       [{ srcOffF32: OFF_BAR_CTX_U, lenF32: M * D_BAR }],
     );
     const sum64 = extractTempoSummary64V12(scoreFeatures176, bfBlind, N, M);
@@ -3045,7 +3587,11 @@ export class RubatoWebGpuEngineV12 {
     arcModeIdx: number,
     zStyleOverride?: Float32Array,
     zArcOverride?: Float32Array,
-    cachedUncond?: { barCtxUncond: Float32Array; uncondTempoBias: number; routerOut: ReturnType<StylePriorRouterCpuV12['forward']> } | null,
+    cachedUncond?: {
+      barCtxUncond: Float32Array;
+      uncondTempoBias: number;
+      routerOut: ReturnType<StylePriorRouterCpuV12['forward']>;
+    } | null,
   ) {
     const bfSlice = barFeatures112.subarray(0, M * OPUSLIN_V12_BAR_FEATURE_DIM);
     const barAttr = packBarGraphAttrV12(barFirstOcc, barSectionId, bfSlice, M);
@@ -3062,11 +3608,26 @@ export class RubatoWebGpuEngineV12 {
       routerOut = cachedUncond.routerOut;
       // Ensure OFF_BAR_CTX_U + OFF_BAR_PLAN_U are populated on GPU if needed by uncond BeatSpine
       await this.submitOnly((pass) =>
-        this.encodeBarFormPass(pass, M, OFF_FILM_BF_U, OFF_SBIAS_BF_U, OFF_BAR_CTX_U, OFF_BAR_PLAN_U),
+        this.encodeBarFormPass(
+          pass,
+          M,
+          OFF_FILM_BF_U,
+          OFF_SBIAS_BF_U,
+          OFF_BAR_CTX_U,
+          OFF_BAR_PLAN_U,
+        ),
       );
     } else {
       const [ctxU, poolU] = await this.submitAndReadF32(
-        (pass) => this.encodeBarFormPass(pass, M, OFF_FILM_BF_U, OFF_SBIAS_BF_U, OFF_BAR_CTX_U, OFF_BAR_PLAN_U),
+        (pass) =>
+          this.encodeBarFormPass(
+            pass,
+            M,
+            OFF_FILM_BF_U,
+            OFF_SBIAS_BF_U,
+            OFF_BAR_CTX_U,
+            OFF_BAR_PLAN_U,
+          ),
         [
           { srcOffF32: OFF_BAR_CTX_U, lenF32: M * D_BAR },
           { srcOffF32: OFF_BAR_POOL, lenF32: D_BAR },
@@ -3083,7 +3644,15 @@ export class RubatoWebGpuEngineV12 {
     const bfCondC = this.uploadStyleTables(zEff, zArc, true);
 
     const [barPlanC, poolC] = await this.submitAndReadF32(
-      (pass) => this.encodeBarFormPass(pass, M, OFF_FILM_BF_C, OFF_SBIAS_BF_C, OFF_BAR_CTX_C, OFF_BAR_PLAN_C),
+      (pass) =>
+        this.encodeBarFormPass(
+          pass,
+          M,
+          OFF_FILM_BF_C,
+          OFF_SBIAS_BF_C,
+          OFF_BAR_CTX_C,
+          OFF_BAR_PLAN_C,
+        ),
       [
         { srcOffF32: OFF_BAR_PLAN_C, lenF32: M * OPUSLIN_V12_BAR_TARGET_DIM },
         { srcOffF32: OFF_BAR_POOL, lenF32: D_BAR },
@@ -3121,11 +3690,31 @@ export class RubatoWebGpuEngineV12 {
     readBackFullBeatTensors?: boolean;
   }) {
     const {
-      M, T, barFeatures112, beatFeatures64, beatBarIdx, beatPhraseId, beatFirstOcc, beatQuarter,
-      zEff, zArc, cfgScale, distilled, beatTs, nCandidates, x0BeatBo, readBackFullBeatTensors = false,
+      M,
+      T,
+      barFeatures112,
+      beatFeatures64,
+      beatBarIdx,
+      beatPhraseId,
+      beatFirstOcc,
+      beatQuarter,
+      zEff,
+      zArc,
+      cfgScale,
+      distilled,
+      beatTs,
+      nCandidates,
+      x0BeatBo,
+      readBackFullBeatTensors = false,
     } = params;
 
-    const beatAttr = packBeatGraphAttrV12(beatBarIdx, beatPhraseId, beatFirstOcc, beatFeatures64, T);
+    const beatAttr = packBeatGraphAttrV12(
+      beatBarIdx,
+      beatPhraseId,
+      beatFirstOcc,
+      beatFeatures64,
+      T,
+    );
     this.writeActF32(OFF_BEAT_IN, beatFeatures64.subarray(0, T * OPUSLIN_V12_BEAT_FEATURE_DIM));
     this.writeActIntAsF32(OFF_BEAT_BAR_IDX, beatBarIdx, T);
     this.writeActIntAsF32(OFF_BEAT_FO, beatFirstOcc, T);
@@ -3148,11 +3737,25 @@ export class RubatoWebGpuEngineV12 {
       const tCur = beatTs[s];
       const dt = beatTs[s + 1] - tCur;
       const condC = computeFlowCondTableCpu(
-        this.bflCond, D_BFLOW, tCur, distilled ? dt : 0.0, z40C, distilled ? cfgScale : 1.0, this.bflowCondScratch,
+        this.bflCond,
+        D_BFLOW,
+        tCur,
+        distilled ? dt : 0.0,
+        z40C,
+        distilled ? cfgScale : 1.0,
+        this.bflowCondScratch,
       );
       this.writeActF32(OFF_BFLOW_COND + s * BFLOW_COND_STRIDE, condC);
       if (useCfg && !distilled) {
-        const condU = computeFlowCondTableCpu(this.bflCond, D_BFLOW, tCur, 0.0, z40U, 1.0, this.bflowCondScratch);
+        const condU = computeFlowCondTableCpu(
+          this.bflCond,
+          D_BFLOW,
+          tCur,
+          0.0,
+          z40U,
+          1.0,
+          this.bflowCondScratch,
+        );
         this.writeActF32(OFF_BFLOW_COND + (nSteps + s) * BFLOW_COND_STRIDE, condU);
       }
     }
@@ -3162,11 +3765,47 @@ export class RubatoWebGpuEngineV12 {
 
     // Encode 1B BeatSpine (cond + optional uncond) + bflow.cproj + prior CFG combine
     await this.submitOnly((pass) => {
-      this.encodeBeatSpinePass(pass, M, T, OFF_BAR_CTX_C, OFF_BAR_PLAN_C, OFF_FILM_BS_C, OFF_SBIAS_BS_C, OFF_BEAT_CTX_C, OFF_BEAT_PRIOR_C);
+      this.encodeBeatSpinePass(
+        pass,
+        M,
+        T,
+        OFF_BAR_CTX_C,
+        OFF_BAR_PLAN_C,
+        OFF_FILM_BS_C,
+        OFF_SBIAS_BS_C,
+        OFF_BEAT_CTX_C,
+        OFF_BEAT_PRIOR_C,
+      );
       this.dispW8(pass, 'bflow.cproj', T, OFF_BEAT_CTX_C, OFF_A_BF_CTX_C, 0);
       if (useCfg) {
-        this.encodeBeatSpinePass(pass, M, T, OFF_BAR_CTX_U, OFF_BAR_PLAN_U, OFF_FILM_BS_U, OFF_SBIAS_BS_U, OFF_BEAT_CTX_U, OFF_BEAT_PRIOR_U);
-        this.dispUtil(pass, T * 12, 16, T * 12, OFF_BEAT_PRIOR_C, OFF_BEAT_PRIOR_U, OFF_A_BF_MU, 0, 0, 0, 0, 0, 0, 0, priorCfg);
+        this.encodeBeatSpinePass(
+          pass,
+          M,
+          T,
+          OFF_BAR_CTX_U,
+          OFF_BAR_PLAN_U,
+          OFF_FILM_BS_U,
+          OFF_SBIAS_BS_U,
+          OFF_BEAT_CTX_U,
+          OFF_BEAT_PRIOR_U,
+        );
+        this.dispUtil(
+          pass,
+          T * 12,
+          16,
+          T * 12,
+          OFF_BEAT_PRIOR_C,
+          OFF_BEAT_PRIOR_U,
+          OFF_A_BF_MU,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          priorCfg,
+        );
         if (!distilled) {
           this.dispW8(pass, 'bflow.cproj', T, OFF_BEAT_CTX_U, OFF_A_BF_CTX_U, 0);
         }
@@ -3190,12 +3829,56 @@ export class RubatoWebGpuEngineV12 {
           if (useCfg && !distilled) {
             const condUOff = OFF_BFLOW_COND + (nSteps + s) * BFLOW_COND_STRIDE;
             this.encodeBeatFlowStepPass(pass, T, B, xtChunkOff, OFF_A_BF_CTX_U, condUOff, OFF_VU);
-            this.dispUtil(pass, B * T * 12, 7, B * T * 12, xtChunkOff, OFF_V, OFF_VU, 0, 0, 0, 0, 1, 0, 0, dt, cfgScale);
+            this.dispUtil(
+              pass,
+              B * T * 12,
+              7,
+              B * T * 12,
+              xtChunkOff,
+              OFF_V,
+              OFF_VU,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              dt,
+              cfgScale,
+            );
           } else {
-            this.dispUtil(pass, B * T * 12, 7, B * T * 12, xtChunkOff, OFF_V, 0, 0, 0, 0, 0, 0, 0, 0, dt, 1.0);
+            this.dispUtil(
+              pass,
+              B * T * 12,
+              7,
+              B * T * 12,
+              xtChunkOff,
+              OFF_V,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              dt,
+              1.0,
+            );
           }
         }
-        this.dispUtil(pass, B * T * 12, 8, T, B, OFF_A_BF_MU, xtChunkOff, planChunkOff, OFF_RES_SCALES);
+        this.dispUtil(
+          pass,
+          B * T * 12,
+          8,
+          T,
+          B,
+          OFF_A_BF_MU,
+          xtChunkOff,
+          planChunkOff,
+          OFF_RES_SCALES,
+        );
         if (K > 1 && this.useLegacyNeuralCritic) {
           this.encodeBeatCriticPass(pass, T, B, planChunkOff, c0);
         }
@@ -3207,7 +3890,9 @@ export class RubatoWebGpuEngineV12 {
     let hlBestPlan: Float32Array | null = null;
     if (K > 1) {
       if (this.useLegacyNeuralCritic) {
-        const [scores] = await this.submitAndReadF32(() => {}, [{ srcOffF32: OFF_A_BC_SCORES, lenF32: K }]);
+        const [scores] = await this.submitAndReadF32(() => {}, [
+          { srcOffF32: OFF_A_BC_SCORES, lenF32: K },
+        ]);
         criticScores = scores;
         let bestVal = -Infinity;
         for (let c = 0; c < K; c++) {
@@ -3218,7 +3903,9 @@ export class RubatoWebGpuEngineV12 {
         }
       } else {
         // Pure-TS CPU Programmatic Musical Critic (`hlCritic.ts`, <0.9 ms/piece, 0 BeatCritic GPU passes!)
-        const [candPlans] = await this.submitAndReadF32(() => {}, [{ srcOffF32: OFF_A_BF_CAND_PLAN, lenF32: K * T * 12 }]);
+        const [candPlans] = await this.submitAndReadF32(() => {}, [
+          { srcOffF32: OFF_A_BF_CAND_PLAN, lenF32: K * T * 12 },
+        ]);
         const bfBarSlice = barFeatures112.subarray(0, M * OPUSLIN_V12_BAR_FEATURE_DIM);
         const hlRes = scoreCandidatesHlCritic(candPlans, beatFeatures64, beatBarIdx, bfBarSlice, {
           numCandidates: K,
@@ -3280,15 +3967,39 @@ export class RubatoWebGpuEngineV12 {
     readBackYGroup?: boolean;
   }) {
     const {
-      features176, scoreQuarter, noteGroupIdx, groupBeatIdx, groupBarIdx, groupPhraseId,
-      zEff, zArc, N, G, T, cfgScale, distilled, encLoops, groupTs, noteTs, x0Group, x0Note,
-      prefixGroupPred12 = null, inpaintGroupMask = null, prefixNotePred12 = null, inpaintNoteMask = null,
-      mgPairs = [], readBackYGroup = true,
+      features176,
+      scoreQuarter,
+      noteGroupIdx,
+      groupBeatIdx,
+      groupBarIdx,
+      groupPhraseId,
+      zEff,
+      zArc,
+      N,
+      G,
+      T,
+      cfgScale,
+      distilled,
+      encLoops,
+      groupTs,
+      noteTs,
+      x0Group,
+      x0Note,
+      prefixGroupPred12 = null,
+      inpaintGroupMask = null,
+      prefixNotePred12 = null,
+      inpaintNoteMask = null,
+      mgPairs = [],
+      readBackYGroup = true,
     } = params;
 
     // 1. Compute group metadata, RoPE, graph attrs, and contiguous span boundaries
     const { groupQuarter, groupTopPitch, groupFlags } = computeGroupMetaFromNotesV12(
-      features176, scoreQuarter, noteGroupIdx, N, G,
+      features176,
+      scoreQuarter,
+      noteGroupIdx,
+      N,
+      G,
     );
     const { cos: gCos, sin: gSin } = buildDualBand2DRoPEV12(groupQuarter, groupTopPitch, G);
     const gAttr = packGroupGraphAttrV12(groupBeatIdx, groupBarIdx, groupPhraseId, groupFlags, G);
@@ -3342,11 +4053,25 @@ export class RubatoWebGpuEngineV12 {
       const tCur = groupTs[s];
       const dt = groupTs[s + 1] - tCur;
       const condC = computeFlowCondTableCpu(
-        this.gfCond, D_GROUP, tCur, distilled ? dt : 0.0, z40C, distilled ? cfgScale : 1.0, this.gflowCondScratch,
+        this.gfCond,
+        D_GROUP,
+        tCur,
+        distilled ? dt : 0.0,
+        z40C,
+        distilled ? cfgScale : 1.0,
+        this.gflowCondScratch,
       );
       this.writeActF32(OFF_GFLOW_COND + s * GFLOW_COND_STRIDE, condC);
       if (useCfg && !distilled) {
-        const condU = computeFlowCondTableCpu(this.gfCond, D_GROUP, tCur, 0.0, z40U, 1.0, this.gflowCondScratch);
+        const condU = computeFlowCondTableCpu(
+          this.gfCond,
+          D_GROUP,
+          tCur,
+          0.0,
+          z40U,
+          1.0,
+          this.gflowCondScratch,
+        );
         this.writeActF32(OFF_GFLOW_COND + (gSteps + s) * GFLOW_COND_STRIDE, condU);
       }
     }
@@ -3355,11 +4080,25 @@ export class RubatoWebGpuEngineV12 {
       const tCur = noteTs[s];
       const dt = noteTs[s + 1] - tCur;
       const condC = computeFlowCondTableCpu(
-        this.nfCond, D_NFLOW, tCur, distilled ? dt : 0.0, zEff, distilled ? cfgScale : 1.0, this.nflowCondScratch,
+        this.nfCond,
+        D_NFLOW,
+        tCur,
+        distilled ? dt : 0.0,
+        zEff,
+        distilled ? cfgScale : 1.0,
+        this.nflowCondScratch,
       );
       this.writeActF32(OFF_NFLOW_COND + s * NFLOW_COND_STRIDE, condC);
       if (useCfg && !distilled) {
-        const condU = computeFlowCondTableCpu(this.nfCond, D_NFLOW, tCur, 0.0, z32U, 1.0, this.nflowCondScratch);
+        const condU = computeFlowCondTableCpu(
+          this.nfCond,
+          D_NFLOW,
+          tCur,
+          0.0,
+          z32U,
+          1.0,
+          this.nflowCondScratch,
+        );
         this.writeActF32(OFF_NFLOW_COND + (nSteps + s) * NFLOW_COND_STRIDE, condU);
       }
     }
@@ -3367,11 +4106,49 @@ export class RubatoWebGpuEngineV12 {
     // ── Pass 1: 3A ChordStem + 3B GroupHuginn (cond + optional uncond) ──
     await this.submitOnly((pass) => {
       this.encodeChordStemPass(pass, N, G, OFF_FILM_STEM_C, OFF_B_HSTEM_C, OFF_B_HGRP_C);
-      this.encodeGroupEncoderPass(pass, G, T, encLoops, OFF_BEAT_CTX_C, OFF_B_HGRP_C, OFF_FILM_GE_C, OFF_SBIAS_GE_C, OFF_B_HGRP_C, OFF_B_MU_GRP_C);
+      this.encodeGroupEncoderPass(
+        pass,
+        G,
+        T,
+        encLoops,
+        OFF_BEAT_CTX_C,
+        OFF_B_HGRP_C,
+        OFF_FILM_GE_C,
+        OFF_SBIAS_GE_C,
+        OFF_B_HGRP_C,
+        OFF_B_MU_GRP_C,
+      );
       if (useCfg) {
         this.encodeChordStemPass(pass, N, G, OFF_FILM_STEM_U, OFF_B_HSTEM_U, OFF_B_HGRP_U);
-        this.encodeGroupEncoderPass(pass, G, T, encLoops, OFF_BEAT_CTX_U, OFF_B_HGRP_U, OFF_FILM_GE_U, OFF_SBIAS_GE_U, OFF_B_HGRP_U, OFF_B_MU_GRP_U);
-        this.dispUtil(pass, G * 12, 16, G * 12, OFF_B_MU_GRP_C, OFF_B_MU_GRP_U, OFF_B_MU_GRP_C, 1, 0, 0, 0, 0, 0, 0, priorCfg);
+        this.encodeGroupEncoderPass(
+          pass,
+          G,
+          T,
+          encLoops,
+          OFF_BEAT_CTX_U,
+          OFF_B_HGRP_U,
+          OFF_FILM_GE_U,
+          OFF_SBIAS_GE_U,
+          OFF_B_HGRP_U,
+          OFF_B_MU_GRP_U,
+        );
+        this.dispUtil(
+          pass,
+          G * 12,
+          16,
+          G * 12,
+          OFF_B_MU_GRP_C,
+          OFF_B_MU_GRP_U,
+          OFF_B_MU_GRP_C,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          priorCfg,
+        );
       }
     });
 
@@ -3390,37 +4167,119 @@ export class RubatoWebGpuEngineV12 {
       }
       if (hasGInpaint) {
         this.dispUtil(
-          pass, G * 16, 17, G, OFF_B_MU_GRP_C, OFF_B2_G_PREF_PRED, OFF_B2_G_PREF_R,
-          OFF_B2_G_INP_MASK, OFF_B2_G_PREF_FEAT, OFF_B2_GF_XT, 0, OFF_RES_SCALES + 16,
+          pass,
+          G * 16,
+          17,
+          G,
+          OFF_B_MU_GRP_C,
+          OFF_B2_G_PREF_PRED,
+          OFF_B2_G_PREF_R,
+          OFF_B2_G_INP_MASK,
+          OFF_B2_G_PREF_FEAT,
+          OFF_B2_GF_XT,
+          0,
+          OFF_RES_SCALES + 16,
         );
         this.dispW8(pass, 'gf.pproj', G, OFF_B2_G_PREF_FEAT, OFF_T1, 0);
-        this.dispUtil(pass, G * D_GROUP, 21, G * D_GROUP, D_GROUP, OFF_B2_GF_CTX_C, OFF_T1, OFF_B2_G_INP_MASK);
+        this.dispUtil(
+          pass,
+          G * D_GROUP,
+          21,
+          G * D_GROUP,
+          D_GROUP,
+          OFF_B2_GF_CTX_C,
+          OFF_T1,
+          OFF_B2_G_INP_MASK,
+        );
         if (useCfg && !distilled) {
-          this.dispUtil(pass, G * D_GROUP, 21, G * D_GROUP, D_GROUP, OFF_B2_GF_CTX_U, OFF_T1, OFF_B2_G_INP_MASK);
+          this.dispUtil(
+            pass,
+            G * D_GROUP,
+            21,
+            G * D_GROUP,
+            D_GROUP,
+            OFF_B2_GF_CTX_U,
+            OFF_T1,
+            OFF_B2_G_INP_MASK,
+          );
         }
       }
 
       for (let s = 0; s < gSteps; s++) {
         const dt = groupTs[s + 1] - groupTs[s];
         const condCOff = OFF_GFLOW_COND + s * GFLOW_COND_STRIDE;
-        this.encodeGroupFlowStepPass(pass, G, OFF_B2_GF_CTX_C, condCOff, OFF_B2_GF_HPREV_C, s > 0, OFF_V);
+        this.encodeGroupFlowStepPass(
+          pass,
+          G,
+          OFF_B2_GF_CTX_C,
+          condCOff,
+          OFF_B2_GF_HPREV_C,
+          s > 0,
+          OFF_V,
+        );
         if (useCfg && !distilled) {
           const condUOff = OFF_GFLOW_COND + (gSteps + s) * GFLOW_COND_STRIDE;
-          this.encodeGroupFlowStepPass(pass, G, OFF_B2_GF_CTX_U, condUOff, OFF_B2_GF_HPREV_U, s > 0, OFF_VU);
+          this.encodeGroupFlowStepPass(
+            pass,
+            G,
+            OFF_B2_GF_CTX_U,
+            condUOff,
+            OFF_B2_GF_HPREV_U,
+            s > 0,
+            OFF_VU,
+          );
           this.dispUtil(
-            pass, G * 12, 7, G * 12, OFF_B2_GF_XT, OFF_V, OFF_VU, OFF_B2_G_PREF_R, OFF_B2_G_INP_MASK,
-            12, hasGInpaint ? 1 : 0, 1, 0, 0, dt, cfgScale,
+            pass,
+            G * 12,
+            7,
+            G * 12,
+            OFF_B2_GF_XT,
+            OFF_V,
+            OFF_VU,
+            OFF_B2_G_PREF_R,
+            OFF_B2_G_INP_MASK,
+            12,
+            hasGInpaint ? 1 : 0,
+            1,
+            0,
+            0,
+            dt,
+            cfgScale,
           );
         } else {
           this.dispUtil(
-            pass, G * 12, 7, G * 12, OFF_B2_GF_XT, OFF_V, 0, OFF_B2_G_PREF_R, OFF_B2_G_INP_MASK,
-            12, hasGInpaint ? 1 : 0, 0, 0, 0, dt, 1.0,
+            pass,
+            G * 12,
+            7,
+            G * 12,
+            OFF_B2_GF_XT,
+            OFF_V,
+            0,
+            OFF_B2_G_PREF_R,
+            OFF_B2_G_INP_MASK,
+            12,
+            hasGInpaint ? 1 : 0,
+            0,
+            0,
+            0,
+            dt,
+            1.0,
           );
         }
       }
       this.dispUtil(
-        pass, G * 12, 18, G, OFF_B_MU_GRP_C, OFF_B2_GF_XT, 0, OFF_B_Y_GRP,
-        hasGInpaint ? 1 : 0, OFF_B2_G_PREF_PRED, OFF_B2_G_INP_MASK, OFF_RES_SCALES + 16,
+        pass,
+        G * 12,
+        18,
+        G,
+        OFF_B_MU_GRP_C,
+        OFF_B2_GF_XT,
+        0,
+        OFF_B_Y_GRP,
+        hasGInpaint ? 1 : 0,
+        OFF_B2_G_PREF_PRED,
+        OFF_B2_G_INP_MASK,
+        OFF_RES_SCALES + 16,
       );
     });
 
@@ -3449,27 +4308,88 @@ export class RubatoWebGpuEngineV12 {
 
     const readOut = await this.submitAndReadF32((pass) => {
       this.encodeNoteRefinerPass(
-        pass, N, G, OFF_B_HSTEM_C, OFF_B_HGRP_C, OFF_FILM_NR_C, OFF_SBIAS_NR_C,
-        OFF_B3_HNOTE_C, OFF_B3_MU_D5_C, OFF_B3_NF_CTX_C,
+        pass,
+        N,
+        G,
+        OFF_B_HSTEM_C,
+        OFF_B_HGRP_C,
+        OFF_FILM_NR_C,
+        OFF_SBIAS_NR_C,
+        OFF_B3_HNOTE_C,
+        OFF_B3_MU_D5_C,
+        OFF_B3_NF_CTX_C,
       );
       if (useCfg) {
         this.encodeNoteRefinerPass(
-          pass, N, G, OFF_B_HSTEM_U, OFF_B_HGRP_U, OFF_FILM_NR_U, OFF_SBIAS_NR_U,
-          OFF_H, OFF_B3_MU_D5_U, distilled ? null : OFF_B3_NF_CTX_U,
+          pass,
+          N,
+          G,
+          OFF_B_HSTEM_U,
+          OFF_B_HGRP_U,
+          OFF_FILM_NR_U,
+          OFF_SBIAS_NR_U,
+          OFF_H,
+          OFF_B3_MU_D5_U,
+          distilled ? null : OFF_B3_NF_CTX_U,
         );
-        this.dispUtil(pass, N * 5, 16, N * 5, OFF_B3_MU_D5_C, OFF_B3_MU_D5_U, OFF_B3_MU_D5_C, 2, 0, 0, 0, 0, 0, 0, priorCfg);
+        this.dispUtil(
+          pass,
+          N * 5,
+          16,
+          N * 5,
+          OFF_B3_MU_D5_C,
+          OFF_B3_MU_D5_U,
+          OFF_B3_MU_D5_C,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          priorCfg,
+        );
       }
 
       if (hasNInpaint) {
         this.dispUtil(
-          pass, N * 8, 19, N, OFF_B3_MU_D5_C, OFF_B_Y_GRP, OFF_B3_N_PREF_PRED,
-          OFF_B3_N_PREF_R, OFF_B3_N_INP_MASK, OFF_B3_N_PREF_FEAT, OFF_B3_NF_XT,
-          OFF_RES_SCALES + 32, G, OFF_B_NOTE_GIDX,
+          pass,
+          N * 8,
+          19,
+          N,
+          OFF_B3_MU_D5_C,
+          OFF_B_Y_GRP,
+          OFF_B3_N_PREF_PRED,
+          OFF_B3_N_PREF_R,
+          OFF_B3_N_INP_MASK,
+          OFF_B3_N_PREF_FEAT,
+          OFF_B3_NF_XT,
+          OFF_RES_SCALES + 32,
+          G,
+          OFF_B_NOTE_GIDX,
         );
         this.dispW8(pass, 'nf.pproj', N, OFF_B3_N_PREF_FEAT, OFF_T1, 0);
-        this.dispUtil(pass, N * D_NFLOW, 21, N * D_NFLOW, D_NFLOW, OFF_B3_NF_CTX_C, OFF_T1, OFF_B3_N_INP_MASK);
+        this.dispUtil(
+          pass,
+          N * D_NFLOW,
+          21,
+          N * D_NFLOW,
+          D_NFLOW,
+          OFF_B3_NF_CTX_C,
+          OFF_T1,
+          OFF_B3_N_INP_MASK,
+        );
         if (useCfg && !distilled) {
-          this.dispUtil(pass, N * D_NFLOW, 21, N * D_NFLOW, D_NFLOW, OFF_B3_NF_CTX_U, OFF_T1, OFF_B3_N_INP_MASK);
+          this.dispUtil(
+            pass,
+            N * D_NFLOW,
+            21,
+            N * D_NFLOW,
+            D_NFLOW,
+            OFF_B3_NF_CTX_U,
+            OFF_T1,
+            OFF_B3_N_INP_MASK,
+          );
         }
       }
 
@@ -3481,24 +4401,73 @@ export class RubatoWebGpuEngineV12 {
           const condUOff = OFF_NFLOW_COND + (nSteps + s) * NFLOW_COND_STRIDE;
           this.encodeNoteFlowStepPass(pass, N, OFF_B3_NF_CTX_U, condUOff, OFF_VU);
           this.dispUtil(
-            pass, N * 5, 7, N * 5, OFF_B3_NF_XT, OFF_V, OFF_VU, OFF_B3_N_PREF_R, OFF_B3_N_INP_MASK,
-            5, hasNInpaint ? 1 : 0, 1, 0, 0, dt, cfgScale,
+            pass,
+            N * 5,
+            7,
+            N * 5,
+            OFF_B3_NF_XT,
+            OFF_V,
+            OFF_VU,
+            OFF_B3_N_PREF_R,
+            OFF_B3_N_INP_MASK,
+            5,
+            hasNInpaint ? 1 : 0,
+            1,
+            0,
+            0,
+            dt,
+            cfgScale,
           );
         } else {
           this.dispUtil(
-            pass, N * 5, 7, N * 5, OFF_B3_NF_XT, OFF_V, 0, OFF_B3_N_PREF_R, OFF_B3_N_INP_MASK,
-            5, hasNInpaint ? 1 : 0, 0, 0, 0, dt, 1.0,
+            pass,
+            N * 5,
+            7,
+            N * 5,
+            OFF_B3_NF_XT,
+            OFF_V,
+            0,
+            OFF_B3_N_PREF_R,
+            OFF_B3_N_INP_MASK,
+            5,
+            hasNInpaint ? 1 : 0,
+            0,
+            0,
+            0,
+            dt,
+            1.0,
           );
         }
       }
 
       this.dispUtil(
-        pass, N * 12, 20, N, OFF_B3_MU_D5_C, OFF_B3_NF_XT, OFF_B_Y_GRP, OFF_B_Y_NOTE,
-        hasNInpaint ? 1 : 0, OFF_B3_N_PREF_PRED, OFF_B3_N_INP_MASK, OFF_RES_SCALES + 32, G, OFF_B_NOTE_GIDX,
+        pass,
+        N * 12,
+        20,
+        N,
+        OFF_B3_MU_D5_C,
+        OFF_B3_NF_XT,
+        OFF_B_Y_GRP,
+        OFF_B_Y_NOTE,
+        hasNInpaint ? 1 : 0,
+        OFF_B3_N_PREF_PRED,
+        OFF_B3_N_INP_MASK,
+        OFF_RES_SCALES + 32,
+        G,
+        OFF_B_NOTE_GIDX,
       );
 
       if (kMg > 0) {
-        this.dispUtil(pass, kMg * 576, 22, kMg, OFF_B_HGRP_C, OFF_B3_HNOTE_C, OFF_B3_MG_IDX, OFF_B3_MG_GATHER);
+        this.dispUtil(
+          pass,
+          kMg * 576,
+          22,
+          kMg,
+          OFF_B_HGRP_C,
+          OFF_B3_HNOTE_C,
+          OFF_B3_MG_IDX,
+          OFF_B3_MG_GATHER,
+        );
       }
     }, copies);
 
@@ -3513,10 +4482,20 @@ export class RubatoWebGpuEngineV12 {
 
   async runRawParity(inp: RawParityInputV12): Promise<RawParityOutputV12> {
     const tc = await this.runTempoCalibratorGpu(
-      inp.barFeatures112, inp.scoreFeatures176, inp.barFirstOcc, inp.barSectionId, inp.M, inp.N,
+      inp.barFeatures112,
+      inp.scoreFeatures176,
+      inp.barFirstOcc,
+      inp.barSectionId,
+      inp.M,
+      inp.N,
     );
     const bf = await this.runBarFormAndRouterGpu(
-      inp.barFeatures112, inp.barFirstOcc, inp.barSectionId, inp.M, inp.styleId, -1,
+      inp.barFeatures112,
+      inp.barFirstOcc,
+      inp.barSectionId,
+      inp.M,
+      inp.styleId,
+      -1,
     );
     const sp = await this.runBeatSpineAndBoGpu({
       M: inp.M,
@@ -3536,7 +4515,10 @@ export class RubatoWebGpuEngineV12 {
       x0BeatBo: inp.x0BeatBo16,
     });
 
-    const mgPairs: Array<[number, number]> = inp.gestureNoteIdx.map((ni) => [ni, inp.noteGroupIdx[ni]]);
+    const mgPairs: Array<[number, number]> = inp.gestureNoteIdx.map((ni) => [
+      ni,
+      inp.noteGroupIdx[ni],
+    ]);
     const wK3 = await this.runWindowGpu({
       features176: inp.scoreFeatures176,
       scoreQuarter: inp.scoreQuarter,
@@ -3567,7 +4549,13 @@ export class RubatoWebGpuEngineV12 {
       hgSel.set(wK3.mgGather.subarray(k * 576, k * 576 + 384), k * 384);
       hnSel.set(wK3.mgGather.subarray(k * 576 + 384, k * 576 + 576), k * 192);
     }
-    const microGestureRaw44 = this.microGesture.forwardRaw(hgSel, hnSel, bf.zEff, inp.gestureTag32, kMg);
+    const microGestureRaw44 = this.microGesture.forwardRaw(
+      hgSel,
+      hnSel,
+      bf.zEff,
+      inp.gestureTag32,
+      kMg,
+    );
 
     const wK2 = await this.runWindowGpu({
       features176: inp.scoreFeatures176,
@@ -3662,7 +4650,12 @@ export class RubatoWebGpuEngineV12 {
       const wins = buildOpuslinV12GroupWindows(ext.groupNoteStart, ext.groupNoteLen, ext.nGroups);
       const M = Math.min(ext.nBars, this.cfg.max_bars);
       const tcPred = await this.runTempoCalibratorGpu(
-        ext.barFeatures, ext.features, ext.barFirstOcc, ext.barSectionId, M, n,
+        ext.barFeatures,
+        ext.features,
+        ext.barFirstOcc,
+        ext.barSectionId,
+        M,
+        n,
       );
       checkAbort();
       cache = {
@@ -3690,7 +4683,11 @@ export class RubatoWebGpuEngineV12 {
     const styleId = clamp(Math.round(options.styleId ?? 0), 0, OPUSLIN_V12_NUM_STYLES - 1);
     const cfgScale = clamp(options.cfgScale ?? OPUSLIN_V12_DEFAULT_CFG_SCALE, 1.0, 2.5);
     const beatTemp = options.beatTemp ?? OPUSLIN_V12_DEFAULT_BEAT_TEMP;
-    const beatBestOf = clamp(Math.round(options.beatBestOf ?? this.cfg.beat_bo_default ?? OPUSLIN_V12_DEFAULT_BEAT_BO), 1, MAX_BEAT_BO);
+    const beatBestOf = clamp(
+      Math.round(options.beatBestOf ?? this.cfg.beat_bo_default ?? OPUSLIN_V12_DEFAULT_BEAT_BO),
+      1,
+      MAX_BEAT_BO,
+    );
     const groupTemp = options.groupTemp ?? OPUSLIN_V12_DEFAULT_GROUP_TEMP;
     const noteTemp = options.noteTemp ?? OPUSLIN_V12_DEFAULT_NOTE_TEMP;
     // Eval40_v12 verified K=2 matches K=3 to 3 decimal places (Vel=0.817, Voi=0.892, Tmp=0.781,
@@ -3707,10 +4704,20 @@ export class RubatoWebGpuEngineV12 {
 
     // 1. BarForm + StyleRouter
     const bf = await this.runBarFormAndRouterGpu(
-      ext.barFeatures, ext.barFirstOcc, ext.barSectionId, M,
-      styleId, options.arcMode ?? -1, options.zStyle, options.zArc,
+      ext.barFeatures,
+      ext.barFirstOcc,
+      ext.barSectionId,
+      M,
+      styleId,
+      options.arcMode ?? -1,
+      options.zStyle,
+      options.zArc,
       cache.barUncondReady
-        ? { barCtxUncond: cache.barCtxUncond, uncondTempoBias: cache.uncondTempoBias, routerOut: cache.routerOut }
+        ? {
+            barCtxUncond: cache.barCtxUncond,
+            uncondTempoBias: cache.uncondTempoBias,
+            routerOut: cache.routerOut,
+          }
         : null,
     );
     if (!cache.barUncondReady) {
@@ -3723,7 +4730,11 @@ export class RubatoWebGpuEngineV12 {
     progress(++doneWork, totalWork);
 
     // 2. Beat-Grid Spine + Bo16 (single-pass for T <= 1536, 256-beat overlap blend for T > 1536)
-    const beatWins = buildBeatOverlapWindowsV12(ext.nBeats, this.cfg.max_beats, OPUSLIN_V12_BEAT_OVERLAP);
+    const beatWins = buildBeatOverlapWindowsV12(
+      ext.nBeats,
+      this.cfg.max_beats,
+      OPUSLIN_V12_BEAT_OVERLAP,
+    );
     const multiBeat = beatWins.length > 1;
     let beatCtxFull: Float32Array | null = null;
     let beatCtxUFull: Float32Array | null = null;
@@ -3732,7 +4743,12 @@ export class RubatoWebGpuEngineV12 {
     if (!multiBeat) {
       const T = ext.nBeats;
       const x0Beat = buildCosineRepulsiveBeatSeedsV12(
-        T, beatBestOf, beatTemp, normal, this.cfg.beat_seed_n_freq, this.cfg.beat_seed_low_energy_frac,
+        T,
+        beatBestOf,
+        beatTemp,
+        normal,
+        this.cfg.beat_seed_n_freq,
+        this.cfg.beat_seed_low_energy_frac,
       );
       const sp = await this.runBeatSpineAndBoGpu({
         M,
@@ -3767,7 +4783,12 @@ export class RubatoWebGpuEngineV12 {
           btFo[t] = rawFo >= tStart && rawFo < tStart + t ? rawFo - tStart : -1;
         }
         const x0Beat = buildCosineRepulsiveBeatSeedsV12(
-          T, beatBestOf, beatTemp, normal, this.cfg.beat_seed_n_freq, this.cfg.beat_seed_low_energy_frac,
+          T,
+          beatBestOf,
+          beatTemp,
+          normal,
+          this.cfg.beat_seed_n_freq,
+          this.cfg.beat_seed_low_energy_frac,
         );
         const sp = await this.runBeatSpineAndBoGpu({
           M,
@@ -3850,8 +4871,14 @@ export class RubatoWebGpuEngineV12 {
         btMin = Math.max(0, btMin - 1);
         btMax = Math.min(ext.nBeats - 1, Math.min(btMin + OPUSLIN_V12_MAX_BEATS - 1, btMax + 1));
         winT = btMax - btMin + 1;
-        this.writeActF32(OFF_BEAT_CTX_C, beatCtxFull.subarray(btMin * D_BEAT, (btMax + 1) * D_BEAT));
-        this.writeActF32(OFF_BEAT_CTX_U, beatCtxUFull.subarray(btMin * D_BEAT, (btMax + 1) * D_BEAT));
+        this.writeActF32(
+          OFF_BEAT_CTX_C,
+          beatCtxFull.subarray(btMin * D_BEAT, (btMax + 1) * D_BEAT),
+        );
+        this.writeActF32(
+          OFF_BEAT_CTX_U,
+          beatCtxUFull.subarray(btMin * D_BEAT, (btMax + 1) * D_BEAT),
+        );
         this.writeActF32(OFF_BEAT_PLAN, beatPlanFull.subarray(btMin * 12, (btMax + 1) * 12));
         this.writeActF32(OFF_BEAT_QUARTER, ext.beatQuarter.subarray(btMin, btMax + 1));
         const rebased = new Int16Array(G);
@@ -3895,7 +4922,10 @@ export class RubatoWebGpuEngineV12 {
       }
 
       const wOut = await this.runWindowGpu({
-        features176: ext.features.subarray(win.nStart * OPUSLIN_V12_FEATURE_DIM, win.nEnd * OPUSLIN_V12_FEATURE_DIM),
+        features176: ext.features.subarray(
+          win.nStart * OPUSLIN_V12_FEATURE_DIM,
+          win.nEnd * OPUSLIN_V12_FEATURE_DIM,
+        ),
         scoreQuarter: ext.scoreQuarter.subarray(win.nStart, win.nEnd),
         noteGroupIdx: localNgi,
         groupBeatIdx: localGroupBeatIdx,
@@ -3971,10 +5001,24 @@ export class RubatoWebGpuEngineV12 {
           }
         }
         const dec = decodeOpuslinV12Performance(
-          score, partialPred, ext.spans, ext.features, bf.globalTempoBias,
-          ext.barFeatures, ext.nBars, styleId, streamTempoAnchor, ext.noteBarIdx, bf.barPlanC,
-          tcPred, mgRawMap,
-          { beatFeatures64: ext.beatFeatures, groupBarIdx: ext.groupBarIdx, groupBeatIdx: ext.groupBeatIdx },
+          score,
+          partialPred,
+          ext.spans,
+          ext.features,
+          bf.globalTempoBias,
+          ext.barFeatures,
+          ext.nBars,
+          styleId,
+          streamTempoAnchor,
+          ext.noteBarIdx,
+          bf.barPlanC,
+          tcPred,
+          mgRawMap,
+          {
+            beatFeatures64: ext.beatFeatures,
+            groupBarIdx: ext.groupBarIdx,
+            groupBeatIdx: ext.groupBeatIdx,
+          },
         );
         if (!streamTempoAnchor) {
           streamTempoAnchor = { ...dec.tempoAnchor, lockEndNote: win.nEnd };
@@ -3989,10 +5033,24 @@ export class RubatoWebGpuEngineV12 {
     }
 
     const decoded = decodeOpuslinV12Performance(
-      score, committedYNote, ext.spans, ext.features, bf.globalTempoBias,
-      ext.barFeatures, ext.nBars, styleId, streamTempoAnchor, ext.noteBarIdx, bf.barPlanC,
-      tcPred, mgRawMap,
-      { beatFeatures64: ext.beatFeatures, groupBarIdx: ext.groupBarIdx, groupBeatIdx: ext.groupBeatIdx },
+      score,
+      committedYNote,
+      ext.spans,
+      ext.features,
+      bf.globalTempoBias,
+      ext.barFeatures,
+      ext.nBars,
+      styleId,
+      streamTempoAnchor,
+      ext.noteBarIdx,
+      bf.barPlanC,
+      tcPred,
+      mgRawMap,
+      {
+        beatFeatures64: ext.beatFeatures,
+        groupBarIdx: ext.groupBarIdx,
+        groupBeatIdx: ext.groupBeatIdx,
+      },
     );
     return {
       ...decoded.performance,

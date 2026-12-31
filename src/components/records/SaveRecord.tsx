@@ -120,7 +120,9 @@ export function SaveRecord({
               {state === 'error' && (
                 <Alert variant="destructive">
                   <AlertCircle aria-hidden />
-                  <AlertDescription>{t('本机保存失败，请检查存储空间或下载 MIDI。')}</AlertDescription>
+                  <AlertDescription>
+                    {t('本机保存失败，请检查存储空间或下载 MIDI。')}
+                  </AlertDescription>
                 </Alert>
               )}
               <Button disabled={disabled || saving || !name.trim()} type="submit">

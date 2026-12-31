@@ -378,7 +378,9 @@ function runHlPedal(input: HlPedalInput, neuralPedal: ArrayLike<number> | null):
 
   const out = new Float32Array(n * HL_PEDAL_CHANNELS);
   if (H && n > 0) {
-    const isPred12 = neuralPedal.length === n * HL_ORV12_TARGET_DIM && n * HL_ORV12_TARGET_DIM !== n * HL_PEDAL_CHANNELS;
+    const isPred12 =
+      neuralPedal.length === n * HL_ORV12_TARGET_DIM &&
+      n * HL_ORV12_TARGET_DIM !== n * HL_PEDAL_CHANNELS;
     if (isPred12) {
       for (let i = 0; i < n; i++) {
         const src = i * HL_ORV12_TARGET_DIM;

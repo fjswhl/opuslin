@@ -178,8 +178,12 @@ export async function loadTranscribeDrafts(): Promise<{
         const tx = db.transaction([SESSIONS_STORE, META_STORE], 'readonly');
         tx.onabort = () => reject(tx.error ?? new Error('Read aborted'));
         tx.onerror = () => reject(tx.error ?? new Error('Read failed'));
-        const rowsReq = tx.objectStore(SESSIONS_STORE).getAll() as IDBRequest<StoredTranscribeDraft[]>;
-        const metaReq = tx.objectStore(META_STORE).get(META_KEY) as IDBRequest<StoredMeta | undefined>;
+        const rowsReq = tx.objectStore(SESSIONS_STORE).getAll() as IDBRequest<
+          StoredTranscribeDraft[]
+        >;
+        const metaReq = tx.objectStore(META_STORE).get(META_KEY) as IDBRequest<
+          StoredMeta | undefined
+        >;
         tx.oncomplete = () => resolve({ rows: rowsReq.result ?? [], meta: metaReq.result });
       });
       const sessions = rows

@@ -91,7 +91,7 @@ export class KeyOffReleaseBankPlayer {
     this.fadeInSamples = Math.max(16, Math.round(0.003 * this.sr)); // 3 ms click-free onset
     this.stealDecay = Math.exp(-1.0 / (0.002 * this.sr)); // 2 ms smooth steal tail
     this.minKeyGapSamples = Math.round(0.028 * this.sr); // 28 ms per-key rate limit
-    this.minPedalGapSamples = Math.round(0.280 * this.sr); // 280 ms per-direction pedal clip rate limit (prevents rapid re-pedal thumping)
+    this.minPedalGapSamples = Math.round(0.28 * this.sr); // 280 ms per-direction pedal clip rate limit (prevents rapid re-pedal thumping)
     for (let i = 0; i < MAX_RELEASE_VOICES; i++) {
       this.voices.push({
         active: false,
@@ -120,9 +120,7 @@ export class KeyOffReleaseBankPlayer {
 
   get hasActiveVoices(): boolean {
     return (
-      this.activeCount > 0 ||
-      Math.abs(this.stealTailL) > 1e-7 ||
-      Math.abs(this.stealTailR) > 1e-7
+      this.activeCount > 0 || Math.abs(this.stealTailL) > 1e-7 || Math.abs(this.stealTailR) > 1e-7
     );
   }
 
@@ -326,15 +324,13 @@ export class KeyOffReleaseBankPlayer {
     if (down) this.lastPedalDownSample = this.sampleClock;
     else this.lastPedalUpSample = this.sampleClock;
 
-    const idx = down
-      ? this.pedalDownRr++ % clips.length
-      : this.pedalUpRr++ % clips.length;
+    const idx = down ? this.pedalDownRr++ % clips.length : this.pedalUpRr++ % clips.length;
     const clip = clips[idx];
     const clipGain = clip.gain !== undefined && Number.isFinite(clip.gain) ? clip.gain : 1.0;
 
     // Whisper-subtle concert-hall mechanical realism (~-52..-58 dBFS mastered, felt rather than stomping):
     // quiet felt-rail lift breath on full pedal down, soft damper-rail settle on full pedal up.
-    const energyBoost = down ? 0.9 : 0.75 + 0.30 * Math.min(1.0, activeStringEnergy);
+    const energyBoost = down ? 0.9 : 0.75 + 0.3 * Math.min(1.0, activeStringEnergy);
     const baseGain = (down ? 0.013 : 0.016) * (0.35 + 0.65 * delta) * energyBoost;
     const gain = Math.min(0.045, baseGain * clipGain * this.masterGain);
     if (gain <= 1e-4) return false;

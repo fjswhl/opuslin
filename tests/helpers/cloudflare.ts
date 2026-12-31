@@ -7,7 +7,8 @@ import { exportSPKI, generateKeyPair, SignJWT } from 'jose';
 function normalizeParam(value: unknown): SQLInputValue {
   if (value === undefined || value === null) return null;
   if (typeof value === 'boolean') return value ? 1 : 0;
-  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'bigint') return value;
+  if (typeof value === 'number' || typeof value === 'string' || typeof value === 'bigint')
+    return value;
   if (value instanceof Uint8Array) return value;
   if (value instanceof ArrayBuffer) return new Uint8Array(value);
   return String(value);
@@ -213,13 +214,17 @@ function makeR2Object(entry: StoredR2Entry, range?: R2Range): R2Object {
     range,
     storageClass: 'Standard',
     writeHttpMetadata(headers: Headers) {
-      if (entry.httpMetadata.contentType) headers.set('content-type', entry.httpMetadata.contentType);
-      if (entry.httpMetadata.contentLanguage) headers.set('content-language', entry.httpMetadata.contentLanguage);
+      if (entry.httpMetadata.contentType)
+        headers.set('content-type', entry.httpMetadata.contentType);
+      if (entry.httpMetadata.contentLanguage)
+        headers.set('content-language', entry.httpMetadata.contentLanguage);
       if (entry.httpMetadata.contentDisposition) {
         headers.set('content-disposition', entry.httpMetadata.contentDisposition);
       }
-      if (entry.httpMetadata.contentEncoding) headers.set('content-encoding', entry.httpMetadata.contentEncoding);
-      if (entry.httpMetadata.cacheControl) headers.set('cache-control', entry.httpMetadata.cacheControl);
+      if (entry.httpMetadata.contentEncoding)
+        headers.set('content-encoding', entry.httpMetadata.contentEncoding);
+      if (entry.httpMetadata.cacheControl)
+        headers.set('cache-control', entry.httpMetadata.cacheControl);
     },
   };
   return obj;
@@ -256,7 +261,10 @@ function checkOnlyIf(entry: StoredR2Entry, onlyIf: R2Conditional | Headers | und
   if (!onlyIf) return true;
   if (onlyIf instanceof Headers) {
     const inm = onlyIf.get('if-none-match');
-    if (inm && inm.split(',').some((t) => ['*', entry.etag, `"${entry.etag}"`].includes(t.trim()))) {
+    if (
+      inm &&
+      inm.split(',').some((t) => ['*', entry.etag, `"${entry.etag}"`].includes(t.trim()))
+    ) {
       return false;
     }
     const im = onlyIf.get('if-match');
@@ -265,7 +273,11 @@ function checkOnlyIf(entry: StoredR2Entry, onlyIf: R2Conditional | Headers | und
     }
     return true;
   }
-  if (onlyIf.etagMatches && onlyIf.etagMatches !== entry.etag && onlyIf.etagMatches !== `"${entry.etag}"`) {
+  if (
+    onlyIf.etagMatches &&
+    onlyIf.etagMatches !== entry.etag &&
+    onlyIf.etagMatches !== `"${entry.etag}"`
+  ) {
     return false;
   }
   if (onlyIf.etagDoesNotMatch) {
@@ -300,7 +312,9 @@ export function createMemoryR2() {
         return makeR2Object(entry);
       }
       const parsed = parseR2Range(options?.range, entry.data.byteLength);
-      const slice = parsed ? entry.data.slice(parsed.offset, parsed.offset + parsed.length) : entry.data.slice();
+      const slice = parsed
+        ? entry.data.slice(parsed.offset, parsed.offset + parsed.length)
+        : entry.data.slice();
       const base = makeR2Object(entry, parsed ?? undefined);
       let bodyUsed = false;
       const bodyObj: R2ObjectBody = {
@@ -486,7 +500,15 @@ export async function createClerkTokenFactory(
 }
 
 export function createAssetsFetcher(
-  routes: Record<string, { body: string | Uint8Array; contentType?: string; headers?: Record<string, string>; status?: number }>,
+  routes: Record<
+    string,
+    {
+      body: string | Uint8Array;
+      contentType?: string;
+      headers?: Record<string, string>;
+      status?: number;
+    }
+  >,
 ) {
   return {
     async fetch(request: Request): Promise<Response> {
@@ -495,7 +517,8 @@ export function createAssetsFetcher(
       if (!entry) return new Response('Not Found', { status: 404 });
       const headers = new Headers(entry.headers);
       if (entry.contentType) headers.set('content-type', entry.contentType);
-      const bytes = typeof entry.body === 'string' ? new TextEncoder().encode(entry.body) : entry.body;
+      const bytes =
+        typeof entry.body === 'string' ? new TextEncoder().encode(entry.body) : entry.body;
       if (!headers.has('content-length')) headers.set('content-length', String(bytes.byteLength));
       return new Response(request.method === 'HEAD' ? null : bytes.slice(), {
         status: entry.status ?? 200,

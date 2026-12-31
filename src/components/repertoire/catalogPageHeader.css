@@ -70,7 +70,7 @@
   max-width: 100%;
 }
 
-.catalog-page-actions [data-slot='button'],
+.catalog-page-actions [data-slot="button"],
 .catalog-page-actions .choice-trigger {
   min-height: 44px;
   max-width: 100%;

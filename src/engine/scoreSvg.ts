@@ -5,7 +5,8 @@ export function svgXml(element: Element) {
 }
 
 export function rowXml(group: Element, page: Element) {
-  const style = group.querySelector('text[data-musical]') && page.querySelector('style[data-symbols]');
+  const style =
+    group.querySelector('text[data-musical]') && page.querySelector('style[data-symbols]');
   return (style ? svgXml(style) : '') + svgXml(group);
 }
 
@@ -14,7 +15,9 @@ export function rowXml(group: Element, page: Element) {
 export async function embedMusicText(pages: Element[]) {
   const affected = new Map<Element, Element[]>();
   for (const page of pages) {
-    const labels = [...page.querySelectorAll('text')].filter(text => /[\uE000-\uF8FF]/u.test(text.textContent ?? ''));
+    const labels = [...page.querySelectorAll('text')].filter((text) =>
+      /[\uE000-\uF8FF]/u.test(text.textContent ?? ''),
+    );
     if (labels.length) affected.set(page, labels);
   }
   if (!affected.size) return;
@@ -29,7 +32,10 @@ export async function embedMusicText(pages: Element[]) {
     page.prepend(style);
     for (const text of labels) {
       text.setAttribute('data-musical', '');
-      text.setAttribute('font-family', 'PianoraSymbols, ' + (text.getAttribute('font-family') || 'serif'));
+      text.setAttribute(
+        'font-family',
+        'PianoraSymbols, ' + (text.getAttribute('font-family') || 'serif'),
+      );
     }
   }
 }
@@ -39,8 +45,12 @@ export async function embedMusicText(pages: Element[]) {
 export async function restoreMusicText(pages: string[]) {
   const changed = new Map<number, Element>();
   for (const [i, source] of pages.entries()) {
-    if (!source.includes('osmd-staffline') || source.includes('data-symbols') ||
-        !/[⚠\uE000-\uF8FF]/u.test(source)) continue;
+    if (
+      !source.includes('osmd-staffline') ||
+      source.includes('data-symbols') ||
+      !/[⚠\uE000-\uF8FF]/u.test(source)
+    )
+      continue;
     const svg = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement;
     if (svg.localName !== 'svg') continue;
     for (const text of svg.querySelectorAll('.osmd-words text[fill="#dc143c" i]')) {

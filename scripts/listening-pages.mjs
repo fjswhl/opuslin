@@ -48,7 +48,16 @@ export function listeningPages() {
     generateBundle(_options, bundle) {
       const titles = loadLocaleDictionary('en');
       const html = bundle['index.html'].source;
-      const emit = ({ filePath, canonicalPath, title, note, image, ogType = 'website', ldJson, noscriptHtml }) => {
+      const emit = ({
+        filePath,
+        canonicalPath,
+        title,
+        note,
+        image,
+        ogType = 'website',
+        ldJson,
+        noscriptHtml,
+      }) => {
         const canonicalUrl = 'https://opuslin.uk' + canonicalPath;
         let source = html
           .replaceAll('Opuslin · See the Music', meta(title))
@@ -122,13 +131,17 @@ export function listeningPages() {
               '@type': 'BreadcrumbList',
               itemListElement: [
                 { '@type': 'ListItem', position: 1, name: 'Opuslin', item: 'https://opuslin.uk/' },
-                { '@type': 'ListItem', position: 2, name: 'Featured listening', item: 'https://opuslin.uk/picks' },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: 'Featured listening',
+                  item: 'https://opuslin.uk/picks',
+                },
               ],
             },
           ],
         },
-        noscriptHtml:
-          `<main style="max-width:720px;margin:2rem auto;padding:0 1rem;font:16px/1.6 system-ui,sans-serif"><h1>Six ways to listen · Opuslin</h1><p>From Bach to Satie, listen to six complete classical piano performances and follow the score in real time.</p><ol>${picksLinks}</ol><p><a href="/">Discover</a> · <a href="/browse">Browse library</a> · <a href="/composers">Composers</a></p></main>`,
+        noscriptHtml: `<main style="max-width:720px;margin:2rem auto;padding:0 1rem;font:16px/1.6 system-ui,sans-serif"><h1>Six ways to listen · Opuslin</h1><p>From Bach to Satie, listen to six complete classical piano performances and follow the score in real time.</p><ol>${picksLinks}</ol><p><a href="/">Discover</a> · <a href="/browse">Browse library</a> · <a href="/composers">Composers</a></p></main>`,
       });
 
       for (const a of albums) {
@@ -179,15 +192,29 @@ export function listeningPages() {
               {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: 'Opuslin', item: 'https://opuslin.uk/' },
-                  { '@type': 'ListItem', position: 2, name: 'Featured listening', item: 'https://opuslin.uk/picks' },
-                  { '@type': 'ListItem', position: 3, name: `${titleEn} · ${a.artist}`, item: pageUrl },
+                  {
+                    '@type': 'ListItem',
+                    position: 1,
+                    name: 'Opuslin',
+                    item: 'https://opuslin.uk/',
+                  },
+                  {
+                    '@type': 'ListItem',
+                    position: 2,
+                    name: 'Featured listening',
+                    item: 'https://opuslin.uk/picks',
+                  },
+                  {
+                    '@type': 'ListItem',
+                    position: 3,
+                    name: `${titleEn} · ${a.artist}`,
+                    item: pageUrl,
+                  },
                 ],
               },
             ],
           },
-          noscriptHtml:
-            `<main style="max-width:720px;margin:2rem auto;padding:0 1rem;font:16px/1.6 system-ui,sans-serif"><h1>${meta(titleEn)} (${meta(a.opus)})</h1><p><strong>${meta(a.artist)}</strong> (${meta(a.composer)})</p><p>${meta(noteEn)}</p><p><a href="/picks">All six featured performances</a> · <a href="/browse">Browse piano library</a> · <a href="/">Opuslin Home</a></p></main>`,
+          noscriptHtml: `<main style="max-width:720px;margin:2rem auto;padding:0 1rem;font:16px/1.6 system-ui,sans-serif"><h1>${meta(titleEn)} (${meta(a.opus)})</h1><p><strong>${meta(a.artist)}</strong> (${meta(a.composer)})</p><p>${meta(noteEn)}</p><p><a href="/picks">All six featured performances</a> · <a href="/browse">Browse piano library</a> · <a href="/">Opuslin Home</a></p></main>`,
         });
       }
     },

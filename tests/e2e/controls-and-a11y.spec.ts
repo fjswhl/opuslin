@@ -22,13 +22,17 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await page.locator('[data-locale="en"]').click();
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('header.record-header nav').first().getByRole('link', { name: 'Discover' })).toBeVisible();
+    await expect(
+      page.locator('header.record-header nav').first().getByRole('link', { name: 'Discover' }),
+    ).toBeVisible();
 
     // Switch back to Simplified Chinese
     await page.getByRole('button', { name: 'More actions' }).click();
     await page.locator('[data-locale="zh-CN"]').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
-    await expect(page.locator('header.record-header nav').first().getByRole('link', { name: '发现' })).toBeVisible();
+    await expect(
+      page.locator('header.record-header nav').first().getByRole('link', { name: '发现' }),
+    ).toBeVisible();
   });
 
   test('Supports keyboard skip-link, search Escape reset, and listening page controls', async ({
@@ -139,12 +143,17 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     // Verify listening note uses h2 under h1 with zero heading-order violations
     await page.goto('/listen/clair_de_lune/v1/');
     await expect(page.locator('main h1')).toBeVisible();
-    const listeningNoteHeading = page.locator('section.piece-listening-note h2.piece-listening-note-title');
+    const listeningNoteHeading = page.locator(
+      'section.piece-listening-note h2.piece-listening-note-title',
+    );
     await expect(listeningNoteHeading).toBeVisible();
     await expect(page.locator('section.piece-listening-note h3')).toHaveCount(0);
     const headingId = await listeningNoteHeading.getAttribute('id');
     expect(headingId).toBeTruthy();
-    await expect(page.locator('section.piece-listening-note')).toHaveAttribute('aria-labelledby', headingId!);
+    await expect(page.locator('section.piece-listening-note')).toHaveAttribute(
+      'aria-labelledby',
+      headingId!,
+    );
     const headingOrderReport = await new AxeBuilder({ page })
       .withRules(['heading-order', 'landmark-unique'])
       .analyze();
@@ -153,7 +162,11 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     // Verify score catalog cards contain zero nested headings or paragraphs inside buttons
     await page.goto('/browse/scores');
     await expect(page.locator('button.score-card').first()).toBeVisible();
-    await expect(page.locator('button.score-card h1, button.score-card h2, button.score-card h3, button.score-card p')).toHaveCount(0);
+    await expect(
+      page.locator(
+        'button.score-card h1, button.score-card h2, button.score-card h3, button.score-card p',
+      ),
+    ).toHaveCount(0);
     await expect(page.locator('button.score-card .score-card-title').first()).toBeVisible();
 
     // Verify header popover nav landmarks have unique localized aria-labels
@@ -302,15 +315,48 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     viewport,
   }, testInfo) => {
     void pageErrors;
-    test.skip(testInfo.project.name !== 'desktop', 'Breakpoint matrix is covered under the desktop project');
+    test.skip(
+      testInfo.project.name !== 'desktop',
+      'Breakpoint matrix is covered under the desktop project',
+    );
     void viewport;
 
     const breakpoints = [
-      { label: 'default desktop', width: 1440, height: 900, expectedPlayerH: '88px', expectedPadding: '104px' },
-      { label: 'compact desktop', width: 1280, height: 800, expectedPlayerH: '78px', expectedPadding: '94px' },
-      { label: 'tablet', width: 1024, height: 768, expectedPlayerH: '88px', expectedPadding: '104px' },
-      { label: 'mobile portrait', width: 390, height: 844, expectedPlayerH: '94px', expectedPadding: '110px' },
-      { label: 'short landscape', width: 667, height: 375, expectedPlayerH: '52px', expectedPadding: '68px' },
+      {
+        label: 'default desktop',
+        width: 1440,
+        height: 900,
+        expectedPlayerH: '88px',
+        expectedPadding: '104px',
+      },
+      {
+        label: 'compact desktop',
+        width: 1280,
+        height: 800,
+        expectedPlayerH: '78px',
+        expectedPadding: '94px',
+      },
+      {
+        label: 'tablet',
+        width: 1024,
+        height: 768,
+        expectedPlayerH: '88px',
+        expectedPadding: '104px',
+      },
+      {
+        label: 'mobile portrait',
+        width: 390,
+        height: 844,
+        expectedPlayerH: '94px',
+        expectedPadding: '110px',
+      },
+      {
+        label: 'short landscape',
+        width: 667,
+        height: 375,
+        expectedPlayerH: '52px',
+        expectedPadding: '68px',
+      },
     ];
 
     await page.goto('/');
@@ -321,7 +367,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       const metrics = await page.evaluate(() => {
         const rootStyle = getComputedStyle(document.documentElement);
         const shell = document.querySelector('.shell');
-        const shellPlayerH = shell ? getComputedStyle(shell).getPropertyValue('--player-h').trim() : '';
+        const shellPlayerH = shell
+          ? getComputedStyle(shell).getPropertyValue('--player-h').trim()
+          : '';
         return {
           rootPlayerH: rootStyle.getPropertyValue('--player-h').trim(),
           shellPlayerH,
@@ -331,7 +379,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       });
       expect(metrics.rootPlayerH, `${bp.label} :root --player-h`).toBe(bp.expectedPlayerH);
       expect(metrics.shellPlayerH, `${bp.label} .shell --player-h`).toBe(bp.expectedPlayerH);
-      expect(metrics.scrollPaddingBottom, `${bp.label} html scroll-padding-bottom`).toBe(bp.expectedPadding);
+      expect(metrics.scrollPaddingBottom, `${bp.label} html scroll-padding-bottom`).toBe(
+        bp.expectedPadding,
+      );
       expect(metrics.scrollPaddingTop, `${bp.label} html scroll-padding-top`).toBe('12px');
     }
 
@@ -340,11 +390,19 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await page.goto('/transcribe');
     await expect(page.locator('main')).toBeVisible();
     await expect(page.locator('.shell')).not.toHaveClass(/has-player/);
-    const transcribePadding = await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom);
+    const transcribePadding = await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollPaddingBottom,
+    );
     expect(transcribePadding).toBe('12px');
   });
 
-  const focusSweepRoutes = ['/', '/playlists', '/playlists/classical-essentials', '/browse', '/editor'];
+  const focusSweepRoutes = [
+    '/',
+    '/playlists',
+    '/playlists/classical-essentials',
+    '/browse',
+    '/editor',
+  ];
   const desktopSweepViewports = [
     { name: '1280x800', width: 1280, height: 800, expectedPadding: '94px' },
     { name: '1440x900', width: 1440, height: 900, expectedPadding: '104px' },
@@ -371,7 +429,15 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       });
 
-      const occluded: Array<{ route: string; step: number; tag: string; text: string; top: number; bottom: number; barTop: number }> = [];
+      const occluded: Array<{
+        route: string;
+        step: number;
+        tag: string;
+        text: string;
+        top: number;
+        bottom: number;
+        barTop: number;
+      }> = [];
       let seenMain = false;
       let firstMainSelector: string | null = null;
 
@@ -420,7 +486,12 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
             break;
           }
         }
-        if (info.barTop !== null && info.width > 0 && info.height > 0 && info.top >= info.barTop - 1) {
+        if (
+          info.barTop !== null &&
+          info.width > 0 &&
+          info.height > 0 &&
+          info.top >= info.barTop - 1
+        ) {
           occluded.push({
             route,
             step,
@@ -433,10 +504,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
         }
       }
 
-      expect(
-        occluded,
-        `Occluded focus targets on ${route}: ${JSON.stringify(occluded)}`,
-      ).toEqual([]);
+      expect(occluded, `Occluded focus targets on ${route}: ${JSON.stringify(occluded)}`).toEqual(
+        [],
+      );
     }
   }
 
@@ -446,7 +516,10 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       pageErrors,
     }, testInfo) => {
       void pageErrors;
-      test.skip(testInfo.project.name !== 'desktop', 'Desktop/tablet viewports run under desktop project');
+      test.skip(
+        testInfo.project.name !== 'desktop',
+        'Desktop/tablet viewports run under desktop project',
+      );
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await assertZeroOccludedTabTargets(page, focusSweepRoutes, vp.expectedPadding);
     });
@@ -457,7 +530,10 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     pageErrors,
   }, testInfo) => {
     void pageErrors;
-    test.skip(testInfo.project.name !== 'mobile-390', 'Mobile 390x844 viewport runs under mobile-390 project');
+    test.skip(
+      testInfo.project.name !== 'mobile-390',
+      'Mobile 390x844 viewport runs under mobile-390 project',
+    );
     await assertZeroOccludedTabTargets(page, focusSweepRoutes, '110px');
   });
 
@@ -477,7 +553,10 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await expect(autoOpen).toBeVisible();
     const initialAuto = await autoOpen.getAttribute('aria-checked');
     await page.locator('label[for="transcribeAutoOpenStudio"]').click();
-    await expect(autoOpen).toHaveAttribute('aria-checked', initialAuto === 'true' ? 'false' : 'true');
+    await expect(autoOpen).toHaveAttribute(
+      'aria-checked',
+      initialAuto === 'true' ? 'false' : 'true',
+    );
 
     const uploadLabelAudit = await new AxeBuilder({ page })
       .withRules(['button-name', 'label', 'aria-toggle-field-name', 'aria-input-field-name'])
@@ -490,7 +569,10 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await expect(metronome).toBeVisible();
     const initialMetro = await metronome.getAttribute('aria-checked');
     await page.locator('label[for="transcribeMetronome"]').click();
-    await expect(metronome).toHaveAttribute('aria-checked', initialMetro === 'true' ? 'false' : 'true');
+    await expect(metronome).toHaveAttribute(
+      'aria-checked',
+      initialMetro === 'true' ? 'false' : 'true',
+    );
 
     const micLabelAudit = await new AxeBuilder({ page })
       .withRules(['button-name', 'label', 'aria-toggle-field-name', 'aria-input-field-name'])
@@ -507,7 +589,10 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     void pageErrors;
     test.skip(Boolean(viewport && viewport.width < 360), 'Covered on desktop and 390px viewports');
 
-    async function tabToElementAndReadOutline(target: ReturnType<typeof page.locator>, maxTabs = 40) {
+    async function tabToElementAndReadOutline(
+      target: ReturnType<typeof page.locator>,
+      maxTabs = 40,
+    ) {
       for (let i = 0; i < maxTabs; i++) {
         await page.keyboard.press('Tab');
         const isTarget = await target.evaluate((el) => document.activeElement === el);
@@ -574,7 +659,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
 
     // 4. Listening page .music-desk / .themes outline buttons
     await page.goto('/listen/clair_de_lune/v1/');
-    const deskOutlineBtn = page.locator('.music-desk button[data-variant="outline"], .themes button[data-variant="outline"]').first();
+    const deskOutlineBtn = page
+      .locator('.music-desk button[data-variant="outline"], .themes button[data-variant="outline"]')
+      .first();
     if (await deskOutlineBtn.isVisible()) {
       const deskFocus = await tabToElementAndReadOutline(deskOutlineBtn, 60);
       expect(deskFocus).not.toBeNull();
@@ -642,7 +729,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
         return prevented;
       });
 
-      expect(results, `Space should not be prevented on interactive targets at ${route}`).toEqual([]);
+      expect(results, `Space should not be prevented on interactive targets at ${route}`).toEqual(
+        [],
+      );
     }
 
     // 2. Verify global header menu toggle disables Spacebar shortcut immediately and persists across reload
@@ -676,7 +765,10 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await page.reload();
     await expect(page.locator('main')).toBeVisible();
     await page.getByRole('button', { name: '更多操作' }).click();
-    await expect(page.locator('[data-shortcut-toggle="single-key"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-shortcut-toggle="single-key"]')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
 
     await page.goto('/identify');
     await expect(page.locator('main')).toBeVisible();
@@ -701,7 +793,10 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     void pageErrors;
     const minTarget = isMobile ? 44 : 24;
 
-    async function tabToElementAndReadOutline(target: ReturnType<typeof page.locator>, maxTabs = 40) {
+    async function tabToElementAndReadOutline(
+      target: ReturnType<typeof page.locator>,
+      maxTabs = 40,
+    ) {
       for (let i = 0; i < maxTabs; i++) {
         await page.keyboard.press('Tab');
         const isTarget = await target.evaluate((el) => document.activeElement === el);
@@ -806,7 +901,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await expectNoHorizontalOverflow(page);
 
     await soundTrigger.click();
-    const reverbSlider = page.locator('.sound-slider-grid input[type="range"][data-slot="slider"]').first();
+    const reverbSlider = page
+      .locator('.sound-slider-grid input[type="range"][data-slot="slider"]')
+      .first();
     await expect(reverbSlider).toBeVisible();
     const sliderRect = await reverbSlider.boundingBox();
     expect(sliderRect).not.toBeNull();
@@ -824,7 +921,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     // 3. Listening page: verify timeline slider override remains intact
     await page.goto('/listen/clair_de_lune/v1/');
     await expect(page.locator('main')).toBeVisible();
-    const timelineSlider = page.locator('.sample-progress [data-slot="slider"], .player-timeline [data-slot="slider"]').first();
+    const timelineSlider = page
+      .locator('.sample-progress [data-slot="slider"], .player-timeline [data-slot="slider"]')
+      .first();
     if (await timelineSlider.isVisible()) {
       const timelineRect = await timelineSlider.boundingBox();
       expect(timelineRect).not.toBeNull();
@@ -998,11 +1097,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     const shareId = '00000000000000000000000000000001';
     // Minimal valid Format 0 MIDI file (1 track, 480 PPQ, middle-C quarter note)
     const midiBytes = Buffer.from([
-      0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x01, 0xe0,
-      0x4d, 0x54, 0x72, 0x6b, 0x00, 0x00, 0x00, 0x0d,
-      0x00, 0x90, 0x3c, 0x50,
-      0x83, 0x60, 0x80, 0x3c, 0x00,
-      0x00, 0xff, 0x2f, 0x00,
+      0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x01, 0x01, 0xe0, 0x4d,
+      0x54, 0x72, 0x6b, 0x00, 0x00, 0x00, 0x0d, 0x00, 0x90, 0x3c, 0x50, 0x83, 0x60, 0x80, 0x3c,
+      0x00, 0x00, 0xff, 0x2f, 0x00,
     ]);
 
     await page.route(`**/p/${shareId}/performance`, async (route) => {
@@ -1083,7 +1180,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
         await page.keyboard.press('Tab');
         const inside = await page.evaluate(() => {
           const dialog = document.querySelector('.stand-follow-sheet[role="dialog"]');
-          return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+          return Boolean(
+            dialog && document.activeElement && dialog.contains(document.activeElement),
+          );
         });
         expect(inside).toBe(true);
       }
@@ -1091,7 +1190,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
         await page.keyboard.press('Shift+Tab');
         const inside = await page.evaluate(() => {
           const dialog = document.querySelector('.stand-follow-sheet[role="dialog"]');
-          return Boolean(dialog && document.activeElement && dialog.contains(document.activeElement));
+          return Boolean(
+            dialog && document.activeElement && dialog.contains(document.activeElement),
+          );
         });
         expect(inside).toBe(true);
       }
@@ -1106,7 +1207,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
         // Ensure .choice-menu stacks above .stand-follow-sheet, which stacks above .stand-layer
         const zLayers = await page.evaluate(() => {
           const standZ = Number(getComputedStyle(document.querySelector('.stand-layer')!).zIndex);
-          const sheetZ = Number(getComputedStyle(document.querySelector('.stand-follow-sheet')!).zIndex);
+          const sheetZ = Number(
+            getComputedStyle(document.querySelector('.stand-follow-sheet')!).zIndex,
+          );
           const menuZ = Number(getComputedStyle(document.querySelector('.choice-menu')!).zIndex);
           return { standZ, sheetZ, menuZ };
         });
@@ -1173,7 +1276,9 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await page.goto('/editor');
     await expect(page.locator('main')).toBeVisible();
 
-    const grandTab = page.getByRole('group', { name: '视图切换' }).getByRole('button', { name: '钢琴' });
+    const grandTab = page
+      .getByRole('group', { name: '视图切换' })
+      .getByRole('button', { name: '钢琴' });
     await expect(grandTab).toBeVisible({ timeout: 20_000 });
     await grandTab.click();
 
@@ -1227,19 +1332,19 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
       await page.keyboard.press('+');
       await page.keyboard.press('-');
       await page.keyboard.press('2');
-      await expect(page.locator('.grand-cam-seg').getByRole('button', { name: '全景' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      await expect(
+        page.locator('.grand-cam-seg').getByRole('button', { name: '全景' }),
+      ).toHaveAttribute('aria-pressed', 'true');
       await page.keyboard.press('1');
-      await expect(page.locator('.grand-cam-seg').getByRole('button', { name: '琴手' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      await expect(
+        page.locator('.grand-cam-seg').getByRole('button', { name: '琴手' }),
+      ).toHaveAttribute('aria-pressed', 'true');
       await page.keyboard.press('Home');
 
       // Single-pointer orbit, zoom, and reset Button controls are visible, clickable, and >= 32px
-      const orbitGroup = page.locator('.grand-bar-actions').getByRole('group', { name: '旋转视角' });
+      const orbitGroup = page
+        .locator('.grand-bar-actions')
+        .getByRole('group', { name: '旋转视角' });
       const zoomGroup = page.locator('.grand-bar-actions').getByRole('group', { name: '缩放视角' });
       await expect(orbitGroup).toBeVisible();
       await expect(zoomGroup).toBeVisible();
@@ -1282,14 +1387,17 @@ test.describe('Design system controls, localization & WCAG 2.2 accessibility', (
     await expectNoHorizontalOverflow(page);
 
     const undersizedPlaylistControls = await page.evaluate(() => {
-      const selector = 'a, button, input, select, textarea, summary, [role="button"], [role="link"], [role="tab"]';
+      const selector =
+        'a, button, input, select, textarea, summary, [role="button"], [role="link"], [role="tab"]';
       const nodes = Array.from(document.querySelectorAll<HTMLElement>(selector));
-      const bad: Array<{ tag: string; cls: string; text: string; width: number; height: number }> = [];
+      const bad: Array<{ tag: string; cls: string; text: string; width: number; height: number }> =
+        [];
       for (const el of nodes) {
         if (el.classList.contains('skip-link') || el.classList.contains('sr-only')) continue;
         if (el.closest('[hidden], [aria-hidden="true"], [inert]')) continue;
         const style = getComputedStyle(el);
-        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')
+          continue;
         const rect = el.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) continue;
         if (rect.height < 24) {

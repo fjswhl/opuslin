@@ -10,7 +10,7 @@ const limit = 10;
 
 export interface HistoryEntry {
   id: number;
-  pieceId?:string;
+  pieceId?: string;
   time: number;
   title: string;
   model: TakeRecord['model'];
@@ -20,13 +20,23 @@ export interface HistoryEntry {
   duration: number;
 }
 
-type Session = Pick<StudioState, 'writtenChords' | 'scoreNotes' | 'scoreDuration' |
-  'rawAnnotations' | 'midiNotation' | 'totalBars' | 'arpMs'> & {
-  staves?: [string,number][];
+type Session = Pick<
+  StudioState,
+  | 'writtenChords'
+  | 'scoreNotes'
+  | 'scoreDuration'
+  | 'rawAnnotations'
+  | 'midiNotation'
+  | 'totalBars'
+  | 'arpMs'
+> & {
+  staves?: [string, number][];
   holds?: WrittenHold[];
   ornaments?: StudioState['ornaments'];
-  mixer: Pick<StudioState, 'activeTimbreId' | 'activeHallId' | 'reverbWet' | 'resonanceAmount'> & { customFile?: File };
-  pieceId?:string;
+  mixer: Pick<StudioState, 'activeTimbreId' | 'activeHallId' | 'reverbWet' | 'resonanceAmount'> & {
+    customFile?: File;
+  };
+  pieceId?: string;
   performanceTitle: string;
   performanceSource: File;
   score: ReturnType<Midi['toJSON']>;
@@ -72,13 +82,17 @@ async function database(): Promise<IDBDatabase> {
       db.onversionchange = () => db.close();
       resolve(db);
     };
-    request.onerror = () => reject(request.error ?? new Error('Failed to open generation history DB'));
+    request.onerror = () =>
+      reject(request.error ?? new Error('Failed to open generation history DB'));
     request.onblocked = () => reject(new Error('Database upgrade blocked'));
   });
 }
 
-async function transaction<T>(names: string[], mode: IDBTransactionMode,
-  work: (tx: IDBTransaction) => IDBRequest<T>) {
+async function transaction<T>(
+  names: string[],
+  mode: IDBTransactionMode,
+  work: (tx: IDBTransaction) => IDBRequest<T>,
+) {
   const db = await database();
   try {
     return await new Promise<T>((resolve, reject) => {
@@ -101,7 +115,11 @@ async function transaction<T>(names: string[], mode: IDBTransactionMode,
       try {
         result = work(tx);
       } catch (err) {
-        try { tx.abort(); } catch { /* Already aborting */ }
+        try {
+          tx.abort();
+        } catch {
+          /* Already aborting */
+        }
         fail(err);
         return;
       }
@@ -111,51 +129,77 @@ async function transaction<T>(names: string[], mode: IDBTransactionMode,
         resolve(result.result);
       };
     });
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 }
 
 export async function listGenerations(): Promise<HistoryEntry[]> {
-  const entries = await transaction(['entries'], 'readonly', tx => tx.objectStore('entries').getAll());
+  const entries = await transaction(['entries'], 'readonly', (tx) =>
+    tx.objectStore('entries').getAll(),
+  );
   return entries.reverse();
 }
 
 export function getGeneration(id: number): Promise<Session | undefined> {
-  return transaction(['sessions'], 'readonly', tx => tx.objectStore('sessions').get(id));
+  return transaction(['sessions'], 'readonly', (tx) => tx.objectStore('sessions').get(id));
 }
 
 export function getGenerationPages(id: number): Promise<string[] | undefined> {
-  return transaction(['pages'], 'readonly', tx => tx.objectStore('pages').get(id));
+  return transaction(['pages'], 'readonly', (tx) => tx.objectStore('pages').get(id));
 }
 
 export function storeGenerationPages(id: number, pages: string[]) {
-  return transaction(['entries', 'pages'], 'readwrite', tx => {
+  return transaction(['entries', 'pages'], 'readwrite', (tx) => {
     const entry = tx.objectStore('entries').count(id);
-    entry.onsuccess = () => { if (entry.result) tx.objectStore('pages').put(pages, id); };
+    entry.onsuccess = () => {
+      if (entry.result) tx.objectStore('pages').put(pages, id);
+    };
     return entry;
   });
 }
 
 export async function rememberGeneration(state: StudioState, takes: TakeRecord[]) {
   if (!state.scoreMidi || !state.performanceSource || !takes.length) return;
-  const take = takes.find(item => item.id === state.activeTakeId) ?? takes[0];
+  const take = takes.find((item) => item.id === state.activeTakeId) ?? takes[0];
   const title = display(state.performanceTitle);
-  const staves=staffByMidi.get(state.scoreMidi);
+  const staves = staffByMidi.get(state.scoreMidi);
   const snapshot: Session = {
-    staves:staves ? Array.from(staves):undefined,
+    staves: staves ? Array.from(staves) : undefined,
     holds: holdsByScore.get(state.scoreMidi),
-    mixer: { activeTimbreId: state.activeTimbreId, activeHallId: state.activeHallId,
-      reverbWet: state.reverbWet, resonanceAmount: state.resonanceAmount,
-      customFile: state.customTimbres.find(item => item.id === state.activeTimbreId)?.file },
-    pieceId:state.pieceId, performanceTitle: title, performanceSource: state.performanceSource, score: state.scoreMidi.toJSON(),
-    ornaments: state.ornaments, writtenChords: state.writtenChords, scoreNotes: state.scoreNotes, scoreDuration: state.scoreDuration,
-    rawAnnotations: state.rawAnnotations, midiNotation: state.midiNotation, totalBars: state.totalBars,
+    mixer: {
+      activeTimbreId: state.activeTimbreId,
+      activeHallId: state.activeHallId,
+      reverbWet: state.reverbWet,
+      resonanceAmount: state.resonanceAmount,
+      customFile: state.customTimbres.find((item) => item.id === state.activeTimbreId)?.file,
+    },
+    pieceId: state.pieceId,
+    performanceTitle: title,
+    performanceSource: state.performanceSource,
+    score: state.scoreMidi.toJSON(),
+    ornaments: state.ornaments,
+    writtenChords: state.writtenChords,
+    scoreNotes: state.scoreNotes,
+    scoreDuration: state.scoreDuration,
+    rawAnnotations: state.rawAnnotations,
+    midiNotation: state.midiNotation,
+    totalBars: state.totalBars,
     arpMs: state.arpMs,
-    takes: takes.map(item => ({ ...item, label: display(item.label), subtitle: display(item.subtitle) })),
+    takes: takes.map((item) => ({
+      ...item,
+      label: display(item.label),
+      subtitle: display(item.subtitle),
+    })),
     activeTakeId: take.id,
-    stages: Object.fromEntries(Object.entries(state.stages).map(([key, stage]) =>
-      [key, { ...stage, stat: display(stage.stat) }])) as Session['stages'],
+    stages: Object.fromEntries(
+      Object.entries(state.stages).map(([key, stage]) => [
+        key,
+        { ...stage, stat: display(stage.stat) },
+      ]),
+    ) as Session['stages'],
   };
-  const key = await transaction(stores, 'readwrite', tx => {
+  const key = await transaction(stores, 'readwrite', (tx) => {
     const entries = tx.objectStore('entries');
     const added = entries.add({
       pieceId: state.pieceId,
@@ -180,7 +224,10 @@ export async function rememberGeneration(state: StudioState, takes: TakeRecord[]
   });
   // The listening view already requests these pages. MIDI engraving is opt-in.
   if (!state.midiNotation && state.loadSheetPages) {
-    void state.loadSheetPages().then(pages => storeGenerationPages(Number(key), pages)).catch(() => {});
+    void state
+      .loadSheetPages()
+      .then((pages) => storeGenerationPages(Number(key), pages))
+      .catch(() => {});
   }
 }
 
@@ -198,7 +245,7 @@ export async function recoverNotation(bytes: Uint8Array, title: string) {
     if (!session?.performanceSource) continue;
     const midi = new Midi();
     midi.fromJSON(session.score);
-    const take = session.takes.find(take => {
+    const take = session.takes.find((take) => {
       const candidate = finalTakeMidi(take);
       return candidate.length === bytes.length && candidate.every((v, i) => v === bytes[i]);
     });
@@ -214,6 +261,13 @@ export async function recoverNotation(bytes: Uint8Array, title: string) {
       const { lilypondEngine } = await import('../engine/instances');
       return lilypondEngine.sheetLoader(await file.text())();
     };
-    return captureNotation(load, midi, take.restoredNotes, session.writtenChords, session.totalBars, !!session.midiNotation);
+    return captureNotation(
+      load,
+      midi,
+      take.restoredNotes,
+      session.writtenChords,
+      session.totalBars,
+      !!session.midiNotation,
+    );
   }
 }

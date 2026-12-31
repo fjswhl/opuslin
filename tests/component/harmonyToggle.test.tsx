@@ -3,10 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Midi } from '@tonejs/midi';
 
 vi.mock('@/components/music/PlaybackKeyboard', () => ({
-  PlaybackKeyboard: () => <div data-testid="mock-playback-keyboard" className="playback-keyboard" />,
+  PlaybackKeyboard: () => (
+    <div data-testid="mock-playback-keyboard" className="playback-keyboard" />
+  ),
 }));
 
-import { HarmonyLabels, HarmonyReadout, useHarmonyLayout, useRecordingHarmony } from '@/components/HarmonyAnalysis';
+import {
+  HarmonyLabels,
+  HarmonyReadout,
+  useHarmonyLayout,
+  useRecordingHarmony,
+} from '@/components/HarmonyAnalysis';
 import { MusicDesk } from '@/components/music/MusicDesk';
 import { useHarmonyPreferences } from '@/components/music/useHarmonyPreferences';
 import type { Recording } from '@/components/ScoreNoteSeek';
@@ -69,6 +76,46 @@ function createTwoRowScore(): { pages: string[]; score: FollowScore } {
   return { pages, score };
 }
 
+function HarmonyPreferencesView({ name }: { name: string }) {
+  const { showHarmony, degrees, toggleHarmony, toggleDegrees } = useHarmonyPreferences();
+  return (
+    <div>
+      <span data-testid={`${name}-state`}>{`${showHarmony}:${degrees}`}</span>
+      <button type="button" onClick={toggleHarmony}>{`${name}-harmony`}</button>
+      <button type="button" onClick={toggleDegrees}>{`${name}-degrees`}</button>
+    </div>
+  );
+}
+
+function RecordingHarmonyHarness({
+  enabled,
+  degrees,
+  recording,
+  score,
+}: {
+  enabled: boolean;
+  degrees: boolean;
+  recording: Recording;
+  score: FollowScore;
+}) {
+  const harmony = useRecordingHarmony(enabled, recording);
+  const labels = useHarmonyLayout(score, enabled ? harmony : undefined);
+  return (
+    <>
+      {enabled && <HarmonyReadout harmony={harmony} degrees={degrees} />}
+      <svg>
+        <title>Harmony labels</title>
+        <HarmonyLabels
+          labels={labels[0]}
+          y={8}
+          harmony={enabled ? harmony : undefined}
+          degrees={degrees}
+        />
+      </svg>
+    </>
+  );
+}
+
 describe('useHarmonyPreferences', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -79,21 +126,10 @@ describe('useHarmonyPreferences', () => {
   });
 
   it('defaults to off, persists to localStorage, and syncs across views', () => {
-    function View({ name }: { name: string }) {
-      const { showHarmony, degrees, toggleHarmony, toggleDegrees } = useHarmonyPreferences();
-      return (
-        <div>
-          <span data-testid={`${name}-state`}>{`${showHarmony}:${degrees}`}</span>
-          <button type="button" onClick={toggleHarmony}>{`${name}-harmony`}</button>
-          <button type="button" onClick={toggleDegrees}>{`${name}-degrees`}</button>
-        </div>
-      );
-    }
-
     const { unmount } = render(
       <>
-        <View name="record" />
-        <View name="desk" />
+        <HarmonyPreferencesView name="record" />
+        <HarmonyPreferencesView name="desk" />
       </>,
     );
 
@@ -110,7 +146,7 @@ describe('useHarmonyPreferences', () => {
 
     // Remounting reads persisted localStorage state
     unmount();
-    render(<View name="reopened" />);
+    render(<HarmonyPreferencesView name="reopened" />);
     expect(screen.getByTestId('reopened-state')).toHaveTextContent('true:true');
   });
 });
@@ -151,27 +187,25 @@ describe('useRecordingHarmony', () => {
       },
     };
 
-    function Harness({ enabled, degrees }: { enabled: boolean; degrees: boolean }) {
-      const harmony = useRecordingHarmony(enabled, recording);
-      const labels = useHarmonyLayout(score, enabled ? harmony : undefined);
-      return (
-        <>
-          {enabled && <HarmonyReadout harmony={harmony} degrees={degrees} />}
-          <svg>
-            <HarmonyLabels labels={labels[0]} y={8} harmony={enabled ? harmony : undefined} degrees={degrees} />
-          </svg>
-        </>
-      );
-    }
-
-    const { container, rerender, unmount } = render(<Harness enabled={false} degrees={false} />);
+    const { container, rerender, unmount } = render(
+      <RecordingHarmonyHarness
+        enabled={false}
+        degrees={false}
+        recording={recording}
+        score={score}
+      />,
+    );
     expect(container.querySelector('.harmony-readout')).not.toBeInTheDocument();
     expect(listeners.size).toBe(0);
 
-    rerender(<Harness enabled={true} degrees={true} />);
+    rerender(
+      <RecordingHarmonyHarness enabled={true} degrees={true} recording={recording} score={score} />,
+    );
     await waitFor(() => {
       expect(container.querySelector('[data-current-chord="C"]')).toBeInTheDocument();
-      expect(container.querySelector('.harmony-labels g.current[data-symbol="C"]')).toBeInTheDocument();
+      expect(
+        container.querySelector('.harmony-labels g.current[data-symbol="C"]'),
+      ).toBeInTheDocument();
       expect(container.querySelector('.harmony-labels .harmony-degree')).toBeInTheDocument();
     });
     expect(listeners.size).toBe(1);
@@ -182,10 +216,19 @@ describe('useRecordingHarmony', () => {
       for (const listener of [...listeners]) listener();
     });
     expect(container.querySelector('[data-current-chord="G"]')).toBeInTheDocument();
-    expect(container.querySelector('.harmony-labels g.current[data-symbol="G"]')).toBeInTheDocument();
+    expect(
+      container.querySelector('.harmony-labels g.current[data-symbol="G"]'),
+    ).toBeInTheDocument();
 
     // Disabling immediately unsubscribes
-    rerender(<Harness enabled={false} degrees={true} />);
+    rerender(
+      <RecordingHarmonyHarness
+        enabled={false}
+        degrees={true}
+        recording={recording}
+        score={score}
+      />,
+    );
     expect(listeners.size).toBe(0);
 
     unmount();
@@ -295,7 +338,9 @@ describe('MusicDesk one-tap Harmony toggle', () => {
     fireEvent.click(harmonyBtn);
     await waitFor(() => {
       expect(container.querySelector('[data-current-chord="C"]')).toBeInTheDocument();
-      expect(container.querySelector('.harmony-labels g.current[data-symbol="C"]')).toBeInTheDocument();
+      expect(
+        container.querySelector('.harmony-labels g.current[data-symbol="C"]'),
+      ).toBeInTheDocument();
     });
     expect(harmonyBtn).toHaveAttribute('aria-pressed', 'true');
     const degreesBtn = screen.getByRole('button', { name: '级数' });

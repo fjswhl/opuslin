@@ -64,7 +64,12 @@ describe('listening defaults, no-cache AI generation, and random seeds', () => {
         _progress: unknown,
         _signal: AbortSignal,
         _preferGpu: boolean,
-        onPartial?: (perf: Performance & { backend: 'WebGPU' | 'WASM' }, done: number, total: number, ready: number) => void,
+        onPartial?: (
+          perf: Performance & { backend: 'WebGPU' | 'WASM' },
+          done: number,
+          total: number,
+          ready: number,
+        ) => void,
       ) => {
         seenSeeds.push(request.seed);
         const notes = request.score.notes.map((n) => ({
@@ -74,7 +79,12 @@ describe('listening defaults, no-cache AI generation, and random seeds', () => {
           v: n.v,
           scoreTime: n.s,
         }));
-        const out = { notes, pedals: [], tempo: [[0, 0, 0] as [number, number, number]], backend: 'WASM' as const };
+        const out = {
+          notes,
+          pedals: [],
+          tempo: [[0, 0, 0] as [number, number, number]],
+          backend: 'WASM' as const,
+        };
         onPartial?.(out, 1, 2, notes.length);
         return out;
       },
@@ -84,12 +94,30 @@ describe('listening defaults, no-cache AI generation, and random seeds', () => {
     const partialSeeds: Array<number | undefined> = [];
     const controller = new AbortController();
 
-    const first = await performForListening(midi, source, null, () => {}, controller.signal, undefined, undefined, {
-      onPartial: (partial) => partialSeeds.push(partial.seed),
-    });
-    const second = await performForListening(midi, source, null, () => {}, controller.signal, undefined, undefined, {
-      onPartial: (partial) => partialSeeds.push(partial.seed),
-    });
+    const first = await performForListening(
+      midi,
+      source,
+      null,
+      () => {},
+      controller.signal,
+      undefined,
+      undefined,
+      {
+        onPartial: (partial) => partialSeeds.push(partial.seed),
+      },
+    );
+    const second = await performForListening(
+      midi,
+      source,
+      null,
+      () => {},
+      controller.signal,
+      undefined,
+      undefined,
+      {
+        onPartial: (partial) => partialSeeds.push(partial.seed),
+      },
+    );
 
     expect(renderLocalMock).toHaveBeenCalledTimes(2);
     expect(seenSeeds).toHaveLength(2);

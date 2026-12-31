@@ -244,7 +244,10 @@ const ARP_ERA = [38, -27, 40, -5, 0] as const;
 // Classic basis [1,c10,c11,c12,pit,out,hv,slur,hand,up,lo,both,pos,cad,ltmp,nach,e0,e1,e2,e3]
 // Rows: 0=trill, 1=turn/revturn, 2=mordent/prallmordent, 3=tremolo; axes: [log_k, landing, legato]
 const CL_LOG_K: readonly (readonly number[])[] = [
-  [1.65, 0.55, 0, 0, 0.08, -0.09, -0.07, 0, 0, 0.75, 0.52, -0.3, 0.08, 0.16, 0.06, 0.22, 0.4, 0.31, 0.52, 0.28],
+  [
+    1.65, 0.55, 0, 0, 0.08, -0.09, -0.07, 0, 0, 0.75, 0.52, -0.3, 0.08, 0.16, 0.06, 0.22, 0.4, 0.31,
+    0.52, 0.28,
+  ],
   [0.6, 0, 0.1, 0.21, 0.09, -0.3, 0, 0.08, 0.35, 0.42, 0.35, 0.2, 0, 0, 0, 0, 0, 0.41, 0.15, 0],
   [0.9, 0, -0.07, 0.11, 0.06, 0, 0, 0, 0.06, 0.54, 0.43, 0.11, 0, 0, -0.18, 0, 0.33, 0.25, 0.18, 0],
   [1.75, 0.54, 0, 0, 0, 0, -0.08, 0.12, 0, 0.5, 0.7, 0, 0, -0.13, 0, 0, 0, 0, 0.35, 0.47],
@@ -256,7 +259,10 @@ const CL_LANDING: readonly (readonly number[])[] = [
   [0.58, 0, 0, 0.1, 0, 0, 0, 0, 0, 0.08, 0.04, 0, 0, -0.06, 0, 0, 0, 0, 0.13, 0.18],
 ];
 const CL_LEGATO: readonly (readonly number[])[] = [
-  [0.5, -0.09, -0.04, -0.09, -0.06, 0, 0.13, 0, 0.04, 0.09, 0.25, -0.13, 0, 0, 0, 0, 0.1, 0.07, 0.14, 0.15],
+  [
+    0.5, -0.09, -0.04, -0.09, -0.06, 0, 0.13, 0, 0.04, 0.09, 0.25, -0.13, 0, 0, 0, 0, 0.1, 0.07,
+    0.14, 0.15,
+  ],
   [0.38, 0, 0.14, 0.26, 0, -0.19, 0.23, 0, 0.24, 0, 0.19, -0.1, 0, 0, 0, 0, 0, 0.25, 0, 0],
   [0.5, 0, 0, -0.09, 0, 0, 0.1, 0, 0, 0.16, 0.32, 0, 0.07, 0, 0, 0, 0.1, 0.1, 0.28, 0],
   [0.29, -0.17, 0.04, 0, 0, 0, -0.06, -0.08, 0, 0.25, 0.26, 0, 0, 0, 0.06, 0, 0, 0, 0.18, -0.08],
@@ -440,10 +446,12 @@ function predictSingleRaw(
     t[i] = typeof v === 'number' && Number.isFinite(v) ? v : 0;
   }
   if (overrideUp !== undefined) {
-    t[22] = typeof overrideUp === 'number' && Number.isFinite(overrideUp) && overrideUp > 0 ? 1.0 : 0.0;
+    t[22] =
+      typeof overrideUp === 'number' && Number.isFinite(overrideUp) && overrideUp > 0 ? 1.0 : 0.0;
   }
   if (overrideLo !== undefined) {
-    t[23] = typeof overrideLo === 'number' && Number.isFinite(overrideLo) && overrideLo > 0 ? 1.0 : 0.0;
+    t[23] =
+      typeof overrideLo === 'number' && Number.isFinite(overrideLo) && overrideLo > 0 ? 1.0 : 0.0;
   }
 
   const kd = clampFinite(
@@ -546,7 +554,12 @@ function predictSingleRaw(
     const wg = dq * bt;
     const tc = 0.52 * (1 + 0.25 * bo);
     const tcTanh = Math.abs(tc) < 1e-12 ? 0 : tc * Math.tanh((wg + 0.006) / tc);
-    const lm = clampFinite((tcTanh / Math.max(0.04, sp)) * (1 + 0.03 * sl - 0.03 * lt), 0.15, 0.93, 0.5);
+    const lm = clampFinite(
+      (tcTanh / Math.max(0.04, sp)) * (1 + 0.03 * sl - 0.03 * lt),
+      0.15,
+      0.93,
+      0.5,
+    );
     const km =
       bo > 0.5
         ? clampFinite(3.2 + 0.6 * Math.max(0, c12 + 1) - 0.3 * out, 3.0, 7.0, 3.2)
@@ -575,12 +588,24 @@ function predictSingleRaw(
     gst = lm;
     bw = 0.056 * lo * (1 - up) + 0.065 * bo;
     gob = 1 / (1 + Math.exp(-clampFinite((lm - 0.52) * 18, -20, 20, 0)));
-    gdl = Math.log2(clampFinite((sp * clampFinite(1 - lm, 0.08, 0.92, 0.5)) / Math.max(1, km - 1), 0.022, 0.5, 0.08));
+    gdl = Math.log2(
+      clampFinite(
+        (sp * clampFinite(1 - lm, 0.08, 0.92, 0.5)) / Math.max(1, km - 1),
+        0.022,
+        0.5,
+        0.08,
+      ),
+    );
   } else if (kd === 8) {
     const wg = dq * bt;
     const tc = (e0 > 0.5 ? 0.72 : 0.38) * (1 + 0.28 * bo);
     const tcTanh = Math.abs(tc) < 1e-12 ? 0 : tc * Math.tanh((wg + 0.012) / tc);
-    const lm = clampFinite((tcTanh / Math.max(0.04, sp)) * (1 + 0.04 * cd - 0.04 * out - 0.06 * lt), 0.15, 0.88, 0.5);
+    const lm = clampFinite(
+      (tcTanh / Math.max(0.04, sp)) * (1 + 0.04 * cd - 0.04 * out - 0.06 * lt),
+      0.15,
+      0.88,
+      0.5,
+    );
     const km =
       bo > 0.5
         ? clampFinite(3.6 + 0.7 * cd - 0.3 * out, 3.0, 7.0, 3.6)
@@ -608,7 +633,14 @@ function predictSingleRaw(
     gst = lm;
     gob = 0.995;
     bw = clampFinite(-0.04 * lo * (1 - up) - 0.032 * bo - 0.055 * cd - 0.02 * sl, -0.14, 0.02, 0);
-    gdl = Math.log2(clampFinite((sp * clampFinite(1 - lm, 0.08, 0.92, 0.5)) / Math.max(1, km - 1), 0.022, 0.5, 0.08));
+    gdl = Math.log2(
+      clampFinite(
+        (sp * clampFinite(1 - lm, 0.08, 0.92, 0.5)) / Math.max(1, km - 1),
+        0.022,
+        0.5,
+        0.08,
+      ),
+    );
   }
 
   const timing16 = new Float32Array(HL_ORNAMENT_KNOTS);
@@ -653,7 +685,12 @@ function predictSingleRaw(
           : 0;
   const hostStretch = Math.fround(
     clampFinite(
-      P_HS_BIAS[kd] + hsEra + P_HS_TMP[kd] * lt + P_HS_BEAT[kd] * c11 + P_HS_SLUR[kd] * sl + hsExtra,
+      P_HS_BIAS[kd] +
+        hsEra +
+        P_HS_TMP[kd] * lt +
+        P_HS_BEAT[kd] * c11 +
+        P_HS_SLUR[kd] * sl +
+        hsExtra,
       -0.25,
       0.25,
       0,
@@ -736,7 +773,14 @@ export function predictHlOrnament(
 ): HlOrnamentPrediction {
   const ctxObj = typeof context === 'number' ? { kindId: context } : context;
   const kindId = ctxObj?.kindId !== undefined ? ctxObj.kindId : inferHlOrnamentKindId(tag32);
-  const raw = predictSingleRaw(tag32, 0, tag32.length, kindId, ctxObj?.upperSemis, ctxObj?.lowerSemis);
+  const raw = predictSingleRaw(
+    tag32,
+    0,
+    tag32.length,
+    kindId,
+    ctxObj?.upperSemis,
+    ctxObj?.lowerSemis,
+  );
 
   const spanSec =
     ctxObj?.spanSec !== undefined && Number.isFinite(ctxObj.spanSec) && ctxObj.spanSec > 0
@@ -957,7 +1001,12 @@ export function buildHlArpeggioInputFromV12Features(
   const bpm =
     params.bpm !== undefined && Number.isFinite(params.bpm)
       ? clampFinite(params.bpm, 30, 260, 100)
-      : clampFinite(100 * Math.pow(2, clampFinite(finiteOr(features176[sOff + 28], 0), -4, 4, 0)), 30, 260, 100);
+      : clampFinite(
+          100 * Math.pow(2, clampFinite(finiteOr(features176[sOff + 28], 0), -4, 4, 0)),
+          30,
+          260,
+          100,
+        );
 
   let nextGapQ: number;
   if (params.nextGapQ !== undefined && Number.isFinite(params.nextGapQ)) {
@@ -969,7 +1018,8 @@ export function buildHlArpeggioInputFromV12Features(
     params.nextGroupStartIdx < params.quarter.length &&
     s < params.quarter.length
   ) {
-    nextGapQ = finiteOr(params.quarter[params.nextGroupStartIdx], 0) - finiteOr(params.quarter[s], 0);
+    nextGapQ =
+      finiteOr(params.quarter[params.nextGroupStartIdx], 0) - finiteOr(params.quarter[s], 0);
   } else {
     nextGapQ = durQ;
   }
@@ -1082,7 +1132,12 @@ export function predictHlArpeggioRoll(
   for (let rank = 0; rank < k; rank++) {
     let u = rank / (k - 1);
     if (k >= 3) {
-      u = rank === 0 ? 0 : rank === k - 1 ? 1 : clampFinite(u + 0.032 * Math.sin(2 * Math.PI * u), 0, 1, u);
+      u =
+        rank === 0
+          ? 0
+          : rank === k - 1
+            ? 1
+            : clampFinite(u + 0.032 * Math.sin(2 * Math.PI * u), 0, 1, u);
     }
     offs[pitchOrder[rank]] = sw * u;
   }

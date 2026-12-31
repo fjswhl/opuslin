@@ -79,7 +79,9 @@ export function MusicDesk({
   const featuredNote = pieceId ? albums.find((a) => a.score === pieceId)?.note : undefined;
   const artwork = useScoreArtwork(pieceId);
   const studioPlaying = useStudioStore((s) => s.isPlaying);
-  const cachedPlaying = usePlaybackStore((s) => (s.activePiece?.scoreId === pieceId ? s.playing : false));
+  const cachedPlaying = usePlaybackStore((s) =>
+    s.activePiece?.scoreId === pieceId ? s.playing : false,
+  );
   const playing = recording ? cachedPlaying : studioPlaying;
   const busy = useStudioStore((s) => s.busy);
   const ready = useStudioStore((s) => s.pianoReady);
@@ -88,8 +90,16 @@ export function MusicDesk({
   const notes = recording ? recording.notes : data.notes;
   const duration = recording ? recording.duration : data.duration;
   // Archived takes also retain the original key releases in their MIDI events.
-  const strikes = recording ? recording.notes : (track === 'score' || !take?.midi ? notes : take.midi.restored);
-  const clock = recording ? recording.notes : (track === 'final_restored' && take.scoreClock ? take.scoreClock : notes);
+  const strikes = recording
+    ? recording.notes
+    : track === 'score' || !take?.midi
+      ? notes
+      : take.midi.restored;
+  const clock = recording
+    ? recording.notes
+    : track === 'final_restored' && take.scoreClock
+      ? take.scoreClock
+      : notes;
   const [layout, printed] = useState<{ clock: typeof clock; bars: MeasureTime[] }>();
   const receive = useMemo(() => (bars: MeasureTime[]) => printed({ clock, bars }), [clock]);
   const bars = useMemo(
@@ -97,7 +107,10 @@ export function MusicDesk({
     [midi, clock, duration, layout],
   );
   const count = bars.length;
-  const getPianoTime = useCallback(() => (recording ? recording.time() : pianoPlayer.getCurrentTime()), [recording]);
+  const getPianoTime = useCallback(
+    () => (recording ? recording.time() : pianoPlayer.getCurrentTime()),
+    [recording],
+  );
   const seekPiano = useCallback(
     (time: number) => {
       if (recording) recording.seek(time);
@@ -106,21 +119,51 @@ export function MusicDesk({
     [recording],
   );
   const subscribePiano = useCallback(
-    (listener: () => void) => (recording?.subscribe ? recording.subscribe(listener) : pianoPlayer.subscribeClock(listener)),
+    (listener: () => void) =>
+      recording?.subscribe ? recording.subscribe(listener) : pianoPlayer.subscribeClock(listener),
     [recording],
   );
-  if (!count) return <Alert variant="destructive"><AlertCircle aria-hidden /><AlertDescription>{t('这份乐谱没有可跟随的小节。')}</AlertDescription></Alert>;
+  if (!count)
+    return (
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden />
+        <AlertDescription>{t('这份乐谱没有可跟随的小节。')}</AlertDescription>
+      </Alert>
+    );
   return (
-    <section className={'music-desk' + (transpose ? ' has-key-tools' : '') + (studio ? ' desk-studio' : '')}>
+    <section
+      className={
+        'music-desk' + (transpose ? ' has-key-tools' : '') + (studio ? ' desk-studio' : '')
+      }
+    >
       {!studio && (
         <div className="piece-identity">
-          <PieceHeading artwork={artwork} cover={cover} artist={<>{artist}{queue}</>} title={title}>
+          <PieceHeading
+            artwork={artwork}
+            cover={cover}
+            artist={
+              <>
+                {artist}
+                {queue}
+              </>
+            }
+            title={title}
+          >
             <div className="piece-meta">
-              <span>{fmtTime(duration)} · {t('{0} 小节', count)}</span>
+              <span>
+                {fmtTime(duration)} · {t('{0} 小节', count)}
+              </span>
               {transpose && (
-                <Button variant="ghost" disabled={busy} className="key-badge" data-active={!!name}
-                  onClick={() => showPanel('key')} aria-expanded={panel === 'key'} aria-haspopup="dialog"
-                  aria-label={name ? t('移调，当前为 {0}', name) : t('移调')}>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  className="key-badge"
+                  data-active={!!name}
+                  onClick={() => showPanel('key')}
+                  aria-expanded={panel === 'key'}
+                  aria-haspopup="dialog"
+                  aria-label={name ? t('移调，当前为 {0}', name) : t('移调')}
+                >
                   <span className="key-badge-pill">
                     {name ? <KeyName text={name} /> : t('移调')}
                     <ChevronDown aria-hidden />
@@ -130,16 +173,28 @@ export function MusicDesk({
             </div>
           </PieceHeading>
           {(tracks?.playlistLink || album || tracks?.picker) && (
-            <div className="piece-album">{tracks?.playlistLink ?? album}{tracks?.picker}</div>
+            <div className="piece-album">
+              {tracks?.playlistLink ?? album}
+              {tracks?.picker}
+            </div>
           )}
-          <div className="piece-options" role="group" aria-label={t('演奏工具')}>
+          <fieldset className="piece-options" aria-label={t('演奏工具')}>
             <StandLink id={pieceId} mode="track" />
             <SoundPopover disabled={busy} />
-            {transpose ? <TransposeTools {...transpose} panel={panel} show={showPanel} disabled={busy} title={title} /> :
-            <Button variant="ghost" onClick={() => useStudioStore.getState().downloadMidi()}>
-              <Download aria-hidden />
-              <span>{t('下载 MIDI')}</span>
-            </Button>}
+            {transpose ? (
+              <TransposeTools
+                {...transpose}
+                panel={panel}
+                show={showPanel}
+                disabled={busy}
+                title={title}
+              />
+            ) : (
+              <Button variant="ghost" onClick={() => useStudioStore.getState().downloadMidi()}>
+                <Download aria-hidden />
+                <span>{t('下载 MIDI')}</span>
+              </Button>
+            )}
             {footer}
             {share && (
               <SharePopover
@@ -147,7 +202,11 @@ export function MusicDesk({
                 subtitle={share.subtitle}
                 getTime={getPianoTime}
                 duration={duration}
-                keyOptionLabel={transposed && transpose ? t('打开时使用 {0}', keyLabel(transpose.state)) : undefined}
+                keyOptionLabel={
+                  transposed && transpose
+                    ? t('打开时使用 {0}', keyLabel(transpose.state))
+                    : undefined
+                }
                 buildUrl={({ time, includeKey }) =>
                   transposed && includeKey && transpose
                     ? shareKey(share.id, transpose.state, time) || publicEditorUrl(share.id, time)
@@ -155,10 +214,13 @@ export function MusicDesk({
                 }
               />
             )}
-          </div>
+          </fieldset>
           {below && <div className="piece-below">{below}</div>}
           {featuredNote && (
-            <section className="piece-below piece-listening-note" aria-labelledby={listeningNoteHeadingId}>
+            <section
+              className="piece-below piece-listening-note"
+              aria-labelledby={listeningNoteHeadingId}
+            >
               <h2 id={listeningNoteHeadingId} className="piece-listening-note-title">
                 <Feather size={14} aria-hidden="true" />
                 <span>{t('聆听导赏')}</span>
@@ -191,7 +253,9 @@ export function MusicDesk({
               </SelectOption>
               <SelectOption value="score">{t('原谱演奏')}</SelectOption>
             </Select>
-          ) : <h2>{t('跟着谱子听')}</h2>
+          ) : (
+            <h2>{t('跟着谱子听')}</h2>
+          )
         }
         bars={bars}
         getTime={getPianoTime}

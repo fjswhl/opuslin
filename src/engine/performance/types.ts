@@ -66,12 +66,7 @@ export interface ModelScore {
 // Seconds at the same beat in each rendition. All three share endpoints.
 export type TempoAnchor = [natural: number, even: number, expressive: number];
 export type OrnamentContextTuple =
-  | readonly [
-      phraseTension: number,
-      posInPhrase: number,
-      isCadence: number,
-      logTempoLocal: number,
-    ]
+  | readonly [phraseTension: number, posInPhrase: number, isCadence: number, logTempoLocal: number]
   | readonly [
       phraseTension: number,
       posInPhrase: number,
@@ -117,12 +112,20 @@ type WorkerRequest = RenderRequest & { id?: number; backend: Backend; helperPort
 type WorkerPrewarmRequest = { id?: number; prewarmModel: LocalModel; backend: Backend };
 type WorkerCancelRequest = { cancelId: number };
 type WorkerHelperRequest = { helperPort: MessagePort };
-export type WorkerMessage = WorkerRequest | WorkerPrewarmRequest | WorkerCancelRequest | WorkerHelperRequest;
+export type WorkerMessage =
+  WorkerRequest | WorkerPrewarmRequest | WorkerCancelRequest | WorkerHelperRequest;
 export type Update =
   | { id?: number; status: 'ready' }
   | { id?: number; status: 'cancelled' }
   | { id?: number; status: 'progress'; done: number; total: number; loading?: boolean }
-  | { id?: number; status: 'partial'; output: Performance; doneWindows: number; totalWindows: number; readyNotes: number }
+  | {
+      id?: number;
+      status: 'partial';
+      output: Performance;
+      doneWindows: number;
+      totalWindows: number;
+      readyNotes: number;
+    }
   | { id?: number; status: 'result'; output: Performance }
   | { id?: number; status: 'error' | 'backend-error'; message: string };
 export type Progress = (done: number, total: number, loading?: boolean) => void;

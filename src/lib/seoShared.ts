@@ -46,7 +46,11 @@ export interface EraLabel {
 }
 
 export const ERA_LABELS: Record<string, EraLabel> = {
-  baroque: { en: 'Baroque Piano & Keyboard Music', zh: '巴洛克时期钢琴与键盘作品', span: '1600–1750' },
+  baroque: {
+    en: 'Baroque Piano & Keyboard Music',
+    zh: '巴洛克时期钢琴与键盘作品',
+    span: '1600–1750',
+  },
   classical: { en: 'Classical Period Piano Music', zh: '古典时期钢琴作品', span: '1750–1820' },
   romantic: { en: 'Romantic Period Piano Music', zh: '浪漫时期钢琴作品', span: '1820–1900' },
   modern: { en: '20th-Century & Modern Piano Music', zh: '1900 年以来现代钢琴作品', span: '1900–' },
@@ -57,7 +61,9 @@ export function absoluteUrl(path: string): string {
   return CANONICAL_ORIGIN + (path.startsWith('/') ? path : '/' + path);
 }
 
-export function buildBreadcrumbLd(items: readonly [name: string, path: string][]): Record<string, unknown> {
+export function buildBreadcrumbLd(
+  items: readonly [name: string, path: string][],
+): Record<string, unknown> {
   return {
     '@type': 'BreadcrumbList',
     itemListElement: items.map(([name, path], index) => ({

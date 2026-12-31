@@ -1,7 +1,23 @@
 import type { Midi } from '@tonejs/midi';
 import { keyNames } from './keyNames';
 
-const minorNames = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
+const minorNames = [
+  'Ab',
+  'Eb',
+  'Bb',
+  'F',
+  'C',
+  'G',
+  'D',
+  'A',
+  'E',
+  'B',
+  'F#',
+  'C#',
+  'G#',
+  'D#',
+  'A#',
+];
 
 // A signed interval is measured from the source every time. Pick a single
 // spelling for the whole piece, including subsequent key changes.
@@ -19,7 +35,9 @@ export function interval(midi: Midi, semitones: number) {
   const delta =
     semitones % 12 === 0
       ? 0
-      : candidates.sort((a, b) => Math.abs(initial + a) - Math.abs(initial + b) || Math.abs(a) - Math.abs(b))[0];
+      : candidates.sort(
+          (a, b) => Math.abs(initial + a) - Math.abs(initial + b) || Math.abs(a) - Math.abs(b),
+        )[0];
   if (delta === undefined) return null;
   const key = initial + delta;
   const tonic = (minor ? minorNames : keyNames)[7 + key];

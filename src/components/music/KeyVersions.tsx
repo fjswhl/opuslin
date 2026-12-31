@@ -1,6 +1,14 @@
 import { useAuth } from '@clerk/react';
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, BookOpenText, Check, ChevronRight, CloudCheck, LockKeyhole, Plus } from 'lucide-react';
+import {
+  AlertCircle,
+  BookOpenText,
+  Check,
+  ChevronRight,
+  CloudCheck,
+  LockKeyhole,
+  Plus,
+} from 'lucide-react';
 import { AccountProvider, Login, api } from '../AccountLibrary';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -25,7 +33,10 @@ type Props = {
 };
 type Row = { id: string; take_label: string | null; has_performance: number };
 
-export default function KeyVersions({ publishableKey, ...props }: Props & { publishableKey: string | null }) {
+export default function KeyVersions({
+  publishableKey,
+  ...props
+}: Props & { publishableKey: string | null }) {
   if (!publishableKey || !navigator.onLine)
     return <p className="key-note">{t('连接云端曲库后即可保存和打开调性版本。')}</p>;
   return (
@@ -81,6 +92,7 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
     };
   }, [panel]);
   useEffect(() => {
+    void attempt;
     if (panel !== 'versions') return;
     let canceled = false;
     fail('');
@@ -110,12 +122,20 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
     const key = keyLabel(state);
     const label = name.trim() === key ? key : name.trim() + ' · ' + key;
     const suffix =
-      ' · ' + label + ' (' + offset(semitones) + ')' + (state.arrangement ? ' · ' + methodName(state.arrangement) : '');
+      ' · ' +
+      label +
+      ' (' +
+      offset(semitones) +
+      ')' +
+      (state.arrangement ? ' · ' + methodName(state.arrangement) : '');
     form.set('title', title.slice(0, 200 - suffix.length) + suffix);
     // Save the untouched source alongside a reversible offset. The existing
     // private library owns access checks, quota enforcement and erasure.
     form.set('source', original.source);
-    form.set('take_label', versionLabel({ identity, semitones, arrangement: state.arrangement, name: name.trim() }));
+    form.set(
+      'take_label',
+      versionLabel({ identity, semitones, arrangement: state.arrangement, name: name.trim() }),
+    );
     try {
       const response = await api(getToken, 'library', form);
       if (!(await response.json()).ready) throw Error('Not ready');
@@ -154,7 +174,11 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
           <b>{heading}</b>
           <small>
             {describeKey(targetInterval(by, arrangement), arrangement)} ·{' '}
-            {arrangement ? methodName(arrangement) : shift ? t('{0} 个半音', offset(shift)) : t('原调')}
+            {arrangement
+              ? methodName(arrangement)
+              : shift
+                ? t('{0} 个半音', offset(shift))
+                : t('原调')}
           </small>
         </span>
         {selected ? <Check /> : <ChevronRight />}
@@ -189,12 +213,19 @@ function PrivateVersions({ state, panel, title, show, choose, disabled }: Props)
         <>
           <div className="key-summary">
             <div>
-              <b><KeyName text={keyLabel(state)} /></b>
-              {state.arrangement ? methodName(state.arrangement) : t('{0} 个半音', offset(semitones))}
+              <b>
+                <KeyName text={keyLabel(state)} />
+              </b>
+              {state.arrangement
+                ? methodName(state.arrangement)
+                : t('{0} 个半音', offset(semitones))}
             </div>
-            <Signature by={targetInterval(interval(midi, semitones)!, state.arrangement)} highlight />
+            <Signature
+              by={targetInterval(interval(midi, semitones)!, state.arrangement)}
+              highlight
+            />
           </div>
-          <label>
+          <label htmlFor="versionName">
             {t('版本名称')}
             <Input
               id="versionName"

@@ -27,7 +27,10 @@ export interface Album {
   whole?: Edition[];
   excerpt?: Edition[];
   cycle?: {
-    id: string; name: string; en: string; order: number;
+    id: string;
+    name: string;
+    en: string;
+    order: number;
     members: { position: number; label: string }[];
   };
   aliases?: string[];
@@ -37,7 +40,13 @@ export interface Album {
 }
 
 export function albumArt(album: Album, scoreId?: string) {
-  return { scoreId, albumId: album.id, art: album.art, title: album.composer, subtitle: album.en || album.name };
+  return {
+    scoreId,
+    albumId: album.id,
+    art: album.art,
+    title: album.composer,
+    subtitle: album.en || album.name,
+  };
 }
 
 function isZh(localeOrFlag: Locale | boolean): boolean {
@@ -54,8 +63,10 @@ export function scoreTitle(score: Edition, locale: Locale | boolean) {
   return isZh(locale) || !score[2] ? localizedZh(score[1], locale) : score[2];
 }
 export function trackTitle(track: Track, locale: Locale | boolean) {
-  if (isZh(locale) && track.scores[0]?.[0] === 'mutopia_509') return localizedZh('E 小调第 19 夜曲', locale);
-  if (isZh(locale) && track.scores[0]?.[0] === 'schumann_traumerei') return localizedZh('梦幻曲', locale);
+  if (isZh(locale) && track.scores[0]?.[0] === 'mutopia_509')
+    return localizedZh('E 小调第 19 夜曲', locale);
+  if (isZh(locale) && track.scores[0]?.[0] === 'schumann_traumerei')
+    return localizedZh('梦幻曲', locale);
   if (track.name) return isZh(locale) ? localizedZh(track.name, locale) : track.en || track.name;
   return scoreTitle(track.scores[0], locale);
 }
@@ -124,11 +135,11 @@ function fetchShardJson<T>(
       if (!url) throw new Error('Missing album shard: ' + file);
       return fetch(url);
     })
-    .then(response => {
+    .then((response) => {
       if (!response.ok) throw Error('Album shard HTTP ' + response.status);
       return response.json() as Promise<T>;
     })
-    .then(data => {
+    .then((data) => {
       cache.set(file, data);
       return data;
     })
@@ -159,20 +170,35 @@ function peekScoreAlbum(scoreId?: string, albumId?: string): Album | null | unde
   return null;
 }
 
-export async function loadScoreAlbum(scoreId?: string, albumId?: string): Promise<Album | undefined> {
+export async function loadScoreAlbum(
+  scoreId?: string,
+  albumId?: string,
+): Promise<Album | undefined> {
   const cached = peekScoreAlbum(scoreId, albumId);
   if (cached !== undefined) return cached ?? undefined;
   if (albumId) {
-    const albumShard = await fetchShardJson(albumShardFile(albumId), albumShardData, albumShardInflight);
+    const albumShard = await fetchShardJson(
+      albumShardFile(albumId),
+      albumShardData,
+      albumShardInflight,
+    );
     const direct = albumShard[albumId];
     if (direct) {
       rememberAlbum(direct);
       return direct;
     }
-    const aliasShard = await fetchShardJson(scoreShardFile(albumId), scoreShardData, scoreShardInflight);
+    const aliasShard = await fetchShardJson(
+      scoreShardFile(albumId),
+      scoreShardData,
+      scoreShardInflight,
+    );
     const canonicalId = aliasShard[albumId];
     if (canonicalId) {
-      const targetShard = await fetchShardJson(albumShardFile(canonicalId), albumShardData, albumShardInflight);
+      const targetShard = await fetchShardJson(
+        albumShardFile(canonicalId),
+        albumShardData,
+        albumShardInflight,
+      );
       const aliased = targetShard[canonicalId];
       if (aliased) {
         rememberAlbum(aliased);
@@ -190,7 +216,11 @@ export async function loadScoreAlbum(scoreId?: string, albumId?: string): Promis
     return undefined;
   }
   if (!scoreId) return undefined;
-  const scoreShard = await fetchShardJson(scoreShardFile(scoreId), scoreShardData, scoreShardInflight);
+  const scoreShard = await fetchShardJson(
+    scoreShardFile(scoreId),
+    scoreShardData,
+    scoreShardInflight,
+  );
   const targetId = scoreShard[scoreId];
   if (!targetId) {
     scoreAlbumCache.set(scoreId, null);
@@ -201,7 +231,11 @@ export async function loadScoreAlbum(scoreId?: string, albumId?: string): Promis
     scoreAlbumCache.set(scoreId, existing);
     return existing ?? undefined;
   }
-  const albumShard = await fetchShardJson(albumShardFile(targetId), albumShardData, albumShardInflight);
+  const albumShard = await fetchShardJson(
+    albumShardFile(targetId),
+    albumShardData,
+    albumShardInflight,
+  );
   const album = albumShard[targetId];
   if (album) {
     rememberAlbum(album);
@@ -219,10 +253,16 @@ export function useScoreAlbum(scoreId?: string, albumId?: string): Album | undef
     if ((!scoreId && !albumId) || cached !== undefined) return;
     let active = true;
     void loadScoreAlbum(scoreId, albumId).then(
-      album => { if (active) setResolved({ key, album }); },
-      () => { if (active) setResolved({ key, album: undefined }); },
+      (album) => {
+        if (active) setResolved({ key, album });
+      },
+      () => {
+        if (active) setResolved({ key, album: undefined });
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [scoreId, albumId, key, cached]);
   if (cached !== undefined) return cached ?? undefined;
   return resolved?.key === key ? resolved.album : undefined;
@@ -246,7 +286,7 @@ export function useScoreAlbums(scoreIds: readonly string[]): ReadonlyMap<string,
     if (!missingKey) return;
     let active = true;
     const ids = key.split('\0').filter(Boolean);
-    void Promise.all(ids.map(id => loadScoreAlbum(id).catch(() => undefined))).then(albums => {
+    void Promise.all(ids.map((id) => loadScoreAlbum(id).catch(() => undefined))).then((albums) => {
       if (!active) return;
       const next = new Map<string, Album>();
       ids.forEach((id, i) => {
@@ -254,7 +294,9 @@ export function useScoreAlbums(scoreIds: readonly string[]): ReadonlyMap<string,
       });
       setResolved({ key, map: next });
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [key, missingKey]);
   if (!unique.length) return EMPTY_ALBUM_MAP;
   if (!missing.length) return syncHits;
@@ -262,7 +304,9 @@ export function useScoreAlbums(scoreIds: readonly string[]): ReadonlyMap<string,
 }
 
 export function useScoreArtwork(pieceId?: string) {
-  const queue = useScoreStore(s => s.selectedPresetId === pieceId ? s.albumPlayback?.albumId : undefined);
+  const queue = useScoreStore((s) =>
+    s.selectedPresetId === pieceId ? s.albumPlayback?.albumId : undefined,
+  );
   const enabled = Boolean(queue || (pieceId && pieceId !== 'jingle_bells_romantic'));
   const album = useScoreAlbum(enabled ? pieceId : undefined, enabled ? queue : undefined);
   if (pieceId === 'jingle_bells_romantic' && !queue) {

@@ -127,7 +127,7 @@ export default function PlaybackSpeedPopover({
           <span>{MAX_PCT}%</span>
         </div>
       </div>
-      <div className="speed-popover-presets" role="group" aria-label={t('播放速度')}>
+      <fieldset className="speed-popover-presets" aria-label={t('播放速度')}>
         {PLAYBACK_RATE_PRESETS.map((preset) => {
           const active = Math.abs(clamped - preset) < 0.005;
           const text = formatPlaybackRate(preset);
@@ -145,7 +145,7 @@ export default function PlaybackSpeedPopover({
             </Button>
           );
         })}
-      </div>
+      </fieldset>
     </div>
   );
 }

@@ -33,12 +33,16 @@ function voiceMotion({ scoreMidi, performanceMarks }: Edition['piece']) {
       groups.forEach((group, i) => {
         for (const note of group) {
           const nearest = (notes?: Note[]) =>
-            notes?.reduce((a, b) => (Math.abs(b.midi - note.midi) < Math.abs(a.midi - note.midi) ? b : a));
+            notes?.reduce((a, b) =>
+              Math.abs(b.midi - note.midi) < Math.abs(a.midi - note.midi) ? b : a,
+            );
           const next = nearest(groups[i + 1]),
             prev = nearest(groups[i - 1]);
           const close = [prev, next].filter(
             (n): n is Note =>
-              !!n && Math.abs(n.ticks - note.ticks) <= scoreMidi.header.ppq && Math.abs(n.midi - note.midi) === 1,
+              !!n &&
+              Math.abs(n.ticks - note.ticks) <= scoreMidi.header.ppq &&
+              Math.abs(n.midi - note.midi) === 1,
           );
           if (close.length) neighbours.set(note, close);
           // A chromatic run needs more distinct pitches than the new scale
@@ -139,7 +143,9 @@ export function planMode(original: Edition, semitones: number, { mode, smart }: 
     if (!key.source.includes(mod(note.midi - key.tonic))) {
       for (const n of motion.neighbours.get(note) ?? []) {
         if (at(n.ticks) !== key || !key.source.includes(mod(n.midi - key.tonic))) continue;
-        const adjacent = motion.chromatic.has(n) ? n.midi + semitones : map(n.midi, n.ticks, motion.down.has(n));
+        const adjacent = motion.chromatic.has(n)
+          ? n.midi + semitones
+          : map(n.midi, n.ticks, motion.down.has(n));
         if (pitch === adjacent) return adjacent + note.midi - n.midi;
       }
     }
@@ -147,7 +153,9 @@ export function planMode(original: Edition, semitones: number, { mode, smart }: 
   }
   const heads = new Map<number, { pitch: number; tick: number }>();
   const pitches = new Map<Note, number>();
-  const notes = midi.tracks.flatMap((t) => t.notes).sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
+  const notes = midi.tracks
+    .flatMap((t) => t.notes)
+    .sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
   for (const note of notes) {
     const ids = original.importedScore?.xmlPositions?.heads.get(note);
     const attack = ids && heads.get(ids[0]);

@@ -74,10 +74,12 @@ describe('engravingSource MusicXML layout sanitization', () => {
     expect(typeof result).not.toBe('string');
     const doc = asDocument(result);
     const children = [...doc.querySelector('measure')!.children];
-    const dimIdx = children.findIndex(el => el.querySelector('wedge[type="diminuendo"]'));
-    const chordIdx = children.findIndex(el => el.tagName === 'note' && el.querySelector('chord'));
-    const stopIdx = children.findIndex(el => el.querySelector('wedge[type="stop"]'));
-    const secondBackupIdx = children.lastIndexOf(children.filter(el => el.tagName === 'backup')[1]);
+    const dimIdx = children.findIndex((el) => el.querySelector('wedge[type="diminuendo"]'));
+    const chordIdx = children.findIndex((el) => el.tagName === 'note' && el.querySelector('chord'));
+    const stopIdx = children.findIndex((el) => el.querySelector('wedge[type="stop"]'));
+    const secondBackupIdx = children.lastIndexOf(
+      children.filter((el) => el.tagName === 'backup')[1],
+    );
 
     expect(dimIdx).toBeGreaterThan(-1);
     expect(stopIdx).toBeGreaterThan(dimIdx);
@@ -123,7 +125,7 @@ describe('engravingSource MusicXML layout sanitization', () => {
     const result = engravingSource(xml);
     expect(typeof result).not.toBe('string');
     const doc = asDocument(result);
-    const remainingWords = [...doc.querySelectorAll('words')].map(w => w.textContent);
+    const remainingWords = [...doc.querySelectorAll('words')].map((w) => w.textContent);
     const remainingMetronomes = [...doc.querySelectorAll('metronome')];
 
     expect(remainingWords).toEqual(['Lento a capriccio', '*Perhaps two B', 'ritardando']);
@@ -156,7 +158,7 @@ describe('FollowScorePanel ragged short system scaling', () => {
     originalGetCTM = SVGSVGElement.prototype.getCTM;
     Object.defineProperty(SVGSVGElement.prototype, 'getCTM', {
       configurable: true,
-      value: () => ({ a: 10, b: 0, c: 0, d: 10, e: 0, f: 0 } as DOMMatrix),
+      value: () => ({ a: 10, b: 0, c: 0, d: 10, e: 0, f: 0 }) as DOMMatrix,
     });
   });
 
@@ -166,7 +168,10 @@ describe('FollowScorePanel ragged short system scaling', () => {
     createObjectURLSpy.mockRestore();
     revokeObjectURLSpy.mockRestore();
     if (originalGetCTM) {
-      Object.defineProperty(SVGSVGElement.prototype, 'getCTM', { configurable: true, value: originalGetCTM });
+      Object.defineProperty(SVGSVGElement.prototype, 'getCTM', {
+        configurable: true,
+        value: originalGetCTM,
+      });
     } else {
       delete (SVGSVGElement.prototype as Partial<SVGSVGElement>).getCTM;
     }
@@ -197,7 +202,7 @@ describe('FollowScorePanel ragged short system scaling', () => {
     };
     registerFollowScore(pages, score);
 
-    const notes = track.notes.map(n => ({ p: n.midi, s: n.time, d: n.duration, v: n.velocity }));
+    const notes = track.notes.map((n) => ({ p: n.midi, s: n.time, d: n.duration, v: n.velocity }));
     useStudioStore.setState({
       pieceId: 'ragged-last-test',
       performanceTitle: 'Ragged Last Test',
@@ -207,16 +212,18 @@ describe('FollowScorePanel ragged short system scaling', () => {
       isPlaying: false,
       busy: false,
       loadSheetPages: async () => pages,
-      takes: [{
-        id: 'take-1',
-        label: 'Take 1',
-        model: 'rubato',
-        scoreNotes: notes,
-        restoredNotes: notes,
-        aiNotes: notes,
-        duration: 4,
-        arpeggios: [],
-      } as never],
+      takes: [
+        {
+          id: 'take-1',
+          label: 'Take 1',
+          model: 'rubato',
+          scoreNotes: notes,
+          restoredNotes: notes,
+          aiNotes: notes,
+          duration: 4,
+          arpeggios: [],
+        } as never,
+      ],
     });
 
     const { container } = render(<FollowScorePanel onTimeline={() => {}} />);

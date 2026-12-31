@@ -17,13 +17,19 @@ export function PieceHeading({
   priority?: boolean;
   children?: ReactNode;
 }) {
-  const parts = title.split(' · ').map((s) => s.trim()).filter(Boolean);
+  const parts = title
+    .split(' · ')
+    .map((s) => s.trim())
+    .filter(Boolean);
   const mainTitle = parts[0] ?? title;
   const subTitle = parts.slice(1).join(' · ');
   return (
     <>
       <div className="piece-art">
-        <Vinyl {...(artwork ?? { id: cover, subtitle: cover === 4 ? 'Piano music' : undefined })} priority={priority} />
+        <Vinyl
+          {...(artwork ?? { id: cover, subtitle: cover === 4 ? 'Piano music' : undefined })}
+          priority={priority}
+        />
       </div>
       <div className="piece-name">
         <p className="piece-byline">{artist}</p>

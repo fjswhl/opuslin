@@ -18,14 +18,14 @@
 
 // Train-calibrated musical/physical laws (31 Art, 18 Pop)
 const WA: readonly number[] = [
-  0.075, 0.082, 0.034, 0.036, -0.039, 0.700, 0.104, 0.263, -0.175, 0.235, 0.181,
-  0.608, -1.105, -0.327, -0.337, -1.764, -1.757, 0.709, 1.291, 0.455, 0.413,
-  -1.493, -0.845, -1.403, -0.326, 0.355, 0.489, -0.673, -1.224, -1.390, 1.116,
+  0.075, 0.082, 0.034, 0.036, -0.039, 0.7, 0.104, 0.263, -0.175, 0.235, 0.181, 0.608, -1.105,
+  -0.327, -0.337, -1.764, -1.757, 0.709, 1.291, 0.455, 0.413, -1.493, -0.845, -1.403, -0.326, 0.355,
+  0.489, -0.673, -1.224, -1.39, 1.116,
 ];
 
 const WP: readonly number[] = [
-  -0.631, 0.675, 0.720, 0.238, 0.433, 0.221, 0.249, -0.780, -0.330, -0.487,
-  -0.511, 0.700, 1.345, -0.311, 0.318, 0.822, -0.762, 0.210,
+  -0.631, 0.675, 0.72, 0.238, 0.433, 0.221, 0.249, -0.78, -0.33, -0.487, -0.511, 0.7, 1.345, -0.311,
+  0.318, 0.822, -0.762, 0.21,
 ];
 
 export interface HlTempoPrediction {
@@ -44,18 +44,18 @@ export interface Orv12TempoPrediction {
 
 /** The 12 BPM-blind biomechanical & phrasing quantiles consumed by HL full mode. */
 export interface HlTempoBioStats {
-  readonly ioiP05: number;           // Xbio[0]
-  readonly ioiP50: number;           // Xbio[3]
-  readonly veryFastIoiFrac: number;  // Xbio[7]
-  readonly durP10: number;           // Xbio[8]
+  readonly ioiP05: number; // Xbio[0]
+  readonly ioiP50: number; // Xbio[3]
+  readonly veryFastIoiFrac: number; // Xbio[7]
+  readonly durP10: number; // Xbio[8]
   readonly barOnsetsPerQP75: number; // Xbio[15]
   readonly barOnsetsPerQP90: number; // Xbio[16]
-  readonly chordalGe3Frac: number;   // Xbio[23]
-  readonly twMed: number;            // Xbio[38]
-  readonly twP90: number;            // Xbio[40]
-  readonly twPresentFrac: number;    // Xbio[41]
-  readonly twOpening: number;        // Xbio[42]
-  readonly dynP90: number;           // Xbio[43]
+  readonly chordalGe3Frac: number; // Xbio[23]
+  readonly twMed: number; // Xbio[38]
+  readonly twP90: number; // Xbio[40]
+  readonly twPresentFrac: number; // Xbio[41]
+  readonly twOpening: number; // Xbio[42]
+  readonly dynP90: number; // Xbio[43]
 }
 
 /** Flexible runtime descriptor for `predictHlTempoFull(fp128, barFeatures, extraStats)`. */
@@ -286,7 +286,7 @@ function predictCore(fp128: ArrayLike<number>, bio: HlTempoBioStats | null): HlT
     const p = Math.max(0, f(k)) / pcDen;
     ent -= p * Math.log2(Math.max(1e-6, p));
   }
-  const chrom = clamp(ent / 3.58496 - 0.80, -0.25, 0.20);
+  const chrom = clamp(ent / 3.58496 - 0.8, -0.25, 0.2);
 
   // 2. Biomechanical scale, Concert Duration, meter & texture
   const ioiS = clamp(Math.expm1(clamp(1.4 * (f(17) + f(18)), -1, 3)), 0.06, 0.85);
@@ -304,20 +304,19 @@ function predictCore(fp128: ArrayLike<number>, bio: HlTempoBioStats | null): HlT
   const op75 = clamp(Math.expm1(clamp(4.0 * f(96), 0, 6)) / blq, 0.6, 12.0);
   const np75 = clamp(Math.expm1(clamp(4.5 * f(95), 0, 6)) / blq, 0.8, 24.0);
   let chd3 = clamp((Math.expm1(clamp(2.5 * f(29), 0, 4)) - 1.5) / 2.5, 0, 1);
-  const waltz =
-    blq >= 2.7 && blq <= 3.3 && isC < 0.5 ? clamp(1 - 4 * (d32 + d16), 0, 1) * 0.4 : 0;
+  const waltz = blq >= 2.7 && blq <= 3.3 && isC < 0.5 ? clamp(1 - 4 * (d32 + d16), 0, 1) * 0.4 : 0;
   const leg = g(28, -0.55, 0.55);
   const hireg = 0.35 * Math.tanh(g(14, 0, 1) / 0.35);
   const dp90 = g(105, -0.9, 0.9);
   const sky = g(34, 0, 1);
   const bopen = g(113, 0, 1);
-  const sioi = g(82, 0, 0.50);
+  const sioi = g(82, 0, 0.5);
 
   // 3. Tempo-word directive & marked-vs-unmarked damping
   const tw = g(47, -1, 1);
   let htw = clamp(clamp(Math.abs(tw) / 0.12, 0, 1) * clamp(Math.abs(tw) / 0.16, 0, 1), 0, 1);
   const ud = 1.0 - 0.42 * htw;
-  const twd = tw >= -0.70 ? tw : -0.70 + 0.45 * (tw + 0.70);
+  const twd = tw >= -0.7 ? tw : -0.7 + 0.45 * (tw + 0.7);
   const lIoi = Math.log2(ioiS / 0.32);
   const lDur = Math.log2(durM / 0.25);
   const lOp75 = Math.log2(op75 / 3.0);
@@ -384,18 +383,18 @@ function predictCore(fp128: ArrayLike<number>, bio: HlTempoBioStats | null): HlT
   if (bio !== null) {
     op90 = clamp(san(bio.barOnsetsPerQP90), 0.8, 14.0);
     const chd3B = clamp(san(bio.chordalGe3Frac), 0, 1);
-    const twB = 0.45 * san(bio.twMed) + 0.30 * san(bio.twOpening) + 0.25 * san(bio.twP90);
+    const twB = 0.45 * san(bio.twMed) + 0.3 * san(bio.twOpening) + 0.25 * san(bio.twP90);
     const spB =
       clamp((1.85 - san(bio.barOnsetsPerQP75)) * 0.7, 0, 1) *
       clamp((san(bio.ioiP50) - 0.65) * 2.2, 0, 1);
-    const di05 = Math.log2(clamp(san(bio.ioiP05), 0.04, 0.70) / ioiS);
+    const di05 = Math.log2(clamp(san(bio.ioiP05), 0.04, 0.7) / ioiS);
     const ddp = clamp(san(bio.dynP90), -0.9, 0.9) - dp90;
     if (isPop) {
       mu += 0.043 * di05 - 0.119 * spB + 0.083 * ddp;
     } else {
       mu +=
         0.058 * di05 +
-        0.024 * Math.log2(clamp(san(bio.durP10), 0.04, 0.90) / durM) -
+        0.024 * Math.log2(clamp(san(bio.durP10), 0.04, 0.9) / durM) -
         0.108 * (chd3B - chd3) +
         0.428 * clamp(twB - tw, -0.8, 0.8) -
         0.546 * cla * (clamp(san(bio.veryFastIoiFrac), 0, 1) - d32) +
@@ -407,17 +406,15 @@ function predictCore(fp128: ArrayLike<number>, bio: HlTempoBioStats | null): HlT
 
   // 5. Biomechanical speed ceiling + 93%-conformal analytical sigma
   const ceil = Math.log2(
-    (60.0 * (isPop ? 9.0 : 15.0 * (1.0 - 0.35 * chd3)) / Math.max(1.5, op90)) / 100.0,
+    (60.0 * (isPop ? 9.0 : 15.0 * (1.0 - 0.35 * chd3))) / Math.max(1.5, op90) / 100.0,
   );
   mu = clamp(mu - 0.35 * Math.max(0.0, mu - ceil), -1.95, 1.55);
-  const muR = isPop
-    ? -0.52 + 0.70 * lIoi + 0.42 * lNb
-    : 0.08 + 0.30 * lIoi - 0.30 * lNp75 + 0.20 * lNb;
+  const muR = isPop ? -0.52 + 0.7 * lIoi + 0.42 * lNb : 0.08 + 0.3 * lIoi - 0.3 * lNp75 + 0.2 * lNb;
   const sig = clamp(
-    (isPop ? 0.185 : htw > 0.35 ? 0.265 : 0.380) +
+    (isPop ? 0.185 : htw > 0.35 ? 0.265 : 0.38) +
       0.085 * clamp(Math.abs(mu - muR), 0, 1.2) +
       0.068 * clamp((36.0 - nb) / 32.0, 0, 1) +
-      0.040 * clamp(Math.abs(mu) - 0.5, 0, 1),
+      0.04 * clamp(Math.abs(mu) - 0.5, 0, 1),
     0.18,
     0.68,
   );

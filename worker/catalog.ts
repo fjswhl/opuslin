@@ -153,7 +153,10 @@ function writeIsolateCache(
     store.totalBytes = Math.max(0, store.totalBytes - existing.bytes);
   }
   const now = Date.now();
-  if (store.entries.size >= ISOLATE_CACHE_MAX_ENTRIES || store.totalBytes + bytes > ISOLATE_CACHE_MAX_BYTES) {
+  if (
+    store.entries.size >= ISOLATE_CACHE_MAX_ENTRIES ||
+    store.totalBytes + bytes > ISOLATE_CACHE_MAX_BYTES
+  ) {
     for (const [k, v] of store.entries) {
       if (now >= v.expires) {
         store.entries.delete(k);
@@ -162,7 +165,8 @@ function writeIsolateCache(
     }
     while (
       store.entries.size > 0 &&
-      (store.entries.size >= ISOLATE_CACHE_MAX_ENTRIES || store.totalBytes + bytes > ISOLATE_CACHE_MAX_BYTES)
+      (store.entries.size >= ISOLATE_CACHE_MAX_ENTRIES ||
+        store.totalBytes + bytes > ISOLATE_CACHE_MAX_BYTES)
     ) {
       const oldestKey = store.entries.keys().next().value;
       if (oldestKey === undefined) break;
@@ -300,8 +304,7 @@ async function catalogFile(
   ifNoneMatch: string | null,
 ): Promise<{ response: Response; cacheable: boolean }> {
   const match = /^[a-f0-9]{64}\.([a-z0-9]+)$/.exec(name);
-  if (!match || !Object.hasOwn(formats, match[1]))
-    return { response: missing(), cacheable: false };
+  if (!match || !Object.hasOwn(formats, match[1])) return { response: missing(), cacheable: false };
   const ext = match[1];
   const etag = '"' + name.split('.')[0] + '"';
   const fileCacheControl = BINARY_SCORE_EXTENSIONS.has(ext)
@@ -328,9 +331,7 @@ async function catalogFile(
   if (!object) return { response: missing(), cacheable: false };
   const compressed = key.endsWith('.gz');
   const response = new Response(
-    compressed
-      ? object.body.pipeThrough(new DecompressionStream('gzip'))
-      : object.body,
+    compressed ? object.body.pipeThrough(new DecompressionStream('gzip')) : object.body,
     {
       headers: {
         'content-type': formats[ext as keyof typeof formats],
@@ -404,15 +405,13 @@ async function precompiledFile(
 async function readCatalog(url: URL, env: CatalogEnv) {
   const path = url.pathname;
   if (path.startsWith('/presets/')) {
-    let file;
+    let file: string;
     try {
       file = decodeURIComponent(path.slice(9));
     } catch {
       return invalid();
     }
-    const name = await env.CATALOG.prepare(
-      'SELECT object_name FROM catalog_files WHERE path=?',
-    )
+    const name = await env.CATALOG.prepare('SELECT object_name FROM catalog_files WHERE path=?')
       .bind(file)
       .first<string>('object_name');
     return name
@@ -447,8 +446,7 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     const requested = url.searchParams.get('composer');
     const composer = requested === null ? null : catalogComposer(requested);
     const after = url.searchParams.get('after') ?? '';
-    if (!composer || composer.length > 160 || after.length > 240)
-      return invalid();
+    if (!composer || composer.length > 160 || after.length > 240) return invalid();
     const { results } = await env.CATALOG.prepare(
       'SELECT collection,pieces FROM catalog_collections WHERE composer=? AND collection>? ORDER BY collection LIMIT 101',
     )
@@ -536,11 +534,7 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     return json(payload, true);
   }
   if (path === '/api/catalog/scores') {
-    const after = pageNumber(
-      url.searchParams.get('after'),
-      0,
-      Number.MAX_SAFE_INTEGER,
-    );
+    const after = pageNumber(url.searchParams.get('after'), 0, Number.MAX_SAFE_INTEGER);
     const limit = pageNumber(url.searchParams.get('limit'), 48, 64);
     const requested = url.searchParams.get('composer');
     const composer = requested === null ? null : catalogComposer(requested);
@@ -551,10 +545,7 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     )
       return invalid();
     const collection = url.searchParams.get('collection');
-    if (
-      collection !== null &&
-      (!composer || !collection || collection.length > 240)
-    )
+    if (collection !== null && (!composer || !collection || collection.length > 240))
       return invalid();
     const selected: Selections = {};
     for (const dimension of dimensions) {
@@ -587,32 +578,26 @@ async function readCatalog(url: URL, env: CatalogEnv) {
         ).bind(composer, collection, after, limit + 1)
       : composer
         ? env.CATALOG.prepare(
-            selectScore +
-              ' WHERE s.composer=? AND s.number>? ORDER BY s.number LIMIT ?',
+            selectScore + ' WHERE s.composer=? AND s.number>? ORDER BY s.number LIMIT ?',
           ).bind(composer, after, limit + 1)
-        : env.CATALOG.prepare(
-            selectScore + ' WHERE s.number>? ORDER BY s.number LIMIT ?',
-          ).bind(after, limit + 1);
+        : env.CATALOG.prepare(selectScore + ' WHERE s.number>? ORDER BY s.number LIMIT ?').bind(
+            after,
+            limit + 1,
+          );
     const { results } = await query.all<ScoreRow>();
     return json({
       items: results.slice(0, limit).map(score),
       next: results.length > limit ? results[limit - 1].number : null,
     });
   }
-  const match = /^\/api\/catalog\/scores\/([a-z0-9][a-z0-9_-]{0,95})$/.exec(
-    path,
-  );
+  const match = /^\/api\/catalog\/scores\/([a-z0-9][a-z0-9_-]{0,95})$/.exec(path);
   if (!match) return missing();
   const row = await env.CATALOG.prepare(selectScore + ' WHERE s.id=?')
     .bind(match[1])
     .first<ScoreRow>();
   return row ? json(score(row)) : missing();
 }
-export async function catalogApi(
-  request: Request,
-  env: CatalogEnv,
-  ctx: ExecutionContext,
-) {
+export async function catalogApi(request: Request, env: CatalogEnv, ctx: ExecutionContext) {
   if (!['HEAD', 'GET'].includes(request.method))
     return new Response(null, { status: 405, headers: { allow: 'GET, HEAD', ...errorHeaders } });
   const url = new URL(request.url);
@@ -657,7 +642,8 @@ export async function catalogApi(
     if (param === 'after') {
       if (url.pathname === '/api/catalog/scores' && val === '0') continue;
       if (
-        (url.pathname === '/api/catalog/composers' || url.pathname === '/api/catalog/collections') &&
+        (url.pathname === '/api/catalog/composers' ||
+          url.pathname === '/api/catalog/collections') &&
         val === ''
       )
         continue;
@@ -716,10 +702,7 @@ export async function catalogApi(
         ? new Response(null, { status: 404, headers: errorHeaders })
         : missing();
     }
-    if (
-      precompiledArtifact.ext === 'br' &&
-      !acceptsBrotli(clientAcceptEncoding(request))
-    ) {
+    if (precompiledArtifact.ext === 'br' && !acceptsBrotli(clientAcceptEncoding(request))) {
       return notAcceptable(request.method === 'HEAD');
     }
   }
@@ -758,11 +741,7 @@ export async function catalogApi(
       response = file.response;
       cacheable = file.cacheable;
     } else if (precompiledArtifact) {
-      const artifact = await precompiledFile(
-        precompiledArtifact,
-        env.BIG_FILES,
-        ifNoneMatch,
-      );
+      const artifact = await precompiledFile(precompiledArtifact, env.BIG_FILES, ifNoneMatch);
       response = artifact.response;
       cacheable = artifact.cacheable;
     } else {

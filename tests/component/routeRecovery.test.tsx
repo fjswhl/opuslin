@@ -91,7 +91,9 @@ describe('routePage stale-chunk recovery and retry', () => {
     const Panel = lazyWithRecovery(async () => {
       attempts++;
       if (attempts === 1) {
-        throw new TypeError('Failed to fetch dynamically imported module: /assets/SheetMusicPanel-old.js');
+        throw new TypeError(
+          'Failed to fetch dynamically imported module: /assets/SheetMusicPanel-old.js',
+        );
       }
       return {
         default: function RecoveredPanel({ label }: { label: string }) {

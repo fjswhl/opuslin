@@ -34,7 +34,8 @@ const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const VALID_KINDS = new Set(['cycle', 'album']);
 
 const sqlStr = (value) => "'" + String(value ?? '').replaceAll("'", "''") + "'";
-const sqlInt = (value) => (value === undefined || value === null ? 'NULL' : String(Math.trunc(Number(value))));
+const sqlInt = (value) =>
+  value === undefined || value === null ? 'NULL' : String(Math.trunc(Number(value)));
 
 if (opts['generate-search-migration']) {
   const playlists = JSON.parse(readFileSync(opts['playlists-input'], 'utf8'));

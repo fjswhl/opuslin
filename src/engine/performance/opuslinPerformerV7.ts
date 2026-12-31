@@ -30,7 +30,8 @@ export const OPUSLIN_V7_MACRO_RAW_DIM = OPUSLIN_V7_MACRO_DIM + OPUSLIN_V7_BAR_TA
 export const OPUSLIN_V7_MACRO_COND_DIM = OPUSLIN_V7_MACRO_DIM + 4 * OPUSLIN_V7_BAR_TARGET_DIM + 8; // 304
 export const OPUSLIN_V7_PHRASE_DIM = 256;
 export const OPUSLIN_V7_PHRASE_TARGET_DIM = 6;
-export const OPUSLIN_V7_PHRASE_COND_DIM = OPUSLIN_V7_PHRASE_DIM + 4 * OPUSLIN_V7_PHRASE_TARGET_DIM + 8; // 288
+export const OPUSLIN_V7_PHRASE_COND_DIM =
+  OPUSLIN_V7_PHRASE_DIM + 4 * OPUSLIN_V7_PHRASE_TARGET_DIM + 8; // 288
 export const OPUSLIN_V7_ENC_DIM = 384;
 export const OPUSLIN_V7_TARGET_DIM = 12;
 export const OPUSLIN_V7_STYLE_DIM = 32;
@@ -43,7 +44,7 @@ export const buildOpuslinV7Windows = buildOpuslinV6Windows;
 export const buildWindowPhraseInputsV7 = buildWindowPhraseInputsV6;
 export const finalizeOpuslinV7Pedals = finalizeOpuslinV6Pedals;
 
-const DISSONANCE_W = [0.0, 1.0, 0.35, 0.0, 0.0, 0.12, 0.70, 0.0, 0.0, 0.0, 0.30, 1.0] as const;
+const DISSONANCE_W = [0.0, 1.0, 0.35, 0.0, 0.0, 0.12, 0.7, 0.0, 0.0, 0.0, 0.3, 1.0] as const;
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -59,13 +60,13 @@ function percentileSorted(sorted: Float32Array, pct: number): number {
 }
 
 export interface ExtractedOpuslinV7 {
-  features: Float32Array;     // [N * 128]
-  barFeatures: Float32Array;  // [nBars * 80]
-  noteBarIdx: Int16Array;     // [N]
-  barFirstOcc: Int16Array;    // [nBars]
-  phraseId: Int16Array;       // [N]
+  features: Float32Array; // [N * 128]
+  barFeatures: Float32Array; // [nBars * 80]
+  noteBarIdx: Int16Array; // [N]
+  barFirstOcc: Int16Array; // [nBars]
+  phraseId: Int16Array; // [N]
   nBars: number;
-  gid: Int32Array;            // [N]
+  gid: Int32Array; // [N]
   spans: Array<[number, number]>;
 }
 
@@ -103,7 +104,16 @@ export function extractOpuslinV7Features(score: ModelScore): ExtractedOpuslinV7 
     );
   }
   if (n === 0 || nBars === 0) {
-    return { features: f128, barFeatures: bf80, noteBarIdx, barFirstOcc, phraseId, nBars, gid, spans };
+    return {
+      features: f128,
+      barFeatures: bf80,
+      noteBarIdx,
+      barFirstOcc,
+      phraseId,
+      nBars,
+      gid,
+      spans,
+    };
   }
 
   const F = OPUSLIN_V7_FEATURE_DIM;
@@ -207,7 +217,9 @@ export function extractOpuslinV7Features(score: ModelScore): ExtractedOpuslinV7 
   const ringPc = new Float32Array(12);
   const curC = new Float32Array(12);
   const curPcSeen = new Uint8Array(12);
-  let ringBass = 0, ringMid = 0, ringTreb = 0;
+  let ringBass = 0,
+    ringMid = 0,
+    ringTreb = 0;
 
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
@@ -232,7 +244,9 @@ export function extractOpuslinV7Features(score: ModelScore): ExtractedOpuslinV7 
       curPcSeen[pClass] = 1;
     }
 
-    let dot = 0, nCur = 0, nCtx = 0;
+    let dot = 0,
+      nCur = 0,
+      nCtx = 0;
     for (let k = 0; k < 12; k++) {
       dot += curC[k] * ctxChroma[k];
       nCur += curC[k] * curC[k];
@@ -252,7 +266,7 @@ export function extractOpuslinV7Features(score: ModelScore): ExtractedOpuslinV7 
         if (!curPcSeen[pNew]) continue;
         for (let pOld = 0; pOld < 12; pOld++) {
           if (ringPc[pOld] > 0.02) {
-            clash += ringPc[pOld] * DISSONANCE_W[((pNew - pOld) % 12 + 12) % 12];
+            clash += ringPc[pOld] * DISSONANCE_W[(((pNew - pOld) % 12) + 12) % 12];
           }
         }
       }
@@ -290,10 +304,13 @@ export function extractOpuslinV7Features(score: ModelScore): ExtractedOpuslinV7 
     const inSlur = Math.max(f128[fOff + 52], f128[fOff + 53]);
     const slurEnd = f128[fOff + 54];
     const isBaroqueOrCls = Math.max(f128[fOff + 63], f128[fOff + 64]);
-    const fastNote = durQ[i] <= 0.30 ? 1.0 : 0.0;
+    const fastNote = durQ[i] <= 0.3 ? 1.0 : 0.0;
     f128[fOff + 124] = clamp(
-      0.45 * isStacc + 0.30 * isBaroqueOrCls * (1.0 - 0.5 * inSlur) + 0.25 * fastNote * (1.0 - inSlur),
-      0, 1,
+      0.45 * isStacc +
+        0.3 * isBaroqueOrCls * (1.0 - 0.5 * inSlur) +
+        0.25 * fastNote * (1.0 - inSlur),
+      0,
+      1,
     );
 
     const follRestNorm = clamp(f128[fOff + 61] * 2.8, 0, 1);
@@ -305,7 +322,8 @@ export function extractOpuslinV7Features(score: ModelScore): ExtractedOpuslinV7 
         0.75 * follRestNorm,
         0.55 * slurEnd,
       ),
-      0, 1,
+      0,
+      1,
     );
     bndStr[i] = bs;
     f128[fOff + 125] = bs;
@@ -483,15 +501,24 @@ export function extractOpuslinV7Features(score: ModelScore): ExtractedOpuslinV7 
 
   for (let i = 0; i < f128.length; i++) if (!Number.isFinite(f128[i])) f128[i] = 0;
   for (let i = 0; i < bf80.length; i++) if (!Number.isFinite(bf80[i])) bf80[i] = 0;
-  return { features: f128, barFeatures: bf80, noteBarIdx, barFirstOcc, phraseId, nBars, gid, spans };
+  return {
+    features: f128,
+    barFeatures: bf80,
+    noteBarIdx,
+    barFirstOcc,
+    phraseId,
+    nBars,
+    gid,
+    spans,
+  };
 }
 
 /**
  * Exact 1:1 TypeScript mirror of `model_v7.py:gather_note_macro_v7` (`[L, 304]`).
  */
 export function gatherWindowNoteMacroV7(
-  barCtx: Float32Array,     // [nBars * 256]
-  macroPlan: Float32Array,  // [nBars * 10]
+  barCtx: Float32Array, // [nBars * 256]
+  macroPlan: Float32Array, // [nBars * 10]
   noteBarIdx: Int16Array,
   barFirstOcc: Int16Array,
   start: number,

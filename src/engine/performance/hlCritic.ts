@@ -236,10 +236,11 @@ export function scoreCandidatesHlCritic(
   let T = 0;
   if (isFlatTyped(candPlans)) {
     const bfInferredT = isFlatTyped(beatFeatures)
-      ? (beatFeatDimDefault > 0 ? Math.floor(beatFeatures.length / beatFeatDimDefault) : 0)
+      ? beatFeatDimDefault > 0
+        ? Math.floor(beatFeatures.length / beatFeatDimDefault)
+        : 0
       : beatFeatures.length;
-    const inferredT =
-      options.numBeats ?? (bfInferredT > 0 ? bfInferredT : beatBarIdx.length);
+    const inferredT = options.numBeats ?? (bfInferredT > 0 ? bfInferredT : beatBarIdx.length);
     T = Math.max(0, Math.trunc(inferredT));
     if (options.numCandidates !== undefined) {
       C = Math.max(0, Math.trunc(options.numCandidates));
@@ -312,7 +313,9 @@ export function scoreCandidatesHlCritic(
       ? beatFeatures[0].length
       : 0;
   const bfRows = bfIsFlat
-    ? (bfDim > 0 ? Math.floor(beatFeatures.length / bfDim) : 0)
+    ? bfDim > 0
+      ? Math.floor(beatFeatures.length / bfDim)
+      : 0
     : beatFeatures.length;
   const readBf = (t: number, col: number): number => {
     if (t < 0 || t >= bfRows || col < 0 || col >= bfDim) return 0;
@@ -381,8 +384,8 @@ export function scoreCandidatesHlCritic(
   const sTdcEq = new Float64Array(C);
   for (let c = 0; c < C; c++) {
     const z = zTdc[c];
-    const pHi = Math.max(0, z - 0.20);
-    const pLo = Math.max(0, -1.30 - z);
+    const pHi = Math.max(0, z - 0.2);
+    const pLo = Math.max(0, -1.3 - z);
     sTdcEq[c] = -Math.abs(z + 0.35) - 0.45 * pHi * pHi - 0.25 * pLo * pLo;
   }
 
@@ -497,9 +500,7 @@ export function scoreCandidatesHlCritic(
     for (let b = 0; b < nB; b++) {
       const bo = bOrig[b];
       const w = Math.fround(
-        1.0 +
-          (readBarF(bo, 104) >= 0.85 ? 1.4 : 0) +
-          (readBarF(bo, 105) >= 0.85 ? 1.4 : 0),
+        1.0 + (readBarF(bo, 104) >= 0.85 ? 1.4 : 0) + (readBarF(bo, 105) >= 0.85 ? 1.4 : 0),
       );
       wBr[b] = w;
       wBrSum += w;
@@ -688,7 +689,7 @@ export function scoreCandidatesHlCritic(
       0.16 * zAgBr[c] +
       0.22 * zAmp[c] +
       0.15 * zSpike[c] +
-      0.10 * zSpline[c] -
+      0.1 * zSpline[c] -
       satPen[c];
     const clean = Number.isFinite(raw) ? raw : 0;
     scoresF64[c] = clean;

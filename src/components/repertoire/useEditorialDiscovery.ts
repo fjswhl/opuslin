@@ -190,6 +190,7 @@ export function useCuratedSets(query?: CuratedSetListQuery): CuratedListState<Cu
   }, []);
 
   useEffect(() => {
+    void attempt;
     const abort = new AbortController();
     setLoading(true);
     setError(false);
@@ -242,6 +243,7 @@ export function useCuratedGuides(
   }, []);
 
   useEffect(() => {
+    void attempt;
     const abort = new AbortController();
     setLoading(true);
     setError(false);

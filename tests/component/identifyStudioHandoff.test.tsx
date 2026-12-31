@@ -115,7 +115,9 @@ describe('IdentifyPanel bar-aware Studio handoff', () => {
       });
     });
 
-    const primaryStudioBtn = await screen.findByRole('button', { name: /在演奏室试听 · 第 24 小节/ });
+    const primaryStudioBtn = await screen.findByRole('button', {
+      name: /在演奏室试听 · 第 24 小节/,
+    });
     await user.click(primaryStudioBtn);
 
     expect(openInStudio).toHaveBeenCalledWith('chopin_nocturne_9_2', 24);

@@ -65,10 +65,20 @@ function buildSyntheticOsf2(): Uint8Array<ArrayBuffer> {
     for (const kind of ['ih', 'hh'] as const) {
       const q = new Int8Array(768 * 256);
       for (let i = 0; i < q.length; i++) q[i] = Math.round(rand() * 80);
-      tensors.push({ name: `${prefix}.w_${kind}`, dtype: 1, dims: [768, 256], data: new Uint8Array(q.buffer) });
+      tensors.push({
+        name: `${prefix}.w_${kind}`,
+        dtype: 1,
+        dims: [768, 256],
+        data: new Uint8Array(q.buffer),
+      });
       const s = new Float32Array(768);
       for (let i = 0; i < 768; i++) s[i] = 0.0012 * (0.5 + 0.5 * Math.abs(rand()));
-      tensors.push({ name: `${prefix}.s_${kind}`, dtype: 0, dims: [768], data: new Uint8Array(s.buffer) });
+      tensors.push({
+        name: `${prefix}.s_${kind}`,
+        dtype: 0,
+        dims: [768],
+        data: new Uint8Array(s.buffer),
+      });
     }
     addF32(`${prefix}.b`, [4, 256], 0.1);
   };
@@ -131,8 +141,8 @@ function buildSyntheticOsf2(): Uint8Array<ArrayBuffer> {
   const enc = new TextEncoder();
 
   dv.setUint32(0, 0x3246534f, true); // "OSF2"
-  dv.setUint32(4, 1, true);          // version
-  dv.setUint32(8, 0, true);          // flags
+  dv.setUint32(4, 1, true); // version
+  dv.setUint32(8, 0, true); // flags
   dv.setUint32(12, tensors.length, true);
   dv.setUint32(16, 192, true);
   dv.setUint32(20, 96, true);
@@ -226,7 +236,8 @@ describe('StreamCrnnWasm zero-ORT 128-bit SIMD engine', () => {
 
     const runSequence = () => {
       runner.reset();
-      const snapshots: Array<{ on: Float32Array; fr: Float32Array; act: number; h: Float32Array }> = [];
+      const snapshots: Array<{ on: Float32Array; fr: Float32Array; act: number; h: Float32Array }> =
+        [];
       for (let t = 0; t < 6; t++) {
         runner.xFrameView.set(makeFrame(t));
         const res = runner.runStepSync();
@@ -303,9 +314,24 @@ describe('StreamCrnnWasm zero-ORT 128-bit SIMD engine', () => {
       frames: Array<{
         t: number;
         x_frame: [number[], number[]];
-        fp32: { onset_prob: number[]; frame_prob: number[]; activity_prob: number; h_out: number[][] };
-        int8: { onset_prob: number[]; frame_prob: number[]; activity_prob: number; h_out: number[][] };
-        w8a16: { onset_prob: number[]; frame_prob: number[]; activity_prob: number; h_out: number[][] };
+        fp32: {
+          onset_prob: number[];
+          frame_prob: number[];
+          activity_prob: number;
+          h_out: number[][];
+        };
+        int8: {
+          onset_prob: number[];
+          frame_prob: number[];
+          activity_prob: number;
+          h_out: number[][];
+        };
+        w8a16: {
+          onset_prob: number[];
+          frame_prob: number[];
+          activity_prob: number;
+          h_out: number[][];
+        };
       }>;
     };
 
@@ -352,7 +378,10 @@ describe('StreamCrnnWasm zero-ORT 128-bit SIMD engine', () => {
           Math.abs(jOut.frameProb[k] - fr.int8.frame_prob[k]),
         );
       }
-      maxWasmVsW8a16 = Math.max(maxWasmVsW8a16, Math.abs(wOut.activityProb - fr.w8a16.activity_prob));
+      maxWasmVsW8a16 = Math.max(
+        maxWasmVsW8a16,
+        Math.abs(wOut.activityProb - fr.w8a16.activity_prob),
+      );
       maxWasmVsInt8 = Math.max(maxWasmVsInt8, Math.abs(wOut.activityProb - fr.int8.activity_prob));
       maxWasmVsFp32 = Math.max(maxWasmVsFp32, Math.abs(wOut.activityProb - fr.fp32.activity_prob));
       maxJsVsInt8 = Math.max(maxJsVsInt8, Math.abs(jOut.activityProb - fr.int8.activity_prob));
@@ -395,7 +424,9 @@ describe('StreamCrnnWasm zero-ORT 128-bit SIMD engine', () => {
 
   it('validates OSF2 magic before caching, falls back on SPA 200 HTML, and evicts poisoned Cache API entries', async () => {
     const validBytes = buildSyntheticOsf2();
-    const htmlBytes = new TextEncoder().encode('<!doctype html><html><body>SPA fallback</body></html>');
+    const htmlBytes = new TextEncoder().encode(
+      '<!doctype html><html><body>SPA fallback</body></html>',
+    );
 
     const store = new Map<string, Response>();
     const deleted: string[] = [];
@@ -461,7 +492,9 @@ describe('StreamCrnnWasm zero-ORT 128-bit SIMD engine', () => {
       // Case 3: Both remote & local return 200 OK HTML -> rejects WITHOUT poisoning Cache API
       const badUrl = 'https://cdn.example.test/models/score_follow_stream.bin?rev=bad';
       putKeys.length = 0;
-      globalThis.fetch = vi.fn(async () => new Response(htmlBytes, { status: 200 })) as unknown as typeof fetch;
+      globalThis.fetch = vi.fn(
+        async () => new Response(htmlBytes, { status: 200 }),
+      ) as unknown as typeof fetch;
       await expect(createWebNeuralStepRunner(badUrl)).rejects.toThrow(/OSF2/);
       expect(putKeys).toEqual([]);
       expect(store.has(badUrl)).toBe(false);

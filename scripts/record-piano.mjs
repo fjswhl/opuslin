@@ -7,7 +7,8 @@ import { smoothPianoSoundBank } from '../src/engine/soundBankSmoothing.ts';
 
 const font = JSON.parse(await readFile('src/engine/assetSources.json')).abbey;
 const sf = await readFile('public' + font.path);
-if (createHash('md5').update(sf).digest('hex') !== font.revision) throw Error('Run npm run setup:soundfonts');
+if (createHash('md5').update(sf).digest('hex') !== font.revision)
+  throw Error('Run npm run setup:soundfonts');
 export const piano = SoundBankLoader.fromArrayBuffer(Uint8Array.from(sf).buffer);
 smoothPianoSoundBank(piano);
 export const rate = 44100;
@@ -58,7 +59,7 @@ export function createUnaCordaVelvetShaper(sampleRate = rate) {
         if (env > 0.002) {
           lpL += alpha * (xL - lpL);
           lpR += alpha * (xR - lpR);
-          const blend = 0.40 * env;
+          const blend = 0.4 * env;
           const trim = 1.0 - 0.13 * env;
           L[offset + i] = (xL + blend * (lpL - xL)) * trim;
           R[offset + i] = (xR + blend * (lpR - xR)) * trim;

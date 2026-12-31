@@ -48,7 +48,8 @@ describe('AccountLibrary PrivateLibrary.refresh()', () => {
     const requestedUrls: string[] = [];
 
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       requestedUrls.push(url);
       if (url === '/api/library') return libraryDeferred.promise;
       if (url === '/api/library/usage') return usageDeferred.promise;

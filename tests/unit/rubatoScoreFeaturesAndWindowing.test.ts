@@ -23,7 +23,10 @@ import {
 } from '../../src/engine/performance/rubatoWindowing';
 import type { InputNote, ModelScore } from '../../src/engine/performance/types';
 
-function makeScore(overrides?: Partial<ModelScore>, noteOverrides?: (i: number) => Partial<InputNote>): ModelScore {
+function makeScore(
+  overrides?: Partial<ModelScore>,
+  noteOverrides?: (i: number) => Partial<InputNote>,
+): ModelScore {
   const notes: InputNote[] = Array.from({ length: 32 }, (_, i) => {
     const bar = Math.floor(i / 4);
     const quarter = i;
@@ -94,33 +97,30 @@ describe('Shared Rubato score features, windowing, pedal guards, and LilyPond ex
   });
 
   it('extracts finite 112-dim v6 note & 64-dim bar features, phrase IDs, strips false grace slurs, and builds phrase pooling inputs', () => {
-    const score = makeScore(
-      { composer: 'Frédéric Chopin' },
-      (i) => {
-        if (i === 4) {
-          return {
-            quarter: 3.88,
-            length: 0.12,
-            s: 1.94,
-            d: 0.06,
-            p: 74,
-            notation: [0, 0, 0, 0, 0, 0, 0, 0, 1],
-            slurBeam: [1, 0, 0, 0, 0, 0],
-          };
-        }
-        if (i === 5) {
-          return {
-            quarter: 4.0,
-            length: 1.0,
-            s: 2.0,
-            d: 0.5,
-            p: 72,
-            slurBeam: [0, 0, 1, 0, 0, 0],
-          };
-        }
-        return {};
-      },
-    );
+    const score = makeScore({ composer: 'Frédéric Chopin' }, (i) => {
+      if (i === 4) {
+        return {
+          quarter: 3.88,
+          length: 0.12,
+          s: 1.94,
+          d: 0.06,
+          p: 74,
+          notation: [0, 0, 0, 0, 0, 0, 0, 0, 1],
+          slurBeam: [1, 0, 0, 0, 0, 0],
+        };
+      }
+      if (i === 5) {
+        return {
+          quarter: 4.0,
+          length: 1.0,
+          s: 2.0,
+          d: 0.5,
+          p: 72,
+          slurBeam: [0, 0, 1, 0, 0, 0],
+        };
+      }
+      return {};
+    });
 
     const ext = extractOpuslinV6Features(score);
     expect(ext.features.length).toBe(32 * OPUSLIN_V6_FEATURE_DIM);
@@ -193,7 +193,10 @@ describe('Shared Rubato score features, windowing, pedal guards, and LilyPond ex
     expect(buildOpuslinV6Windows(1024)).toEqual([[0, 1024]]);
 
     // Long pieces start with fast 512-note Window 0, then 1,024-note windows with 256-note overlap
-    expect(buildOpuslinV6Windows(1025)).toEqual([[0, 512], [256, 1025]]);
+    expect(buildOpuslinV6Windows(1025)).toEqual([
+      [0, 512],
+      [256, 1025],
+    ]);
     const m3 = buildOpuslinV6Windows(6352);
     expect(m3[0]).toEqual([0, 512]);
     expect(m3[1]).toEqual([256, 1280]);
@@ -217,12 +220,17 @@ describe('Shared Rubato score features, windowing, pedal guards, and LilyPond ex
     const graceTick = Math.round(0.8875 * ppq);
     const graceDur = Math.round(0.1125 * ppq);
     tr.addNote({ midi: 74, ticks: graceTick, durationTicks: graceDur, velocity: 0.7 }); // idx 0: short grace
-    tr.addNote({ midi: 72, ticks: 1 * ppq, durationTicks: ppq, velocity: 0.75 });       // idx 1: principal
-    tr.addNote({ midi: 74, ticks: 2 * ppq, durationTicks: ppq / 2, velocity: 0.75 });   // idx 2: slur+beam start
+    tr.addNote({ midi: 72, ticks: 1 * ppq, durationTicks: ppq, velocity: 0.75 }); // idx 1: principal
+    tr.addNote({ midi: 74, ticks: 2 * ppq, durationTicks: ppq / 2, velocity: 0.75 }); // idx 2: slur+beam start
     tr.addNote({ midi: 76, ticks: 2.5 * ppq, durationTicks: ppq / 2, velocity: 0.75 }); // idx 3: slur+beam interior
-    tr.addNote({ midi: 77, ticks: 3 * ppq, durationTicks: ppq, velocity: 0.75 });       // idx 4: slur+beam end
+    tr.addNote({ midi: 77, ticks: 3 * ppq, durationTicks: ppq, velocity: 0.75 }); // idx 4: slur+beam end
     const heldGraceTick = Math.round(3.945 * ppq);
-    tr.addNote({ midi: 48, ticks: heldGraceTick, durationTicks: Math.round(3.055 * ppq), velocity: 0.7 }); // idx 5: tied bass grace
+    tr.addNote({
+      midi: 48,
+      ticks: heldGraceTick,
+      durationTicks: Math.round(3.055 * ppq),
+      velocity: 0.7,
+    }); // idx 5: tied bass grace
 
     const mom = (ticks: number) => ticks / (ppq * 4);
     const exprText = [
@@ -401,7 +409,13 @@ describe('Shared Rubato score features, windowing, pedal guards, and LilyPond ex
     };
     const twoV5 = extractOpuslinV5Features(twoNoteScore);
     // medDur = 0.5 * (0.25 + 1.75) = 1.0 -> col 41 = log2((dur + 0.05) / (1.0 + 0.05)) / 3
-    expect(twoV5.features[0 * OPUSLIN_V5_FEATURE_DIM + 41]).toBeCloseTo(Math.log2(0.3 / 1.05) / 3.0, 5);
-    expect(twoV5.features[1 * OPUSLIN_V5_FEATURE_DIM + 41]).toBeCloseTo(Math.log2(1.8 / 1.05) / 3.0, 5);
+    expect(twoV5.features[0 * OPUSLIN_V5_FEATURE_DIM + 41]).toBeCloseTo(
+      Math.log2(0.3 / 1.05) / 3.0,
+      5,
+    );
+    expect(twoV5.features[1 * OPUSLIN_V5_FEATURE_DIM + 41]).toBeCloseTo(
+      Math.log2(1.8 / 1.05) / 3.0,
+      5,
+    );
   });
 });

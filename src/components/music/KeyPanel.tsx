@@ -1,12 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from 'radix-ui';
 import { AlertCircle, ArrowLeft, ChevronRight, LoaderCircle, RotateCcw, X } from 'lucide-react';
-import {
-  interval,
-  pitchRange,
-  suggestions,
-  transposeEdition,
-} from '../../engine/transpose';
+import { interval, pitchRange, suggestions, transposeEdition } from '../../engine/transpose';
 import { changedKey, sameChoice, type KeyChoice, type Mode } from '../../engine/modes';
 import { rememberShift, rememberedShift } from '../../store/scoreKeys';
 import { t } from '../../i18n';
@@ -39,7 +34,16 @@ const section = {
   share: '分享调性链接',
 } as const;
 
-export default function KeyPanel({ panel, state, publishableKey, show, score, title, disabled, apply }: KeyControls) {
+export default function KeyPanel({
+  panel,
+  state,
+  publishableKey,
+  show,
+  score,
+  title,
+  disabled,
+  apply,
+}: KeyControls) {
   useEffect(() => {
     void loadExportPanel().catch(() => {});
   }, []);
@@ -52,7 +56,9 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
   const active = changedKey(state);
   const [mode, setMode] = useState<Mode>(() => state.arrangement?.mode ?? originalMode);
   const [smart, setSmart] = useState<boolean>(() => state.arrangement?.smart ?? true);
-  const [remember, setRemember] = useState(() => !active || sameChoice(rememberedShift(identity), state));
+  const [remember, setRemember] = useState(
+    () => !active || sameChoice(rememberedShift(identity), state),
+  );
   const [error, fail] = useState<false | 'range' | 'score'>(false);
   const [working, setWorking] = useState(false);
   const job = useRef<AbortController | null>(null);
@@ -62,7 +68,9 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
     const el = header.current?.closest('.key-panel:not(.key-sheet)');
     if (!el) return;
     // Leave room for the fixed transport when controls or languages change.
-    const observer = new ResizeObserver(() => el.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+    const observer = new ResizeObserver(() =>
+      el.scrollIntoView({ block: 'nearest', behavior: 'instant' }),
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -115,7 +123,8 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
       if (persist !== null) rememberShift(identity, persist ? next : undefined);
       show(null);
     } catch (e) {
-      if (!controller.signal.aborted) fail(e instanceof RangeError && next.arrangement ? 'range' : 'score');
+      if (!controller.signal.aborted)
+        fail(e instanceof RangeError && next.arrangement ? 'range' : 'score');
     } finally {
       job.current = null;
       if (!controller.signal.aborted) setWorking(false);
@@ -128,8 +137,9 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
   const heading = panel === 'key' && !from.known ? t('乐谱移调') : t(section[panel]);
 
   const preference = identity && (
-    <label className="key-remember">
+    <label htmlFor="keyRemember" className="key-remember">
       <Checkbox
+        id="keyRemember"
         checked={remember}
         onChange={(checked) => {
           if (saving) return;
@@ -145,13 +155,24 @@ export default function KeyPanel({ panel, state, publishableKey, show, score, ti
     <>
       <div ref={header} className="key-top">
         {panel !== 'key' && (
-          <Button variant="ghost" size="icon" aria-label={t('返回')} onClick={() => show(back)} disabled={working}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('返回')}
+            onClick={() => show(back)}
+            disabled={working}
+          >
             <ArrowLeft />
           </Button>
         )}
         <Dialog.Title>{heading}</Dialog.Title>
         {panel === 'key' && (
-          <Button variant="ghost" className="my-keys" disabled={saving} onClick={() => show('versions')}>
+          <Button
+            variant="ghost"
+            className="my-keys"
+            disabled={saving}
+            onClick={() => show('versions')}
+          >
             {t('我的版本')}
             <ChevronRight />
           </Button>

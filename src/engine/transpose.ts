@@ -31,7 +31,8 @@ export function pitchRange(original: Edition) {
     low = Math.max(low, 21 - p);
     high = Math.min(high, 108 - p);
   }
-  for (const track of original.piece.scoreMidi.tracks) for (const note of track.notes) include(note.midi);
+  for (const track of original.piece.scoreMidi.tracks)
+    for (const note of track.notes) include(note.midi);
   for (const note of original.performance?.notes ?? []) include(note.p);
   for (const mark of original.piece.ornaments) {
     for (const pitch of [
@@ -62,7 +63,9 @@ export function suggestions(midi: Midi, low: number, high: number) {
   const ordered = choices
     .filter((v) => v.known && v.semitones % 12 !== 0)
     .sort((a, b) => rank(a) - rank(b) || Math.abs(a.key) - Math.abs(b.key));
-  const easiest = ordered.filter((v, i) => ordered.findIndex((k) => k.key === v.key) === i).slice(0, 3);
+  const easiest = ordered
+    .filter((v, i) => ordered.findIndex((k) => k.key === v.key) === i)
+    .slice(0, 3);
   return { choices, easiest };
 }
 
@@ -110,7 +113,12 @@ function shiftXml(text: string, { steps, delta, semitones }: Interval) {
     const letter = step?.textContent?.trim();
     const from = letter?.length === 1 ? letters.indexOf(letter) : -1;
     if (from < 0 || !step) throw Error('Invalid pitch');
-    const { to, carry, diff } = transposeAccidental(from, Number(alter?.textContent ?? 0), steps, semitones);
+    const { to, carry, diff } = transposeAccidental(
+      from,
+      Number(alter?.textContent ?? 0),
+      steps,
+      semitones,
+    );
     if (prefix) step.removeAttribute('text');
     step.textContent = letters[to];
     if (octave) octave.textContent = String(Number(octave.textContent) + carry);
@@ -184,7 +192,8 @@ export async function transposeEdition(
   const midi = original.piece.scoreMidi;
   const { low, high } = pitchRange(original);
   const by = interval(midi, semitones);
-  if (!Number.isInteger(semitones) || semitones < low || semitones > high || !by) throw Error('Unplayable interval');
+  if (!Number.isInteger(semitones) || semitones < low || semitones > high || !by)
+    throw Error('Unplayable interval');
   if (arrangement) {
     const { arrangeEdition } = await import('./modeEdition');
     signal.throwIfAborted();
@@ -207,7 +216,9 @@ export async function transposeEdition(
         track.notes.some((n, j) => {
           const target = notes[j];
           return (
-            target.ticks !== n.ticks || target.durationTicks !== n.durationTicks || target.midi !== n.midi + semitones
+            target.ticks !== n.ticks ||
+            target.durationTicks !== n.durationTicks ||
+            target.midi !== n.midi + semitones
           );
         })
       );

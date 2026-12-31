@@ -9,10 +9,21 @@ import {
   type CacheEligibilityInput,
   type CachedAudioElementLike,
 } from '../engine/audioCache';
-import { mediaSession, type MediaSessionActionHandlers, type MediaSessionMetadataInput } from '../engine/mediaSession';
+import {
+  mediaSession,
+  type MediaSessionActionHandlers,
+  type MediaSessionMetadataInput,
+} from '../engine/mediaSession';
 import { defaultModel } from '../engine/performance/types';
 import { unlockPlayback } from '../engine/playbackContext';
-import { getLocale, isChineseLocale, showsLocalizedComposer, t, useLocale, type MessageKey } from '../i18n';
+import {
+  getLocale,
+  isChineseLocale,
+  showsLocalizedComposer,
+  t,
+  useLocale,
+  type MessageKey,
+} from '../i18n';
 import { trackPlaybackMilestone } from '../lib/analytics';
 import { editorHref, isPublicScoreId } from '../navigation';
 import type { PausedAudioNotice } from '../routeAudioPolicy';
@@ -33,7 +44,12 @@ import {
   setSharedPlaybackRate,
   subscribePlaybackRate,
 } from './playbackRate';
-import { useScoreStore, type AlbumPlayback, type PlaybackMode, type QueueTrack } from './useScoreStore';
+import {
+  useScoreStore,
+  type AlbumPlayback,
+  type PlaybackMode,
+  type QueueTrack,
+} from './useScoreStore';
 
 export type PlaybackBackend = 'cache' | 'live' | 'none';
 export type PromoteReason = 'style' | 'transpose' | 'track' | 'sound' | 'studio' | 'error';
@@ -166,7 +182,9 @@ export function setStandActive(active: boolean): void {
 
 export function dailyFeaturedIndex(): number {
   const d = new Date();
-  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) % albums.length;
+  return (
+    Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) % albums.length
+  );
 }
 
 export function buildFeaturedPicksQueue(): PlaybackQueue {
@@ -174,14 +192,27 @@ export function buildFeaturedPicksQueue(): PlaybackQueue {
     playlistTitle: t('精选演奏'),
     playlistHref: '/picks',
     ids: albums.map((a) => a.score),
-    tracks: albums.map((a) => ({ id: a.score, title: t(a.title), subtitle: `${a.artist} · ${a.opus}` })),
+    tracks: albums.map((a) => ({
+      id: a.score,
+      title: t(a.title),
+      subtitle: `${a.artist} · ${a.opus}`,
+    })),
     continuous: true,
   };
 }
 
 export const queueFromAlbumPlayback = (p?: AlbumPlayback | null): PlaybackQueue | null =>
   p?.ids.length
-    ? { albumId: p.albumId, playlistTitle: p.playlistTitle, playlistHref: p.playlistHref, tracks: p.tracks, ids: p.ids, continuous: p.continuous, shuffleOrder: p.shuffleOrder, daCapo: p.daCapo }
+    ? {
+        albumId: p.albumId,
+        playlistTitle: p.playlistTitle,
+        playlistHref: p.playlistHref,
+        tracks: p.tracks,
+        ids: p.ids,
+        continuous: p.continuous,
+        shuffleOrder: p.shuffleOrder,
+        daCapo: p.daCapo,
+      }
     : null;
 
 function shuffle(ids: readonly string[]): string[] {
@@ -207,7 +238,9 @@ export function stepQueueTrack(
     const order =
       ex && ex.length === n && ex.includes(cur) && ids.every((x) => ex.includes(x))
         ? ex.slice()
-        : ids.includes(cur) ? [cur, ...shuffle(ids.filter((x) => x !== cur))] : shuffle(ids);
+        : ids.includes(cur)
+          ? [cur, ...shuffle(ids.filter((x) => x !== cur))]
+          : shuffle(ids);
     const i = order.indexOf(cur);
     if (dir < 0) return { nextId: order[i > 0 ? i - 1 : n - 1], shuffleOrder: order };
     if (i + 1 < n) return { nextId: order[i + 1], shuffleOrder: order };
@@ -217,7 +250,10 @@ export function stepQueueTrack(
   }
   const i = ids.indexOf(cur);
   if (i < 0) return { nextId: ids[0] };
-  if (dir > 0) return i === n - 1 ? { nextId: ids[0], ...(opts?.daCapo ? { returning: true } : {}) } : { nextId: ids[i + 1] };
+  if (dir > 0)
+    return i === n - 1
+      ? { nextId: ids[0], ...(opts?.daCapo ? { returning: true } : {}) }
+      : { nextId: ids[i + 1] };
   return { nextId: ids[i === 0 ? n - 1 : i - 1] };
 }
 
@@ -243,7 +279,10 @@ export function buildPieceMeta(
     albumId: p?.albumId ?? q?.albumId ?? same?.albumId,
     artworkUrl: p?.artworkUrl ?? getCachedSocialArtwork(scoreId) ?? same?.artworkUrl,
     coverIndex: p?.coverIndex ?? (idx >= 0 ? idx : same?.coverIndex),
-    href: p?.href || same?.href || (source === 'studio' || source === 'shared' ? '/studio' : editorHref(scoreId)),
+    href:
+      p?.href ||
+      same?.href ||
+      (source === 'studio' || source === 'shared' ? '/studio' : editorHref(scoreId)),
     source,
     keyBadge: p?.keyBadge ?? same?.keyBadge,
     trackLabel: p?.trackLabel ?? same?.trackLabel,
@@ -273,7 +312,8 @@ let live: LivePlaybackAdapter | null = null;
 let liveUnsub: (() => void) | null = null;
 let liveLoading: Promise<LivePlaybackAdapter | null> | null = null;
 let scoreTimeFn: ((t: number) => number) | null = null;
-let navFn: ((nextId: string, q: PlaybackQueue, opts: { returning?: boolean }) => void) | null = null;
+let navFn: ((nextId: string, q: PlaybackQueue, opts: { returning?: boolean }) => void) | null =
+  null;
 const clockSubs = new Set<() => void>();
 let playSeq = 0;
 let lastSaveMs = 0;
@@ -281,8 +321,15 @@ let ms30Id: string | null = null;
 let msOwned = false;
 let historyCleared = false;
 
-const notifyClock = () => { for (const fn of clockSubs) try { fn(); } catch {} };
-const setMsState = (s: 'playing' | 'paused') => { if (msOwned) mediaSession.setPlaybackState(OWNER, s); };
+const notifyClock = () => {
+  for (const fn of clockSubs)
+    try {
+      fn();
+    } catch {}
+};
+const setMsState = (s: 'playing' | 'paused') => {
+  if (msOwned) mediaSession.setPlaybackState(OWNER, s);
+};
 const setMsPos = (duration: number, position: number, force = false) => {
   if (msOwned && duration > 0) {
     mediaSession.setPositionState(
@@ -293,19 +340,27 @@ const setMsPos = (duration: number, position: number, force = false) => {
   }
 };
 const startMetric = (src: 'record' | 'score', mode: 'recording' | 'rubato', scoreId: string) => {
-  if (typeof window !== 'undefined') measureStart(src, { mode, isPublic: isPublicScoreId(scoreId), scoreId });
+  if (typeof window !== 'undefined')
+    measureStart(src, { mode, isPublic: isPublicScoreId(scoreId), scoreId });
 };
 
 export function registerLivePlaybackAdapter(adapter: LivePlaybackAdapter | null): void {
   liveUnsub?.();
   liveUnsub = null;
   live = adapter;
-  if (adapter) liveUnsub = adapter.subscribeClock(() => { if (usePlaybackStore.getState().backend === 'live') notifyClock(); });
+  if (adapter)
+    liveUnsub = adapter.subscribeClock(() => {
+      if (usePlaybackStore.getState().backend === 'live') notifyClock();
+    });
 }
 
 export const getLivePlaybackAdapter = () => live;
-export const registerScoreTimeResolver = (fn: ((t: number) => number) | null) => { scoreTimeFn = fn; };
-export const registerQueueNavigationHandler = (fn: typeof navFn) => { navFn = fn; };
+export const registerScoreTimeResolver = (fn: ((t: number) => number) | null) => {
+  scoreTimeFn = fn;
+};
+export const registerQueueNavigationHandler = (fn: typeof navFn) => {
+  navFn = fn;
+};
 export const mountCachedAudio = (el: CachedAudioElementLike | null) => cachedAudio.mount(el);
 
 function prewarmRubatoIfDefault(): void {
@@ -318,17 +373,27 @@ function prewarmRubatoIfDefault(): void {
 
 function ensureLive(): Promise<LivePlaybackAdapter | null> {
   if (live) return Promise.resolve(live);
-  return (liveLoading ??= import('../engine/livePlaybackBridge')
-    .then((m) => { m.ensureLivePlaybackBridge(); return live; })
-    .catch(() => null)
-    .finally(() => { liveLoading = null; }));
+  if (!liveLoading) {
+    liveLoading = import('../engine/livePlaybackBridge')
+      .then((m) => {
+        m.ensureLivePlaybackBridge();
+        return live;
+      })
+      .catch(() => null)
+      .finally(() => {
+        liveLoading = null;
+      });
+  }
+  return liveLoading;
 }
 
 export function getPlaybackTime(): number {
   const { backend, activePiece } = usePlaybackStore.getState();
   if (backend === 'cache') return cachedAudio.getCurrentTime();
   if (backend === 'live') return live?.getCurrentTime() ?? 0;
-  return activePiece && cachedAudio.getActiveScoreId() === activePiece.scoreId ? cachedAudio.getCurrentTime() : 0;
+  return activePiece && cachedAudio.getActiveScoreId() === activePiece.scoreId
+    ? cachedAudio.getCurrentTime()
+    : 0;
 }
 
 export function getPlaybackDuration(): number {
@@ -340,7 +405,11 @@ export function getPlaybackDuration(): number {
 
 export function getPlaybackOriginMs(): number | null {
   const b = usePlaybackStore.getState().backend;
-  return b === 'cache' ? cachedAudio.getPlaybackOriginMs() : b === 'live' ? (live?.getPlaybackOriginMs() ?? null) : null;
+  return b === 'cache'
+    ? cachedAudio.getPlaybackOriginMs()
+    : b === 'live'
+      ? (live?.getPlaybackOriginMs() ?? null)
+      : null;
 }
 
 export function getPlaybackRate(): number {
@@ -349,7 +418,9 @@ export function getPlaybackRate(): number {
 
 export const subscribePlaybackClock = (fn: () => void) => {
   clockSubs.add(fn);
-  return () => { clockSubs.delete(fn); };
+  return () => {
+    clockSubs.delete(fn);
+  };
 };
 
 function buildHandlers(): MediaSessionActionHandlers {
@@ -399,7 +470,15 @@ export function saveActivePosition(force = false): void {
   if (time < 1 && !(dur > 0 && time >= dur - 0.5)) return;
   lastSaveMs = now;
   const next = recordRecentPosition(
-    { scoreId: p.scoreId, title: p.title, titleEn: p.titleEn, artist: p.artist || p.artistEn, opus: p.opus, time, duration: dur > 0 ? dur : undefined },
+    {
+      scoreId: p.scoreId,
+      title: p.title,
+      titleEn: p.titleEn,
+      artist: p.artist || p.artistEn,
+      opus: p.opus,
+      time,
+      duration: dur > 0 ? dur : undefined,
+    },
     st.recent,
   );
   if (force || st.recent[0]?.scoreId !== next[0]?.scoreId || next.length !== st.recent.length) {
@@ -411,37 +490,64 @@ function initState() {
   const recent = readUnifiedRecent();
   const path = typeof location !== 'undefined' ? location.pathname : '/';
   const route = recordRoute(
-    isPlayer(path) ? path : (typeof location !== 'undefined' ? location.hash : ''),
+    isPlayer(path) ? path : typeof location !== 'undefined' ? location.hash : '',
     typeof location !== 'undefined' ? location.search : '',
   );
   if (route.index >= 0) {
     const id = albums[route.index].score;
     const queue = buildFeaturedPicksQueue();
-    return { activePiece: buildPieceMeta(id, undefined, queue), duration: getCachedDuration(id) ?? 0, queue, recent };
+    return {
+      activePiece: buildPieceMeta(id, undefined, queue),
+      duration: getCachedDuration(id) ?? 0,
+      queue,
+      recent,
+    };
   }
   const r = recent[0];
   if (r) {
     const queue = getCachedIndex(r.scoreId) >= 0 ? buildFeaturedPicksQueue() : null;
-    return { activePiece: buildPieceMeta(r.scoreId, r, queue), duration: r.duration ?? getCachedDuration(r.scoreId) ?? 0, queue, recent };
+    return {
+      activePiece: buildPieceMeta(r.scoreId, r, queue),
+      duration: r.duration ?? getCachedDuration(r.scoreId) ?? 0,
+      queue,
+      recent,
+    };
   }
   const id = albums[dailyFeaturedIndex()].score;
   const queue = buildFeaturedPicksQueue();
-  return { activePiece: buildPieceMeta(id, undefined, queue), duration: getCachedDuration(id) ?? 0, queue, recent };
+  return {
+    activePiece: buildPieceMeta(id, undefined, queue),
+    duration: getCachedDuration(id) ?? 0,
+    queue,
+    recent,
+  };
 }
 
 const sameArr = (a?: readonly string[], b?: readonly string[]) =>
   a === b || (Boolean(a && b) && a!.length === b!.length && a!.every((v, i) => v === b![i]));
 
 const sameQueue = (a: PlaybackQueue | null, b: PlaybackQueue | null) =>
-  a === b || (Boolean(a && b) &&
-    a!.albumId === b!.albumId && a!.playlistTitle === b!.playlistTitle && a!.playlistHref === b!.playlistHref &&
-    a!.continuous === b!.continuous && a!.daCapo === b!.daCapo &&
-    sameArr(a!.ids, b!.ids) && sameArr(a!.shuffleOrder, b!.shuffleOrder) &&
+  a === b ||
+  (Boolean(a && b) &&
+    a!.albumId === b!.albumId &&
+    a!.playlistTitle === b!.playlistTitle &&
+    a!.playlistHref === b!.playlistHref &&
+    a!.continuous === b!.continuous &&
+    a!.daCapo === b!.daCapo &&
+    sameArr(a!.ids, b!.ids) &&
+    sameArr(a!.shuffleOrder, b!.shuffleOrder) &&
     (a!.tracks?.length ?? 0) === (b!.tracks?.length ?? 0) &&
-    (!a!.tracks || a!.tracks.every((tr, i) => tr.id === b!.tracks![i].id && tr.title === b!.tracks![i].title && tr.subtitle === b!.tracks![i].subtitle)));
+    (!a!.tracks ||
+      a!.tracks.every(
+        (tr, i) =>
+          tr.id === b!.tracks![i].id &&
+          tr.title === b!.tracks![i].title &&
+          tr.subtitle === b!.tracks![i].subtitle,
+      )));
 
 const samePiece = (a: ActivePieceMeta | null, b: ActivePieceMeta | null) =>
-  a === b || (Boolean(a && b) && (Object.keys(b!) as (keyof ActivePieceMeta)[]).every((k) => a![k] === b![k]));
+  a === b ||
+  (Boolean(a && b) && (Object.keys(b!) as (keyof ActivePieceMeta)[]).every((k) => a![k] === b![k]));
 
 const init = initState();
 
@@ -472,19 +578,43 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     historyCleared = false;
     unlockPlayback();
 
-    const queue = opts?.queue !== undefined ? opts.queue : (prev.queue?.ids.includes(scoreId) ? prev.queue : null);
+    const queue =
+      opts?.queue !== undefined
+        ? opts.queue
+        : prev.queue?.ids.includes(scoreId)
+          ? prev.queue
+          : null;
     const piece = buildPieceMeta(scoreId, opts?.meta, queue, prev.activePiece);
     const same = prev.activePiece?.scoreId === scoreId;
-    const hit = !opts?.forceLive && opts?.startAtMeasure === undefined && isCacheEligibleWithStoredPrefs(scoreId, opts?.eligibility);
+    const hit =
+      !opts?.forceLive &&
+      opts?.startAtMeasure === undefined &&
+      isCacheEligibleWithStoredPrefs(scoreId, opts?.eligibility);
 
-    if (!same) { saveActivePosition(true); ms30Id = null; }
+    if (!same) {
+      saveActivePosition(true);
+      ms30Id = null;
+    }
 
     if (hit) {
       if (prev.backend === 'live') live?.cancelPendingLoad?.();
       const duration = getCachedDuration(scoreId) ?? 0;
-      const startSec = opts?.startAtPlaybackTime ?? (same && prev.backend === 'cache' ? undefined : (getSavedPosition(scoreId, prev.recent) ?? 0));
+      const startSec =
+        opts?.startAtPlaybackTime ??
+        (same && prev.backend === 'cache'
+          ? undefined
+          : (getSavedPosition(scoreId, prev.recent) ?? 0));
       startMetric('record', 'recording', scoreId);
-      set({ activePiece: piece, backend: 'cache', playing: true, waiting: true, failed: false, errorMsg: '', duration, queue });
+      set({
+        activePiece: piece,
+        backend: 'cache',
+        playing: true,
+        waiting: true,
+        failed: false,
+        errorMsg: '',
+        duration,
+        queue,
+      });
       // Start cached <audio> BEFORE stopping Web Audio / keepalive so Safari never sees a 0-active-audio gap.
       void cachedAudio.play(scoreId, startSec);
       if (prev.backend === 'live') live?.stop(false);
@@ -496,7 +626,11 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
           .then(([s, c]) => s.loadCachedSyncData(scoreId).then((d) => ({ d, c })))
           .then(({ d, c }) => {
             const cur = get();
-            if (seq === playSeq && cur.backend === 'cache' && cur.activePiece?.scoreId === scoreId) {
+            if (
+              seq === playSeq &&
+              cur.backend === 'cache' &&
+              cur.activePiece?.scoreId === scoreId
+            ) {
               cur.seek(c.scoreToPerformanceTime(d.notes)(target));
             }
           })
@@ -510,7 +644,16 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       cachedAudio.pause({ silent: true });
     }
     startMetric('score', 'rubato', scoreId);
-    set({ activePiece: piece, backend: 'live', playing: true, waiting: true, failed: false, errorMsg: '', duration: same ? prev.duration : 0, queue });
+    set({
+      activePiece: piece,
+      backend: 'live',
+      playing: true,
+      waiting: true,
+      failed: false,
+      errorMsg: '',
+      duration: same ? prev.duration : 0,
+      queue,
+    });
     syncMs(true);
     if (!opts?.managedByView) prewarmRubatoIfDefault();
     void ensureLive().then((a) => {
@@ -585,12 +728,19 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     if (st.playing) cancelStart();
     saveActivePosition(true);
     if (st.backend === 'cache') cachedAudio.pause();
-    else if (st.backend === 'live') { live?.cancelPendingLoad?.(); live?.pause(); }
+    else if (st.backend === 'live') {
+      live?.cancelPendingLoad?.();
+      live?.pause();
+    }
     set({ playing: false, waiting: false });
     setMsState('paused');
   },
 
-  togglePlay() { const st = get(); if (st.playing) st.pause(); else st.play(); },
+  togglePlay() {
+    const st = get();
+    if (st.playing) st.pause();
+    else st.play();
+  },
 
   stop() {
     const st = get();
@@ -598,7 +748,10 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     cancelStart();
     saveActivePosition(true);
     if (st.backend === 'cache') cachedAudio.stop(true);
-    else if (st.backend === 'live') { live?.cancelPendingLoad?.(); live?.stop(true); }
+    else if (st.backend === 'live') {
+      live?.cancelPendingLoad?.();
+      live?.stop(true);
+    }
     set({ playing: false, waiting: false });
     setMsState('paused');
     setMsPos(getPlaybackDuration(), 0, true);
@@ -611,7 +764,8 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     const clamped = Math.max(0, dur > 0 ? Math.min(dur, sec) : sec);
     if (st.backend === 'cache') cachedAudio.seek(clamped);
     else if (st.backend === 'live') live?.seek(clamped);
-    else if (st.activePiece && isCacheEligibleWithStoredPrefs(st.activePiece.scoreId)) cachedAudio.select(st.activePiece.scoreId, clamped);
+    else if (st.activePiece && isCacheEligibleWithStoredPrefs(st.activePiece.scoreId))
+      cachedAudio.select(st.activePiece.scoreId, clamped);
     setMsPos(dur, clamped, true);
     notifyClock();
   },
@@ -621,9 +775,17 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     const q = st.queue;
     const id = st.activePiece?.scoreId;
     if (!q || q.ids.length < 2 || !id) return false;
-    const step = stepQueueTrack(q.ids, id, dir, useScoreStore.getState().playbackMode, { shuffleOrder: q.shuffleOrder, daCapo: q.daCapo });
+    const step = stepQueueTrack(q.ids, id, dir, useScoreStore.getState().playbackMode, {
+      shuffleOrder: q.shuffleOrder,
+      daCapo: q.daCapo,
+    });
     if (!step.nextId) return false;
-    const nextQ: PlaybackQueue = { ...q, continuous: !step.returning, shuffleOrder: step.shuffleOrder ?? q.shuffleOrder, daCapo: Boolean(q.daCapo) && !step.returning };
+    const nextQ: PlaybackQueue = {
+      ...q,
+      continuous: !step.returning,
+      shuffleOrder: step.shuffleOrder ?? q.shuffleOrder,
+      daCapo: Boolean(q.daCapo) && !step.returning,
+    };
     if (navFn) navFn(step.nextId, nextQ, { returning: step.returning });
     else st.playPiece(step.nextId, { queue: nextQ, startAtPlaybackTime: 0 });
     return true;
@@ -635,15 +797,30 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     if (!p) return;
     const dur = getPlaybackDuration();
     if (isPublicScoreId(p.scoreId)) {
-      trackPlaybackMilestone({ milestone: 'completed', mode: st.backend === 'cache' ? 'recording' : 'rubato', isPublic: true, scoreId: p.scoreId });
-      if (dur > 0) set({ recent: recordRecentPosition({ scoreId: p.scoreId, title: p.title, time: dur, duration: dur }, st.recent) });
+      trackPlaybackMilestone({
+        milestone: 'completed',
+        mode: st.backend === 'cache' ? 'recording' : 'rubato',
+        isPublic: true,
+        scoreId: p.scoreId,
+      });
+      if (dur > 0)
+        set({
+          recent: recordRecentPosition(
+            { scoreId: p.scoreId, title: p.title, time: dur, duration: dur },
+            st.recent,
+          ),
+        });
     }
     if (standActive) {
       set({ playing: false, waiting: false });
       setMsState('paused');
       return;
     }
-    if (useScoreStore.getState().playbackMode === 'repeat-one') { st.seek(0); st.play(); return; }
+    if (useScoreStore.getState().playbackMode === 'repeat-one') {
+      st.seek(0);
+      st.play();
+      return;
+    }
     if (st.queue && st.queue.ids.length >= 2 && st.skip(1)) return;
     set({ playing: false, waiting: false });
     setMsState('paused');
@@ -661,7 +838,7 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     cachedAudio.pause({ silent: true });
     set({ backend: 'live', playing: wasPlaying, waiting: true, failed: false, errorMsg: '' });
     setMsState(wasPlaying ? 'playing' : 'paused');
-    const usePerf = opts?.useCachedPerformanceMidi ?? (reason === 'sound');
+    const usePerf = opts?.useCachedPerformanceMidi ?? reason === 'sound';
     if (!opts?.managedByView) {
       if (!usePerf) prewarmRubatoIfDefault();
       void ensureLive().then((a) => {
@@ -687,7 +864,8 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     const errorMsg = i.errorMsg ?? '';
     const duration = i.duration ?? prev.duration;
     const activePiece = samePiece(prev.activePiece, i.piece) ? prev.activePiece! : i.piece;
-    const queue = i.queue !== undefined ? (sameQueue(prev.queue, i.queue) ? prev.queue : i.queue) : prev.queue;
+    const queue =
+      i.queue !== undefined ? (sameQueue(prev.queue, i.queue) ? prev.queue : i.queue) : prev.queue;
     const changed =
       activePiece !== prev.activePiece ||
       queue !== prev.queue ||
@@ -712,7 +890,8 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     if (keys.every((k) => cur[k] === patch[k])) return;
     const next = { ...cur, ...patch };
     set({ activePiece: next });
-    if (msOwned && prev.backend !== 'none') mediaSession.updateMetadata(OWNER, buildMeta(next, prev.queue));
+    if (msOwned && prev.backend !== 'none')
+      mediaSession.updateMetadata(OWNER, buildMeta(next, prev.queue));
   },
 
   setQueue(queue) {
@@ -779,7 +958,11 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       );
       return;
     }
-    st.playPiece(st.activePiece.scoreId, { meta: st.activePiece, queue: st.queue, forceLive: st.backend === 'live' });
+    st.playPiece(st.activePiece.scoreId, {
+      meta: st.activePiece,
+      queue: st.queue,
+      forceLive: st.backend === 'live',
+    });
   },
 }));
 
@@ -790,20 +973,26 @@ const activeCache = (id: string) => {
 
 cachedAudio.setCallbacks({
   onPlay(id) {
-    if (!activeCache(id)) { cachedAudio.pause({ silent: true }); return; }
+    if (!activeCache(id)) {
+      cachedAudio.pause({ silent: true });
+      return;
+    }
     usePlaybackStore.setState({ playing: true, failed: false, errorMsg: '' });
     setMsState('playing');
   },
   onPlaying(id) {
     const st = activeCache(id);
     if (!st) return;
-    if (typeof window !== 'undefined') finishStart('record', undefined, { mode: 'recording', isPublic: true, scoreId: id });
+    if (typeof window !== 'undefined')
+      finishStart('record', undefined, { mode: 'recording', isPublic: true, scoreId: id });
     const dur = cachedAudio.getDuration();
     usePlaybackStore.setState({ playing: true, waiting: false, duration: dur || st.duration });
     setMsState('playing');
     setMsPos(dur, cachedAudio.getCurrentTime(), true);
   },
-  onWaiting(id) { if (activeCache(id)) usePlaybackStore.setState({ waiting: true }); },
+  onWaiting(id) {
+    if (activeCache(id)) usePlaybackStore.setState({ waiting: true });
+  },
   onPause(id) {
     if (!activeCache(id)) return;
     saveActivePosition(true);
@@ -824,12 +1013,17 @@ cachedAudio.setCallbacks({
     saveActivePosition(true);
     setMsPos(cachedAudio.getDuration(), sec, true);
   },
-  onEnded(id) { activeCache(id)?.handleEnded(); },
+  onEnded(id) {
+    activeCache(id)?.handleEnded();
+  },
   onError(id, err) {
     const st = activeCache(id);
     if (!st) return;
     if (typeof window !== 'undefined') finishStart('record', 'error');
-    if (err && (err.code === 3 || err.code === 4)) { st.promoteToLive('error', { useCachedPerformanceMidi: false }); return; }
+    if (err && (err.code === 3 || err.code === 4)) {
+      st.promoteToLive('error', { useCachedPerformanceMidi: false });
+      return;
+    }
     usePlaybackStore.setState({ playing: false, waiting: false, failed: true });
     setMsState('paused');
   },
@@ -837,7 +1031,9 @@ cachedAudio.setCallbacks({
 
 cachedAudio.setPlaybackRate(getSharedPlaybackRate());
 
-cachedAudio.subscribeClock(() => { if (usePlaybackStore.getState().backend === 'cache') notifyClock(); });
+cachedAudio.subscribeClock(() => {
+  if (usePlaybackStore.getState().backend === 'cache') notifyClock();
+});
 
 subscribePlaybackRate((rate) => {
   if (usePlaybackStore.getState().playbackRate !== rate) {
@@ -855,11 +1051,14 @@ subscribePlaybackRate((rate) => {
 
 useLocale.subscribe(() => {
   const st = usePlaybackStore.getState();
-  if (msOwned && st.activePiece && st.backend !== 'none') mediaSession.updateMetadata(OWNER, buildMeta(st.activePiece, st.queue));
+  if (msOwned && st.activePiece && st.backend !== 'none')
+    mediaSession.updateMetadata(OWNER, buildMeta(st.activePiece, st.queue));
 });
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const save = () => saveActivePosition(true);
   window.addEventListener('pagehide', save);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) save();
+  });
 }

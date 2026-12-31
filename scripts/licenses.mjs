@@ -4,7 +4,7 @@ import { marked } from 'marked';
 import { packageNotices } from './package-notices.mjs';
 import { scoreNotices } from './score-notices.mjs';
 
-const read = path => readFileSync(path, 'utf8');
+const read = (path) => readFileSync(path, 'utf8');
 
 function licensePage() {
   // GitHub Actions sets both values for the exact checkout, including forks.
@@ -14,7 +14,8 @@ function licensePage() {
     throw new Error('Invalid repository or revision for source links');
   const github = 'https://github.com/' + repo;
   const source = github + '/tree/' + revision;
-  const archive = github + '/archive/' + (revision === 'main' ? 'refs/heads/main' : revision) + '.zip';
+  const archive =
+    github + '/archive/' + (revision === 'main' ? 'refs/heads/main' : revision) + '.zip';
 
   // Only render the project's own Markdown. Serve third-party license texts verbatim.
   const article = marked.parse(read('THIRD_PARTY_NOTICES.md'), {
@@ -31,19 +32,25 @@ function licensePage() {
       }
     },
   });
-  const fields = { style:read('scripts/legal.css'), article, source, archive, revision: revision.slice(0, 12) };
+  const fields = {
+    style: read('scripts/legal.css'),
+    article,
+    source,
+    archive,
+    revision: revision.slice(0, 12),
+  };
   return read('scripts/licenses.html').replace(/\{\{(\w+)\}\}/g, (_, key) => fields[key]);
 }
 
 const documents = new Map([
   ['/licenses/index.html', licensePage],
-  ['/help/index.html', () => helpPage('zh-CN',read('scripts/legal.css'))],
-  ['/help/zh-tw/index.html', () => helpPage('zh-TW',read('scripts/legal.css'))],
-  ['/help/en/index.html', () => helpPage('en',read('scripts/legal.css'))],
-  ['/help/ja/index.html', () => helpPage('ja',read('scripts/legal.css'))],
-  ['/help/ko/index.html', () => helpPage('ko',read('scripts/legal.css'))],
-  ['/help/de/index.html', () => helpPage('de',read('scripts/legal.css'))],
-  ['/help/fr/index.html', () => helpPage('fr',read('scripts/legal.css'))],
+  ['/help/index.html', () => helpPage('zh-CN', read('scripts/legal.css'))],
+  ['/help/zh-tw/index.html', () => helpPage('zh-TW', read('scripts/legal.css'))],
+  ['/help/en/index.html', () => helpPage('en', read('scripts/legal.css'))],
+  ['/help/ja/index.html', () => helpPage('ja', read('scripts/legal.css'))],
+  ['/help/ko/index.html', () => helpPage('ko', read('scripts/legal.css'))],
+  ['/help/de/index.html', () => helpPage('de', read('scripts/legal.css'))],
+  ['/help/fr/index.html', () => helpPage('fr', read('scripts/legal.css'))],
   ['/licenses/AGPL-3.0.txt', () => read('LICENSE')],
   ['/notices/npm.txt', packageNotices],
   ['/notices/scores.txt', scoreNotices],
@@ -60,7 +67,7 @@ export function licenses() {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = req.url.split('?')[0];
-        const path = url.endsWith('/') ? url+'index.html' : url;
+        const path = url.endsWith('/') ? url + 'index.html' : url;
         const content = documents.get(path);
         if (!content) return next();
         const type = path.endsWith('.html') ? 'text/html' : 'text/plain';

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -28,6 +28,19 @@ import Workspace from '@/components/Workspace';
 import Playlists from '@/components/repertoire/Playlists';
 import { App } from '@/App';
 
+function Boom(): never {
+  throw new Error('shell crash');
+}
+
+function FlakyRoute({ shouldThrowRef }: { shouldThrowRef: { current: boolean } }) {
+  if (shouldThrowRef.current) throw new Error('route crash');
+  return <h2>Route Recovered</h2>;
+}
+
+function StandBoom(): never {
+  throw new Error('stand crash');
+}
+
 describe('ErrorBoundary', () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
@@ -47,10 +60,6 @@ describe('ErrorBoundary', () => {
       configurable: true,
       value: { ...originalLocation, reload: reloadSpy },
     });
-
-    function Boom(): never {
-      throw new Error('shell crash');
-    }
 
     try {
       render(
@@ -75,38 +84,34 @@ describe('ErrorBoundary', () => {
   });
 
   it('renders route fallback, recovers on Retry, and resets on key change', async () => {
-    let shouldThrow = true;
-    function FlakyRoute() {
-      if (shouldThrow) throw new Error('route crash');
-      return <h2>Route Recovered</h2>;
-    }
+    const shouldThrowRef = { current: true };
 
     const { rerender } = render(
       <ErrorBoundary level="route" key="/broken">
-        <FlakyRoute />
+        <FlakyRoute shouldThrowRef={shouldThrowRef} />
       </ErrorBoundary>,
     );
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '返回发现' })).toHaveAttribute('href', '/');
 
-    shouldThrow = false;
+    shouldThrowRef.current = false;
     await userEvent.click(screen.getByRole('button', { name: '重试' }));
     expect(screen.getByRole('heading', { name: 'Route Recovered' })).toBeInTheDocument();
 
     // Crash again and verify navigation (key change) resets error state
-    shouldThrow = true;
+    shouldThrowRef.current = true;
     rerender(
       <ErrorBoundary level="route" key="/broken-2">
-        <FlakyRoute />
+        <FlakyRoute shouldThrowRef={shouldThrowRef} />
       </ErrorBoundary>,
     );
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
-    shouldThrow = false;
+    shouldThrowRef.current = false;
     rerender(
       <ErrorBoundary level="route" key="/other">
-        <FlakyRoute />
+        <FlakyRoute shouldThrowRef={shouldThrowRef} />
       </ErrorBoundary>,
     );
     expect(screen.getByRole('heading', { name: 'Route Recovered' })).toBeInTheDocument();
@@ -114,9 +119,6 @@ describe('ErrorBoundary', () => {
 
   it('renders stand fallback with Retry and Back close callback', async () => {
     const onClose = vi.fn();
-    function StandBoom(): never {
-      throw new Error('stand crash');
-    }
 
     render(
       <ErrorBoundary level="stand" onClose={onClose}>
@@ -142,23 +144,17 @@ describe('Stand recovery flows', () => {
 
   it('renders headered parchment score picker with 4 public scores on direct /stand visit', async () => {
     const close = vi.fn();
-    render(
-      <Stand
-        request={{ mode: 'score', id: '' }}
-        direct
-        close={close}
-        listenFrom={vi.fn()}
-      />,
-    );
+    render(<Stand request={{ mode: 'score', id: '' }} direct close={close} listenFrom={vi.fn()} />);
 
     expect(screen.getByRole('heading', { level: 1, name: '谱架' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: '谱架上还没有乐谱' })).toBeInTheDocument();
     expect(openBookMock).not.toHaveBeenCalled();
 
-    const scoreLinks = screen.getAllByRole('listitem');
-    expect(scoreLinks).toHaveLength(4);
-    for (const link of scoreLinks) {
+    const scoreItems = screen.getAllByRole('listitem');
+    expect(scoreItems).toHaveLength(4);
+    for (const item of scoreItems) {
+      const link = within(item).getByRole('link');
       expect(link.getAttribute('href')).toMatch(/^\/stand\/score\/[A-Za-z0-9_-]+$/);
     }
 
@@ -197,16 +193,12 @@ describe('Workspace failed /studio/:shareId recovery', () => {
   });
 
   it('renders recovery card with Retry, Browse Library, and Discover actions', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response('Not found', { status: 404 }),
-    );
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('Not found', { status: 404 }));
 
     render(
-      <Workspace
-        page="studio"
-        shareId="0123456789abcdef0123456789abcdef"
-        publishableKey={null}
-      />,
+      <Workspace page="studio" shareId="0123456789abcdef0123456789abcdef" publishableKey={null} />,
     );
 
     const alert = await screen.findByRole('alert');
@@ -296,14 +288,7 @@ describe('PlaylistHubView cached error banner and playError dismiss', () => {
       .mockRejectedValueOnce(new Error('network down'))
       .mockResolvedValueOnce(sampleResponse);
 
-    render(
-      <Playlists
-        id=""
-        search=""
-        clearSearch={vi.fn()}
-        openScore={vi.fn()}
-      />,
-    );
+    render(<Playlists id="" search="" clearSearch={vi.fn()} openScore={vi.fn()} />);
 
     await screen.findByText('夜曲精选');
 

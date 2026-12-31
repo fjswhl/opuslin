@@ -91,25 +91,27 @@ vi.mock('@/engine/transcription/client', () => ({
   startLiveRecordingTranscription: vi.fn(),
   subscribeTranscriberStatus: vi.fn(() => () => {}),
   supportsSystemAudioCapture: vi.fn(() => false),
-  transcribeAudioFile: vi.fn(async (_file: File, opts?: { onProgress?: (done: number, total: number) => void }) => {
-    opts?.onProgress?.(1, 1);
-    const midi = new Midi();
-    const track = midi.addTrack();
-    track.addNote({ midi: 60, time: 0, duration: 2, velocity: 0.8 });
-    track.addNote({ midi: 64, time: 23, duration: 2, velocity: 0.8 });
-    const raw = midi.toArray();
-    const buf = new ArrayBuffer(raw.byteLength);
-    const midiBytes = new Uint8Array(buf);
-    midiBytes.set(raw);
-    return {
-      midiBytes,
-      midiFile: new File([midiBytes], 'sample.mid', { type: 'audio/midi' }),
-      noteCount: 2,
-      bpm: 120,
-      durationSec: 25,
-      variant: 'piano',
-    };
-  }),
+  transcribeAudioFile: vi.fn(
+    async (_file: File, opts?: { onProgress?: (done: number, total: number) => void }) => {
+      opts?.onProgress?.(1, 1);
+      const midi = new Midi();
+      const track = midi.addTrack();
+      track.addNote({ midi: 60, time: 0, duration: 2, velocity: 0.8 });
+      track.addNote({ midi: 64, time: 23, duration: 2, velocity: 0.8 });
+      const raw = midi.toArray();
+      const buf = new ArrayBuffer(raw.byteLength);
+      const midiBytes = new Uint8Array(buf);
+      midiBytes.set(raw);
+      return {
+        midiBytes,
+        midiFile: new File([midiBytes], 'sample.mid', { type: 'audio/midi' }),
+        noteCount: 2,
+        bpm: 120,
+        durationSec: 25,
+        variant: 'piano',
+      };
+    },
+  ),
 }));
 
 describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
@@ -258,7 +260,9 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     );
 
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    const audioFile = new File([new Uint8Array([1, 2, 3, 4])], 'nocturne.wav', { type: 'audio/wav' });
+    const audioFile = new File([new Uint8Array([1, 2, 3, 4])], 'nocturne.wav', {
+      type: 'audio/wav',
+    });
     await user.upload(fileInput, audioFile);
 
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
@@ -312,7 +316,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(useTranscribeStore.getState().autoOpenStudio).toBe(true);
 
     const fileInput = rendered.container.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(fileInput, new File([new Uint8Array([9, 8, 7])], 'auto-studio.wav', { type: 'audio/wav' }));
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array([9, 8, 7])], 'auto-studio.wav', { type: 'audio/wav' }),
+    );
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
     await waitFor(() => {
@@ -348,7 +355,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
 
     // Complete take 1
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(fileInput, new File([new Uint8Array([1, 2])], 'first.wav', { type: 'audio/wav' }));
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array([1, 2])], 'first.wav', { type: 'audio/wav' }),
+    );
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
     await waitFor(() => {
@@ -447,7 +457,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
 
     // Start transcription -> beforeunload calls preventDefault()
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'running.wav', { type: 'audio/wav' }));
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array([1, 2, 3])], 'running.wav', { type: 'audio/wav' }),
+    );
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
     const runningEvent = new Event('beforeunload', { cancelable: true });
@@ -570,7 +583,9 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     });
     await user.click(printBtn);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('无法打开打印窗口，请允许浏览器弹出窗口后重试。');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '无法打开打印窗口，请允许浏览器弹出窗口后重试。',
+    );
     expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
 
     createElSpy.mockRestore();
@@ -584,9 +599,32 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
 
     vi.useFakeTimers();
     try {
-      let emitBatch: ((events: Array<{ type: 'start' | 'end'; index: number; pitch?: number; start?: number; end?: number }>) => void) | null = null;
+      let emitBatch:
+        | ((
+            events: Array<{
+              type: 'start' | 'end';
+              index: number;
+              pitch?: number;
+              start?: number;
+              end?: number;
+            }>,
+          ) => void)
+        | null = null;
       vi.mocked(transcribeAudioFile).mockImplementationOnce(
-        (_file, opts?: { onNotes?: (events: Array<{ type: 'start' | 'end'; index: number; pitch?: number; start?: number; end?: number }>) => void }) => {
+        (
+          _file,
+          opts?: {
+            onNotes?: (
+              events: Array<{
+                type: 'start' | 'end';
+                index: number;
+                pitch?: number;
+                start?: number;
+                end?: number;
+              }>,
+            ) => void;
+          },
+        ) => {
           emitBatch = opts?.onNotes ?? null;
           return new Promise(() => {});
         },
@@ -607,7 +645,9 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
       );
 
       const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-      const audioFile = new File([new Uint8Array([1, 2, 3])], 'live-cooldown.wav', { type: 'audio/wav' });
+      const audioFile = new File([new Uint8Array([1, 2, 3])], 'live-cooldown.wav', {
+        type: 'audio/wav',
+      });
       fireEvent.change(fileInput, { target: { files: [audioFile] } });
 
       const startBtn = screen.getByRole('button', { name: /开始扒谱/ });
@@ -702,7 +742,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
       );
 
       const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-      await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'playback.wav', { type: 'audio/wav' }));
+      await user.upload(
+        fileInput,
+        new File([new Uint8Array([1, 2, 3])], 'playback.wav', { type: 'audio/wav' }),
+      );
       await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
       await waitFor(() => {
@@ -844,7 +887,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
 
     // Upload and transcribe to render multi-page score images inside .tx-sheet-viewport
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'sonata.wav', { type: 'audio/wav' }));
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array([1, 2, 3])], 'sonata.wav', { type: 'audio/wav' }),
+    );
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
     await waitFor(() => {
@@ -892,30 +938,60 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
 
     // 0% bucket announced
     act(() => {
-      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.05 });
+      emitModelStatus!({
+        variant: 'piano',
+        phase: 'loading',
+        message: '下载模型中',
+        progress: 0.05,
+      });
     });
     expect(modelLive).toHaveTextContent('下载模型中 0%');
 
     // Intermediate ticks inside [0, 25) stay silent
     act(() => {
-      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.14 });
-      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.24 });
+      emitModelStatus!({
+        variant: 'piano',
+        phase: 'loading',
+        message: '下载模型中',
+        progress: 0.14,
+      });
+      emitModelStatus!({
+        variant: 'piano',
+        phase: 'loading',
+        message: '下载模型中',
+        progress: 0.24,
+      });
     });
     expect(modelLive).toHaveTextContent('下载模型中 0%');
 
     // Crossing 25%, 50%, 75%, 100% buckets updates live region
     act(() => {
-      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.28 });
+      emitModelStatus!({
+        variant: 'piano',
+        phase: 'loading',
+        message: '下载模型中',
+        progress: 0.28,
+      });
     });
     expect(modelLive).toHaveTextContent('下载模型中 25%');
 
     act(() => {
-      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.52 });
+      emitModelStatus!({
+        variant: 'piano',
+        phase: 'loading',
+        message: '下载模型中',
+        progress: 0.52,
+      });
     });
     expect(modelLive).toHaveTextContent('下载模型中 50%');
 
     act(() => {
-      emitModelStatus!({ variant: 'piano', phase: 'loading', message: '下载模型中', progress: 0.77 });
+      emitModelStatus!({
+        variant: 'piano',
+        phase: 'loading',
+        message: '下载模型中',
+        progress: 0.77,
+      });
     });
     expect(modelLive).toHaveTextContent('下载模型中 75%');
 
@@ -931,7 +1007,12 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
 
     // Preload failure switches to role="alert" (aria-live="assertive") without populating errorMsg
     act(() => {
-      emitModelStatus!({ variant: 'piano', phase: 'error', message: 'Network timeout', progress: 0 });
+      emitModelStatus!({
+        variant: 'piano',
+        phase: 'error',
+        message: 'Network timeout',
+        progress: 0,
+      });
     });
     expect(modelLive).toHaveAttribute('role', 'alert');
     expect(modelLive).toHaveAttribute('aria-live', 'assertive');
@@ -1001,7 +1082,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(txLive).toHaveTextContent('');
 
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'milestones.wav', { type: 'audio/wav' }));
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array([1, 2, 3])], 'milestones.wav', { type: 'audio/wav' }),
+    );
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
     // Decoding start announced
@@ -1148,7 +1232,17 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
       activeTimbreId: 'default',
     });
 
-    let emitNotes: ((events: Array<{ type: 'start' | 'end'; index: number; pitch?: number; start?: number; end?: number }>) => void) | undefined;
+    let emitNotes:
+      | ((
+          events: Array<{
+            type: 'start' | 'end';
+            index: number;
+            pitch?: number;
+            start?: number;
+            end?: number;
+          }>,
+        ) => void)
+      | undefined;
     let resolveSheet: ((pages: string[]) => void) | undefined;
 
     vi.mocked(transcribeAudioFile).mockImplementationOnce(async (_file, opts) => {
@@ -1198,18 +1292,29 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
 
     // Timbre loading -> ready transitions
     act(() => {
-      useStudioStore.setState({ pianoLoading: true, pianoReady: false, pianoStatus: '加载音色中...' });
+      useStudioStore.setState({
+        pianoLoading: true,
+        pianoReady: false,
+        pianoStatus: '加载音色中...',
+      });
     });
     expect(timbreLive).toHaveTextContent('加载音色中...');
 
     act(() => {
-      useStudioStore.setState({ pianoLoading: false, pianoReady: true, pianoStatus: '施坦威 D 就绪' });
+      useStudioStore.setState({
+        pianoLoading: false,
+        pianoReady: true,
+        pianoStatus: '施坦威 D 就绪',
+      });
     });
     expect(timbreLive).toHaveTextContent('施坦威 D 就绪');
 
     // Start upload to trigger sheet engraving
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'engrave.wav', { type: 'audio/wav' }));
+    await user.upload(
+      fileInput,
+      new File([new Uint8Array([1, 2, 3])], 'engrave.wav', { type: 'audio/wav' }),
+    );
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
     await waitFor(() => {
@@ -1256,7 +1361,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(singleRegion).toHaveClass('tx-sheet-viewport');
 
     const singleFileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(singleFileInput, new File([new Uint8Array([1, 2, 3])], 'prelude.wav', { type: 'audio/wav' }));
+    await user.upload(
+      singleFileInput,
+      new File([new Uint8Array([1, 2, 3])], 'prelude.wav', { type: 'audio/wav' }),
+    );
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
     const singlePageImg = await screen.findByRole('img', { name: '第 1 页钢琴谱，共 1 页' });
@@ -1283,7 +1391,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     expect(multiRegion).toHaveClass('tx-sheet-viewport');
 
     const multiFileInput = multiContainer.querySelector('input[type="file"]') as HTMLInputElement;
-    await user.upload(multiFileInput, new File([new Uint8Array([1, 2, 3])], 'ballade.wav', { type: 'audio/wav' }));
+    await user.upload(
+      multiFileInput,
+      new File([new Uint8Array([1, 2, 3])], 'ballade.wav', { type: 'audio/wav' }),
+    );
     await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
     const page1 = await screen.findByRole('img', { name: '第 1 页钢琴谱，共 3 页' });
@@ -1302,7 +1413,16 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     const user = userEvent.setup();
 
     let emitNotes:
-      | ((events: Array<{ type: 'start' | 'end'; index: number; pitch?: number; start?: number; end?: number; instrument?: string }>) => void)
+      | ((
+          events: Array<{
+            type: 'start' | 'end';
+            index: number;
+            pitch?: number;
+            start?: number;
+            end?: number;
+            instrument?: string;
+          }>,
+        ) => void)
       | undefined;
 
     vi.mocked(transcribeAudioFile).mockImplementationOnce(
@@ -1329,7 +1449,9 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
     };
     const getContextSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
-      .mockImplementation((() => ctxMock) as unknown as typeof HTMLCanvasElement.prototype.getContext);
+      .mockImplementation(
+        (() => ctxMock) as unknown as typeof HTMLCanvasElement.prototype.getContext,
+      );
 
     let nextRafId = 1;
     const rafQueue = new Map<number, FrameRequestCallback>();
@@ -1349,7 +1471,10 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
 
       // Start a transcription while on the default 'sheet' preview tab
       const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-      await user.upload(fileInput, new File([new Uint8Array([1, 2, 3])], 'burst.wav', { type: 'audio/wav' }));
+      await user.upload(
+        fileInput,
+        new File([new Uint8Array([1, 2, 3])], 'burst.wav', { type: 'audio/wav' }),
+      );
       await user.click(await screen.findByRole('button', { name: /开始扒谱/ }));
 
       await waitFor(() => {
@@ -1383,7 +1508,13 @@ describe('TranscribePanel Radix Tabs & piano-roll keyboard slider seek', () => {
       act(() => {
         for (let i = 1; i <= 4; i++) {
           emitNotes?.([
-            { type: 'start', index: i, pitch: 60 + i, start: i * 0.5, instrument: 'acoustic_piano' },
+            {
+              type: 'start',
+              index: i,
+              pitch: 60 + i,
+              start: i * 0.5,
+              instrument: 'acoustic_piano',
+            },
             { type: 'end', index: i, end: i * 0.5 + 0.4 },
           ]);
         }

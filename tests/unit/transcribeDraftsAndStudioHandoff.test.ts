@@ -177,7 +177,10 @@ describe('transcribeDrafts IndexedDB storage', () => {
 
   it('persists sessions with proofreadUndo, strips originalUrl, caps at 8, and restores activeSessionId', async () => {
     for (let i = 1; i <= 10; i++) {
-      const ok = await saveTranscribeDraft(makeSession(i, 1000 + i * 100, i === 10 ? 3 : 0), `tx_${i}`);
+      const ok = await saveTranscribeDraft(
+        makeSession(i, 1000 + i * 100, i === 10 ? 3 : 0),
+        `tx_${i}`,
+      );
       expect(ok).toBe(true);
     }
 
@@ -194,7 +197,8 @@ describe('transcribeDrafts IndexedDB storage', () => {
     expect(loaded.sessions[0].sheetPages).toEqual(['<svg data-piece="10"></svg>']);
     expect(loaded.sessions[0].result.midiFile.name).toBe('piece-10.mid');
 
-    const dbMap = (globalThis.indexedDB as unknown as ReturnType<typeof createFakeIndexedDb>).databases;
+    const dbMap = (globalThis.indexedDB as unknown as ReturnType<typeof createFakeIndexedDb>)
+      .databases;
     expect(dbMap.has(TRANSCRIBE_DRAFTS_DB)).toBe(true);
 
     expect(await clearTranscribeDrafts()).toBe(true);
@@ -290,7 +294,9 @@ describe('useStudioStore.openPresetInStudio bar-aware handoff', () => {
     const { useScoreStore } = await import('@/store/useScoreStore');
     const { useStudioStore } = await import('@/store/useStudioStore');
     const seekSpy = vi.spyOn(useStudioStore.getState(), 'seekTo');
-    const playFromSpy = vi.spyOn(useStudioStore.getState(), 'playFrom').mockImplementation(() => {});
+    const playFromSpy = vi
+      .spyOn(useStudioStore.getState(), 'playFrom')
+      .mockImplementation(() => {});
 
     // 4/4 at 120 BPM => 2.0s per bar. Bar 4 (1-indexed) starts at 6.0s.
     const ok = await useStudioStore.getState().openPresetInStudio('chopin_nocturne_9_2', 4);

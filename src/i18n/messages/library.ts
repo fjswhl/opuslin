@@ -225,7 +225,7 @@ export default defineMessages({
     de: 'Ausgabe von „{0}“',
     fr: 'Édition de « {0} »',
   },
-  '上一页': {
+  上一页: {
     en: 'Previous',
     'zh-TW': '上一頁',
     ja: '前へ',
@@ -233,7 +233,7 @@ export default defineMessages({
     de: 'Zurück',
     fr: 'Précédent',
   },
-  '主题歌单': {
+  主题歌单: {
     en: 'Listening collections',
     'zh-TW': '主題歌單',
     ja: 'テーマ別プレイリスト',
@@ -241,7 +241,7 @@ export default defineMessages({
     de: 'Hörsammlungen',
     fr: 'Sélections d’écoute',
   },
-  '乐句呼吸': {
+  乐句呼吸: {
     en: 'Phrasing',
     'zh-TW': '樂句呼吸',
     ja: 'フレージング',
@@ -249,7 +249,7 @@ export default defineMessages({
     de: 'Phrasierung',
     fr: 'Phrasé',
   },
-  '乐章': {
+  乐章: {
     en: 'Movements',
     'zh-TW': '樂章',
     ja: '楽章',
@@ -257,7 +257,7 @@ export default defineMessages({
     de: 'Sätze',
     fr: 'Mouvements',
   },
-  '仅限非商业用途': {
+  仅限非商业用途: {
     en: 'Noncommercial use only',
     'zh-TW': '僅限非商業用途',
     ja: '非商用利用のみ',
@@ -265,7 +265,7 @@ export default defineMessages({
     de: 'Nur für nichtkommerzielle Nutzung',
     fr: 'Usage non commercial uniquement',
   },
-  '体裁': {
+  体裁: {
     en: 'Genre',
     'zh-TW': '體裁',
     ja: 'ジャンル',
@@ -281,7 +281,7 @@ export default defineMessages({
     de: 'Nocturnes',
     fr: 'Nocturnes',
   },
-  '作品信息': {
+  作品信息: {
     en: 'About the work',
     'zh-TW': '作品資訊',
     ja: '作品情報',
@@ -289,7 +289,7 @@ export default defineMessages({
     de: 'Über das Werk',
     fr: 'À propos de l’œuvre',
   },
-  '作品来源': {
+  作品来源: {
     en: 'Source',
     'zh-TW': '作品來源',
     ja: '出典',
@@ -297,7 +297,7 @@ export default defineMessages({
     de: 'Quelle',
     fr: 'Source',
   },
-  '作品编号': {
+  作品编号: {
     en: 'Catalogue number',
     'zh-TW': '作品編號',
     ja: '作品番号',
@@ -305,7 +305,7 @@ export default defineMessages({
     de: 'Werkverzeichnisnummer',
     fr: 'Numéro de catalogue',
   },
-  '作品资料与谱本来源': {
+  作品资料与谱本来源: {
     en: 'Work details and sources',
     'zh-TW': '作品資料與譜本來源',
     ja: '作品情報と底本',
@@ -313,7 +313,7 @@ export default defineMessages({
     de: 'Werkangaben & Quellen',
     fr: 'Détails de l’œuvre et sources',
   },
-  '作品集与专辑': {
+  作品集与专辑: {
     en: 'Albums',
     'zh-TW': '作品集與專輯',
     ja: '作品集',
@@ -321,7 +321,7 @@ export default defineMessages({
     de: 'Alben',
     fr: 'Recueils',
   },
-  '作曲家主页': {
+  作曲家主页: {
     en: 'Composer page',
     'zh-TW': '作曲家主頁',
     ja: '作曲家ページ',
@@ -329,7 +329,7 @@ export default defineMessages({
     de: 'Komponistenseite',
     fr: 'Page du compositeur',
   },
-  '作曲家排序': {
+  作曲家排序: {
     en: 'Sort composers',
     'zh-TW': '作曲家排序',
     ja: '作曲家の並び替え',
@@ -337,7 +337,7 @@ export default defineMessages({
     de: 'Komponisten sortieren',
     fr: 'Trier les compositeurs',
   },
-  '作曲家目录': {
+  作曲家目录: {
     en: 'Composers',
     'zh-TW': '作曲家目錄',
     ja: '作曲家',
@@ -345,7 +345,7 @@ export default defineMessages({
     de: 'Komponisten',
     fr: 'Compositeurs',
   },
-  '先听这一首': {
+  先听这一首: {
     en: 'Start here',
     'zh-TW': '先聽這一首',
     ja: 'まずはこの曲から',
@@ -353,7 +353,7 @@ export default defineMessages({
     de: 'Hier beginnen',
     fr: 'Commencer ici',
   },
-  '全曲谱本': {
+  全曲谱本: {
     en: 'Complete scores',
     'zh-TW': '全曲譜本',
     ja: '全曲譜',
@@ -361,7 +361,7 @@ export default defineMessages({
     de: 'Gesamtausgaben',
     fr: 'Partitions intégrales',
   },
-  '全部体裁': {
+  全部体裁: {
     en: 'All genres',
     'zh-TW': '全部體裁',
     ja: 'すべてのジャンル',
@@ -369,7 +369,7 @@ export default defineMessages({
     de: 'Alle Gattungen',
     fr: 'Tous les genres',
   },
-  '全部作曲家': {
+  全部作曲家: {
     en: 'All composers',
     'zh-TW': '全部作曲家',
     ja: 'すべての作曲家',
@@ -377,7 +377,7 @@ export default defineMessages({
     de: 'Alle Komponisten',
     fr: 'Tous les compositeurs',
   },
-  '全部时期': {
+  全部时期: {
     en: 'All periods',
     'zh-TW': '全部時期',
     ja: 'すべての時代',
@@ -385,7 +385,7 @@ export default defineMessages({
     de: 'Alle Epochen',
     fr: 'Toutes les périodes',
   },
-  '全部曲目': {
+  全部曲目: {
     en: 'All pieces',
     'zh-TW': '全部曲目',
     ja: 'すべての曲',
@@ -393,7 +393,7 @@ export default defineMessages({
     de: 'Alle Stücke',
     fr: 'Toutes les pièces',
   },
-  '全部状态': {
+  全部状态: {
     en: 'All statuses',
     'zh-TW': '全部狀態',
     ja: 'すべて',
@@ -401,7 +401,7 @@ export default defineMessages({
     de: 'Alle Status',
     fr: 'Tous les statuts',
   },
-  '全部编制': {
+  全部编制: {
     en: 'All scorings',
     'zh-TW': '全部編配',
     ja: 'すべての編成',
@@ -417,7 +417,7 @@ export default defineMessages({
     de: '{0} Sätze',
     fr: '{0} mouvements',
   },
-  '其他体裁': {
+  其他体裁: {
     en: 'Other genres',
     'zh-TW': '其他體裁',
     ja: 'その他のジャンル',
@@ -425,7 +425,7 @@ export default defineMessages({
     de: 'Weitere Gattungen',
     fr: 'Autres genres',
   },
-  '其他名称': {
+  其他名称: {
     en: 'Other titles',
     'zh-TW': '其他名稱',
     ja: '別名・原題',
@@ -433,7 +433,7 @@ export default defineMessages({
     de: 'Weitere Titel',
     fr: 'Autres titres',
   },
-  '其他联弹': {
+  其他联弹: {
     en: 'Other piano duets and ensembles',
     'zh-TW': '其他聯彈',
     ja: 'その他の連弾・アンサンブル',
@@ -441,7 +441,7 @@ export default defineMessages({
     de: 'Weitere Klavier-Ensembles',
     fr: 'Autres ensembles de piano',
   },
-  '其他联弹改编': {
+  其他联弹改编: {
     en: 'Other ensemble arrangements',
     'zh-TW': '其他聯彈改編',
     ja: 'その他のアンサンブル編曲',
@@ -449,7 +449,7 @@ export default defineMessages({
     de: 'Weitere Ensemble-Bearbeitungen',
     fr: 'Autres arrangements d’ensemble',
   },
-  '内置': {
+  内置: {
     en: 'Local',
     'zh-TW': '內建',
     ja: 'ローカル',
@@ -465,7 +465,7 @@ export default defineMessages({
     de: 'Stück, Satz oder Taktzahlen',
     fr: 'Pièce, mouvement ou numéros de mesures',
   },
-  '分曲与乐章': {
+  分曲与乐章: {
     en: 'Pieces and movements',
     'zh-TW': '分曲與樂章',
     ja: '収録曲と楽章',
@@ -473,7 +473,7 @@ export default defineMessages({
     de: 'Stücke & Sätze',
     fr: 'Pièces et mouvements',
   },
-  '分曲已齐': {
+  分曲已齐: {
     en: 'All parts available',
     'zh-TW': '分曲已齊',
     ja: '全曲収録済み',
@@ -481,7 +481,7 @@ export default defineMessages({
     de: 'Vollständig',
     fr: 'Intégrale disponible',
   },
-  '创作年份': {
+  创作年份: {
     en: 'Year',
     'zh-TW': '創作年份',
     ja: '作曲年',
@@ -497,7 +497,7 @@ export default defineMessages({
     de: 'Erster Eindruck · Mondschein-Miniatur',
     fr: 'Première écoute · Miniature lunaire',
   },
-  '前奏曲': {
+  前奏曲: {
     en: 'Preludes',
     'zh-TW': '前奏曲',
     ja: '前奏曲',
@@ -505,7 +505,7 @@ export default defineMessages({
     de: 'Präludien',
     fr: 'Préludes',
   },
-  '加载更多': {
+  加载更多: {
     en: 'Show more',
     'zh-TW': '載入更多',
     ja: 'さらに表示',
@@ -513,7 +513,7 @@ export default defineMessages({
     de: 'Mehr anzeigen',
     fr: 'Afficher plus',
   },
-  '单手改编': {
+  单手改编: {
     en: 'One-hand arrangement',
     'zh-TW': '單手改編',
     ja: '片手用編曲',
@@ -521,7 +521,7 @@ export default defineMessages({
     de: 'Einhändige Bearbeitung',
     fr: 'Arrangement une main',
   },
-  '单手钢琴': {
+  单手钢琴: {
     en: 'One hand',
     'zh-TW': '單手鋼琴',
     ja: '片手用ピアノ',
@@ -529,7 +529,7 @@ export default defineMessages({
     de: 'Klavier einhändig',
     fr: 'Une main',
   },
-  '即兴曲': {
+  即兴曲: {
     en: 'Impromptus',
     'zh-TW': '即興曲',
     ja: '即興曲',
@@ -545,7 +545,7 @@ export default defineMessages({
     de: 'Das Quellverzeichnis führt diese Skizzen, Fragmente und Auszüge getrennt von den nummerierten Stücken.',
     fr: 'Le catalogue source répertorie séparément ces esquisses, fragments et extraits hors numérotation.',
   },
-  '参与校谱': {
+  参与校谱: {
     en: 'Contribute',
     'zh-TW': '參與校譜',
     ja: '校訂に参加',
@@ -553,7 +553,7 @@ export default defineMessages({
     de: 'Mitwirken',
     fr: 'Contribuer',
   },
-  '参考时长': {
+  参考时长: {
     en: 'Score duration',
     'zh-TW': '參考時長',
     ja: '演奏時間の目安',
@@ -561,7 +561,7 @@ export default defineMessages({
     de: 'Spieldauer',
     fr: 'Durée',
   },
-  '参考难度': {
+  参考难度: {
     en: 'Practice level',
     'zh-TW': '參考難度',
     ja: '難易度の目安',
@@ -569,7 +569,7 @@ export default defineMessages({
     de: 'Spielstufe',
     fr: 'Niveau',
   },
-  '双钢琴': {
+  双钢琴: {
     en: 'Two pianos',
     'zh-TW': '雙鋼琴',
     ja: '2台ピアノ',
@@ -577,7 +577,7 @@ export default defineMessages({
     de: 'Zwei Klaviere',
     fr: 'Deux pianos',
   },
-  '双钢琴改编': {
+  双钢琴改编: {
     en: 'Two-piano arrangement',
     'zh-TW': '雙鋼琴改編',
     ja: '2台ピアノ編曲',
@@ -585,7 +585,7 @@ export default defineMessages({
     de: 'Bearbeitung für zwei Klaviere',
     fr: 'Arrangement pour deux pianos',
   },
-  '变奏曲': {
+  变奏曲: {
     en: 'Variations',
     'zh-TW': '變奏曲',
     ja: '変奏曲',
@@ -593,7 +593,7 @@ export default defineMessages({
     de: 'Variationen',
     fr: 'Variations',
   },
-  '叙事曲': {
+  叙事曲: {
     en: 'Ballades',
     'zh-TW': '敘事曲',
     ja: 'バラード',
@@ -601,7 +601,7 @@ export default defineMessages({
     de: 'Balladen',
     fr: 'Ballades',
   },
-  '古典时期': {
+  古典时期: {
     en: 'Classical',
     'zh-TW': '古典時期',
     ja: '古典派',
@@ -609,7 +609,7 @@ export default defineMessages({
     de: 'Klassik',
     fr: 'Classique',
   },
-  '和声听辨': {
+  和声听辨: {
     en: 'Harmonic listening',
     'zh-TW': '和聲聽辨',
     ja: '和声の聴き取り',
@@ -617,7 +617,7 @@ export default defineMessages({
     de: 'Harmonisches Hören',
     fr: 'Écoute harmonique',
   },
-  '四手改编': {
+  四手改编: {
     en: 'Four-hand arrangement',
     'zh-TW': '四手改編',
     ja: '連弾（4手）編曲',
@@ -625,7 +625,7 @@ export default defineMessages({
     de: 'Bearbeitung zu vier Händen',
     fr: 'Arrangement à quatre mains',
   },
-  '四手联弹': {
+  四手联弹: {
     en: 'Piano four hands',
     'zh-TW': '四手聯彈',
     ja: '連弾（4手）',
@@ -633,7 +633,7 @@ export default defineMessages({
     de: 'Klavier zu vier Händen',
     fr: 'Piano à quatre mains',
   },
-  '圆舞曲': {
+  圆舞曲: {
     en: 'Waltzes',
     'zh-TW': '圓舞曲',
     ja: 'ワルツ',
@@ -641,7 +641,7 @@ export default defineMessages({
     de: 'Walzer',
     fr: 'Valses',
   },
-  '基础': {
+  基础: {
     en: 'Foundational',
     'zh-TW': '基礎',
     ja: '初級',
@@ -649,7 +649,7 @@ export default defineMessages({
     de: 'Einstieg',
     fr: 'Débutant',
   },
-  '声部独立': {
+  声部独立: {
     en: 'Independent voices',
     'zh-TW': '聲部獨立',
     ja: '声部の独立',
@@ -657,7 +657,7 @@ export default defineMessages({
     de: 'Unabhängige Stimmen',
     fr: 'Indépendance des voix',
   },
-  '多钢琴': {
+  多钢琴: {
     en: 'Multiple pianos',
     'zh-TW': '多鋼琴',
     ja: '複数台ピアノ',
@@ -665,7 +665,7 @@ export default defineMessages({
     de: 'Mehrere Klaviere',
     fr: 'Plusieurs pianos',
   },
-  '多钢琴改编': {
+  多钢琴改编: {
     en: 'Multi-piano arrangement',
     'zh-TW': '多鋼琴改編',
     ja: '複数台ピアノ編曲',
@@ -673,7 +673,7 @@ export default defineMessages({
     de: 'Bearbeitung für mehrere Klaviere',
     fr: 'Arrangement pour plusieurs pianos',
   },
-  '夜晚聆听': {
+  夜晚聆听: {
     en: 'Night listening',
     'zh-TW': '夜晚聆聽',
     ja: '夜のひとときに',
@@ -681,7 +681,7 @@ export default defineMessages({
     de: 'Für den Abend',
     fr: 'Écoute nocturne',
   },
-  '奏鸣曲': {
+  奏鸣曲: {
     en: 'Sonatas',
     'zh-TW': '奏鳴曲',
     ja: 'ソナタ',
@@ -689,7 +689,7 @@ export default defineMessages({
     de: 'Sonaten',
     fr: 'Sonates',
   },
-  '奏鸣曲与小奏鸣曲': {
+  奏鸣曲与小奏鸣曲: {
     en: 'Sonatas & sonatinas',
     'zh-TW': '奏鳴曲與小奏鳴曲',
     ja: 'ソナタとソナチネ',
@@ -697,7 +697,7 @@ export default defineMessages({
     de: 'Sonaten & Sonatinen',
     fr: 'Sonates et sonatines',
   },
-  '完整收录': {
+  完整收录: {
     en: 'Complete works',
     'zh-TW': '完整收錄',
     ja: '全曲収録',
@@ -705,7 +705,7 @@ export default defineMessages({
     de: 'Gesamtwerke',
     fr: 'Œuvres complètes',
   },
-  '完整目录': {
+  完整目录: {
     en: 'Work catalogue',
     'zh-TW': '完整目錄',
     ja: '作品目録',
@@ -713,7 +713,7 @@ export default defineMessages({
     de: 'Werkverzeichnis',
     fr: 'Catalogue complet',
   },
-  '展开全部分曲': {
+  展开全部分曲: {
     en: 'Show all movements',
     'zh-TW': '展開全部分曲',
     ja: 'すべての楽章を表示',
@@ -729,7 +729,7 @@ export default defineMessages({
     de: '{0} von {1} verfügbar',
     fr: '{0} sur {1} disponibles',
   },
-  '巴洛克时期': {
+  巴洛克时期: {
     en: 'Baroque',
     'zh-TW': '巴洛克時期',
     ja: 'バロック期',
@@ -745,7 +745,7 @@ export default defineMessages({
     de: 'Bach, Scarlatti und barocke Tastenmusik',
     fr: 'Bach, Scarlatti et les chefs-d’œuvre baroques',
   },
-  '幻想曲与即兴曲': {
+  幻想曲与即兴曲: {
     en: 'Fantasias & impromptus',
     'zh-TW': '幻想曲與即興曲',
     ja: '幻想曲と即興曲',
@@ -761,7 +761,7 @@ export default defineMessages({
     de: 'Achte bei der Wiederkehr der Anfangsmelodie darauf, wie sich die Begleitung wandelt.',
     fr: 'Lorsque la mélodie initiale revient, écoutez comment l’accompagnement évolue.',
   },
-  '待补谱': {
+  待补谱: {
     en: 'No score yet',
     'zh-TW': '待補譜',
     ja: '楽譜未収録',
@@ -793,7 +793,7 @@ export default defineMessages({
     de: 'Komponist nicht gefunden.',
     fr: 'Compositeur introuvable.',
   },
-  '拍号待补': {
+  拍号待补: {
     en: 'Meter unknown',
     'zh-TW': '拍號待補',
     ja: '拍子未定',
@@ -801,7 +801,7 @@ export default defineMessages({
     de: 'Taktart unbekannt',
     fr: 'Mesure inconnue',
   },
-  '按体裁': {
+  按体裁: {
     en: 'By genre',
     'zh-TW': '依體裁',
     ja: 'ジャンル別',
@@ -809,7 +809,7 @@ export default defineMessages({
     de: 'Nach Gattung',
     fr: 'Par genre',
   },
-  '按作品号定位': {
+  按作品号定位: {
     en: 'Jump to',
     'zh-TW': '依作品編號跳轉',
     ja: '作品番号へ移動',
@@ -817,7 +817,7 @@ export default defineMessages({
     de: 'Springen zu',
     fr: 'Aller à',
   },
-  '按作曲家': {
+  按作曲家: {
     en: 'By composer',
     'zh-TW': '依作曲家',
     ja: '作曲家別',
@@ -825,7 +825,7 @@ export default defineMessages({
     de: 'Nach Komponist',
     fr: 'Par compositeur',
   },
-  '按姓名': {
+  按姓名: {
     en: 'Name',
     'zh-TW': '依姓名',
     ja: '名前順',
@@ -833,7 +833,7 @@ export default defineMessages({
     de: 'Name',
     fr: 'Nom',
   },
-  '按收录曲数': {
+  按收录曲数: {
     en: 'Most tracks',
     'zh-TW': '依收錄曲數',
     ja: '収録曲数順',
@@ -841,7 +841,7 @@ export default defineMessages({
     de: 'Meiste Stücke',
     fr: 'Plus de pièces',
   },
-  '按时期': {
+  按时期: {
     en: 'By period',
     'zh-TW': '依時期',
     ja: '時代別',
@@ -849,7 +849,7 @@ export default defineMessages({
     de: 'Nach Epoche',
     fr: 'Par période',
   },
-  '按曲名': {
+  按曲名: {
     en: 'By title',
     'zh-TW': '依曲名',
     ja: '曲名順',
@@ -857,7 +857,7 @@ export default defineMessages({
     de: 'Nach Titel',
     fr: 'Par titre',
   },
-  '挑战': {
+  挑战: {
     en: 'Advanced',
     'zh-TW': '挑戰',
     ja: '上級',
@@ -865,7 +865,7 @@ export default defineMessages({
     de: 'Anspruchsvoll',
     fr: 'Avancé',
   },
-  '推荐顺序': {
+  推荐顺序: {
     en: 'Recommended',
     'zh-TW': '推薦順序',
     ja: 'おすすめ順',
@@ -873,7 +873,7 @@ export default defineMessages({
     de: 'Empfohlen',
     fr: 'Recommandés',
   },
-  '搜索结果': {
+  搜索结果: {
     en: 'Search results',
     'zh-TW': '搜尋結果',
     ja: '検索結果',
@@ -881,7 +881,7 @@ export default defineMessages({
     de: 'Suchergebnisse',
     fr: 'Résultats de recherche',
   },
-  '播放主题节选': {
+  播放主题节选: {
     en: 'Play theme excerpt',
     'zh-TW': '播放主題節選',
     ja: '主題の抜粋を再生',
@@ -889,7 +889,7 @@ export default defineMessages({
     de: 'Themenausschnitt abspielen',
     fr: 'Lire l’extrait du thème',
   },
-  '播放全曲谱本': {
+  播放全曲谱本: {
     en: 'Play complete score',
     'zh-TW': '播放全曲譜本',
     ja: '全曲譜を再生',
@@ -905,7 +905,7 @@ export default defineMessages({
     de: 'Aus „{0}“',
     fr: 'Tiré de « {0} »',
   },
-  '收录状态': {
+  收录状态: {
     en: 'Availability',
     'zh-TW': '收錄狀態',
     ja: '収録状況',
@@ -913,7 +913,7 @@ export default defineMessages({
     de: 'Verfügbarkeit',
     fr: 'Disponibilité',
   },
-  '收起筛选': {
+  收起筛选: {
     en: 'Hide filters',
     'zh-TW': '收起篩選',
     ja: '絞り込みを閉じる',
@@ -929,7 +929,7 @@ export default defineMessages({
     de: 'Zähle drei Schläge mit und achte darauf, wie sich die Betonung vom ersten Schlag löst.',
     fr: 'Comptez à trois temps et écoutez l’accent se déplacer hors du premier temps.',
   },
-  '旋律与伴奏': {
+  旋律与伴奏: {
     en: 'Melody & accompaniment',
     'zh-TW': '旋律與伴奏',
     ja: '旋律と伴奏',
@@ -937,7 +937,7 @@ export default defineMessages({
     de: 'Melodie & Begleitung',
     fr: 'Mélodie et accompagnement',
   },
-  '早期键盘': {
+  早期键盘: {
     en: 'Historical keyboard',
     'zh-TW': '早期鍵盤',
     ja: '古楽器鍵盤',
@@ -945,7 +945,7 @@ export default defineMessages({
     de: 'Historische Tasteninstrumente',
     fr: 'Claviers anciens',
   },
-  '时期': {
+  时期: {
     en: 'Period',
     'zh-TW': '時期',
     ja: '時代',
@@ -953,7 +953,7 @@ export default defineMessages({
     de: 'Epoche',
     fr: 'Période',
   },
-  '时期待考订': {
+  时期待考订: {
     en: 'Period unconfirmed',
     'zh-TW': '時期待考訂',
     ja: '時代未確定',
@@ -961,7 +961,7 @@ export default defineMessages({
     de: 'Epoche ungeklärt',
     fr: 'Période à préciser',
   },
-  '时长待补': {
+  时长待补: {
     en: 'Duration unknown',
     'zh-TW': '時長待補',
     ja: '演奏時間未定',
@@ -969,7 +969,7 @@ export default defineMessages({
     de: 'Dauer unbekannt',
     fr: 'Durée inconnue',
   },
-  '暂无匹配作品': {
+  暂无匹配作品: {
     en: 'No works found',
     'zh-TW': '尚無符合的作品',
     ja: '該当する作品が見つかりません',
@@ -977,7 +977,7 @@ export default defineMessages({
     de: 'Keine Werke gefunden',
     fr: 'Aucune œuvre trouvée',
   },
-  '暂无匹配作品集': {
+  暂无匹配作品集: {
     en: 'No matching albums',
     'zh-TW': '尚無符合的作品集',
     ja: '該当する作品集が見つかりません',
@@ -985,7 +985,7 @@ export default defineMessages({
     de: 'Keine passenden Alben',
     fr: 'Aucun recueil correspondant',
   },
-  '暂无匹配作曲家': {
+  暂无匹配作曲家: {
     en: 'No matching composers',
     'zh-TW': '尚無符合的作曲家',
     ja: '該当する作曲家が見つかりません',
@@ -993,7 +993,7 @@ export default defineMessages({
     de: 'Keine passenden Komponisten',
     fr: 'Aucun compositeur correspondant',
   },
-  '暂无匹配的可听曲目': {
+  暂无匹配的可听曲目: {
     en: 'No playable pieces found',
     'zh-TW': '尚無符合的可聽曲目',
     ja: '該当する再生可能な曲が見つかりません',
@@ -1009,7 +1009,7 @@ export default defineMessages({
     de: 'Noch keine spielbare Ausgabe vorhanden. Weitere Ausgaben findest du in der Quellenangabe.',
     fr: 'Aucune édition écoutable pour le moment. Consultez les éditions disponibles à la source.',
   },
-  '曲目列表': {
+  曲目列表: {
     en: 'Tracks',
     'zh-TW': '曲目清單',
     ja: 'トラック一覧',
@@ -1017,7 +1017,7 @@ export default defineMessages({
     de: 'Titel',
     fr: 'Pièces',
   },
-  '更多': {
+  更多: {
     en: 'More',
     'zh-TW': '更多',
     ja: 'もっと見る',
@@ -1033,7 +1033,7 @@ export default defineMessages({
     de: 'Mehr · {0}',
     fr: 'Plus · {0}',
   },
-  '更多作品集': {
+  更多作品集: {
     en: 'More albums',
     'zh-TW': '更多作品集',
     ja: '他の作品集',
@@ -1041,7 +1041,7 @@ export default defineMessages({
     de: 'Weitere Alben',
     fr: 'Plus de recueils',
   },
-  '更多作曲家': {
+  更多作曲家: {
     en: 'More composers',
     'zh-TW': '更多作曲家',
     ja: 'その他の作曲家',
@@ -1049,7 +1049,7 @@ export default defineMessages({
     de: 'Weitere Komponisten',
     fr: 'Plus de compositeurs',
   },
-  '更多曲目': {
+  更多曲目: {
     en: 'More tracks',
     'zh-TW': '更多曲目',
     ja: '他の曲',
@@ -1057,7 +1057,7 @@ export default defineMessages({
     de: 'Weitere Stücke',
     fr: 'Plus de pièces',
   },
-  '更多曲谱': {
+  更多曲谱: {
     en: 'More scores',
     'zh-TW': '更多曲譜',
     ja: 'その他の楽譜',
@@ -1065,7 +1065,7 @@ export default defineMessages({
     de: 'Weitere Noten',
     fr: 'Plus de partitions',
   },
-  '更多筛选': {
+  更多筛选: {
     en: 'More filters',
     'zh-TW': '更多篩選',
     ja: '詳細フィルタ',
@@ -1073,7 +1073,7 @@ export default defineMessages({
     de: 'Weitere Filter',
     fr: 'Plus de filtres',
   },
-  '有谱可听': {
+  有谱可听: {
     en: 'Playable',
     'zh-TW': '有譜可聽',
     ja: '試聴可能',
@@ -1089,8 +1089,8 @@ export default defineMessages({
     de: 'JJ Lin · River South (Intro), arr. Sheen · 4-Takt-PDF ansehen ↗',
     fr: 'JJ Lin · Intro de River South, arr. Sheen · Voir le PDF de 4 mesures ↗',
   },
-  '查找这位作曲家的曲目': {
-    en: 'Search this composer\'s tracks',
+  查找这位作曲家的曲目: {
+    en: "Search this composer's tracks",
     'zh-TW': '搜尋這位作曲家的曲目',
     ja: 'この作曲家の曲を検索',
     ko: '이 작곡가의 곡 검색',
@@ -1105,7 +1105,7 @@ export default defineMessages({
     de: 'Werkangaben zu „{0}“',
     fr: 'Détails de « {0} »',
   },
-  '查看作品资料': {
+  查看作品资料: {
     en: 'Work details',
     'zh-TW': '檢視作品資料',
     ja: '作品詳細',
@@ -1113,7 +1113,7 @@ export default defineMessages({
     de: 'Werkangaben',
     fr: 'Détails de l’œuvre',
   },
-  '查看作品集': {
+  查看作品集: {
     en: 'View album',
     'zh-TW': '檢視作品集',
     ja: '作品集を見る',
@@ -1121,7 +1121,7 @@ export default defineMessages({
     de: 'Album ansehen',
     fr: 'Voir le recueil',
   },
-  '查看全部作品集': {
+  查看全部作品集: {
     en: 'View all albums',
     'zh-TW': '檢視全部作品集',
     ja: 'すべての作品集を見る',
@@ -1161,7 +1161,7 @@ export default defineMessages({
     de: 'Keine Partituren entsprechen diesen Filtern.',
     fr: 'Aucune partition ne correspond à ces filtres.',
   },
-  '波兰舞曲': {
+  波兰舞曲: {
     en: 'Polonaises',
     'zh-TW': '波蘭舞曲',
     ja: 'ポロネーズ',
@@ -1169,7 +1169,7 @@ export default defineMessages({
     de: 'Polonaisen',
     fr: 'Polonaises',
   },
-  '流行歌曲': {
+  流行歌曲: {
     en: 'Pop songs',
     'zh-TW': '流行歌曲',
     ja: 'ポップス',
@@ -1177,7 +1177,7 @@ export default defineMessages({
     de: 'Popsongs',
     fr: 'Chansons pop',
   },
-  '浏览作品集': {
+  浏览作品集: {
     en: 'Browse albums',
     'zh-TW': '瀏覽作品集',
     ja: '作品集一覧を見る',
@@ -1185,7 +1185,7 @@ export default defineMessages({
     de: 'Alben durchsuchen',
     fr: 'Parcourir les recueils',
   },
-  '浪漫时期': {
+  浪漫时期: {
     en: 'Romantic',
     'zh-TW': '浪漫時期',
     ja: 'ロマン派',
@@ -1193,7 +1193,7 @@ export default defineMessages({
     de: 'Romantik',
     fr: 'Romantique',
   },
-  '清除筛选': {
+  清除筛选: {
     en: 'Clear filters',
     'zh-TW': '清除篩選',
     ja: 'フィルタをクリア',
@@ -1209,7 +1209,7 @@ export default defineMessages({
     de: 'Ausgabe, Notensetzer und Lizenzlink',
     fr: 'Édition, graveur et lien de licence',
   },
-  '独奏改编': {
+  独奏改编: {
     en: 'Solo arrangement',
     'zh-TW': '獨奏改編',
     ja: '独奏編曲',
@@ -1217,7 +1217,7 @@ export default defineMessages({
     de: 'Solobearbeitung',
     fr: 'Arrangement solo',
   },
-  '玛祖卡': {
+  玛祖卡: {
     en: 'Mazurkas',
     'zh-TW': '馬厝卡',
     ja: 'マズルカ',
@@ -1225,7 +1225,7 @@ export default defineMessages({
     de: 'Mazurken',
     fr: 'Mazurkas',
   },
-  '玩具钢琴': {
+  玩具钢琴: {
     en: 'Toy piano',
     'zh-TW': '玩具鋼琴',
     ja: 'トイピアノ',
@@ -1233,7 +1233,7 @@ export default defineMessages({
     de: 'Spielzeugklavier',
     fr: 'Piano-jouet',
   },
-  '玩具钢琴改编': {
+  玩具钢琴改编: {
     en: 'Toy piano arrangement',
     'zh-TW': '玩具鋼琴改編',
     ja: 'トイピアノ編曲',
@@ -1265,7 +1265,7 @@ export default defineMessages({
     de: 'Folge dem Dreiertakt der linken Hand, während die Melodie der rechten darum kreist.',
     fr: 'Suivez la mesure à trois temps à la main gauche tandis que la mélodie tournoie autour d’elle.',
   },
-  '目录资料': {
+  目录资料: {
     en: 'Catalogue data',
     'zh-TW': '目錄資料',
     ja: '目録データ',
@@ -1273,7 +1273,7 @@ export default defineMessages({
     de: 'Katalogdaten',
     fr: 'Données du catalogue',
   },
-  '目录附录': {
+  目录附录: {
     en: 'Catalogue appendix',
     'zh-TW': '目錄附錄',
     ja: '目録付録',
@@ -1281,7 +1281,7 @@ export default defineMessages({
     de: 'Verzeichnis-Anhang',
     fr: 'Annexe du catalogue',
   },
-  '相关谱本': {
+  相关谱本: {
     en: 'Related scores',
     'zh-TW': '相關譜本',
     ja: '関連楽譜',
@@ -1289,7 +1289,7 @@ export default defineMessages({
     de: 'Zugehörige Ausgaben',
     fr: 'Partitions associées',
   },
-  '相近的可听作品': {
+  相近的可听作品: {
     en: 'Listen to related works',
     'zh-TW': '相近的可聽作品',
     ja: '関連する再生可能な作品',
@@ -1305,7 +1305,7 @@ export default defineMessages({
     de: 'Filter entfernen: {0}',
     fr: 'Retirer le filtre : {0}',
   },
-  '第': {
+  第: {
     en: 'Measure',
     'zh-TW': '第',
     ja: '第',
@@ -1329,7 +1329,7 @@ export default defineMessages({
     de: 'Höre am Anfang des ersten Satzes auf die fließenden Triolen. Bleiben sie hörbar, wenn die Melodie einsetzt?',
     fr: 'Écoutez les triolets continus au début du mouvement. Les entendez-vous encore quand entre la mélodie ?',
   },
-  '筛选': {
+  筛选: {
     en: 'Filter',
     'zh-TW': '篩選',
     ja: '絞り込み',
@@ -1337,7 +1337,7 @@ export default defineMessages({
     de: 'Filtern',
     fr: 'Filtrer',
   },
-  '筛选曲谱': {
+  筛选曲谱: {
     en: 'Filter scores',
     'zh-TW': '篩選曲譜',
     ja: '楽譜を絞り込む',
@@ -1345,7 +1345,7 @@ export default defineMessages({
     de: 'Noten filtern',
     fr: 'Filtrer les partitions',
   },
-  '精选曲谱': {
+  精选曲谱: {
     en: 'Featured scores',
     'zh-TW': '精選曲譜',
     ja: 'おすすめの楽譜',
@@ -1361,7 +1361,7 @@ export default defineMessages({
     de: 'ca. {0} Min.',
     fr: 'env. {0} min',
   },
-  '练习曲': {
+  练习曲: {
     en: 'Études',
     'zh-TW': '練習曲',
     ja: '練習曲',
@@ -1369,7 +1369,7 @@ export default defineMessages({
     de: 'Etüden',
     fr: 'Études',
   },
-  '组曲': {
+  组曲: {
     en: 'Suites',
     'zh-TW': '組曲',
     ja: '組曲',
@@ -1377,7 +1377,7 @@ export default defineMessages({
     de: 'Suiten',
     fr: 'Suites',
   },
-  '编制': {
+  编制: {
     en: 'Scoring',
     'zh-TW': '編配',
     ja: '編成',
@@ -1385,7 +1385,7 @@ export default defineMessages({
     de: 'Besetzung',
     fr: 'Formation',
   },
-  '编制待补': {
+  编制待补: {
     en: 'Scoring unconfirmed',
     'zh-TW': '編配待補',
     ja: '編成未確認',
@@ -1401,7 +1401,7 @@ export default defineMessages({
     de: 'Poesie und Virtuosität von Chopin, Schumann und Liszt',
     fr: 'Chopin, Schumann, Liszt : poésie et virtuosité',
   },
-  '舞曲': {
+  舞曲: {
     en: 'Dances',
     'zh-TW': '舞曲',
     ja: '舞曲',
@@ -1409,7 +1409,7 @@ export default defineMessages({
     de: 'Tänze',
     fr: 'Danses',
   },
-  '节拍稳定': {
+  节拍稳定: {
     en: 'Steady pulse',
     'zh-TW': '節拍穩定',
     ja: '安定した拍感',
@@ -1425,7 +1425,7 @@ export default defineMessages({
     de: 'Sonaten und Variationen von Mozart und Beethoven',
     fr: 'Mozart, Beethoven et les sonates classiques',
   },
-  '触键控制': {
+  触键控制: {
     en: 'Touch control',
     'zh-TW': '觸鍵掌控',
     ja: 'タッチの制御',
@@ -1441,7 +1441,7 @@ export default defineMessages({
     de: 'Merk dir die erste Melodie nach der Einleitung – mit welcher Lautstärke kehrt sie zurück?',
     fr: 'Retenez la première mélodie après l’introduction : avec quelle nuance revient-elle ?',
   },
-  '调性': {
+  调性: {
     en: 'Key',
     'zh-TW': '調性',
     ja: '調性',
@@ -1449,7 +1449,7 @@ export default defineMessages({
     de: 'Tonart',
     fr: 'Tonalité',
   },
-  '赋格与创意曲': {
+  赋格与创意曲: {
     en: 'Fugues & inventions',
     'zh-TW': '賦格與創意曲',
     ja: 'フーガとインヴェンション',
@@ -1457,7 +1457,7 @@ export default defineMessages({
     de: 'Fugen & Inventionen',
     fr: 'Fugues et inventions',
   },
-  '起始拍号': {
+  起始拍号: {
     en: 'Opening meter',
     'zh-TW': '起始拍號',
     ja: '冒頭の拍子',
@@ -1481,7 +1481,7 @@ export default defineMessages({
     de: 'Partitur mitlesen: {0}',
     fr: 'Suivre la partition de « {0} »',
   },
-  '踏板钢琴': {
+  踏板钢琴: {
     en: 'Pedal piano',
     'zh-TW': '踏板鋼琴',
     ja: 'ペダルピアノ',
@@ -1489,7 +1489,7 @@ export default defineMessages({
     de: 'Pedalklavier',
     fr: 'Piano-pédalier',
   },
-  '踏板钢琴改编': {
+  踏板钢琴改编: {
     en: 'Pedal piano arrangement',
     'zh-TW': '踏板鋼琴改編',
     ja: 'ペダルピアノ編曲',
@@ -1505,7 +1505,7 @@ export default defineMessages({
     de: 'Zurück zu {0}',
     fr: 'Retour à {0}',
   },
-  '返回作品目录': {
+  返回作品目录: {
     en: 'Back to catalogue',
     'zh-TW': '返回作品目錄',
     ja: '作品目録に戻る',
@@ -1513,7 +1513,7 @@ export default defineMessages({
     de: 'Zurück zum Werkverzeichnis',
     fr: 'Retour au catalogue',
   },
-  '返回作品集': {
+  返回作品集: {
     en: 'Back to albums',
     'zh-TW': '返回作品集',
     ja: '作品集一覧に戻る',
@@ -1521,7 +1521,7 @@ export default defineMessages({
     de: 'Zurück zu den Alben',
     fr: 'Retour aux recueils',
   },
-  '返回作曲家目录': {
+  返回作曲家目录: {
     en: 'All composers',
     'zh-TW': '返回作曲家目錄',
     ja: '作曲家一覧へ',
@@ -1529,7 +1529,7 @@ export default defineMessages({
     de: 'Alle Komponisten',
     fr: 'Tous les compositeurs',
   },
-  '返回曲库': {
+  返回曲库: {
     en: 'Back to library',
     'zh-TW': '返回曲庫',
     ja: 'ライブラリに戻る',
@@ -1537,7 +1537,7 @@ export default defineMessages({
     de: 'Zurück zum Katalog',
     fr: 'Retour au catalogue',
   },
-  '返回曲目': {
+  返回曲目: {
     en: 'Back to tracks',
     'zh-TW': '返回曲目',
     ja: '曲一覧に戻る',
@@ -1545,7 +1545,7 @@ export default defineMessages({
     de: 'Zurück zu den Stücken',
     fr: 'Retour aux pièces',
   },
-  '进阶': {
+  进阶: {
     en: 'Intermediate',
     'zh-TW': '進階',
     ja: '中級',
@@ -1553,7 +1553,7 @@ export default defineMessages({
     de: 'Mittelstufe',
     fr: 'Intermédiaire',
   },
-  '适合初学者': {
+  适合初学者: {
     en: 'For beginners',
     'zh-TW': '適合初學者',
     ja: '初心者におすすめ',
@@ -1561,7 +1561,7 @@ export default defineMessages({
     de: 'Für Einsteiger',
     fr: 'Pour débuter',
   },
-  '部分收录': {
+  部分收录: {
     en: 'Partial',
     'zh-TW': '部分收錄',
     ja: '一部収録',
@@ -1569,7 +1569,7 @@ export default defineMessages({
     de: 'Teilweise',
     fr: 'Partiel',
   },
-  '钢琴与乐队': {
+  钢琴与乐队: {
     en: 'Piano and orchestra',
     'zh-TW': '鋼琴與樂團',
     ja: 'ピアノと管弦楽',
@@ -1577,7 +1577,7 @@ export default defineMessages({
     de: 'Klavier und Orchester',
     fr: 'Piano et orchestre',
   },
-  '钢琴与乐队改编': {
+  钢琴与乐队改编: {
     en: 'Piano and orchestra arrangement',
     'zh-TW': '鋼琴與樂團改編',
     ja: 'ピアノと管弦楽（編曲）',
@@ -1585,7 +1585,7 @@ export default defineMessages({
     de: 'Bearbeitung für Klavier und Orchester',
     fr: 'Arrangement piano et orchestre',
   },
-  '钢琴作品与免费乐谱': {
+  钢琴作品与免费乐谱: {
     en: 'Piano Scores & Recordings',
     'zh-TW': '鋼琴作品與免費樂譜',
     ja: 'ピアノ楽譜と録音',
@@ -1593,7 +1593,7 @@ export default defineMessages({
     de: 'Klaviernoten & Einspielungen',
     fr: 'Partitions et enregistrements pour piano',
   },
-  '钢琴改编': {
+  钢琴改编: {
     en: 'Piano arrangement',
     'zh-TW': '鋼琴改編',
     ja: 'ピアノ編曲',
@@ -1601,7 +1601,7 @@ export default defineMessages({
     de: 'Klavierbearbeitung',
     fr: 'Arrangement pour piano',
   },
-  '钢琴独奏': {
+  钢琴独奏: {
     en: 'Solo piano',
     'zh-TW': '鋼琴獨奏',
     ja: 'ピアノ独奏',
@@ -1609,7 +1609,7 @@ export default defineMessages({
     de: 'Klavier solo',
     fr: 'Piano solo',
   },
-  '键盘原作': {
+  键盘原作: {
     en: 'Keyboard original',
     'zh-TW': '鍵盤原作',
     ja: '鍵盤オリジナル',
@@ -1617,7 +1617,7 @@ export default defineMessages({
     de: 'Original für Tasten',
     fr: 'Original pour clavier',
   },
-  '随机连播': {
+  随机连播: {
     en: 'Shuffle play',
     'zh-TW': '隨機連播',
     ja: 'シャッフル再生',
@@ -1625,7 +1625,7 @@ export default defineMessages({
     de: 'Zufallswiedergabe',
     fr: 'Lecture aléatoire',
   },
-  '难度待评': {
+  难度待评: {
     en: 'Level unrated',
     'zh-TW': '難度待評',
     ja: '難易度未設定',
@@ -1633,7 +1633,7 @@ export default defineMessages({
     de: 'Stufe offen',
     fr: 'Niveau non évalué',
   },
-  '需要补充或校订的内容': {
+  需要补充或校订的内容: {
     en: 'Suggested addition or correction',
     'zh-TW': '需要補充或校訂的內容',
     ja: '追加または修正してほしい内容',
@@ -1641,7 +1641,7 @@ export default defineMessages({
     de: 'Ergänzungs- oder Korrekturvorschlag',
     fr: 'Ajout ou correction suggérée',
   },
-  '音乐时期': {
+  音乐时期: {
     en: 'Musical period',
     'zh-TW': '音樂時期',
     ja: '音楽の時代',

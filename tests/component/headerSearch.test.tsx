@@ -123,9 +123,7 @@ describe('RecordHeader search behavior', () => {
       'about',
     ];
     for (const page of nonCatalogPages) {
-      const { unmount } = render(
-        <RecordHeader {...baseProps} page={page} detail={false} />,
-      );
+      const { unmount } = render(<RecordHeader {...baseProps} page={page} detail={false} />);
       const header = document.querySelector('header.record-header');
       expect(header, `route ${page}`).toHaveAttribute('data-compact-search', 'true');
       const toggle = header!.querySelector<HTMLButtonElement>('button.search-toggle');
@@ -137,9 +135,7 @@ describe('RecordHeader search behavior', () => {
 
   it('marks Tools active on studio, identify, and transcribe while keeping browse highlighted under Library', () => {
     for (const toolPage of ['identify', 'transcribe', 'studio'] as const) {
-      const { unmount } = render(
-        <RecordHeader {...baseProps} page={toolPage} detail={false} />,
-      );
+      const { unmount } = render(<RecordHeader {...baseProps} page={toolPage} detail={false} />);
       const toolsTrigger = document.querySelector('header.record-header .nav-tools-trigger');
       const libraryLink = document.querySelector('header.record-header a.library-nav');
       expect(toolsTrigger, `route ${toolPage} tools active`).toHaveAttribute('data-active', 'true');
@@ -147,9 +143,7 @@ describe('RecordHeader search behavior', () => {
       unmount();
     }
 
-    const { unmount } = render(
-      <RecordHeader {...baseProps} page="browse" detail={false} />,
-    );
+    const { unmount } = render(<RecordHeader {...baseProps} page="browse" detail={false} />);
     const toolsTrigger = document.querySelector('header.record-header .nav-tools-trigger');
     const libraryLink = document.querySelector('header.record-header a.library-nav');
     expect(toolsTrigger).not.toHaveAttribute('data-active');
@@ -179,7 +173,9 @@ describe('RecordHeader search behavior', () => {
       expect(hrefs).toContain('/studio');
       expect(hrefs).not.toContain('/browse/scores');
       expect(hrefs).not.toContain('/composers');
-      expect(screen.getByRole('button', { name: '导入乐谱 (.ly / .mid / MusicXML)' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: '导入乐谱 (.ly / .mid / MusicXML)' }),
+      ).toBeInTheDocument();
       if (kind === 'tools') {
         expect(nav!.querySelector('a[href="/studio"]')).toHaveAttribute('aria-current', 'page');
       }

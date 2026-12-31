@@ -10,7 +10,14 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { startPwa } from './components/AppAvailability';
 import { installReleaseRecovery } from './lib/releaseRecovery';
 import { initLocale } from './i18n';
-import { NAVIGATE_EVENT, currentPage, editorHref, editorStartTime, navigate, normalizeInitialUrl } from './navigation';
+import {
+  NAVIGATE_EVENT,
+  currentPage,
+  editorHref,
+  editorStartTime,
+  navigate,
+  normalizeInitialUrl,
+} from './navigation';
 import { recordHref } from './store/listeningHistory';
 import { useRecords } from './store/recordPlayer';
 import { sharedKey } from './store/scoreKeys';

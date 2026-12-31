@@ -28,10 +28,16 @@ export function useScoreTimeline(score: FollowScore | undefined, recording?: Rec
   const duration = useStudioStore((s) => s.scoreDuration);
   const timeline = useMemo(() => {
     if (!score) return [];
-    if (recording) return followTimeline(score, recording.midi, recording.notes, recording.duration);
+    if (recording)
+      return followTimeline(score, recording.midi, recording.notes, recording.duration);
     if (!midi) return [];
     if (!take || track === 'score') return followTimeline(score, midi, [], duration);
-    return followTimeline(score, midi, take.scoreClock ?? take.restoredNotes, take.restoredDuration);
+    return followTimeline(
+      score,
+      midi,
+      take.scoreClock ?? take.restoredNotes,
+      take.restoredDuration,
+    );
   }, [score, midi, take, track, duration, recording]);
   return useMemo(() => {
     // Each printed bar has one set of hit areas, but can have several performed occurrences.
@@ -51,7 +57,7 @@ export function useScoreTimeline(score: FollowScore | undefined, recording?: Rec
   }, [timeline, recording]);
 }
 
-function noteKey(event: KeyboardEvent<SVGRectElement>, seek: () => void) {
+function noteKey(event: KeyboardEvent<Element>, seek: () => void) {
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     event.stopPropagation();
@@ -85,7 +91,7 @@ export const ScoreNoteTargets = memo(function ScoreNoteTargets({
   const { timeline } = playback;
   let first = true;
   return (
-    <g role="group" aria-label={t('第 {0} 行钢琴谱', rowIndex + 1)}>
+    <g aria-label={t('第 {0} 行钢琴谱', rowIndex + 1)}>
       <defs>
         <linearGradient id={keyboardMark} x2="0%" y2="100%">
           <stop offset="98%" stopOpacity="0" />
@@ -108,28 +114,39 @@ export const ScoreNoteTargets = memo(function ScoreNoteTargets({
           const tabIndex = first ? 0 : -1;
           first = false;
           function seek() {
-            const pivot = index ?? Math.max(0, atTime(timeline, playback.recording?.time() ?? pianoPlayer.getCurrentTime()));
+            const pivot =
+              index ??
+              Math.max(
+                0,
+                atTime(timeline, playback.recording?.time() ?? pianoPlayer.getCurrentTime()),
+              );
             const target = barOccurrence(timeline, occurrences, pivot);
             const time = timeline[target].cues[i].start;
             if (playback.recording) playback.recording.seek(time);
             else useStudioStore.getState().seekTo(time);
           }
           return (
-            <rect
+            <a
               key={cue.moment}
+              href={`#seek-${bar.number}-${noteNumber}`}
               className="score-note-hit"
-              fill={`url(#${keyboardMark})`}
               data-seek-bar={bar.number}
-              x={left}
-              y={top}
-              width={right - left}
-              height={bottom - top}
-              role="button"
               tabIndex={tabIndex}
               aria-label={t('跳到第 {0} 小节的第 {1} 个音符', bar.number, noteNumber)}
-              onClick={seek}
+              onClick={(event) => {
+                event.preventDefault();
+                seek();
+              }}
               onKeyDown={(event) => noteKey(event, seek)}
-            />
+            >
+              <rect
+                fill={`url(#${keyboardMark})`}
+                x={left}
+                y={top}
+                width={right - left}
+                height={bottom - top}
+              />
+            </a>
           );
         });
       })}

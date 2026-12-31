@@ -15,10 +15,10 @@ const SYMP_INTERVALS = new Map<number, number>([
   [24, 0.66],
   [7, 0.54],
   [28, 0.48],
-  [31, 0.40],
+  [31, 0.4],
   [16, 0.38],
   [5, 0.34],
-  [36, 0.30],
+  [36, 0.3],
   [4, 0.28],
 ]);
 
@@ -111,7 +111,7 @@ export function prepareGrandTimeline(midi: Midi | null, notes: SimpleNote[]): Gr
     }
 
     const assigned = handMap?.get(n);
-    const hand: 1 | 2 = assigned ? (assigned === 'right' ? 1 : 2) : (n.p >= 60 ? 1 : 2);
+    const hand: 1 | 2 = assigned ? (assigned === 'right' ? 1 : 2) : n.p >= 60 ? 1 : 2;
     return {
       start: n.s,
       keyEnd,
@@ -156,17 +156,28 @@ export function sympatheticHarmonicMode(sourceMidi: number, receiverMidi: number
   }
   // Lower open string vibrates at the matching upper partial node pattern
   switch (diff) {
-    case 12: return 2; // octave -> 2nd harmonic
-    case 19: return 3; // 12th   -> 3rd harmonic
-    case 24: return 4; // 2-oct  -> 4th harmonic
-    case 28: return 5; // 17th   -> 5th harmonic
-    case 31: return 6; // 19th   -> 6th harmonic
-    case 36: return 4; // 3-oct  -> 4th visual harmonic (clear standing nodes)
-    case 7: return 3;  // 5th    -> shared 3rd/2nd partial
-    case 16: return 5; // 10th   -> shared 5th partial
-    case 5: return 4;  // 4th    -> shared 4th/3rd partial
-    case 4: return 5;  // M3     -> shared 5th/4th partial
-    default: return 2;
+    case 12:
+      return 2; // octave -> 2nd harmonic
+    case 19:
+      return 3; // 12th   -> 3rd harmonic
+    case 24:
+      return 4; // 2-oct  -> 4th harmonic
+    case 28:
+      return 5; // 17th   -> 5th harmonic
+    case 31:
+      return 6; // 19th   -> 6th harmonic
+    case 36:
+      return 4; // 3-oct  -> 4th visual harmonic (clear standing nodes)
+    case 7:
+      return 3; // 5th    -> shared 3rd/2nd partial
+    case 16:
+      return 5; // 10th   -> shared 5th partial
+    case 5:
+      return 4; // 4th    -> shared 4th/3rd partial
+    case 4:
+      return 5; // M3     -> shared 5th/4th partial
+    default:
+      return 2;
   }
 }
 
@@ -199,7 +210,12 @@ export class GrandPianoPhysics {
   activeStruckCount = 0;
   totalEnergy = 0;
 
-  private timeline: GrandTimeline = { events: [], sustainSpans: [], unaCordaSpans: [], duration: 0 };
+  private timeline: GrandTimeline = {
+    events: [],
+    sustainSpans: [],
+    unaCordaSpans: [],
+    duration: 0,
+  };
   private lastSongTime = -1;
   private lastTriggeredIdx = 0;
 
@@ -341,7 +357,10 @@ export class GrandPianoPhysics {
   ) {
     const idx = midi - MIN_MIDI;
     if (idx < 0 || idx >= NOTE_COUNT) return;
-    this.strikeEnergy[idx] = Math.min(1.0, Math.max(this.strikeEnergy[idx] * 0.45 + velocity, velocity));
+    this.strikeEnergy[idx] = Math.min(
+      1.0,
+      Math.max(this.strikeEnergy[idx] * 0.45 + velocity, velocity),
+    );
     this.harmonicMode[idx] = 1;
     this.handTag[idx] = hand;
     if (withHammer) {
@@ -422,14 +441,17 @@ export class GrandPianoPhysics {
               this.handTag[idx] = ev.hand;
             }
             if (ev.keyEnd > songTime) this.playbackHeld[idx] = 1;
-            else if (this.isSustainDown() || ev.pitch >= UNDAMPED_TREBLE_MIDI) this.pedaled[idx] = 1;
+            else if (this.isSustainDown() || ev.pitch >= UNDAMPED_TREBLE_MIDI)
+              this.pedaled[idx] = 1;
           }
         }
         this.lastTriggeredIdx = endIdx;
       } else {
         // Normal monotonic playback: update sustain / una corda and fire newly started notes
-        this.playbackSustain = isPlaying || songTime > 0 ? inSpans(this.timeline.sustainSpans, songTime) : false;
-        this.playbackUnaCorda = isPlaying || songTime > 0 ? inSpans(this.timeline.unaCordaSpans, songTime) : false;
+        this.playbackSustain =
+          isPlaying || songTime > 0 ? inSpans(this.timeline.sustainSpans, songTime) : false;
+        this.playbackUnaCorda =
+          isPlaying || songTime > 0 ? inSpans(this.timeline.unaCordaSpans, songTime) : false;
 
         this.playbackHeld.fill(0);
         const endIdx = upperBoundStart(events, songTime);
@@ -481,8 +503,7 @@ export class GrandPianoPhysics {
       const midi = i + MIN_MIDI;
       const pitchNorm = i / 87;
       const held = this.playbackHeld[i] === 1 || this.manualHeld[i] === 1;
-      const undamped =
-        midi >= UNDAMPED_TREBLE_MIDI || held || nowSustain || this.pedaled[i] === 1;
+      const undamped = midi >= UNDAMPED_TREBLE_MIDI || held || nowSustain || this.pedaled[i] === 1;
 
       // Key motion
       const targetKey = held ? 1 : 0;

@@ -14,13 +14,13 @@
   box-shadow: var(--shadow-card);
 }
 .holiday-egg:after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0.045;
   mix-blend-mode: multiply;
-  background: url('../../assets/records/paper.png');
+  background: url("../../assets/records/paper.png");
 }
 .holiday-egg-main {
   position: relative;
@@ -36,7 +36,9 @@
   border-radius: 6px;
   transform: rotate(-2.5deg);
   transition: transform 0.28s ease;
-  box-shadow: 0 3px 10px #153f3530, 0 1px 2px #29231a22;
+  box-shadow:
+    0 3px 10px #153f3530,
+    0 1px 2px #29231a22;
 }
 @media (hover: hover) and (pointer: fine) {
   .holiday-egg:hover .jacket {
@@ -103,7 +105,7 @@
   gap: 10px;
   flex: none;
 }
-.holiday-egg-actions [data-slot='button'] {
+.holiday-egg-actions [data-slot="button"] {
   border-radius: 36px;
   min-height: 44px;
   padding: 0 18px;
@@ -111,17 +113,17 @@
   gap: 7px;
   white-space: nowrap;
 }
-.holiday-egg-actions [data-variant='outline'] {
+.holiday-egg-actions [data-variant="outline"] {
   border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
   color: var(--ink);
   box-shadow: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  .holiday-egg-actions [data-variant='outline']:hover {
+  .holiday-egg-actions [data-variant="outline"]:hover {
     border-color: var(--ink);
   }
 }
-.holiday-egg-actions [data-slot='button'] svg {
+.holiday-egg-actions [data-slot="button"] svg {
   width: 16px;
   height: 16px;
 }
@@ -142,7 +144,7 @@
   .holiday-egg-actions {
     flex-wrap: wrap;
   }
-  .holiday-egg-actions [data-slot='button'] {
+  .holiday-egg-actions [data-slot="button"] {
     flex: 1 1 0;
   }
 }
@@ -160,7 +162,7 @@
   .holiday-egg-actions {
     gap: 8px;
   }
-  .holiday-egg-actions [data-slot='button'] {
+  .holiday-egg-actions [data-slot="button"] {
     padding: 0 14px;
     font-size: 13px;
   }

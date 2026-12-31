@@ -9,7 +9,10 @@
  */
 
 import { FOLLOW_HOP_SIZE, FOLLOW_SAMPLE_RATE } from '@/engine/scoreFollow/dspFrontend';
-import { ShadowPhraseRetriever, type ShadowRetrievalMatch } from '@/engine/scoreFollow/shadowRetriever';
+import {
+  ShadowPhraseRetriever,
+  type ShadowRetrievalMatch,
+} from '@/engine/scoreFollow/shadowRetriever';
 import type {
   AcousticObservation,
   CompiledBarSpan,
@@ -379,10 +382,13 @@ export class DenseReferenceAlignmentEngine {
     }
     const era = this.score.era;
     const ioiMult =
-      era === 'baroque' ? 0.90
-      : era === 'classical' ? 1.25
-      : era === 'impressionist' || era === 'romantic' ? 2.05
-      : 1.85;
+      era === 'baroque'
+        ? 0.9
+        : era === 'classical'
+          ? 1.25
+          : era === 'impressionist' || era === 'romantic'
+            ? 2.05
+            : 1.85;
     const minWin = era === 'baroque' ? 0.45 : 0.65;
     const pedalWindowSec = Math.min(2.25, Math.max(minWin, this.score.medianIoi * ioiMult));
     const pedalTau = pedalWindowSec * 0.72;
@@ -409,9 +415,13 @@ export class DenseReferenceAlignmentEngine {
         const prev = events[p];
         const lag = tNow - prev.scoreTime;
         if (lag < 0 || lag > pedalWindowSec) break;
-        const decay = Math.min(0.90, Math.max(0.18, Math.exp(-lag / pedalTau)));
+        const decay = Math.min(0.9, Math.max(0.18, Math.exp(-lag / pedalTau)));
         const prevAct =
-          mode === 'rh' ? prev.rhActivePitches : mode === 'lh' ? prev.lhActivePitches : prev.activePitches;
+          mode === 'rh'
+            ? prev.rhActivePitches
+            : mode === 'lh'
+              ? prev.lhActivePitches
+              : prev.activePitches;
         for (let i = 0; i < prevAct.length; i++) {
           const k = prevAct[i] - MIN_MIDI;
           if (k < 0 || k >= NUM_KEYS || activeMark[k] === 1) continue;
@@ -595,10 +605,11 @@ export class DenseReferenceAlignmentEngine {
 
   reanchorToMeasure(measureNumber: number, preferredPass?: number): void {
     if (this.E === 0) return;
-    let bar = preferredPass !== undefined
-      ? this.score.bars.find(b => b.measureNumber === measureNumber && b.pass === preferredPass)
-      : undefined;
-    bar ??= this.score.bars.find(b => b.measureNumber === measureNumber);
+    let bar =
+      preferredPass !== undefined
+        ? this.score.bars.find((b) => b.measureNumber === measureNumber && b.pass === preferredPass)
+        : undefined;
+    bar ??= this.score.bars.find((b) => b.measureNumber === measureNumber);
     if (!bar) return;
 
     const target = bar.firstEventIndex;
@@ -654,8 +665,9 @@ export class DenseReferenceAlignmentEngine {
     const dEv = newEvent - track.lastAnchorEvent;
     const dtAudio = nowSec - track.lastAnchorTime;
     if (dEv >= 2 && dEv <= 36 && dtAudio >= 0.45 && dtAudio <= 6.0) {
-      const dtScore = this.score.events[newEvent].scoreTime - this.score.events[track.lastAnchorEvent].scoreTime;
-      if (dtScore > 0.20) {
+      const dtScore =
+        this.score.events[newEvent].scoreTime - this.score.events[track.lastAnchorEvent].scoreTime;
+      if (dtScore > 0.2) {
         const inst = Math.max(0.28, Math.min(2.2, dtScore / dtAudio));
         track.tempoWindow.push(inst);
         if (track.tempoWindow.length > 7) track.tempoWindow.shift();
@@ -707,7 +719,7 @@ export class DenseReferenceAlignmentEngine {
     distressed: boolean,
   ): number {
     const lo = Math.max(0, startEv - 1);
-    const span = distressed ? (isNeural ? 14 : 8) : (this.hasLockedFirstNote ? 4 : (isNeural ? 8 : 5));
+    const span = distressed ? (isNeural ? 14 : 8) : this.hasLockedFirstNote ? 4 : isNeural ? 8 : 5;
     const hi = Math.min(this.E - 1, startEv + span);
     const events = this.score.events;
     const onset88 = obs.onset88;
@@ -766,22 +778,22 @@ export class DenseReferenceAlignmentEngine {
     const cur = this.activeTrack();
     const shouldProbe =
       this.semiShift === 0
-        ? (!this.hasLockedFirstNote ||
-            (this.activeSec < 7.0 && this.fgForwardAdvanceStreak < 4) ||
-            cur.mismatchScore >= 0.30)
+        ? !this.hasLockedFirstNote ||
+          (this.activeSec < 7.0 && this.fgForwardAdvanceStreak < 4) ||
+          cur.mismatchScore >= 0.3
         : cur.mismatchScore >= 0.35;
     if (!shouldProbe) return false;
     this.lastShiftProbeTime = obs.timeSec;
 
     const anchorEv = cur.currentEvent;
-    const distressed = cur.mismatchScore >= 0.30;
+    const distressed = cur.mismatchScore >= 0.3;
     const sNeg = this.evalLocalShiftAttack(obs, anchorEv, -1, isNeural, distressed);
     const sZero = this.evalLocalShiftAttack(obs, anchorEv, 0, isNeural, distressed);
     const sPos = this.evalLocalShiftAttack(obs, anchorEv, 1, isNeural, distressed);
 
     const strongMin = isNeural ? 0.95 : 1.15;
     const marginMin = isNeural ? 1.15 : 0.55;
-    const oppMarginMin = isNeural ? 0.45 : 0.40;
+    const oppMarginMin = isNeural ? 0.45 : 0.4;
 
     this.shiftAccumNeg = this.shiftAccumNeg * 0.88 + sNeg;
     this.shiftAccumZero = this.shiftAccumZero * 0.88 + sZero;
@@ -821,7 +833,8 @@ export class DenseReferenceAlignmentEngine {
     } else if (
       this.semiShift !== 0 &&
       this.shiftVotesZero >= 5 &&
-      this.shiftAccumZero > (this.semiShift === -1 ? this.shiftAccumNeg : this.shiftAccumPos) + accumMargin
+      this.shiftAccumZero >
+        (this.semiShift === -1 ? this.shiftAccumNeg : this.shiftAccumPos) + accumMargin
     ) {
       nextShift = 0;
     }
@@ -860,13 +873,14 @@ export class DenseReferenceAlignmentEngine {
     const useLh = hasTwoHands && mode === 'lh';
     const localLo = Math.max(0, track.currentEvent - 1);
     const localHi = Math.min(this.E - 1, track.currentEvent + 5);
-    const handSilentMask = mode === 'rh' ? this.rhOnlySilentMask : mode === 'lh' ? this.lhOnlySilentMask : null;
+    const handSilentMask =
+      mode === 'rh' ? this.rhOnlySilentMask : mode === 'lh' ? this.lhOnlySilentMask : null;
     const { onset88, frame88, chroma12 } = obs;
     const { isNeural, hasAttackPeak, totalExtraOnset, totalExtraFrame } = ctx;
     const hasVp = this.hasViewport;
     const inVpScope = this.inViewportScope;
     const pedalCsr = useRh ? this.pedalCsrRh : useLh ? this.pedalCsrLh : this.pedalCsrBoth;
-    const frCap = this.score.medianIoi >= 0.60 ? 3.5 : 2.2;
+    const frCap = this.score.medianIoi >= 0.6 ? 3.5 : 2.2;
     const recentOn = this.recentOnset88;
 
     let bestLocalEmit = -3.0;
@@ -920,7 +934,7 @@ export class DenseReferenceAlignmentEngine {
           const hasWeights = onsetWeights !== undefined && onsetWeights.length === nOn;
           const rollSpan = ev.rolledSpanSec ?? 0;
           let rollGain = 0;
-          if (hasAttackPeak && nOn >= 2 && (ev.isArpeggio || rollSpan >= 0.10)) {
+          if (hasAttackPeak && nOn >= 2 && (ev.isArpeggio || rollSpan >= 0.1)) {
             let hasFreshChordOnset = false;
             for (let i = 0; i < nOn; i++) {
               if (onset88[onset[i] - MIN_MIDI] >= 0.28) {
@@ -984,7 +998,7 @@ export class DenseReferenceAlignmentEngine {
             const o = onset88[k];
             const f = frame88[k];
             if (weightActiveVoices) {
-              const w = p === actTop ? 1.28 : (p === actBot && p <= 56 ? 1.22 : 0.78);
+              const w = p === actTop ? 1.28 : p === actBot && p <= 56 ? 1.22 : 0.78;
               frHitSum += f * w;
               frWeightSum += w;
             } else {
@@ -1018,11 +1032,26 @@ export class DenseReferenceAlignmentEngine {
           const unexplainedFr = Math.min(frCap, Math.max(0, totalExtraFrame - explainedFr));
 
           emitA = hasAttackPeak
-            ? Math.max(-3.2, Math.min(5.2, 4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45))
-            : Math.max(-3.0, Math.min(3.0, 1.4 * onHit + 1.6 * frHit + 0.40 * chromaDot - 0.90 * unexplainedOn - 1.30));
+            ? Math.max(
+                -3.2,
+                Math.min(
+                  5.2,
+                  4.4 * onHit + 1.2 * frHit + 0.45 * chromaDot - 1.55 * unexplainedOn - 1.45,
+                ),
+              )
+            : Math.max(
+                -3.0,
+                Math.min(
+                  3.0,
+                  1.4 * onHit + 1.6 * frHit + 0.4 * chromaDot - 0.9 * unexplainedOn - 1.3,
+                ),
+              );
           emitS = Math.max(
             -3.0,
-            Math.min(3.2, 2.3 * frHit + 0.45 * chromaDot - 1.95 * unexplainedOn - 0.55 * unexplainedFr - 0.85),
+            Math.min(
+              3.2,
+              2.3 * frHit + 0.45 * chromaDot - 1.95 * unexplainedOn - 0.55 * unexplainedFr - 0.85,
+            ),
           );
         }
       } else {
@@ -1038,7 +1067,7 @@ export class DenseReferenceAlignmentEngine {
           let onsetPresence = 0;
           let frameOnSum = 0;
           let frameOnPresence = 0;
-          const rollGainDsp = ev.isArpeggio || (ev.rolledSpanSec ?? 0) >= 0.10 ? 0.72 : 0;
+          const rollGainDsp = ev.isArpeggio || (ev.rolledSpanSec ?? 0) >= 0.1 ? 0.72 : 0;
           for (let i = 0; i < nOn; i++) {
             const k = onset[i] - MIN_MIDI;
             let oVal = onset88[k];
@@ -1053,8 +1082,8 @@ export class DenseReferenceAlignmentEngine {
               if (o12 > oVal) oVal = o12;
               if (f12 > fVal) fVal = f12;
             } else if (k < 36) {
-              const o12 = 0.50 * onset88[k + 12];
-              const f12 = 0.50 * frame88[k + 12];
+              const o12 = 0.5 * onset88[k + 12];
+              const f12 = 0.5 * frame88[k + 12];
               if (o12 > oVal) oVal = o12;
               if (f12 > fVal) fVal = f12;
             } else if (k >= 60) {
@@ -1085,13 +1114,13 @@ export class DenseReferenceAlignmentEngine {
             const k = active[i] - MIN_MIDI;
             let fVal = frame88[k];
             if (k < 24) {
-              const f12 = 0.70 * frame88[k + 12];
+              const f12 = 0.7 * frame88[k + 12];
               if (f12 > fVal) fVal = f12;
             } else if (k < 36) {
               const f12 = 0.48 * frame88[k + 12];
               if (f12 > fVal) fVal = f12;
             } else if (k >= 60) {
-              const f12 = 0.50 * frame88[k - 12];
+              const f12 = 0.5 * frame88[k - 12];
               if (f12 > fVal) fVal = f12;
             }
             actFrameSum += fVal;
@@ -1111,15 +1140,19 @@ export class DenseReferenceAlignmentEngine {
           const nActDen = nAct > 1 ? nAct : 1;
           const invNAct = 1 / nActDen;
           const invSqrtAct = nAct > 1 ? 1 / Math.sqrt(nAct) : 1;
-          const sustainScore = 0.65 * (actFramePresence * invNAct) + 0.35 * (actFrameSum * invSqrtAct);
+          const sustainScore =
+            0.65 * (actFramePresence * invNAct) + 0.35 * (actFrameSum * invSqrtAct);
           const explainedOnset = Math.min(1.0, actOnsetSum * invSqrtAct * 1.15);
           const unexpectedOnset = hasAttackPeak && explainedOnset < 1.0 ? 1.0 - explainedOnset : 0;
 
           const attackEvidence = hasAttackPeak
-            ? (2.95 * onsetScore + 1.35 * frameOnScore + 0.80 * chromaDot)
-            : (0.70 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot);
+            ? 2.95 * onsetScore + 1.35 * frameOnScore + 0.8 * chromaDot
+            : 0.7 * onsetScore + 1.15 * frameOnScore + 0.75 * chromaDot;
           emitA = Math.max(-2.6, Math.min(4.5, attackEvidence - 1.25));
-          emitS = Math.max(-2.4, Math.min(3.0, 1.65 * sustainScore + 1.10 * chromaDot - 1.60 * unexpectedOnset - 0.75));
+          emitS = Math.max(
+            -2.4,
+            Math.min(3.0, 1.65 * sustainScore + 1.1 * chromaDot - 1.6 * unexpectedOnset - 0.75),
+          );
         }
       }
 
@@ -1215,17 +1248,25 @@ export class DenseReferenceAlignmentEngine {
 
     let fwdCorridorHi = track.displayedTimeline + (effMode === 'both' ? 1 : 2);
     if (effMode === 'rh') {
-      fwdCorridorHi = Math.max(fwdCorridorHi, (this.nextRhBar[track.currentEvent] ?? fwdCorridorHi) + 1);
+      fwdCorridorHi = Math.max(
+        fwdCorridorHi,
+        (this.nextRhBar[track.currentEvent] ?? fwdCorridorHi) + 1,
+      );
     } else if (effMode === 'lh') {
-      fwdCorridorHi = Math.max(fwdCorridorHi, (this.nextLhBar[track.currentEvent] ?? fwdCorridorHi) + 1);
+      fwdCorridorHi = Math.max(
+        fwdCorridorHi,
+        (this.nextLhBar[track.currentEvent] ?? fwdCorridorHi) + 1,
+      );
     }
 
     const logAStay = (hasAttackPeak ? -1.15 : -2.2) * dtScale;
-    const logAToS = (hasAttackPeak ? -0.95 : -0.16) + (hasAttackPeak ? logDtScale : logDtScale * 0.4);
+    const logAToS =
+      (hasAttackPeak ? -0.95 : -0.16) + (hasAttackPeak ? logDtScale : logDtScale * 0.4);
     const logAToNextA = (hasAttackPeak ? -0.78 : -3.8) + logDtScale;
     const tempo = Math.max(0.28, Math.min(2.2, track.tempoRatio));
 
-    const handSilentMask = effMode === 'rh' ? this.rhOnlySilentMask : effMode === 'lh' ? this.lhOnlySilentMask : null;
+    const handSilentMask =
+      effMode === 'rh' ? this.rhOnlySilentMask : effMode === 'lh' ? this.lhOnlySilentMask : null;
     const activeCutoff = globalMax - 32;
     const allowInject = (localRetryOpen || jumpGateOpen) && hasAttackPeak;
     const useHandLinks = this.score.hasTwoHands && effMode !== 'both';
@@ -1241,8 +1282,12 @@ export class DenseReferenceAlignmentEngine {
 
       // Exact dead-state skip matching candidate frontier reachability
       const hasOrnPred =
-        (e >= 4 && events[e - 4].ornamentPitches && (logA[e - 4] >= activeCutoff || logS[e - 4] >= activeCutoff)) ||
-        (e >= 5 && events[e - 5].ornamentPitches && (logA[e - 5] >= activeCutoff || logS[e - 5] >= activeCutoff));
+        (e >= 4 &&
+          events[e - 4].ornamentPitches &&
+          (logA[e - 4] >= activeCutoff || logS[e - 4] >= activeCutoff)) ||
+        (e >= 5 &&
+          events[e - 5].ornamentPitches &&
+          (logA[e - 5] >= activeCutoff || logS[e - 5] >= activeCutoff));
       if (
         curLa < activeCutoff &&
         curLs < activeCutoff &&
@@ -1276,15 +1321,15 @@ export class DenseReferenceAlignmentEngine {
         const op = ev.ornamentPitches!;
         for (let oi = 0; oi < op.length; oi++) {
           const k = op[oi] - MIN_MIDI;
-          if (k >= 0 && k < NUM_KEYS && obs.onset88[k] >= 0.30) {
+          if (k >= 0 && k < NUM_KEYS && obs.onset88[k] >= 0.3) {
             ornAttackInside = true;
             break;
           }
         }
       }
-      const sStayBias = (hasAttackPeak
-        ? (ornAttackInside ? -0.22 : (timeRatio > 0.50 ? -1.10 : -0.45))
-        : -0.05) * dtScale;
+      const sStayBias =
+        (hasAttackPeak ? (ornAttackInside ? -0.22 : timeRatio > 0.5 ? -1.1 : -0.45) : -0.05) *
+        dtScale;
       nextS[e] = logAddExp(logS[e] + sStayBias, logA[e] + logAToS) + emitS * dtScale;
 
       let candA = logA[e] + logAStay;
@@ -1321,7 +1366,8 @@ export class DenseReferenceAlignmentEngine {
       for (let sk = 2; sk <= maxSk && e >= sk; sk++) {
         const midEv = events[e - sk + 1];
         if (!handSilentMask || handSilentMask[e - sk + 1] === 0) allSkippedSilent = false;
-        if (!midEv.ornamentPitches || midEv.ornamentPitches.length === 0) allSkippedOrnament = false;
+        if (!midEv.ornamentPitches || midEv.ornamentPitches.length === 0)
+          allSkippedOrnament = false;
         if (sk > 3 && !allSkippedOrnament) break;
 
         const srcIdx = e - sk;
@@ -1334,23 +1380,39 @@ export class DenseReferenceAlignmentEngine {
         if (
           !allSkippedSilent &&
           !allSkippedOrnament &&
-          (ev.timelineIndex > src.timelineIndex + 1 || skipSpan > 0.85 || events[e - 1].duration >= 0.70)
+          (ev.timelineIndex > src.timelineIndex + 1 ||
+            skipSpan > 0.85 ||
+            events[e - 1].duration >= 0.7)
         ) {
           continue;
         }
-        const durPrior = (allSkippedSilent || allSkippedOrnament)
-          ? 0
-          : durationExitLogPrior(track.dwellSec[srcIdx], skipSpan, false, src.durationElasticity ?? 1.0);
+        const durPrior =
+          allSkippedSilent || allSkippedOrnament
+            ? 0
+            : durationExitLogPrior(
+                track.dwellSec[srcIdx],
+                skipSpan,
+                false,
+                src.durationElasticity ?? 1.0,
+              );
         const basePen = allSkippedSilent
-          ? (hasAttackPeak ? -0.45 - 0.15 * (sk - 2) : -3.8 - 0.3 * (sk - 2))
+          ? hasAttackPeak
+            ? -0.45 - 0.15 * (sk - 2)
+            : -3.8 - 0.3 * (sk - 2)
           : allSkippedOrnament
-            ? (hasAttackPeak ? -1.40 - 0.25 * (sk - 2) : -6.2)
+            ? hasAttackPeak
+              ? -1.4 - 0.25 * (sk - 2)
+              : -6.2
             : sk === 2
-              ? (hasAttackPeak ? -2.7 : -8.5)
-              : (hasAttackPeak ? -5.0 : -11.0);
+              ? hasAttackPeak
+                ? -2.7
+                : -8.5
+              : hasAttackPeak
+                ? -5.0
+                : -11.0;
         const skipPen = basePen + durPrior + logDtScale;
         candA = logAddExp(candA, logS[srcIdx] + skipPen);
-        candA = logAddExp(candA, logA[srcIdx] + skipPen - (skipSpan > 0.30 ? 3.0 : 0.45));
+        candA = logAddExp(candA, logA[srcIdx] + skipPen - (skipSpan > 0.3 ? 3.0 : 0.45));
       }
 
       if (this.score.hasTwoHands && effMode !== 'both') {
@@ -1383,7 +1445,11 @@ export class DenseReferenceAlignmentEngine {
           if (sb.repeatSkipToBarIndex === ev.timelineIndex) isRepeatSkip = true;
         }
         const baseRepPen = hasAttackPeak
-          ? (isRepeatBack ? -0.95 : isRepeatSkip ? -2.10 : -2.80)
+          ? isRepeatBack
+            ? -0.95
+            : isRepeatSkip
+              ? -2.1
+              : -2.8
           : -6.8;
         for (let r = 0; r < ev.repeatFrom.length; r++) {
           const src = ev.repeatFrom[r];
@@ -1416,7 +1482,8 @@ export class DenseReferenceAlignmentEngine {
         if (isHandBarAnchor) {
           const backBars = curTimeline - ev.timelineIndex;
           const inLocalWindow = backBars >= 0 && backBars <= 8;
-          const isSectionStart = anchorKind === 1 && ev.timelineIndex === curSectionStart && backBars > 8;
+          const isSectionStart =
+            anchorKind === 1 && ev.timelineIndex === curSectionStart && backBars > 8;
           if (inLocalWindow || isSectionStart) {
             const nearBoost = backBars <= 4 ? 0 : 1.1;
             const kindOff = (anchorKind === 2 ? 1.5 : 0) + (isSectionStart ? 0.9 : nearBoost);
@@ -1434,7 +1501,8 @@ export class DenseReferenceAlignmentEngine {
       ) {
         const barDist = Math.abs(ev.timelineIndex - curTimeline);
         const nearBonus = ev.isBarStart && barDist <= 12 && barDist >= 1 ? 2.2 : 0;
-        const jumpVal = (ev.isBarStart ? globalJumpBarStart : globalJumpOther) + nearBonus + logDtScale;
+        const jumpVal =
+          (ev.isBarStart ? globalJumpBarStart : globalJumpOther) + nearBonus + logDtScale;
         candA = logAddExp(candA, jumpVal);
       }
 
@@ -1458,13 +1526,18 @@ export class DenseReferenceAlignmentEngine {
     }
 
     if (hasAttackPeak) {
-      if (bestLocalEmit < 0.30) track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.17 * dtScale);
-      else if (bestLocalEmit < 0.48) track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.14 * dtScale);
-      else if (bestLocalEmit > 0.95) track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.14 * dtScale);
+      if (bestLocalEmit < 0.3)
+        track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.17 * dtScale);
+      else if (bestLocalEmit < 0.48)
+        track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.14 * dtScale);
+      else if (bestLocalEmit > 0.95)
+        track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.14 * dtScale);
       else track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.03 * dtScale);
     } else {
-      if (bestLocalEmit < -0.15) track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.015 * dtScale);
-      else if (bestLocalEmit > 0.45) track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.03 * dtScale);
+      if (bestLocalEmit < -0.15)
+        track.mismatchScore = Math.min(1.0, track.mismatchScore + 0.015 * dtScale);
+      else if (bestLocalEmit > 0.45)
+        track.mismatchScore = Math.max(0.0, track.mismatchScore - 0.03 * dtScale);
     }
 
     track.logA = nextA;
@@ -1496,7 +1569,8 @@ export class DenseReferenceAlignmentEngine {
     const curLo = Math.max(0, track.currentEvent - 3);
     const curHi = Math.min(this.E - 1, track.currentEvent + 3);
     for (let e = 0; e < this.E; e++) {
-      const m = (track.logA[e] > -20 ? Math.exp(track.logA[e]) : 0) +
+      const m =
+        (track.logA[e] > -20 ? Math.exp(track.logA[e]) : 0) +
         (track.logS[e] > -20 ? Math.exp(track.logS[e]) : 0);
       if (m <= 0) continue;
       track.barProb[events[e].timelineIndex] += m;
@@ -1521,12 +1595,16 @@ export class DenseReferenceAlignmentEngine {
     if (bestBarPrinted >= 0) {
       let twinSum = 0;
       for (const b of this.score.bars) {
-        if (Math.abs(b.measureNumber - bestBarPrinted) <= 1) twinSum += track.barProb[b.timelineIndex] ?? 0;
+        if (Math.abs(b.measureNumber - bestBarPrinted) <= 1)
+          twinSum += track.barProb[b.timelineIndex] ?? 0;
       }
       bestBarTwinProb = Math.max(bestBarProb, twinSum);
     }
 
-    const instConf = Math.max(0, Math.min(1, Math.max(localMass, sameMeasureMass, bestBarTwinProb)));
+    const instConf = Math.max(
+      0,
+      Math.min(1, Math.max(localMass, sameMeasureMass, bestBarTwinProb)),
+    );
     const confAlpha = Math.min(0.65, 0.35 * dtScale);
     track.confidence = track.confidence * (1 - confAlpha) + instConf * confAlpha;
 
@@ -1538,30 +1616,39 @@ export class DenseReferenceAlignmentEngine {
     let jumpKind: FollowJumpKind = 'none';
 
     const dispBar = this.barByTimeline.get(track.displayedTimeline);
-    const isRepeatBackFromDisp = Boolean(dispBar && bestBarSpan && dispBar.repeatBackToBarIndex === bestBarTl);
-    const isRepeatSkipFromDisp = Boolean(dispBar && bestBarSpan && dispBar.repeatSkipToBarIndex === bestBarTl);
+    const isRepeatBackFromDisp = Boolean(
+      dispBar && bestBarSpan && dispBar.repeatBackToBarIndex === bestBarTl,
+    );
+    const isRepeatSkipFromDisp = Boolean(
+      dispBar && bestBarSpan && dispBar.repeatSkipToBarIndex === bestBarTl,
+    );
     const isRepeatFromDisp = isRepeatBackFromDisp || isRepeatSkipFromDisp;
     const prevBar = prevEv ? this.barByTimeline.get(prevEv.timelineIndex) : undefined;
     const bestBar = bestEv ? this.barByTimeline.get(bestEv.timelineIndex) : undefined;
-    const isWrittenRepeatEdge = isRepeatFromDisp || Boolean(
-      prevBar && bestBar && (
-        prevBar.repeatBackToBarIndex === bestBar.timelineIndex ||
-        prevBar.repeatSkipToBarIndex === bestBar.timelineIndex ||
-        bestEv.repeatFrom.some(src => Math.abs(src - prevEvent) <= 4)
-      ),
-    );
+    const isWrittenRepeatEdge =
+      isRepeatFromDisp ||
+      Boolean(
+        prevBar &&
+          bestBar &&
+          (prevBar.repeatBackToBarIndex === bestBar.timelineIndex ||
+            prevBar.repeatSkipToBarIndex === bestBar.timelineIndex ||
+            bestEv.repeatFrom.some((src) => Math.abs(src - prevEvent) <= 4)),
+      );
     const backBarDist = prevEv && bestEv ? prevEv.timelineIndex - bestEv.timelineIndex : -999;
     const isLocalPracticeRetry = Boolean(
-      bestEvent < prevEvent && (
-        (backBarDist >= 0 && backBarDist <= 10) ||
-        (prevBar && bestEv && bestEv.timelineIndex === prevBar.sectionStartBarIndex)
-      ),
+      bestEvent < prevEvent &&
+        ((backBarDist >= 0 && backBarDist <= 10) ||
+          (prevBar && bestEv && bestEv.timelineIndex === prevBar.sectionStartBarIndex)),
     );
     const isHandRestBridgeStep = Boolean(
       effMode !== 'both' &&
-      bestEvent > prevEvent &&
-      ((effMode === 'rh' && (this.prevRhEvent[bestEvent] === prevEvent || this.prevRhImmediate[bestEvent] === prevEvent)) ||
-        (effMode === 'lh' && (this.prevLhEvent[bestEvent] === prevEvent || this.prevLhImmediate[bestEvent] === prevEvent))),
+        bestEvent > prevEvent &&
+        ((effMode === 'rh' &&
+          (this.prevRhEvent[bestEvent] === prevEvent ||
+            this.prevRhImmediate[bestEvent] === prevEvent)) ||
+          (effMode === 'lh' &&
+            (this.prevLhEvent[bestEvent] === prevEvent ||
+              this.prevLhImmediate[bestEvent] === prevEvent))),
     );
 
     if (jumpDist <= 10 || isHandRestBridgeStep) {
@@ -1572,10 +1659,10 @@ export class DenseReferenceAlignmentEngine {
       track.relocLastGoodEvent = -1;
     } else if (
       isWrittenRepeatEdge
-        ? (localMass >= 0.45 || (sameMeasureMass >= 0.55 && curMass < 0.25))
+        ? localMass >= 0.45 || (sameMeasureMass >= 0.55 && curMass < 0.25)
         : isLocalPracticeRetry
-          ? (localMass >= 0.48 || (sameMeasureMass >= 0.56 && curMass < 0.22))
-          : (localMass >= 0.56 || (sameMeasureMass >= 0.65 && curMass < 0.12))
+          ? localMass >= 0.48 || (sameMeasureMass >= 0.56 && curMass < 0.22)
+          : localMass >= 0.56 || (sameMeasureMass >= 0.65 && curMass < 0.12)
     ) {
       const requiredStreak = isWrittenRepeatEdge ? 0.08 : isLocalPracticeRetry ? 0.12 : 0.24;
       const isDistantGlobalJump =
@@ -1584,7 +1671,9 @@ export class DenseReferenceAlignmentEngine {
         Math.abs((bestEv?.timelineIndex ?? 0) - (prevEv?.timelineIndex ?? 0)) >= 4;
       const strongAttackThreshold = isNeural ? 1.5 : 0.85;
       const isStrongNewAttack =
-        hasAttackPeak && emitACache[bestEvent] >= strongAttackThreshold && bestEvent > track.relocLastGoodEvent;
+        hasAttackPeak &&
+        emitACache[bestEvent] >= strongAttackThreshold &&
+        bestEvent > track.relocLastGoodEvent;
       if (track.relocCandMeasure >= 0 && Math.abs(bestMeasure - track.relocCandMeasure) <= 2) {
         track.relocStreakSec += dt;
         if (isStrongNewAttack) {
@@ -1594,7 +1683,8 @@ export class DenseReferenceAlignmentEngine {
       } else {
         track.relocCandMeasure = bestMeasure;
         track.relocStreakSec = dt;
-        track.relocGoodEvents = hasAttackPeak && emitACache[bestEvent] >= strongAttackThreshold ? 1 : 0;
+        track.relocGoodEvents =
+          hasAttackPeak && emitACache[bestEvent] >= strongAttackThreshold ? 1 : 0;
         track.relocLastGoodEvent = track.relocGoodEvents > 0 ? bestEvent : -1;
       }
       const globalProgressOk = !isDistantGlobalJump || track.relocGoodEvents >= 2;
@@ -1645,7 +1735,10 @@ export class DenseReferenceAlignmentEngine {
     ) {
       const repHold = isRepeatSkipFromDisp ? 0.18 : 0.045;
       if (track.barCandTimeline === bestBarTl) track.barCandStreakSec += dt;
-      else { track.barCandTimeline = bestBarTl; track.barCandStreakSec = dt; }
+      else {
+        track.barCandTimeline = bestBarTl;
+        track.barCandStreakSec = dt;
+      }
       if (track.barCandStreakSec >= repHold) {
         track.displayedTimeline = bestBarTl;
         track.barCandTimeline = -1;
@@ -1658,7 +1751,10 @@ export class DenseReferenceAlignmentEngine {
     } else if (dBar === 1) {
       if (bestBarProb >= 0.56 && bestBarProb > curBarProb + 0.14) {
         if (track.barCandTimeline === bestBarTl) track.barCandStreakSec += dt;
-        else { track.barCandTimeline = bestBarTl; track.barCandStreakSec = dt; }
+        else {
+          track.barCandTimeline = bestBarTl;
+          track.barCandStreakSec = dt;
+        }
         if (track.barCandStreakSec >= 0.035) {
           track.displayedTimeline = bestBarTl;
           track.barCandTimeline = -1;
@@ -1669,32 +1765,33 @@ export class DenseReferenceAlignmentEngine {
         track.barCandStreakSec = 0;
       }
     } else {
-      const isLocalBack = dBar < 0 && (
-        dBar >= -10 || (dispBar !== undefined && bestBarTl === dispBar.sectionStartBarIndex)
-      );
+      const isLocalBack =
+        dBar < 0 &&
+        (dBar >= -10 || (dispBar !== undefined && bestBarTl === dispBar.sectionStartBarIndex));
       const midBar = dBar === 2 ? this.barByTimeline.get(track.displayedTimeline + 1) : undefined;
       const isSingleHandRestAdvance =
-        effMode !== 'both' &&
-        dBar > 1 &&
-        dBar <= 6 &&
-        bestBarTl <= fwdCorridorHi;
+        effMode !== 'both' && dBar > 1 && dBar <= 6 && bestBarTl <= fwdCorridorHi;
       const isShortSkipFwd =
         isSingleHandRestAdvance ||
         (dBar === 2 &&
           obs.onsetStrength >= 0.45 &&
           (!midBar || midBar.scoreEnd - midBar.scoreStart < 1.2));
-      const recentAttack = obs.timeSec - this.lastAttackTimeSec <= 0.65 || obs.onsetStrength >= 0.45;
-      const massOk = (dBar > 0 && !recentAttack)
-        ? false
-        : isShortSkipFwd
-          ? (bestBarProb >= 0.58 && curBarProb < 0.22)
-          : isLocalBack
-            ? (curBarProb < 0.18 && (bestBarProb >= 0.54 || bestBarTwinProb >= 0.64))
-            : (curBarProb < 0.12 && (bestBarProb >= 0.60 || bestBarTwinProb >= 0.68));
+      const recentAttack =
+        obs.timeSec - this.lastAttackTimeSec <= 0.65 || obs.onsetStrength >= 0.45;
+      const massOk =
+        dBar > 0 && !recentAttack
+          ? false
+          : isShortSkipFwd
+            ? bestBarProb >= 0.58 && curBarProb < 0.22
+            : isLocalBack
+              ? curBarProb < 0.18 && (bestBarProb >= 0.54 || bestBarTwinProb >= 0.64)
+              : curBarProb < 0.12 && (bestBarProb >= 0.6 || bestBarTwinProb >= 0.68);
       const holdNeed = isShortSkipFwd
         ? 0.06
         : isLocalBack
-          ? (dBar === -1 && track.postPauseSec <= 0 ? 0.24 : 0.14)
+          ? dBar === -1 && track.postPauseSec <= 0
+            ? 0.24
+            : 0.14
           : 0.26;
 
       if (massOk) {
@@ -1702,8 +1799,11 @@ export class DenseReferenceAlignmentEngine {
         const sameRegion =
           track.barCandTimeline >= 0 &&
           (Math.abs(bestBarTl - track.barCandTimeline) <= 2 ||
-            (candSpan && bestBarSpan && Math.abs(bestBarSpan.measureNumber - candSpan.measureNumber) <= 1));
-        const isDistantBarJump = !isShortSkipFwd && !isLocalBack && !isRepeatFromDisp && Math.abs(dBar) >= 4;
+            (candSpan &&
+              bestBarSpan &&
+              Math.abs(bestBarSpan.measureNumber - candSpan.measureNumber) <= 1));
+        const isDistantBarJump =
+          !isShortSkipFwd && !isLocalBack && !isRepeatFromDisp && Math.abs(dBar) >= 4;
         const barStrongThresh = isNeural ? 1.5 : 0.85;
         const barStrongAttack = hasAttackPeak && emitACache[bestEvent] >= barStrongThresh;
         if (sameRegion) {
@@ -1722,9 +1822,15 @@ export class DenseReferenceAlignmentEngine {
         const barGlobalProgressOk = !isDistantBarJump || track.barCandGoodEvents >= 2;
         if (track.barCandStreakSec >= holdNeed && barGlobalProgressOk) {
           let chosenTl = bestBarTl;
-          if (!isRepeatFromDisp && bestBarProb < 0.56 && bestBarTwinProb >= 0.66 && dispBar && bestBarSpan) {
+          if (
+            !isRepeatFromDisp &&
+            bestBarProb < 0.56 &&
+            bestBarTwinProb >= 0.66 &&
+            dispBar &&
+            bestBarSpan
+          ) {
             const twin = this.score.bars.find(
-              b => b.measureNumber === bestBarSpan.measureNumber && b.pass === dispBar.pass,
+              (b) => b.measureNumber === bestBarSpan.measureNumber && b.pass === dispBar.pass,
             );
             if (twin && (track.barProb[twin.timelineIndex] ?? 0) >= bestBarProb * 0.55) {
               chosenTl = twin.timelineIndex;
@@ -1738,7 +1844,13 @@ export class DenseReferenceAlignmentEngine {
           track.mismatchScore = 0;
           track.postPauseSec = 0;
           relocalized = !isShortSkipFwd;
-          jumpKind = isRepeatFromDisp ? 'repeat' : isLocalBack ? 'local_retry' : isShortSkipFwd ? 'none' : 'global';
+          jumpKind = isRepeatFromDisp
+            ? 'repeat'
+            : isLocalBack
+              ? 'local_retry'
+              : isShortSkipFwd
+                ? 'none'
+                : 'global';
 
           const committedBar = this.barByTimeline.get(chosenTl);
           if (committedBar && events[track.currentEvent]?.timelineIndex !== chosenTl) {
@@ -1746,7 +1858,10 @@ export class DenseReferenceAlignmentEngine {
             let bestP = NEG_INF;
             for (let e = committedBar.firstEventIndex; e <= committedBar.lastEventIndex; e++) {
               const p = logAddExp(track.logA[e], track.logS[e]);
-              if (p > bestP) { bestP = p; bestInBar = e; }
+              if (p > bestP) {
+                bestP = p;
+                bestInBar = e;
+              }
             }
             track.currentEvent = bestInBar;
           }
@@ -1767,8 +1882,13 @@ export class DenseReferenceAlignmentEngine {
     track.lastJumpKind = jumpKind;
   }
 
-  private updateParallelHandSelection(obs: AcousticObservation, dtScale: number, isNeural: boolean): void {
-    if (!this.score.hasTwoHands || this.handMode !== 'both' || !this.trackRh || !this.trackLh) return;
+  private updateParallelHandSelection(
+    obs: AcousticObservation,
+    dtScale: number,
+    isNeural: boolean,
+  ): void {
+    if (!this.score.hasTwoHands || this.handMode !== 'both' || !this.trackRh || !this.trackLh)
+      return;
 
     const winner = this.activeTrack();
     const lo = Math.max(0, winner.currentEvent - 2);
@@ -1789,7 +1909,10 @@ export class DenseReferenceAlignmentEngine {
         const s0 = Math.max(0, winner.currentEvent - 2);
         const s1 = Math.min(this.E - 1, winner.currentEvent + 5);
         for (let e = s0; e <= s1; e++) {
-          const ps = hand === 'rh' ? this.score.events[e].rhOnsetPitches : this.score.events[e].lhOnsetPitches;
+          const ps =
+            hand === 'rh'
+              ? this.score.events[e].rhOnsetPitches
+              : this.score.events[e].lhOnsetPitches;
           if (!ps.length) continue;
           let sum = 0;
           let cnt = 0;
@@ -1797,8 +1920,10 @@ export class DenseReferenceAlignmentEngine {
             if (exclusiveOnly && oppSet.has(p)) continue;
             const k = p - MIN_MIDI;
             let v = Math.max(obs.onset88[k], 0.65 * obs.frame88[k]);
-            if (!isNeural && hand === 'lh' && k < 36 && k + 12 < 88) v = Math.max(v, 0.50 * obs.onset88[k + 12]);
-            if (!isNeural && hand === 'rh' && k >= 60 && k - 12 >= 0) v = Math.max(v, 0.50 * obs.onset88[k - 12]);
+            if (!isNeural && hand === 'lh' && k < 36 && k + 12 < 88)
+              v = Math.max(v, 0.5 * obs.onset88[k + 12]);
+            if (!isNeural && hand === 'rh' && k >= 60 && k - 12 >= 0)
+              v = Math.max(v, 0.5 * obs.onset88[k - 12]);
             sum += Math.min(1, v * gain);
             cnt++;
           }
@@ -1834,15 +1959,15 @@ export class DenseReferenceAlignmentEngine {
 
       const trueRhOnly =
         this.dualHandAttacks >= 4 &&
-        this.rhSeenEma > 0.40 &&
+        this.rhSeenEma > 0.4 &&
         this.lhSeenEma < 0.16 &&
-        this.lhSeenEma < this.rhSeenEma * 0.30 &&
+        this.lhSeenEma < this.rhSeenEma * 0.3 &&
         this.handLogPost.rh > this.handLogPost.both + 0.5;
       const trueLhOnly =
         this.dualHandAttacks >= 4 &&
-        this.lhSeenEma > 0.40 &&
+        this.lhSeenEma > 0.4 &&
         this.rhSeenEma < 0.16 &&
-        this.rhSeenEma < this.lhSeenEma * 0.30 &&
+        this.rhSeenEma < this.lhSeenEma * 0.3 &&
         this.handLogPost.lh > this.handLogPost.both + 0.5;
       const strongBothPresent = this.rhSeenEma > 0.38 && this.lhSeenEma > 0.38;
       const oppSeenForActive = this.activeHand === 'rh' ? this.lhSeenEma : this.rhSeenEma;
@@ -1857,7 +1982,7 @@ export class DenseReferenceAlignmentEngine {
     }
 
     const active = this.activeTrack();
-    if (active.confidence >= 0.65 && !active.lastRelocalized && active.mismatchScore < 0.20) {
+    if (active.confidence >= 0.65 && !active.lastRelocalized && active.mismatchScore < 0.2) {
       const anchorBar = this.barByTimeline.get(active.displayedTimeline);
       if (anchorBar) {
         const activePost = this.handLogPost[active.mode];
@@ -1865,7 +1990,7 @@ export class DenseReferenceAlignmentEngine {
           if (tr === active) continue;
           const barGap = Math.abs(tr.displayedTimeline - active.displayedTimeline);
           const trLosingPost = this.handLogPost[tr.mode] < activePost - 1.0;
-          const trStruggling = tr.confidence < 0.65 || tr.mismatchScore > 0.30;
+          const trStruggling = tr.confidence < 0.65 || tr.mismatchScore > 0.3;
           if (barGap >= 4 && (trLosingPost || trStruggling)) {
             this.resetTrackAt(tr, anchorBar.firstEventIndex, true);
             tr.displayedTimeline = active.displayedTimeline;
@@ -1932,9 +2057,10 @@ export class DenseReferenceAlignmentEngine {
       return this.emptyEstimate(rawObs.timeSec, rawObs.rms, rawObs.tuningCents);
     }
 
-    const dt = this.lastTimeSec >= 0
-      ? Math.max(0.005, Math.min(0.15, rawObs.timeSec - this.lastTimeSec))
-      : FRAME_DT_DEFAULT;
+    const dt =
+      this.lastTimeSec >= 0
+        ? Math.max(0.005, Math.min(0.15, rawObs.timeSec - this.lastTimeSec))
+        : FRAME_DT_DEFAULT;
     this.lastTimeSec = rawObs.timeSec;
 
     if (rawObs.isSilent) {
@@ -1954,7 +2080,15 @@ export class DenseReferenceAlignmentEngine {
       if (this.silentSec >= 3.5) {
         this.shadowRetriever.reset(true);
       }
-      return this.buildEstimate(this.activeTrack(), rawObs.timeSec, rawObs.rms, rawObs.tuningCents, false, false, 'none');
+      return this.buildEstimate(
+        this.activeTrack(),
+        rawObs.timeSec,
+        rawObs.rms,
+        rawObs.tuningCents,
+        false,
+        false,
+        'none',
+      );
     }
 
     this.silentSec = 0;
@@ -1971,7 +2105,8 @@ export class DenseReferenceAlignmentEngine {
     this.lastObsIsNeural = isNeural;
 
     const attackThresh = isNeural ? 0.85 : 1.05;
-    const hasAttackPeak = rawObs.onsetStrength > attackThresh && rawObs.onsetStrength >= this.prevOnsetStrength * 0.58;
+    const hasAttackPeak =
+      rawObs.onsetStrength > attackThresh && rawObs.onsetStrength >= this.prevOnsetStrength * 0.58;
     this.prevOnsetStrength = rawObs.onsetStrength;
     if (hasAttackPeak) this.lastAttackTimeSec = rawObs.timeSec;
 
@@ -2049,7 +2184,15 @@ export class DenseReferenceAlignmentEngine {
       });
       if (!match) return null;
       this.commitShadowRetrieval(match, obs.timeSec);
-      return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, true, true, 'phrase_reloc');
+      return this.buildEstimate(
+        this.activeTrack(),
+        obs.timeSec,
+        obs.rms,
+        obs.tuningCents,
+        true,
+        true,
+        'phrase_reloc',
+      );
     };
 
     const bestLocalAny = Math.max(bestLocal0, bestLocal1, bestLocal2);
@@ -2067,7 +2210,15 @@ export class DenseReferenceAlignmentEngine {
           const shadowEst = tryShadowRetrieve(false);
           if (shadowEst) return shadowEst;
         }
-        return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, false, false, 'none');
+        return this.buildEstimate(
+          this.activeTrack(),
+          obs.timeSec,
+          obs.rms,
+          obs.tuningCents,
+          false,
+          false,
+          'none',
+        );
       }
       this.hasLockedFirstNote = true;
     }
@@ -2093,7 +2244,15 @@ export class DenseReferenceAlignmentEngine {
       }
       const shadowEst = tryShadowRetrieve(false);
       if (shadowEst) return shadowEst;
-      return this.buildEstimate(this.activeTrack(), obs.timeSec, obs.rms, obs.tuningCents, true, false, 'none');
+      return this.buildEstimate(
+        this.activeTrack(),
+        obs.timeSec,
+        obs.rms,
+        obs.tuningCents,
+        true,
+        false,
+        'none',
+      );
     }
 
     for (let i = 0; i < runTracks.length; i++) {
@@ -2108,7 +2267,7 @@ export class DenseReferenceAlignmentEngine {
     const winner = this.activeTrack();
     if (hasAttackPeak) {
       const strongLocalThresh = isNeural ? 1.45 : 0.85;
-      const weakLocalThresh = isNeural ? 1.00 : 0.60;
+      const weakLocalThresh = isNeural ? 1.0 : 0.6;
       const advancedForward =
         winner.currentEvent > prevActiveEvent &&
         winner.currentEvent > this.fgLastTrackedEvent &&
@@ -2206,7 +2365,11 @@ export class DenseReferenceAlignmentEngine {
   ): FollowEstimate {
     const ev = this.score.events[track.currentEvent];
     const dispBar = this.barByTimeline.get(track.displayedTimeline);
-    const leadSec = listeningActive ? (this.lastObsIsNeural ? NEURAL_LEAD_SEC : PIPELINE_LEAD_SEC) : 0;
+    const leadSec = listeningActive
+      ? this.lastObsIsNeural
+        ? NEURAL_LEAD_SEC
+        : PIPELINE_LEAD_SEC
+      : 0;
     const evDur =
       track.mode === 'rh'
         ? this.handDurRh[track.currentEvent]
@@ -2215,11 +2378,15 @@ export class DenseReferenceAlignmentEngine {
           : ev.duration;
     const spansSingleHandRest = track.mode !== 'both' && evDur > ev.duration + 0.15;
     const dwellCap = spansSingleHandRest ? evDur * 0.96 : evDur * 0.95;
-    const dwell = Math.min(dwellCap, (track.dwellSec[track.currentEvent] + leadSec) * track.tempoRatio);
+    const dwell = Math.min(
+      dwellCap,
+      (track.dwellSec[track.currentEvent] + leadSec) * track.tempoRatio,
+    );
     let scoreTime = ev.scoreTime + dwell;
     if (dispBar) {
       if (ev.timelineIndex < dispBar.timelineIndex) scoreTime = dispBar.scoreStart;
-      else if (ev.timelineIndex > dispBar.timelineIndex) scoreTime = Math.min(scoreTime, dispBar.scoreEnd);
+      else if (ev.timelineIndex > dispBar.timelineIndex)
+        scoreTime = Math.min(scoreTime, dispBar.scoreEnd);
       else if (!spansSingleHandRest) scoreTime = Math.min(scoreTime, dispBar.scoreEnd);
     }
 

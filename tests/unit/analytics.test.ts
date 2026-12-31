@@ -56,7 +56,10 @@ describe('analytics privacy sanitization and guards', () => {
     const clean = sanitizeEvent(ev);
     expect(clean?.properties?.$current_url).toBe('https://opuslin.uk/studio/:share');
     expect(clean?.properties?.$pathname).toBe('/studio/:share');
-    const list = clean?.properties?.$exception_list as Array<{ value: string; stacktrace: { frames: Array<{ filename: string }> } }>;
+    const list = clean?.properties?.$exception_list as Array<{
+      value: string;
+      stacktrace: { frames: Array<{ filename: string }> };
+    }>;
     expect(list[0].value).toBe('Error in [path]');
     expect(list[0].stacktrace.frames[0].filename).toBe('[path]');
   });
@@ -84,15 +87,34 @@ describe('analytics privacy sanitization and guards', () => {
   });
 
   it('enforces key format, production host, DNT, GPC and webdriver opt-out guards', () => {
-    const cleanNav = { doNotTrack: null, globalPrivacyControl: false, webdriver: false } as unknown as Navigator;
+    const cleanNav = {
+      doNotTrack: null,
+      globalPrivacyControl: false,
+      webdriver: false,
+    } as unknown as Navigator;
     expect(shouldEnableAnalytics('phc_test123', 'opuslin.uk', false, cleanNav)).toBe(true);
     expect(shouldEnableAnalytics('', 'opuslin.uk', false, cleanNav)).toBe(false);
     expect(shouldEnableAnalytics('invalid_key', 'opuslin.uk', false, cleanNav)).toBe(false);
     expect(shouldEnableAnalytics('phc_test123', '127.0.0.1', false, cleanNav)).toBe(false);
     expect(shouldEnableAnalytics('phc_test123', '127.0.0.1', true, cleanNav)).toBe(true);
-    expect(shouldEnableAnalytics('phc_test123', 'opuslin.uk', false, { ...cleanNav, doNotTrack: '1' } as Navigator)).toBe(false);
-    expect(shouldEnableAnalytics('phc_test123', 'opuslin.uk', false, { ...cleanNav, globalPrivacyControl: true } as unknown as Navigator)).toBe(false);
-    expect(shouldEnableAnalytics('phc_test123', 'opuslin.uk', false, { ...cleanNav, webdriver: true } as Navigator)).toBe(false);
+    expect(
+      shouldEnableAnalytics('phc_test123', 'opuslin.uk', false, {
+        ...cleanNav,
+        doNotTrack: '1',
+      } as Navigator),
+    ).toBe(false);
+    expect(
+      shouldEnableAnalytics('phc_test123', 'opuslin.uk', false, {
+        ...cleanNav,
+        globalPrivacyControl: true,
+      } as unknown as Navigator),
+    ).toBe(false);
+    expect(
+      shouldEnableAnalytics('phc_test123', 'opuslin.uk', false, {
+        ...cleanNav,
+        webdriver: true,
+      } as Navigator),
+    ).toBe(false);
   });
 
   it('hashes Clerk user IDs irreversibly into stable pseudonyms', async () => {

@@ -28,13 +28,13 @@ const NUM_KEYS = 88;
 const CHECKPOINT_STRIDE = 8;
 
 // Inverted index bucket counts (all compact integer keys!)
-const MEL_EXACT_BUCKETS = 12 * 15 * 15 * 15;   // 40,500 (exact starting PC + 3 signed intervals in [-7..7])
-const PC4_BUCKETS = 12 * 12 * 12 * 12;         // 20,736 (pitch-class 4-grams for upper singing voice)
-const MEL_TRANS_BUCKETS = 13 * 13 * 13 * 13;   // 28,561 (transposition-invariant 5-note contour)
-const TWOHAND_BUCKETS = 12 * 12 * 12 * 12;     // 20,736 `(topPc0, bassPc0, topPc1, bassPc1)`
-const HARM3_BUCKETS = 24 * 24 * 24;            // 13,824 (24-triad chord progression trigrams)
-const CHORDSET2_BUCKETS = 220 * 220;           // 48,400 (exact 3-pitch-class chord-set transition pairs!)
-const COARSE_BLOCK = 4;                        // 4 events per coarse harmonic scan block (~600K blocks total)
+const MEL_EXACT_BUCKETS = 12 * 15 * 15 * 15; // 40,500 (exact starting PC + 3 signed intervals in [-7..7])
+const PC4_BUCKETS = 12 * 12 * 12 * 12; // 20,736 (pitch-class 4-grams for upper singing voice)
+const MEL_TRANS_BUCKETS = 13 * 13 * 13 * 13; // 28,561 (transposition-invariant 5-note contour)
+const TWOHAND_BUCKETS = 12 * 12 * 12 * 12; // 20,736 `(topPc0, bassPc0, topPc1, bassPc1)`
+const HARM3_BUCKETS = 24 * 24 * 24; // 13,824 (24-triad chord progression trigrams)
+const CHORDSET2_BUCKETS = 220 * 220; // 48,400 (exact 3-pitch-class chord-set transition pairs!)
+const COARSE_BLOCK = 4; // 4 events per coarse harmonic scan block (~600K blocks total)
 
 /** Compact score metadata parsed from `score_id_index.bin`. */
 export interface ScoreIndexMeta {
@@ -99,7 +99,10 @@ const TRIPLE_TO_ID = new Uint8Array(12 * 12 * 12).fill(255);
       const inter = m & triadMasks[c];
       let hits = 0;
       let y = inter;
-      while (y) { hits++; y &= y - 1; }
+      while (y) {
+        hits++;
+        y &= y - 1;
+      }
       const rootBit = (m >> (c % 12)) & 1;
       const sc = hits * 3 + rootBit * 1.2 - pop * 0.25;
       if (sc > bestScore) {
@@ -242,7 +245,12 @@ function extractHarmonySeq(
   return { chords24, pos24, len24, sets220, pos220, len220 };
 }
 
-function buildCsr(numBuckets: number, keys: Uint32Array, values: Int32Array, count: number): CsrIndex {
+function buildCsr(
+  numBuckets: number,
+  keys: Uint32Array,
+  values: Int32Array,
+  count: number,
+): CsrIndex {
   const counts = new Int32Array(numBuckets);
   for (let i = 0; i < count; i++) counts[keys[i]]++;
 
@@ -323,9 +331,16 @@ export class ClassicalScoreIdentifier {
 
     const metaBytes = new Uint8Array(buffer, 20, metaJsonLen);
     const rawMeta = JSON.parse(new TextDecoder('utf-8').decode(metaBytes)) as [
-      string, string, string, string, number, number, number, number,
+      string,
+      string,
+      string,
+      string,
+      number,
+      number,
+      number,
+      number,
     ][];
-    this.scores = rawMeta.slice(0, numScores).map(r => ({
+    this.scores = rawMeta.slice(0, numScores).map((r) => ({
       id: r[0],
       titleZh: r[1],
       titleEn: r[2],
@@ -466,7 +481,12 @@ export class ClassicalScoreIdentifier {
         prevP = p;
       }
       for (let u = 0; u + 3 < uvLen && upper4Len < upper4Keys.length; u++) {
-        upper4Keys[upper4Len] = pc4Key(uvPitchesScratch[u], uvPitchesScratch[u + 1], uvPitchesScratch[u + 2], uvPitchesScratch[u + 3]);
+        upper4Keys[upper4Len] = pc4Key(
+          uvPitchesScratch[u],
+          uvPitchesScratch[u + 1],
+          uvPitchesScratch[u + 2],
+          uvPitchesScratch[u + 3],
+        );
         upper4Vals[upper4Len] = sPacked | (uvPosScratch[u] & 0x0fff);
         upper4Len++;
       }
@@ -527,7 +547,9 @@ export class ClassicalScoreIdentifier {
 
   private eventToBar(scoreIdx: number, localEvent: number): number {
     const sc = this.scores[scoreIdx];
-    const cpIdx = sc.cpOffset + Math.floor(Math.max(0, Math.min(sc.eventCount - 1, localEvent)) / CHECKPOINT_STRIDE);
+    const cpIdx =
+      sc.cpOffset +
+      Math.floor(Math.max(0, Math.min(sc.eventCount - 1, localEvent)) / CHECKPOINT_STRIDE);
     if (cpIdx >= 0 && cpIdx < this.barCheckpoints.length) {
       return Math.max(1, this.barCheckpoints[cpIdx]);
     }
@@ -594,7 +616,7 @@ export class ClassicalScoreIdentifier {
       const t2 = qTops[q + 2];
       const t3 = qTops[q + 3];
       if (!(t0 === t1 && t1 === t2 && t2 === t3)) {
-        addVotes(this.idxMelExact, melExactKey(t0, t1, t2, t3), q, 1.50);
+        addVotes(this.idxMelExact, melExactKey(t0, t1, t2, t3), q, 1.5);
       }
       if (q + 4 < nQ) {
         const t4 = qTops[q + 4];
@@ -641,12 +663,22 @@ export class ClassicalScoreIdentifier {
         const a = qSlice[q];
         const b = qSlice[q + 1];
         if (!(a.topMidi === b.topMidi && a.bassMidi === b.bassMidi)) {
-          addVotes(this.idxTwoHand, twoHandKey(a.topMidi, a.bassMidi, b.topMidi, b.bassMidi), q, 1.05);
+          addVotes(
+            this.idxTwoHand,
+            twoHandKey(a.topMidi, a.bassMidi, b.topMidi, b.bassMidi),
+            q,
+            1.05,
+          );
         }
         if (q + 2 < nQ) {
           const c = qSlice[q + 2];
           if (!(a.topMidi === c.topMidi && a.bassMidi === c.bassMidi)) {
-            addVotes(this.idxTwoHand, twoHandKey(a.topMidi, a.bassMidi, c.topMidi, c.bassMidi), q, 0.55);
+            addVotes(
+              this.idxTwoHand,
+              twoHandKey(a.topMidi, a.bassMidi, c.topMidi, c.bassMidi),
+              q,
+              0.55,
+            );
           }
         }
       }
@@ -656,7 +688,7 @@ export class ClassicalScoreIdentifier {
     const qHarm = extractHarmonySeq(qMasks, 0, nQ);
     for (let c = 0; c + 2 < qHarm.len24; c++) {
       const hk = (qHarm.chords24[c] * 24 + qHarm.chords24[c + 1]) * 24 + qHarm.chords24[c + 2];
-      addVotes(this.idxHarm3, hk, qHarm.pos24[c], 1.70);
+      addVotes(this.idxHarm3, hk, qHarm.pos24[c], 1.7);
     }
     for (let c = 0; c + 1 < qHarm.len220; c++) {
       const ck = qHarm.sets220[c] * 220 + qHarm.sets220[c + 1];
@@ -677,9 +709,7 @@ export class ClassicalScoreIdentifier {
         bestPerScore.set(sIdx, { vote: v, anchorEvent: bin << 4 });
       }
     }
-    const houghTop = [...bestPerScore.entries()]
-      .sort((a, b) => b[1].vote - a[1].vote)
-      .slice(0, 64);
+    const houghTop = [...bestPerScore.entries()].sort((a, b) => b[1].vote - a[1].vote).slice(0, 64);
 
     // ------------------------------------------------------------------
     // Stage 1B: Whole-Catalog Continuous Chroma 6+6 LUT Coarse Scan (~6 ms)
@@ -764,7 +794,8 @@ export class ClassicalScoreIdentifier {
 
     const bgSlice = scored.slice(Math.min(5, scored.length - 1));
     const bgMean = bgSlice.reduce((s, r) => s + r.normScore, 0) / Math.max(1, bgSlice.length);
-    const bgVar = bgSlice.reduce((s, r) => s + (r.normScore - bgMean) ** 2, 0) / Math.max(1, bgSlice.length);
+    const bgVar =
+      bgSlice.reduce((s, r) => s + (r.normScore - bgMean) ** 2, 0) / Math.max(1, bgSlice.length);
     const bgStd = Math.max(0.16, Math.sqrt(bgVar));
 
     const top1 = scored[0];
@@ -772,7 +803,7 @@ export class ClassicalScoreIdentifier {
     const margin = top2 ? top1.normScore - top2.normScore : 1.0;
     const z1 = (top1.normScore - bgMean) / bgStd;
 
-    const minQuality = nQ >= 14 ? 0.80 : 0.95;
+    const minQuality = nQ >= 14 ? 0.8 : 0.95;
     const candidates: IdentifyCandidate[] = [];
     for (let i = 0; i < Math.min(maxResults, scored.length); i++) {
       const r = scored[i];
@@ -780,10 +811,13 @@ export class ClassicalScoreIdentifier {
       if (r.normScore < minQuality * 0.72) break;
       const sc = this.scores[r.scoreIdx];
       const z = (r.normScore - bgMean) / bgStd;
-      const qualFactor = Math.max(0, Math.min(1, (r.normScore - 0.50) / 1.40));
+      const qualFactor = Math.max(0, Math.min(1, (r.normScore - 0.5) / 1.4));
       const zFactor = Math.max(0, Math.min(1, (z - 1.2) / 4.0));
       const gapFactor = i === 0 ? Math.max(0, Math.min(1, margin / 0.36)) : 0.45;
-      const conf = Math.max(0.05, Math.min(0.99, qualFactor * (0.46 + 0.36 * zFactor + 0.18 * gapFactor)));
+      const conf = Math.max(
+        0.05,
+        Math.min(0.99, qualFactor * (0.46 + 0.36 * zFactor + 0.18 * gapFactor)),
+      );
 
       candidates.push({
         id: sc.id,
@@ -802,7 +836,7 @@ export class ClassicalScoreIdentifier {
       nQ >= 8 &&
       top1.normScore >= 1.05 &&
       z1 >= 2.6 &&
-      (margin >= 0.22 || (nQ >= 16 && top1.normScore >= 1.28 && margin >= 0.10));
+      (margin >= 0.22 || (nQ >= 16 && top1.normScore >= 1.28 && margin >= 0.1));
 
     return { candidates, locked };
   }
@@ -1195,7 +1229,7 @@ export class NeuralAttackCollector {
 
     if (topMidi < 0) {
       for (let k = NUM_KEYS - 1; k >= 0; k--) {
-        if (fr[k] >= 0.40) {
+        if (fr[k] >= 0.4) {
           topMidi = MIN_MIDI + k;
           break;
         }
@@ -1232,7 +1266,10 @@ export class NeuralAttackCollector {
   }
 
   push(obs: AcousticObservation): boolean {
-    const dt = this.lastTimeSec >= 0 ? Math.max(0.005, Math.min(0.15, obs.timeSec - this.lastTimeSec)) : 0.02322;
+    const dt =
+      this.lastTimeSec >= 0
+        ? Math.max(0.005, Math.min(0.15, obs.timeSec - this.lastTimeSec))
+        : 0.02322;
     this.lastTimeSec = obs.timeSec;
 
     if (obs.isSilent || obs.pianoActivity < 0.35) {

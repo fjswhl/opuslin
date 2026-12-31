@@ -94,7 +94,11 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
       }
       if (/\buna\s+corda\b|\bcon\s+sordin[oa]\b|\bavec\s+sourdine\b/.test(lowVal)) {
         markupPedals.push({ time: midi.header.ticksToSeconds(tick), value: 127, number: 67 });
-      } else if (/\btre\s+corde\b|\btutte\s+le\s+corde\b|\bsenza\s+sordin[oa]\b|\bsans\s+sourdine\b/.test(lowVal)) {
+      } else if (
+        /\btre\s+corde\b|\btutte\s+le\s+corde\b|\bsenza\s+sordin[oa]\b|\bsans\s+sourdine\b/.test(
+          lowVal,
+        )
+      ) {
         markupPedals.push({ time: midi.header.ticksToSeconds(tick), value: 0, number: 67 });
       }
       if (/scripts\.[ud]?(?:short|long|verylong)?fermata\b/.test(lowVal)) {
@@ -141,11 +145,17 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
         [item] = list.splice(Math.max(i, 0), 1);
         break;
       }
-      const { staff, voice, signs } = item ?? { tick: note.ticks, staff: preferred, voice: preferred, signs: [] as string[] };
+      const { staff, voice, signs } = item ?? {
+        tick: note.ticks,
+        staff: preferred,
+        voice: preferred,
+        signs: [] as string[],
+      };
       const has = (...names: string[]) => Number(names.some((s) => signs.includes(s)));
       const at = note.ticks / ppq;
       const tied = Boolean(
-        item?.nextTick != null && item.nextTick > note.ticks &&
+        item?.nextTick != null &&
+          item.nextTick > note.ticks &&
           item.nextTick < note.ticks + note.durationTicks - 1,
       );
       const isGrace = has('grace');
@@ -165,11 +175,22 @@ export function lilyExpression(midi: Midi, source: string, text: string): Perfor
         dynamicStart: at,
         slurBeam: [has('s', 'p'), 0, has('S', 'P'), has('b'), 0, has('B')],
         notation: [
-          has('trill', 'turn', 'reverseturn', 'mordent', 'prall', 'prallmordent', 'prallprall', 'prallup', 'downprall'),
+          has(
+            'trill',
+            'turn',
+            'reverseturn',
+            'mordent',
+            'prall',
+            'prallmordent',
+            'prallprall',
+            'prallup',
+            'downprall',
+          ),
           has('tenuto', 'portato'),
           has('accent'),
           has('staccato', 'staccatissimo'),
-          has('fermata', 'shortfermata', 'longfermata', 'verylongfermata') || Number(hasMarkupFermata),
+          has('fermata', 'shortfermata', 'longfermata', 'verylongfermata') ||
+            Number(hasMarkupFermata),
           has('arpeggio'),
           has('marcato'),
           0,

@@ -36,6 +36,7 @@ export function InstantSheetPreview({
 
   // Reset to opening system when a new score loads, and clamp on layout change.
   useEffect(() => {
+    void score;
     setStartRow(0);
   }, [score]);
 
@@ -136,20 +137,13 @@ export function InstantSheetPreview({
               <span className="score-book-title">{bookTitle}</span>
             </span>
           </div>
-          <div
-            className="follow-score"
-            role="group"
-            data-compact={compact}
-            aria-label={t('随奏谱')}
-          >
+          <fieldset className="follow-score" data-compact={compact} aria-label={t('随奏谱')}>
             <div
               className="follow-systems"
               data-playing="false"
               data-rows={singleRow ? 1 : 2}
               style={{
-                minHeight: singleRow
-                  ? slotHeight
-                  : `calc(2 * ${slotHeight} + var(--system-gap))`,
+                minHeight: singleRow ? slotHeight : `calc(2 * ${slotHeight} + var(--system-gap))`,
               }}
             >
               {visibleRows.map(({ rowIndex, row, height, frameWidth, ratio }, pos) => (
@@ -159,13 +153,13 @@ export function InstantSheetPreview({
                 >
                   <svg
                     className="follow-system"
-                    role="group"
                     style={{ height: `calc(${slotHeight} * ${ratio / averageRatio})` }}
                     aria-label={t('第 {0} 行钢琴谱', rowIndex + 1)}
                     data-row={rowIndex + 1}
                     data-current={pos === 0}
                     viewBox={`${row.left - 3} ${row.top - 0.7} ${frameWidth} ${height + 1.4}`}
                   >
+                    <title>{t('第 {0} 行钢琴谱', rowIndex + 1)}</title>
                     <SystemImages
                       row={row}
                       page={pages[row.page]}
@@ -177,7 +171,7 @@ export function InstantSheetPreview({
                 </div>
               ))}
             </div>
-          </div>
+          </fieldset>
         </div>
       </div>
     </div>

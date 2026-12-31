@@ -69,7 +69,10 @@ export async function loadCachedSyncData(
         throw new Error(`Failed to fetch cached sync clock for ${scoreId}`);
       }
       const stream = syncRes.body.pipeThrough(new DecompressionStream('gzip'));
-      const payload = (await new Response(stream).json()) as { digest?: string; notes?: SimpleNote[] };
+      const payload = (await new Response(stream).json()) as {
+        digest?: string;
+        notes?: SimpleNote[];
+      };
       if (!payload.digest || payload.digest !== digestMap[scoreId] || !payload.notes?.length) {
         throw new Error(`Mismatched or empty cached sync clock for ${scoreId}`);
       }

@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertCircle, ArrowRight, Check, ChevronDown, Info, Minus, Play, Plus, Square } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Info,
+  Minus,
+  Play,
+  Plus,
+  Square,
+} from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { performanceToScoreTime } from '../../engine/performanceClock';
 import { modes, targetInterval, type Arrangement, type Mode } from '../../engine/modes';
@@ -10,7 +20,17 @@ import { t } from '../../i18n';
 import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
 import { Select, SelectOption } from '../ui/select';
-import { describeKey, methodName, modeCharacter, modeNames, modeOrder, modeScaleTag, modeSummary, offset, tonicName } from './keyLabels';
+import {
+  describeKey,
+  methodName,
+  modeCharacter,
+  modeNames,
+  modeOrder,
+  modeScaleTag,
+  modeSummary,
+  offset,
+  tonicName,
+} from './keyLabels';
 import { KeyName, Signature, staffDegree } from './KeySignature';
 
 type Clip = 'original' | 'arranged';
@@ -54,11 +74,14 @@ export function ModeControls({
   pickMode,
   pickSmart,
 }: Props) {
-  const arrangement: Arrangement | undefined = from.known && isModeChanged ? { mode, smart } : undefined;
+  const arrangement: Arrangement | undefined =
+    from.known && isModeChanged ? { mode, smart } : undefined;
   const target = targetInterval(to, arrangement);
   const isModified = to.semitones !== 0 || isModeChanged;
   const thirdChanged =
-    from.known && isModeChanged && modes[mode].scale.includes(3) !== modes[originalMode].scale.includes(3);
+    from.known &&
+    isModeChanged &&
+    modes[mode].scale.includes(3) !== modes[originalMode].scale.includes(3);
   const hint = !smart
     ? t('逐音按目标音阶转换，适合单旋律练习。')
     : mode === 'minor' || mode === 'melodic'
@@ -68,7 +91,9 @@ export function ModeControls({
         : t('跟随声部走向，保留连续半音和经过音。');
 
   const [playing, setPlaying] = useState<Clip>();
-  const [progress, setProgress] = useState<{ clip: Clip; duration: number; token: number } | null>(null);
+  const [progress, setProgress] = useState<{ clip: Clip; duration: number; token: number } | null>(
+    null,
+  );
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState(false);
   const clip = useRef<AbortController | null>(null);
@@ -86,6 +111,11 @@ export function ModeControls({
   );
 
   useEffect(() => {
+    void original;
+    void to.semitones;
+    void mode;
+    void smart;
+    void disabled;
     setError(false);
     setPlaying(undefined);
     setProgress(null);
@@ -103,7 +133,10 @@ export function ModeControls({
     const studio = useStudioStore.getState();
     if (studio.isPlaying) studio.togglePlay();
     const time = pianoPlayer.getCurrentTime();
-    const at = studio.activeTrack === 'score' ? time : performanceToScoreTime(studio.getActiveTrackData().notes)(time);
+    const at =
+      studio.activeTrack === 'score'
+        ? time
+        : performanceToScoreTime(studio.getActiveTrackData().notes)(time);
     const controller = new AbortController();
     clip.current = controller;
     setPlaying(which);
@@ -175,7 +208,7 @@ export function ModeControls({
         </strong>
         <span className="plate-play" data-active={active}>
           <span className="audition-disc" aria-hidden>
-            <svg className="audition-ring" viewBox="0 0 32 32">
+            <svg className="audition-ring" viewBox="0 0 32 32" aria-hidden="true">
               <circle className="ring-track" cx="16" cy="16" r="14" />
               {active && (
                 <circle
@@ -189,7 +222,11 @@ export function ModeControls({
                 />
               )}
             </svg>
-            {active ? <Square className="audition-glyph" fill="currentColor" /> : <Play className="audition-glyph is-play" fill="currentColor" />}
+            {active ? (
+              <Square className="audition-glyph" fill="currentColor" />
+            ) : (
+              <Play className="audition-glyph is-play" fill="currentColor" />
+            )}
           </span>
           <span className="audition-text">{active ? t('停止') : labelText}</span>
         </span>
@@ -199,11 +236,11 @@ export function ModeControls({
 
   return (
     <div className="key-console">
-      <div className="key-stage" role="group" aria-label={t('从当前位置试听 10 秒')}>
+      <fieldset className="key-stage" aria-label={t('从当前位置试听 10 秒')}>
         {renderPlate('original')}
         <ArrowRight className="stage-arrow" aria-hidden />
         {renderPlate('arranged')}
-      </div>
+      </fieldset>
       {error && (
         <Alert variant="destructive" className="stage-error">
           <AlertCircle aria-hidden />
@@ -216,7 +253,11 @@ export function ModeControls({
           <div className="field-head">
             <label htmlFor="targetKey">{from.known ? t('主音') : t('移调幅度')}</label>
             <output className="field-meta" aria-live="polite">
-              {to.semitones ? t('{0} 个半音', offset(to.semitones)) : from.known ? t('原主音') : t('原调')}
+              {to.semitones
+                ? t('{0} 个半音', offset(to.semitones))
+                : from.known
+                  ? t('原主音')
+                  : t('原调')}
             </output>
           </div>
           <div className="tonic-bar">
@@ -245,7 +286,9 @@ export function ModeControls({
                 const text = !by.known
                   ? describeKey(by)
                   : isModeChanged
-                    ? tonicName(resolved) + ' · ' + (by.semitones ? offset(by.semitones) : t('原主音'))
+                    ? tonicName(resolved) +
+                      ' · ' +
+                      (by.semitones ? offset(by.semitones) : t('原主音'))
                     : describeKey(by) + ' · ' + (by.semitones ? offset(by.semitones) : t('原调'));
                 return (
                   <SelectOption key={by.semitones} value={by.semitones}>
@@ -270,7 +313,9 @@ export function ModeControls({
             <Alert variant="info" role="status" className="key-note compact">
               <Info aria-hidden />
               <AlertDescription>
-                {to.semitones === low ? t('再降将低于钢琴最低音 A0。') : t('再升将超出钢琴最高音 C8。')}
+                {to.semitones === low
+                  ? t('再降将低于钢琴最低音 A0。')
+                  : t('再升将超出钢琴最高音 C8。')}
               </AlertDescription>
             </Alert>
           )}
@@ -333,8 +378,10 @@ export function ModeControls({
                   <KeyName text={describeKey(v)} />
                 </strong>
                 <small>
-                  {!v.key ? t('无升降号') : t(v.key > 0 ? '{0} 个升号' : '{0} 个降号', Math.abs(v.key))} ·{' '}
-                  {offset(v.semitones)}
+                  {!v.key
+                    ? t('无升降号')
+                    : t(v.key > 0 ? '{0} 个升号' : '{0} 个降号', Math.abs(v.key))}{' '}
+                  · {offset(v.semitones)}
                 </small>
                 {v.semitones === to.semitones && <Check aria-hidden />}
               </Button>
@@ -359,7 +406,7 @@ export function ModeControls({
             <ChevronDown aria-hidden />
           </Button>
           <div id="modePreferences" hidden={!expanded}>
-            <div className="mode-method" role="group" aria-label={t('改编方式')}>
+            <fieldset className="mode-method" aria-label={t('改编方式')}>
               {[false, true].map((v) => (
                 <Button
                   type="button"
@@ -374,9 +421,11 @@ export function ModeControls({
                   {methodName({ mode, smart: v })}
                 </Button>
               ))}
-            </div>
+            </fieldset>
             <p className="mode-hint">{hint}</p>
-            {(preference || !original.importedScore?.musicXmlText) && <div className="mode-pref-divider" />}
+            {(preference || !original.importedScore?.musicXmlText) && (
+              <div className="mode-pref-divider" />
+            )}
             {preference}
             {!original.importedScore?.musicXmlText && (
               <p className="mode-footnote">{t('改编谱将重新排版，部分演奏标记会简化。')}</p>

@@ -46,7 +46,11 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function makeSampleMidi(noteCount = 4): { midi: Midi; bytes: Uint8Array<ArrayBuffer>; base64: string } {
+function makeSampleMidi(noteCount = 4): {
+  midi: Midi;
+  bytes: Uint8Array<ArrayBuffer>;
+  base64: string;
+} {
   const midi = new Midi();
   midi.header.setTempo(120);
   const track = midi.addTrack();
@@ -65,12 +69,26 @@ function makeSampleMidi(noteCount = 4): { midi: Midi; bytes: Uint8Array<ArrayBuf
 function makeSampleLayout(pageCount = 1): FollowScore {
   return {
     pages: Array.from({ length: pageCount }, () => ({ box: [0, 0, 210, 297] })),
-    rows: [
-      { page: 0, moment: 0, end: 1, left: 10, right: 200, top: 20, bottom: 50 },
-    ],
+    rows: [{ page: 0, moment: 0, end: 1, left: 10, right: 200, top: 20, bottom: 50 }],
     measures: [
-      { row: 0, left: 10, right: 105, moment: 0, end: 0.5, number: 1, anchors: [{ moment: 0, x: 20 }] },
-      { row: 0, left: 105, right: 200, moment: 0.5, end: 1, number: 2, anchors: [{ moment: 0.5, x: 115 }] },
+      {
+        row: 0,
+        left: 10,
+        right: 105,
+        moment: 0,
+        end: 0.5,
+        number: 1,
+        anchors: [{ moment: 0, x: 20 }],
+      },
+      {
+        row: 0,
+        left: 105,
+        right: 200,
+        moment: 0.5,
+        end: 1,
+        number: 2,
+        anchors: [{ moment: 0.5, x: 115 }],
+      },
     ],
     repeats: '',
   };
@@ -83,8 +101,12 @@ function normalizeCacheUrl(key: RequestInfo | URL): string {
 
 class MemoryCache implements Cache {
   readonly entries = new Map<string, Response>();
-  async add(): Promise<void> { throw new Error('Not implemented'); }
-  async addAll(): Promise<void> { throw new Error('Not implemented'); }
+  async add(): Promise<void> {
+    throw new Error('Not implemented');
+  }
+  async addAll(): Promise<void> {
+    throw new Error('Not implemented');
+  }
   async match(request: RequestInfo | URL): Promise<Response | undefined> {
     return this.entries.get(normalizeCacheUrl(request))?.clone();
   }
@@ -114,10 +136,18 @@ class MemoryCacheStorage implements CacheStorage {
     }
     return cache;
   }
-  async open(name: string): Promise<Cache> { return this.bucket(name); }
-  async has(name: string): Promise<boolean> { return this.buckets.has(name); }
-  async delete(name: string): Promise<boolean> { return this.buckets.delete(name); }
-  async keys(): Promise<string[]> { return [...this.buckets.keys()]; }
+  async open(name: string): Promise<Cache> {
+    return this.bucket(name);
+  }
+  async has(name: string): Promise<boolean> {
+    return this.buckets.has(name);
+  }
+  async delete(name: string): Promise<boolean> {
+    return this.buckets.delete(name);
+  }
+  async keys(): Promise<string[]> {
+    return [...this.buckets.keys()];
+  }
   async match(request: RequestInfo | URL): Promise<Response | undefined> {
     for (const cache of this.buckets.values()) {
       const hit = await cache.match(request);
@@ -182,10 +212,18 @@ describe('precompiledCatalog', () => {
         format: 'xml',
       });
 
-      expect(precompiledSheetUrl(hash, 'wide')).toBe(`/api/catalog/precompiled/s1/${hash}.wide.bin`);
-      expect(precompiledSheetUrl(hash, 'compact')).toBe(`/api/catalog/precompiled/s1/${hash}.compact.bin`);
-      expect(precompiledXmlSheetUrl(hash, 'wide')).toBe(`/api/catalog/precompiled/s2/${hash}.wide.br`);
-      expect(precompiledXmlSheetUrl(hash, 'compact')).toBe(`/api/catalog/precompiled/s2/${hash}.compact.br`);
+      expect(precompiledSheetUrl(hash, 'wide')).toBe(
+        `/api/catalog/precompiled/s1/${hash}.wide.bin`,
+      );
+      expect(precompiledSheetUrl(hash, 'compact')).toBe(
+        `/api/catalog/precompiled/s1/${hash}.compact.bin`,
+      );
+      expect(precompiledXmlSheetUrl(hash, 'wide')).toBe(
+        `/api/catalog/precompiled/s2/${hash}.wide.br`,
+      );
+      expect(precompiledXmlSheetUrl(hash, 'compact')).toBe(
+        `/api/catalog/precompiled/s2/${hash}.compact.br`,
+      );
       expect(precompiledPlaybackUrl(hash)).toBe(`/api/catalog/precompiled/p1/${hash}.playback.bin`);
     });
 
@@ -227,10 +265,16 @@ describe('precompiledCatalog', () => {
         const reqUrl = String(input);
         fetched.push(reqUrl);
         if (reqUrl === `/api/catalog/precompiled/s1/${hash}.wide.bin`) {
-          return new Response(wideGz, { status: 200, headers: { 'content-type': 'application/octet-stream' } });
+          return new Response(wideGz, {
+            status: 200,
+            headers: { 'content-type': 'application/octet-stream' },
+          });
         }
         if (reqUrl === `/api/catalog/precompiled/s1/${hash}.compact.bin`) {
-          return new Response(compactGz, { status: 200, headers: { 'content-type': 'application/octet-stream' } });
+          return new Response(compactGz, {
+            status: 200,
+            headers: { 'content-type': 'application/octet-stream' },
+          });
         }
         return new Response(null, { status: 404 });
       }) as unknown as typeof fetch;
@@ -254,7 +298,10 @@ describe('precompiledCatalog', () => {
     it('validates .xml/.mxl s2/*.br JSON layout and registers FollowScore on the returned pages reference', async () => {
       const hash = hexHash('2b3c4d5e');
       const url = `/api/catalog/files/${hash}.mxl`;
-      const pages = ['<svg viewBox="0 0 210 297"><g>p1</g></svg>', '<svg viewBox="0 0 210 297"><g>p2</g></svg>'];
+      const pages = [
+        '<svg viewBox="0 0 210 297"><g>p1</g></svg>',
+        '<svg viewBox="0 0 210 297"><g>p2</g></svg>',
+      ];
       const layout = makeSampleLayout(2);
       const body = JSON.stringify({
         v: 's2',
@@ -268,7 +315,10 @@ describe('precompiledCatalog', () => {
       const fetched: string[] = [];
       globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
         fetched.push(String(input));
-        return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } });
+        return new Response(body, {
+          status: 200,
+          headers: { 'content-type': 'application/json; charset=utf-8' },
+        });
       }) as unknown as typeof fetch;
 
       const result = await fetchPrecompiledSheet(url, false);
@@ -285,10 +335,15 @@ describe('precompiledCatalog', () => {
       const gz = await gzipJson({ v: 's1', hash, kind: 'wide', format: 'ly', pages });
 
       let releaseFetch!: () => void;
-      const gate = new Promise<void>((resolve) => { releaseFetch = resolve; });
+      const gate = new Promise<void>((resolve) => {
+        releaseFetch = resolve;
+      });
       const fetchMock = vi.fn(async () => {
         await gate;
-        return new Response(gz, { status: 200, headers: { 'content-type': 'application/octet-stream' } });
+        return new Response(gz, {
+          status: 200,
+          headers: { 'content-type': 'application/octet-stream' },
+        });
       });
       globalThis.fetch = fetchMock as unknown as typeof fetch;
 
@@ -311,8 +366,9 @@ describe('precompiledCatalog', () => {
       // Already-aborted signal rejects without fetching.
       const preAborted = new AbortController();
       preAborted.abort(new Error('already aborted'));
-      await expect(fetchPrecompiledSheet(`/api/catalog/files/${hexHash('99')}.ly`, false, preAborted.signal))
-        .rejects.toThrow('already aborted');
+      await expect(
+        fetchPrecompiledSheet(`/api/catalog/files/${hexHash('99')}.ly`, false, preAborted.signal),
+      ).rejects.toThrow('already aborted');
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
@@ -322,7 +378,13 @@ describe('precompiledCatalog', () => {
       const hash500 = hexHash('5e6f7081');
       const url500 = `/api/catalog/files/${hash500}.ly`;
       const recoveredPages = ['<svg><g data-row-ink="1">recovered</g></svg>'];
-      const recoveredGz = await gzipJson({ v: 's1', hash: hash500, kind: 'wide', format: 'ly', pages: recoveredPages });
+      const recoveredGz = await gzipJson({
+        v: 's1',
+        hash: hash500,
+        kind: 'wide',
+        format: 'ly',
+        pages: recoveredPages,
+      });
 
       let calls500 = 0;
       const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
@@ -331,7 +393,10 @@ describe('precompiledCatalog', () => {
         if (reqUrl.includes(hash500)) {
           calls500++;
           if (calls500 === 1) return new Response('temporary error', { status: 503 });
-          return new Response(recoveredGz, { status: 200, headers: { 'content-type': 'application/octet-stream' } });
+          return new Response(recoveredGz, {
+            status: 200,
+            headers: { 'content-type': 'application/octet-stream' },
+          });
         }
         return new Response(null, { status: 404 });
       });
@@ -357,8 +422,12 @@ describe('precompiledCatalog', () => {
       const hash406 = hexHash('5f607182');
       const fetch406 = vi.fn(async () => new Response('Brotli encoding required', { status: 406 }));
       globalThis.fetch = fetch406 as unknown as typeof fetch;
-      expect(await fetchPrecompiledSheet(`/api/catalog/files/${hash406}.mxl`, false)).toBeUndefined();
-      expect(await fetchPrecompiledSheet(`/api/catalog/files/${hash406}.mxl`, false)).toBeUndefined();
+      expect(
+        await fetchPrecompiledSheet(`/api/catalog/files/${hash406}.mxl`, false),
+      ).toBeUndefined();
+      expect(
+        await fetchPrecompiledSheet(`/api/catalog/files/${hash406}.mxl`, false),
+      ).toBeUndefined();
       expect(fetch406).toHaveBeenCalledTimes(1);
     });
 
@@ -375,7 +444,10 @@ describe('precompiledCatalog', () => {
           format: 'ly',
           pages: [`<svg><g data-row-ink="1">${hash.slice(0, 4)}</g></svg>`],
         });
-        return new Response(gz, { status: 200, headers: { 'content-type': 'application/octet-stream' } });
+        return new Response(gz, {
+          status: 200,
+          headers: { 'content-type': 'application/octet-stream' },
+        });
       }) as unknown as typeof fetch;
 
       const hashes = Array.from({ length: 7 }, (_, i) => hexHash(String(i + 1) + 'a'));
@@ -414,10 +486,11 @@ describe('precompiledCatalog', () => {
         {
           url: urlLy,
           compact: false,
-          makeRes: async () => new Response('<!doctype html><html>SPA</html>', {
-            status: 200,
-            headers: { 'content-type': 'text/html; charset=utf-8' },
-          }),
+          makeRes: async () =>
+            new Response('<!doctype html><html>SPA</html>', {
+              status: 200,
+              headers: { 'content-type': 'text/html; charset=utf-8' },
+            }),
         },
         {
           url: urlLy,
@@ -427,91 +500,158 @@ describe('precompiledCatalog', () => {
         {
           url: urlLy,
           compact: false,
-          makeRes: async () => new Response(await gzipJson({
-            v: 's2', hash: hashLy, kind: 'wide', format: 'ly', pages: ['<svg><g data-row-ink="1"/></svg>'],
-          }), { status: 200 }),
+          makeRes: async () =>
+            new Response(
+              await gzipJson({
+                v: 's2',
+                hash: hashLy,
+                kind: 'wide',
+                format: 'ly',
+                pages: ['<svg><g data-row-ink="1"/></svg>'],
+              }),
+              { status: 200 },
+            ),
         },
         {
           url: urlLy,
           compact: false,
-          makeRes: async () => new Response(await gzipJson({
-            v: 's1', hash: hexHash('dead'), kind: 'wide', format: 'ly', pages: ['<svg><g data-row-ink="1"/></svg>'],
-          }), { status: 200 }),
+          makeRes: async () =>
+            new Response(
+              await gzipJson({
+                v: 's1',
+                hash: hexHash('dead'),
+                kind: 'wide',
+                format: 'ly',
+                pages: ['<svg><g data-row-ink="1"/></svg>'],
+              }),
+              { status: 200 },
+            ),
         },
         {
           url: urlLy,
           compact: true,
-          makeRes: async () => new Response(await gzipJson({
-            v: 's1', hash: hashLy, kind: 'wide', format: 'ly', pages: ['<svg><g data-row-ink="1"/></svg>'],
-          }), { status: 200 }),
+          makeRes: async () =>
+            new Response(
+              await gzipJson({
+                v: 's1',
+                hash: hashLy,
+                kind: 'wide',
+                format: 'ly',
+                pages: ['<svg><g data-row-ink="1"/></svg>'],
+              }),
+              { status: 200 },
+            ),
         },
         {
           url: urlLy,
           compact: false,
-          makeRes: async () => new Response(await gzipJson({
-            v: 's1', hash: hashLy, kind: 'wide', format: 'ly', pages: ['<svg><g>no-row-ink</g></svg>'],
-          }), { status: 200 }),
+          makeRes: async () =>
+            new Response(
+              await gzipJson({
+                v: 's1',
+                hash: hashLy,
+                kind: 'wide',
+                format: 'ly',
+                pages: ['<svg><g>no-row-ink</g></svg>'],
+              }),
+              { status: 200 },
+            ),
         },
         {
           url: urlLy,
           compact: false,
-          makeRes: async () => new Response(await gzipJson({
-            v: 's1', hash: hashLy, kind: 'wide', format: 'ly', pages: ['<svg><g data-row-ink="1"/>truncated'],
-          }), { status: 200 }),
+          makeRes: async () =>
+            new Response(
+              await gzipJson({
+                v: 's1',
+                hash: hashLy,
+                kind: 'wide',
+                format: 'ly',
+                pages: ['<svg><g data-row-ink="1"/>truncated'],
+              }),
+              { status: 200 },
+            ),
         },
         {
           url: urlXml,
           compact: false,
-          makeRes: async () => new Response('{not-valid-json', {
-            status: 200,
-            headers: { 'content-type': 'application/json; charset=utf-8' },
-          }),
+          makeRes: async () =>
+            new Response('{not-valid-json', {
+              status: 200,
+              headers: { 'content-type': 'application/json; charset=utf-8' },
+            }),
         },
         {
           url: urlXml,
           compact: false,
-          makeRes: async () => new Response('<!doctype html><html>SPA</html>', {
-            status: 200,
-            headers: { 'content-type': 'text/html; charset=utf-8' },
-          }),
+          makeRes: async () =>
+            new Response('<!doctype html><html>SPA</html>', {
+              status: 200,
+              headers: { 'content-type': 'text/html; charset=utf-8' },
+            }),
         },
         {
           url: urlXml,
           compact: false,
-          makeRes: async () => new Response(JSON.stringify({
-            v: 's1', hash: hashXml, kind: 'wide', format: 'xml', pages: ['<svg></svg>'], layout: makeSampleLayout(1),
-          }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }),
+          makeRes: async () =>
+            new Response(
+              JSON.stringify({
+                v: 's1',
+                hash: hashXml,
+                kind: 'wide',
+                format: 'xml',
+                pages: ['<svg></svg>'],
+                layout: makeSampleLayout(1),
+              }),
+              { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } },
+            ),
         },
         {
           url: urlXml,
           compact: false,
-          makeRes: async () => new Response(JSON.stringify({
-            v: 's2', hash: hashXml, kind: 'wide', format: 'xml', pages: ['<svg></svg>'],
-          }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }),
+          makeRes: async () =>
+            new Response(
+              JSON.stringify({
+                v: 's2',
+                hash: hashXml,
+                kind: 'wide',
+                format: 'xml',
+                pages: ['<svg></svg>'],
+              }),
+              { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } },
+            ),
         },
         {
           url: urlXml,
           compact: false,
-          makeRes: async () => new Response(JSON.stringify({
-            v: 's2',
-            hash: hashXml,
-            kind: 'wide',
-            format: 'xml',
-            pages: ['<svg></svg>', '<svg></svg>'],
-            layout: makeSampleLayout(1), // Mismatched page count
-          }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }),
+          makeRes: async () =>
+            new Response(
+              JSON.stringify({
+                v: 's2',
+                hash: hashXml,
+                kind: 'wide',
+                format: 'xml',
+                pages: ['<svg></svg>', '<svg></svg>'],
+                layout: makeSampleLayout(1), // Mismatched page count
+              }),
+              { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } },
+            ),
         },
         {
           url: urlXml,
           compact: false,
-          makeRes: async () => new Response(JSON.stringify({
-            v: 's2',
-            hash: hashXml,
-            kind: 'wide',
-            format: 'xml',
-            pages: ['<svg></svg>'],
-            layout: { pages: [{ box: [0, 0, 100, 100] }], rows: [], measures: [], repeats: '' },
-          }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }),
+          makeRes: async () =>
+            new Response(
+              JSON.stringify({
+                v: 's2',
+                hash: hashXml,
+                kind: 'wide',
+                format: 'xml',
+                pages: ['<svg></svg>'],
+                layout: { pages: [{ box: [0, 0, 100, 100] }], rows: [], measures: [], repeats: '' },
+              }),
+              { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } },
+            ),
         },
       ];
 
@@ -523,7 +663,10 @@ describe('precompiledCatalog', () => {
     });
 
     it('skips .ly when DecompressionStream is unavailable while still decoding native-Brotli XML s2/*.br', async () => {
-      Object.defineProperty(globalThis, 'DecompressionStream', { configurable: true, value: undefined });
+      Object.defineProperty(globalThis, 'DecompressionStream', {
+        configurable: true,
+        value: undefined,
+      });
       const hashXml = hexHash('ab');
       const pages = ['<svg viewBox="0 0 210 297"><g>br-json</g></svg>'];
       const layout = makeSampleLayout(1);
@@ -538,8 +681,12 @@ describe('precompiledCatalog', () => {
       });
       globalThis.fetch = fetchMock as unknown as typeof fetch;
 
-      expect(await fetchPrecompiledSheet(`/api/catalog/files/${hexHash('aa')}.ly`, false)).toBeUndefined();
-      expect(await fetchPrecompiledPlayback(`/api/catalog/files/${hexHash('aa')}.ly`)).toBeUndefined();
+      expect(
+        await fetchPrecompiledSheet(`/api/catalog/files/${hexHash('aa')}.ly`, false),
+      ).toBeUndefined();
+      expect(
+        await fetchPrecompiledPlayback(`/api/catalog/files/${hexHash('aa')}.ly`),
+      ).toBeUndefined();
       expect(fetchMock).not.toHaveBeenCalled();
 
       // Native-Brotli XML s2/*.br does NOT depend on DecompressionStream!
@@ -555,7 +702,13 @@ describe('precompiledCatalog', () => {
       const hash = hexHash('8192a3b4');
       const url = `/api/catalog/files/${hash}.ly`;
       const widePages = ['<svg><g data-row-ink="1">precompiled-wide</g></svg>'];
-      const wideGz = await gzipJson({ v: 's1', hash, kind: 'wide', format: 'ly', pages: widePages });
+      const wideGz = await gzipJson({
+        v: 's1',
+        hash,
+        kind: 'wide',
+        format: 'ly',
+        pages: widePages,
+      });
 
       globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
         if (String(input).endsWith('.wide.bin')) {
@@ -597,7 +750,10 @@ describe('precompiledCatalog', () => {
 
       const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
         if (String(input) === `/api/catalog/precompiled/p1/${hash}.playback.bin`) {
-          return new Response(gz, { status: 200, headers: { 'content-type': 'application/octet-stream' } });
+          return new Response(gz, {
+            status: 200,
+            headers: { 'content-type': 'application/octet-stream' },
+          });
         }
         return new Response(null, { status: 404 });
       });
@@ -636,18 +792,68 @@ describe('precompiledCatalog', () => {
       const urlBad = `/api/catalog/files/${hashBad}.ly`;
       const { base64 } = makeSampleMidi(2);
       const invalidPacks = [
-        { v: 'p2', hash: hashBad, midiBase64: base64, expressionText: '0\t1\tv1\tdynamic\tp', ornamentText: '', rawAnnotations: [], writtenChords: [] },
-        { v: 'p1', hash: hexHash('00'), midiBase64: base64, expressionText: '0\t1\tv1\tdynamic\tp', ornamentText: '', rawAnnotations: [], writtenChords: [] },
-        { v: 'p1', hash: hashBad, midiBase64: '!!!not-base64!!!', expressionText: '0\t1\tv1\tdynamic\tp', ornamentText: '', rawAnnotations: [], writtenChords: [] },
-        { v: 'p1', hash: hashBad, midiBase64: btoa('NOT_A_MIDI_HEADER_12345'), expressionText: '0\t1\tv1\tdynamic\tp', ornamentText: '', rawAnnotations: [], writtenChords: [] },
-        { v: 'p1', hash: hashBad, midiBase64: base64, expressionText: '', ornamentText: '', rawAnnotations: [], writtenChords: [] },
-        { v: 'p1', hash: hashBad, midiBase64: base64, expressionText: '0\t1\tv1\tdynamic\tp', ornamentText: '', rawAnnotations: null, writtenChords: [] },
+        {
+          v: 'p2',
+          hash: hashBad,
+          midiBase64: base64,
+          expressionText: '0\t1\tv1\tdynamic\tp',
+          ornamentText: '',
+          rawAnnotations: [],
+          writtenChords: [],
+        },
+        {
+          v: 'p1',
+          hash: hexHash('00'),
+          midiBase64: base64,
+          expressionText: '0\t1\tv1\tdynamic\tp',
+          ornamentText: '',
+          rawAnnotations: [],
+          writtenChords: [],
+        },
+        {
+          v: 'p1',
+          hash: hashBad,
+          midiBase64: '!!!not-base64!!!',
+          expressionText: '0\t1\tv1\tdynamic\tp',
+          ornamentText: '',
+          rawAnnotations: [],
+          writtenChords: [],
+        },
+        {
+          v: 'p1',
+          hash: hashBad,
+          midiBase64: btoa('NOT_A_MIDI_HEADER_12345'),
+          expressionText: '0\t1\tv1\tdynamic\tp',
+          ornamentText: '',
+          rawAnnotations: [],
+          writtenChords: [],
+        },
+        {
+          v: 'p1',
+          hash: hashBad,
+          midiBase64: base64,
+          expressionText: '',
+          ornamentText: '',
+          rawAnnotations: [],
+          writtenChords: [],
+        },
+        {
+          v: 'p1',
+          hash: hashBad,
+          midiBase64: base64,
+          expressionText: '0\t1\tv1\tdynamic\tp',
+          ornamentText: '',
+          rawAnnotations: null,
+          writtenChords: [],
+        },
       ];
 
       for (const bad of invalidPacks) {
         clearPrecompiledCatalogCache();
         const gz = await gzipJson(bad);
-        globalThis.fetch = vi.fn(async () => new Response(gz, { status: 200 })) as unknown as typeof fetch;
+        globalThis.fetch = vi.fn(
+          async () => new Response(gz, { status: 200 }),
+        ) as unknown as typeof fetch;
         expect(await fetchPrecompiledPlayback(urlBad)).toBeUndefined();
       }
     });
@@ -660,7 +866,8 @@ describe('precompiledCatalog', () => {
 
       const hash = hexHash('c5d6e7f8');
       const url = `/api/catalog/files/${hash}.ly`;
-      const source = '\\header { composer = "Johann Sebastian Bach" }\n\\score { { c\'4 d\' e\' f\' } }';
+      const source =
+        "\\header { composer = \"Johann Sebastian Bach\" }\n\\score { { c'4 d' e' f' } }";
       const { base64 } = makeSampleMidi(4);
       const ornamentLine = '0\t60\ttrill\t62\t59\t\t\t0.25\t61\tglyph';
       const playbackGz = await gzipJson({
@@ -673,26 +880,42 @@ describe('precompiledCatalog', () => {
         writtenChords: [{ tick: 0, endTick: 480, chord: { root: 0, kind: 'major', symbol: 'C' } }],
       });
       const widePages = ['<svg><g data-row-ink="1">r2-wide-ly</g></svg>'];
-      const wideGz = await gzipJson({ v: 's1', hash, kind: 'wide', format: 'ly', pages: widePages });
+      const wideGz = await gzipJson({
+        v: 's1',
+        hash,
+        kind: 'wide',
+        format: 'ly',
+        pages: widePages,
+      });
 
       globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
         const reqUrl = String(input);
         if (reqUrl === `/api/catalog/precompiled/p1/${hash}.playback.bin`) {
-          return new Response(playbackGz, { status: 200, headers: { 'content-type': 'application/octet-stream' } });
+          return new Response(playbackGz, {
+            status: 200,
+            headers: { 'content-type': 'application/octet-stream' },
+          });
         }
         if (reqUrl === `/api/catalog/precompiled/s1/${hash}.wide.bin`) {
-          return new Response(wideGz, { status: 200, headers: { 'content-type': 'application/octet-stream' } });
+          return new Response(wideGz, {
+            status: 200,
+            headers: { 'content-type': 'application/octet-stream' },
+          });
         }
         return new Response(null, { status: 404 });
       }) as unknown as typeof fetch;
 
-      const compileSpy = vi.spyOn(lilypondEngine, 'compile').mockRejectedValue(
-        new Error('lilypondEngine.compile must not be called on precompiled playback hit'),
-      );
+      const compileSpy = vi
+        .spyOn(lilypondEngine, 'compile')
+        .mockRejectedValue(
+          new Error('lilypondEngine.compile must not be called on precompiled playback hit'),
+        );
       const fallbackSheetFn = vi.fn(async (compact?: boolean) => [
         `<svg><g data-row-ink="1">wasm-${compact ? 'compact' : 'wide'}</g></svg>`,
       ]);
-      const sheetLoaderSpy = vi.spyOn(lilypondEngine, 'sheetLoader').mockReturnValue(fallbackSheetFn);
+      const sheetLoaderSpy = vi
+        .spyOn(lilypondEngine, 'sheetLoader')
+        .mockReturnValue(fallbackSheetFn);
 
       const piece = await preparePiece('catalog_ly_precompiled_hit', source, null, url);
 
@@ -722,7 +945,9 @@ describe('precompiledCatalog', () => {
       await vi.waitFor(async () => {
         const playbackCache = storage.bucket(PLAYBACK_CACHE_NAME);
         const keys = await playbackCache.keys();
-        expect(keys.some((k) => new URL(k.url).pathname.startsWith(PLAYBACK_CACHE_PREFIX))).toBe(true);
+        expect(keys.some((k) => new URL(k.url).pathname.startsWith(PLAYBACK_CACHE_PREFIX))).toBe(
+          true,
+        );
       });
     });
 
@@ -731,7 +956,7 @@ describe('precompiledCatalog', () => {
 
       const hash = hexHash('d6e7f809');
       const url = `/api/catalog/files/${hash}.ly`;
-      const source = '\\score { { g\'4 a\' b\' c\'\' } }';
+      const source = "\\score { { g'4 a' b' c'' } }";
       const { midi, bytes } = makeSampleMidi(4);
 
       const fetchMock = vi.fn(async () => new Response(null, { status: 404 }));
@@ -787,7 +1012,10 @@ describe('precompiledCatalog', () => {
         const reqUrl = String(input);
         fetched.push(reqUrl);
         if (reqUrl === `/api/catalog/precompiled/s2/${hash}.wide.br`) {
-          return new Response(xmlBody, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } });
+          return new Response(xmlBody, {
+            status: 200,
+            headers: { 'content-type': 'application/json; charset=utf-8' },
+          });
         }
         return new Response(null, { status: 404 });
       }) as unknown as typeof fetch;
@@ -823,7 +1051,10 @@ describe('precompiledCatalog', () => {
       const listeningCache = storage.bucket(LISTENING_CACHE_NAME);
       const pieceUrl = new URL('../../src/engine/piece.ts', import.meta.url).pathname;
       const diskKey = `${pieceUrl}/listening/${hashLocal}.musicxml/Chopin/wide`;
-      await listeningCache.put(diskKey, new Response(await gzipJson({ pages: localPages, layout })));
+      await listeningCache.put(
+        diskKey,
+        new Response(await gzipJson({ pages: localPages, layout })),
+      );
 
       fetched.length = 0;
       const pieceLocal = await preparePiece(
@@ -853,8 +1084,12 @@ describe('precompiledCatalog', () => {
       const layout = makeSampleLayout(1);
       const body = JSON.stringify({ v: 's2', hash, kind: 'wide', format: 'xml', pages, layout });
 
-      const fetchMock = vi.fn(async () =>
-        new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } }),
+      const fetchMock = vi.fn(
+        async () =>
+          new Response(body, {
+            status: 200,
+            headers: { 'content-type': 'application/json; charset=utf-8' },
+          }),
       );
       globalThis.fetch = fetchMock as unknown as typeof fetch;
 
@@ -888,12 +1123,12 @@ describe('precompiledCatalog', () => {
 
       const hash = hexHash('10213243');
       const url = `/api/catalog/files/${hash}.ly`;
-      const source = '\\score { { c\'4 e\' g\' c\'\' } }';
+      const source = "\\score { { c'4 e' g' c'' } }";
       // Starts with valid "MThd" header (>=14 bytes) so decodeMidiBase64 passes,
       // but truncated track payload causes `new Midi(...)` to throw or yield 0 duration.
       const corruptMidiBytes = new Uint8Array([
-        0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06,
-        0x00, 0x01, 0x00, 0x01, 0x01, 0xe0, 0x4d, 0x54, 0x72, 0x6b, 0x00, 0x00, 0x00, 0xff,
+        0x4d, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06, 0x00, 0x01, 0x00, 0x01, 0x01, 0xe0, 0x4d,
+        0x54, 0x72, 0x6b, 0x00, 0x00, 0x00, 0xff,
       ]);
       const gz = await gzipJson({
         v: 'p1',
@@ -904,7 +1139,9 @@ describe('precompiledCatalog', () => {
         rawAnnotations: [],
         writtenChords: [],
       });
-      globalThis.fetch = vi.fn(async () => new Response(gz, { status: 200 })) as unknown as typeof fetch;
+      globalThis.fetch = vi.fn(
+        async () => new Response(gz, { status: 200 }),
+      ) as unknown as typeof fetch;
 
       const { midi, bytes } = makeSampleMidi(4);
       const compileSpy = vi.spyOn(lilypondEngine, 'compile').mockResolvedValue({
@@ -932,24 +1169,34 @@ describe('precompiledCatalog', () => {
 
       const hash = hexHash('21324354');
       const url = `/api/catalog/files/${hash}.ly`;
-      const source = '\\score { { d\'4 f\' a\' d\'\' } }';
+      const source = "\\score { { d'4 f' a' d'' } }";
       const { bytes } = makeSampleMidi(4);
 
       const digestBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
-      const sourceHash = Array.from(new Uint8Array(digestBytes), (v) => v.toString(16).padStart(2, '0')).join('');
+      const sourceHash = Array.from(new Uint8Array(digestBytes), (v) =>
+        v.toString(16).padStart(2, '0'),
+      ).join('');
       const entry = new FormData();
       entry.set('midi', new Blob([bytes]));
       entry.set('expression', '0\t1\tv1\tdynamic\tp');
       entry.set('chords', '[]');
       entry.set('ornaments', '[]');
       entry.set('arpeggios', '[]');
-      await storage.bucket(PLAYBACK_CACHE_NAME).put(
-        PLAYBACK_CACHE_PREFIX + sourceHash,
-        new Response(entry, { headers: { Date: new Date().toUTCString() } }),
-      );
+      await storage
+        .bucket(PLAYBACK_CACHE_NAME)
+        .put(
+          PLAYBACK_CACHE_PREFIX + sourceHash,
+          new Response(entry, { headers: { Date: new Date().toUTCString() } }),
+        );
 
       const widePages = ['<svg><g data-row-ink="1">precompiled-from-r2</g></svg>'];
-      const wideGz = await gzipJson({ v: 's1', hash, kind: 'wide', format: 'ly', pages: widePages });
+      const wideGz = await gzipJson({
+        v: 's1',
+        hash,
+        kind: 'wide',
+        format: 'ly',
+        pages: widePages,
+      });
       const fetched: string[] = [];
       globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
         const reqUrl = String(input);
@@ -960,9 +1207,9 @@ describe('precompiledCatalog', () => {
         return new Response(null, { status: 404 });
       }) as unknown as typeof fetch;
 
-      const compileSpy = vi.spyOn(lilypondEngine, 'compile').mockRejectedValue(
-        new Error('compile should not run on browser playback cache hit'),
-      );
+      const compileSpy = vi
+        .spyOn(lilypondEngine, 'compile')
+        .mockRejectedValue(new Error('compile should not run on browser playback cache hit'));
 
       const piece = await preparePiece('catalog_ly_browser_cache_hit', source, null, url);
       expect(compileSpy).not.toHaveBeenCalled();

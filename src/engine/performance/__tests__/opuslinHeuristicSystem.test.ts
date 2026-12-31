@@ -102,9 +102,14 @@ function loadBundledClairDeLune() {
 
 function loadBundledChopinOp25No1() {
   const ly = readFileSync(resolve('catalog/seed/featured/etude-op25-no1.ly'), 'utf8');
-  const midi = new Midi(readFileSync(resolve('src/assets/score-playback/ks_chopin_etude_op25_no1.mid')));
+  const midi = new Midi(
+    readFileSync(resolve('src/assets/score-playback/ks_chopin_etude_op25_no1.mid')),
+  );
   const expr = JSON.parse(
-    readFileSync(resolve('src/assets/score-playback/ks_chopin_etude_op25_no1.expression.json'), 'utf8'),
+    readFileSync(
+      resolve('src/assets/score-playback/ks_chopin_etude_op25_no1.expression.json'),
+      'utf8',
+    ),
   ) as string;
   const marks = lilyExpression(midi, ly, expr);
   const score = modelScore(midi, 'Frédéric Chopin', marks);
@@ -204,9 +209,9 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
     for (let i = 0; i < n; i++) {
       const o = i * 12;
       pred12[o + 0] = 0.05;
-      pred12[o + 1] = 0.20;
-      pred12[o + 4] = -0.90;
-      pred12[o + 5] = 0.80;
+      pred12[o + 1] = 0.2;
+      pred12[o + 4] = -0.9;
+      pred12[o + 5] = 0.8;
     }
 
     const { performance: perf } = decodeOpuslinV12Performance(
@@ -223,11 +228,16 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
       null,
       null,
       undefined,
-      { beatFeatures64: ext.beatFeatures, groupBarIdx: ext.groupBarIdx, groupBeatIdx: ext.groupBeatIdx },
+      {
+        beatFeatures64: ext.beatFeatures,
+        groupBarIdx: ext.groupBarIdx,
+        groupBeatIdx: ext.groupBeatIdx,
+      },
     );
 
     const turnsAndPralls = ornaments.filter(
-      (m) => m.kind === 'turn' || m.kind === 'reverseturn' || m.kind === 'prall' || m.kind === 'mordent',
+      (m) =>
+        m.kind === 'turn' || m.kind === 'reverseturn' || m.kind === 'prall' || m.kind === 'mordent',
     );
     expect(turnsAndPralls.length).toBeGreaterThanOrEqual(4);
 
@@ -263,13 +273,19 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
       0,
       (mark, attacks) => {
         if (attacks.length < 2) return;
-        if (mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura' || mark.kind === 'tremolo') return;
+        if (mark.kind === 'acciaccatura' || mark.kind === 'appoggiatura' || mark.kind === 'tremolo')
+          return;
         let minDt = Infinity;
         for (let k = 1; k < attacks.length; k++) {
           const dt = attacks[k].s - attacks[k - 1].s;
           if (dt < minDt) minDt = dt;
         }
-        if (mark.kind === 'turn' || mark.kind === 'reverseturn' || mark.kind === 'prall' || mark.kind === 'mordent') {
+        if (
+          mark.kind === 'turn' ||
+          mark.kind === 'reverseturn' ||
+          mark.kind === 'prall' ||
+          mark.kind === 'mordent'
+        ) {
           turnPrallMinIois.push(minDt);
         } else if (mark.kind === 'trill') {
           trillMinIois.push(minDt);
@@ -282,7 +298,7 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
 
     expect(turnPrallMinIois.length).toBeGreaterThanOrEqual(4);
     for (const dt of turnPrallMinIois) {
-      expect(dt).toBeGreaterThanOrEqual(0.060);
+      expect(dt).toBeGreaterThanOrEqual(0.06);
     }
     for (const dt of trillMinIois) {
       expect(dt).toBeGreaterThanOrEqual(0.0475);
@@ -303,8 +319,8 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
     for (let i = 0; i < n; i++) {
       const o = i * 12;
       pred12[o + 0] = -0.35; // soft lyrical ~53 vel
-      pred12[o + 3] = 0.0;   // zero neural arpeggio roll
-      pred12[o + 5] = 0.78;  // sustain down
+      pred12[o + 3] = 0.0; // zero neural arpeggio roll
+      pred12[o + 5] = 0.78; // sustain down
       pred12[o + 10] = 0.15; // weak neural una corda
     }
 
@@ -322,7 +338,11 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
       null,
       null,
       undefined,
-      { beatFeatures64: ext.beatFeatures, groupBarIdx: ext.groupBarIdx, groupBeatIdx: ext.groupBeatIdx },
+      {
+        beatFeatures64: ext.beatFeatures,
+        groupBarIdx: ext.groupBarIdx,
+        groupBeatIdx: ext.groupBeatIdx,
+      },
     );
 
     // Check REAL Bar 25 (q=108, q=111), Bar 26 (q=112.5, q=115.5), and Bar 72 (q=319.5) harp chords!
@@ -341,8 +361,8 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
 
       const chordNotes = perf.notes.slice(s, e).sort((a, b) => a.p - b.p);
       const rollSpanSec = chordNotes[chordNotes.length - 1].s - chordNotes[0].s;
-      expect(rollSpanSec).toBeGreaterThanOrEqual(0.220);
-      expect(rollSpanSec).toBeLessThanOrEqual(0.500);
+      expect(rollSpanSec).toBeGreaterThanOrEqual(0.22);
+      expect(rollSpanSec).toBeLessThanOrEqual(0.5);
       for (let j = 1; j < chordNotes.length; j++) {
         expect(chordNotes[j].s - chordNotes[j - 1].s).toBeGreaterThanOrEqual(0.0115);
       }
@@ -378,7 +398,11 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
       null,
       null,
       undefined,
-      { beatFeatures64: ext.beatFeatures, groupBarIdx: ext.groupBarIdx, groupBeatIdx: ext.groupBeatIdx },
+      {
+        beatFeatures64: ext.beatFeatures,
+        groupBarIdx: ext.groupBarIdx,
+        groupBeatIdx: ext.groupBeatIdx,
+      },
     );
     const tcReleases = perfTc.pedals.filter((p) => p.number === 67 && p.value === 0);
     expect(tcReleases.length).toBeGreaterThanOrEqual(1);
@@ -426,8 +450,9 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
         const off = (c * T + t) * 12;
 
         if (!isOutlier) {
-          candPlans[off + 0] = 0.15 + 0.45 * Math.sin(phrasePos * Math.PI) + 0.35 * climaxArch + jitter;
-          candPlans[off + 1] = -0.18 * climaxArch - 0.10 * Math.pow(phrasePos, 3) + jitter * 0.4;
+          candPlans[off + 0] =
+            0.15 + 0.45 * Math.sin(phrasePos * Math.PI) + 0.35 * climaxArch + jitter;
+          candPlans[off + 1] = -0.18 * climaxArch - 0.1 * Math.pow(phrasePos, 3) + jitter * 0.4;
           candPlans[off + 3] = 0.72;
           candPlans[off + 4] = bIdx > 0 && ext.beatBarIdx[t - 1] !== bIdx ? 0.65 : 0.08;
           candPlans[off + 7] = 0.12;
@@ -466,7 +491,7 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
       blurryPred12[o + 5] = 0.88; // continuous muddy sustain
       blurryPred12[o + 6] = 0.08; // neural forgot to clear on bass changes!
       blurryPred12[o + 7] = 0.45; // high trough (muddy)
-      blurryPred12[o + 8] = 0.20;
+      blurryPred12[o + 8] = 0.2;
     }
     const hybridPedal = refinePedalWithHlHybrid(blurryPred12, {
       nNotes: n,
@@ -509,11 +534,16 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
       null,
       null,
       undefined,
-      { beatFeatures64: ext.beatFeatures, groupBarIdx: ext.groupBarIdx, groupBeatIdx: ext.groupBeatIdx },
+      {
+        beatFeatures64: ext.beatFeatures,
+        groupBarIdx: ext.groupBarIdx,
+        groupBeatIdx: ext.groupBeatIdx,
+      },
     );
     const f6PerfT = perf.notes[f6NoteIdx].s;
     const cc64ClearsNearBar39 = perf.pedals.filter(
-      (cc) => cc.number === 64 && cc.value === 0 && cc.time >= f6PerfT - 8 && cc.time <= f6PerfT + 8,
+      (cc) =>
+        cc.number === 64 && cc.value === 0 && cc.time >= f6PerfT - 8 && cc.time <= f6PerfT + 8,
     );
     expect(cc64ClearsNearBar39.length).toBeGreaterThanOrEqual(2);
   });
@@ -530,17 +560,28 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
     const n = rushedScore.notes.length;
     const f80 = new Float32Array(n * 80);
     for (let i = 0; i < n; i++) {
-      f80.set(rushedExt.features.subarray(i * OPUSLIN_V12_FEATURE_DIM, i * OPUSLIN_V12_FEATURE_DIM + 80), i * 80);
+      f80.set(
+        rushedExt.features.subarray(i * OPUSLIN_V12_FEATURE_DIM, i * OPUSLIN_V12_FEATURE_DIM + 80),
+        i * 80,
+      );
     }
     const bf36 = new Float32Array(rushedExt.nBars * 36);
     for (let m = 0; m < rushedExt.nBars; m++) {
       bf36.set(
-        rushedExt.barFeatures.subarray(m * OPUSLIN_V12_BAR_FEATURE_DIM, m * OPUSLIN_V12_BAR_FEATURE_DIM + 36),
+        rushedExt.barFeatures.subarray(
+          m * OPUSLIN_V12_BAR_FEATURE_DIM,
+          m * OPUSLIN_V12_BAR_FEATURE_DIM + 36,
+        ),
         m * 36,
       );
     }
     const fp128 = extractTempoFingerprint(f80, n, bf36, rushedExt.nBars);
-    const bio = extractHlTempoBioStats(rushedExt.features, n, rushedExt.barFeatures, rushedExt.nBars);
+    const bio = extractHlTempoBioStats(
+      rushedExt.features,
+      n,
+      rushedExt.barFeatures,
+      rushedExt.nBars,
+    );
     const hlPred = predictHlTempoFull(fp128, null, bio);
 
     expect(Number.isFinite(hlPred.predBpm)).toBe(true);
@@ -597,7 +638,12 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
       const lhP1 = lhPattern[beat];
       const lhP2 = lhP1 + 7;
       track.addNote({ midi: lhP1, time: t, duration: beatDur * 0.9, velocity: 0.55 });
-      track.addNote({ midi: lhP2, time: t + beatDur * 0.5, duration: beatDur * 0.45, velocity: 0.48 });
+      track.addNote({
+        midi: lhP2,
+        time: t + beatDur * 0.5,
+        duration: beatDur * 0.45,
+        velocity: 0.48,
+      });
 
       // RH melody (2 eighth notes per beat, with beat 7 unfolding into a 4-sixteenth melodic turn -> 66 total!)
       const rhP1 = rhMelody[beat];
@@ -615,7 +661,12 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
         }
       } else {
         track.addNote({ midi: rhP1, time: t + 0.014, duration: beatDur * 0.52, velocity: 0.72 });
-        track.addNote({ midi: rhP2, time: t + beatDur * 0.52, duration: beatDur * 0.44, velocity: 0.68 });
+        track.addNote({
+          midi: rhP2,
+          time: t + beatDur * 0.52,
+          duration: beatDur * 0.44,
+          velocity: 0.68,
+        });
       }
 
       // Sustain pedal refresh every 2 beats
@@ -662,11 +713,17 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
     expect(splitMidi.tracks).toHaveLength(2);
     const totalSplitNotes = splitMidi.tracks.reduce((sum, tr) => sum + tr.notes.length, 0);
     expect(totalSplitNotes).toBe(expectedNoteCount);
-    const splitCc64 = splitMidi.tracks.reduce((sum, tr) => sum + (tr.controlChanges[64]?.length ?? 0), 0);
+    const splitCc64 = splitMidi.tracks.reduce(
+      (sum, tr) => sum + (tr.controlChanges[64]?.length ?? 0),
+      0,
+    );
     expect(splitCc64).toBeGreaterThanOrEqual(8);
 
     // 3. Production `convertMidiToMusicXml` (expressive auto mode) drops 0 logical notes
-    const xml = convertMidiToMusicXml(midi.toArray(), { title: 'HS Rubato Regression', quantizationMode: 'auto' });
+    const xml = convertMidiToMusicXml(midi.toArray(), {
+      title: 'HS Rubato Regression',
+      quantizationMode: 'auto',
+    });
     expect(xml).toContain('<score-partwise');
     expect(xml).toContain('<staves>2</staves>');
     const pitchedNotes = xml.match(/<note>[\s\S]*?<pitch>[\s\S]*?<\/note>/g) ?? [];
@@ -686,12 +743,7 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
 
     // 4. Anti-OOM 2-note 1e6 s gap guard executes in bounded O(n) time without throwing or NaN
     const t0 = performance.now();
-    const extremeQuant = quantizeExpressiveMidiHl(
-      [0, 1e6],
-      [0.5, 1e6 + 0.5],
-      [60, 64],
-      [72, 72],
-    );
+    const extremeQuant = quantizeExpressiveMidiHl([0, 1e6], [0.5, 1e6 + 0.5], [60, 64], [72, 72]);
     const elapsedMs = performance.now() - t0;
     expect(elapsedMs).toBeLessThan(200);
     assertAllFinite(extremeQuant.onsetQuarter, 'anti_oom_onset');
@@ -707,7 +759,14 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
     const K = 4;
     const badPlans = new Float32Array(K * T * 12);
     for (let i = 0; i < badPlans.length; i++) {
-      badPlans[i] = i % 11 === 0 ? Number.NaN : i % 13 === 0 ? Number.POSITIVE_INFINITY : i % 17 === 0 ? -1e9 : 0.25;
+      badPlans[i] =
+        i % 11 === 0
+          ? Number.NaN
+          : i % 13 === 0
+            ? Number.POSITIVE_INFINITY
+            : i % 17 === 0
+              ? -1e9
+              : 0.25;
     }
     const badBf = new Float32Array(T * 64).fill(Number.NaN);
     const badBarF = new Float32Array(2 * 112).fill(Number.POSITIVE_INFINITY);
@@ -891,7 +950,13 @@ describe('Opuslin Heuristic System (HS) Regression Suite', () => {
     const synthOut = synthesizePureHlPedals(
       synthScore,
       {
-        notes: synthScore.notes.map((nt) => ({ p: nt.p, s: nt.s, d: nt.d, v: nt.v, scoreTime: nt.s })),
+        notes: synthScore.notes.map((nt) => ({
+          p: nt.p,
+          s: nt.s,
+          d: nt.d,
+          v: nt.v,
+          scoreTime: nt.s,
+        })),
         pedals: [],
         tempo: [[0, 0, 0]],
       },

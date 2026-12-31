@@ -217,7 +217,9 @@ describe('convertMidiToMusicXml linear measure scan & key-signature pointer', ()
 
     const measureCount = (xmlA.match(/<measure number="/g) ?? []).length;
     expect(measureCount).toBe(300);
-    expect(xmlA).toContain('<measure number="21">\n      <attributes>\n        <key>\n          <fifths>1</fifths>');
+    expect(xmlA).toContain(
+      '<measure number="21">\n      <attributes>\n        <key>\n          <fifths>1</fifths>',
+    );
     expect(xmlA).toContain('<bar-style>light-heavy</bar-style>');
   });
 });

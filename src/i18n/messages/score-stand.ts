@@ -65,7 +65,7 @@ export default defineMessages({
     de: '{0} bei {1} Sekunden',
     fr: '{0} à {1} s',
   },
-  '一次翻两页': {
+  一次翻两页: {
     en: 'Turn both pages together',
     'zh-TW': '一次翻兩頁',
     ja: '2ページまとめてめくる',
@@ -73,7 +73,7 @@ export default defineMessages({
     de: 'Beide Seiten gleichzeitig blättern',
     fr: 'Tourner les deux pages ensemble',
   },
-  '上一小节': {
+  上一小节: {
     en: 'Previous bar',
     'zh-TW': '上一小節',
     ja: '前の小節',
@@ -81,7 +81,7 @@ export default defineMessages({
     de: 'Vorheriger Takt',
     fr: 'Mesure précédente',
   },
-  '下一小节': {
+  下一小节: {
     en: 'Next bar',
     'zh-TW': '下一小節',
     ja: '次の小節',
@@ -89,7 +89,7 @@ export default defineMessages({
     de: 'Nächster Takt',
     fr: 'Mesure suivante',
   },
-  '下一段': {
+  下一段: {
     en: 'Next',
     'zh-TW': '下一段',
     ja: '次へ',
@@ -105,7 +105,7 @@ export default defineMessages({
     de: 'Untere Hälfte zu Ende, dann oben weiter',
     fr: 'Finissez le bas, puis lisez le haut',
   },
-  '下次打开这首作品时沿用此调': {
+  下次打开这首作品时沿用此调: {
     en: 'Remember this key for this piece',
     'zh-TW': '下次開啟這首作品時沿用此調',
     ja: '次回この作品を開くときもこの調を使う',
@@ -121,7 +121,7 @@ export default defineMessages({
     de: 'PDF herunterladen',
     fr: 'Télécharger le PDF',
   },
-  '下载原谱': {
+  下载原谱: {
     en: 'Download original score',
     'zh-TW': '下載原譜',
     ja: '原譜をダウンロード',
@@ -137,7 +137,7 @@ export default defineMessages({
     de: 'Nicht unterstütztes Format. Importiere eine .ly-, .mid-, .midi-, .musicxml- oder .mxl-Datei.',
     fr: 'Format non pris en charge. Importez un fichier .ly, .mid, .midi, .musicxml ou .mxl.',
   },
-  '主音': {
+  主音: {
     en: 'Tonic',
     'zh-TW': '主音',
     ja: '主音',
@@ -153,7 +153,7 @@ export default defineMessages({
     de: 'Notenbild, Wiedergabe und Klaviatur werden gemeinsam transponiert. Das Original bleibt erhalten.',
     fr: 'Transpose la partition, la lecture et le clavier ensemble. L’original reste intact.',
   },
-  '乐谱与来源': {
+  乐谱与来源: {
     en: 'Score and credits',
     'zh-TW': '樂譜與來源',
     ja: '楽譜とクレジット',
@@ -177,7 +177,7 @@ export default defineMessages({
     de: 'Noten bereit · Ausdrucksvolles Spiel wird geladen · {0}%',
     fr: 'Partition prête · chargement de l’interprétation expressive · {0}%',
   },
-  '乐谱移调': {
+  乐谱移调: {
     en: 'Transpose',
     'zh-TW': '樂譜移調',
     ja: '移調',
@@ -193,7 +193,7 @@ export default defineMessages({
     de: 'Der Notencompiler konnte nicht geladen werden (die Seite wurde evtl. gerade aktualisiert oder die Verbindung unterbrochen). Bitte lade die Seite neu.',
     fr: 'Impossible de charger le compilateur de partitions (le site vient peut-être d’être mis à jour ou la connexion a été interrompue). Actualisez la page et réessayez.',
   },
-  '书签': {
+  书签: {
     en: 'Bookmarks',
     'zh-TW': '書籤',
     ja: 'ブックマーク',
@@ -201,7 +201,7 @@ export default defineMessages({
     de: 'Lesezeichen',
     fr: 'Signets',
   },
-  '五线谱': {
+  五线谱: {
     en: 'Sheet music',
     'zh-TW': '五線譜',
     ja: '五線譜',
@@ -265,7 +265,7 @@ export default defineMessages({
     de: 'Beim Speichern werden Originaldatei und Tonarteinstellung in deine private Bibliothek hochgeladen.',
     fr: 'L’enregistrement envoie votre fichier d’origine et le réglage de tonalité dans votre bibliothèque privée.',
   },
-  '保存版本': {
+  保存版本: {
     en: 'Save version',
     'zh-TW': '儲存版本',
     ja: 'バージョンを保存',
@@ -273,7 +273,7 @@ export default defineMessages({
     de: 'Version speichern',
     fr: 'Enregistrer la version',
   },
-  '保存调性版本': {
+  保存调性版本: {
     en: 'Save this key',
     'zh-TW': '儲存調性版本',
     ja: 'この調を保存',
@@ -297,7 +297,7 @@ export default defineMessages({
     de: 'Enthält Werktitel, aktuelle Tonart und Quellenangaben.',
     fr: 'Inclut le titre de l’œuvre, la tonalité actuelle et les crédits de la partition.',
   },
-  '停止自动翻谱': {
+  停止自动翻谱: {
     en: 'Stop auto-turn',
     'zh-TW': '停止自動翻譜',
     ja: '自動譜めくりを停止',
@@ -305,7 +305,7 @@ export default defineMessages({
     de: 'Auto-Blättern stoppen',
     fr: 'Arrêter la tourne auto',
   },
-  '先听原谱': {
+  先听原谱: {
     en: 'Use original score',
     'zh-TW': '先聽原譜',
     ja: '原譜で聴く',
@@ -313,7 +313,7 @@ export default defineMessages({
     de: 'Originalnoten verwenden',
     fr: 'Écouter la partition brute',
   },
-  '先翻上半页': {
+  先翻上半页: {
     en: 'Turn top',
     'zh-TW': '先翻上半頁',
     ja: '上半分をめくる',
@@ -321,7 +321,7 @@ export default defineMessages({
     de: 'Oben blättern',
     fr: 'Tourner haut',
   },
-  '先翻左页': {
+  先翻左页: {
     en: 'Turn left',
     'zh-TW': '先翻左頁',
     ja: '左ページをめくる',
@@ -329,7 +329,7 @@ export default defineMessages({
     de: 'Links blättern',
     fr: 'Tourner gauche',
   },
-  '全屏看谱': {
+  全屏看谱: {
     en: 'Full screen',
     'zh-TW': '全螢幕看譜',
     ja: '全画面表示',
@@ -345,7 +345,7 @@ export default defineMessages({
     de: 'Noch höher läge über C8, dem höchsten Klavierton.',
     fr: 'Plus haut dépasserait do8 (C8), la note la plus aiguë du piano.',
   },
-  '再翻下半页': {
+  再翻下半页: {
     en: 'Turn bottom',
     'zh-TW': '再翻下半頁',
     ja: '下半分をめくる',
@@ -353,7 +353,7 @@ export default defineMessages({
     de: 'Unten blättern',
     fr: 'Tourner bas',
   },
-  '再翻右页': {
+  再翻右页: {
     en: 'Turn right',
     'zh-TW': '再翻右頁',
     ja: '右ページをめくる',
@@ -369,7 +369,7 @@ export default defineMessages({
     de: 'Noch tiefer läge unter A0, dem tiefsten Klavierton.',
     fr: 'Plus bas dépasserait la0 (A0), la note la plus grave du piano.',
   },
-  '分享调性链接': {
+  分享调性链接: {
     en: 'Share in this key',
     'zh-TW': '分享調性連結',
     ja: 'この調のリンクを共有',
@@ -377,7 +377,7 @@ export default defineMessages({
     de: 'In dieser Tonart teilen',
     fr: 'Partager dans cette tonalité',
   },
-  '分屏': {
+  分屏: {
     en: 'Split',
     'zh-TW': '分割',
     ja: '分割',
@@ -385,7 +385,7 @@ export default defineMessages({
     de: 'Geteilt',
     fr: 'Partagé',
   },
-  '切换作品集曲目': {
+  切换作品集曲目: {
     en: 'Choose an album track',
     'zh-TW': '切換作品集曲目',
     ja: '作品集の曲を選択',
@@ -393,7 +393,7 @@ export default defineMessages({
     de: 'Stück im Album wählen',
     fr: 'Choisir une pièce du recueil',
   },
-  '切换播放列表曲目': {
+  切换播放列表曲目: {
     en: 'Switch playlist track',
     'zh-TW': '切換播放清單曲目',
     ja: 'プレイリストの曲を切替',
@@ -401,7 +401,7 @@ export default defineMessages({
     de: 'Titel in der Wiedergabeliste wechseln',
     fr: 'Changer de morceau dans la liste',
   },
-  '删去此音': {
+  删去此音: {
     en: 'Remove note',
     'zh-TW': '刪除此音',
     ja: 'この音を削除',
@@ -417,7 +417,7 @@ export default defineMessages({
     de: 'Lesezeichen für Takt {0} löschen',
     fr: 'Supprimer le signet de la mesure {0}',
   },
-  '刷新重试': {
+  刷新重试: {
     en: 'Refresh & retry',
     'zh-TW': '重新整理並重試',
     ja: '再読み込みして再試行',
@@ -425,7 +425,7 @@ export default defineMessages({
     de: 'Neu laden',
     fr: 'Actualiser et réessayer',
   },
-  '加入乐谱': {
+  加入乐谱: {
     en: 'Insert note',
     'zh-TW': '加入樂譜',
     ja: '楽譜に挿入',
@@ -441,7 +441,7 @@ export default defineMessages({
     de: 'LilyPond wird geladen: {0} %',
     fr: 'Chargement de LilyPond : {0} %',
   },
-  '动作': {
+  动作: {
     en: 'Action',
     'zh-TW': '操作',
     ja: '操作',
@@ -449,7 +449,7 @@ export default defineMessages({
     de: 'Aktion',
     fr: 'Action',
   },
-  '升半音': {
+  升半音: {
     en: 'Raise one semitone',
     'zh-TW': '升半音',
     ja: '半音上げる',
@@ -457,7 +457,7 @@ export default defineMessages({
     de: 'Halbton höher',
     fr: 'Monter d’un demi-ton',
   },
-  '升高半音': {
+  升高半音: {
     en: 'Up one semitone',
     'zh-TW': '升高半音',
     ja: '半音上げる',
@@ -465,7 +465,7 @@ export default defineMessages({
     de: 'Einen Halbton höher',
     fr: 'Monter d’un demi-ton',
   },
-  '半页': {
+  半页: {
     en: 'Half',
     'zh-TW': '半頁',
     ja: '半ページ',
@@ -473,7 +473,7 @@ export default defineMessages({
     de: 'Halb',
     fr: 'Demi-page',
   },
-  '单页': {
+  单页: {
     en: '1-page',
     'zh-TW': '單頁',
     ja: '単ページ',
@@ -497,7 +497,7 @@ export default defineMessages({
     de: 'Dieses .mxl-Archiv überschreitet die Sicherheitsgrenzen (zu viele Einträge oder entpackte Größe zu groß).',
     fr: 'Cette archive .mxl dépasse les limites de sécurité (trop d’entrées ou taille décompressée trop grande).',
   },
-  '原主音': {
+  原主音: {
     en: 'Original tonic',
     'zh-TW': '原主音',
     ja: '元の主音',
@@ -505,7 +505,7 @@ export default defineMessages({
     de: 'Original-Grundton',
     fr: 'Tonique d’origine',
   },
-  '原声': {
+  原声: {
     en: 'Original audio',
     'zh-TW': '原聲',
     ja: '原音',
@@ -513,7 +513,7 @@ export default defineMessages({
     de: 'Originalaudio',
     fr: 'Audio d’origine',
   },
-  '原始乐谱': {
+  原始乐谱: {
     en: 'Original score',
     'zh-TW': '原始樂譜',
     ja: '原譜',
@@ -521,7 +521,7 @@ export default defineMessages({
     de: 'Originalpartitur',
     fr: 'Partition d’origine',
   },
-  '原谱': {
+  原谱: {
     en: 'Original',
     'zh-TW': '原譜',
     ja: '原譜',
@@ -529,7 +529,7 @@ export default defineMessages({
     de: 'Original',
     fr: 'Original',
   },
-  '双页': {
+  双页: {
     en: '2-page',
     'zh-TW': '雙頁',
     ja: '見開き',
@@ -545,7 +545,7 @@ export default defineMessages({
     de: 'Veröffentlicht von {0}',
     fr: 'Publié par {0}',
   },
-  '取消定位': {
+  取消定位: {
     en: 'Cancel sync',
     'zh-TW': '取消定位',
     ja: '同期をキャンセル',
@@ -553,7 +553,7 @@ export default defineMessages({
     de: 'Synchronisierung abbrechen',
     fr: 'Annuler le calage',
   },
-  '取消试听选择': {
+  取消试听选择: {
     en: 'Cancel bar selection',
     'zh-TW': '取消試聽選取',
     ja: '小節選択をキャンセル',
@@ -561,7 +561,7 @@ export default defineMessages({
     de: 'Taktauswahl abbrechen',
     fr: 'Annuler la sélection',
   },
-  '另存当前调性': {
+  另存当前调性: {
     en: 'Save another version',
     'zh-TW': '另存目前調性',
     ja: '別バージョンとして保存',
@@ -585,7 +585,7 @@ export default defineMessages({
     de: 'Pausiert – tippen zum Fortsetzen',
     fr: 'En pause — touchez pour reprendre',
   },
-  '听音自动翻谱': {
+  听音自动翻谱: {
     en: 'Listen & auto-turn',
     'zh-TW': '聽音自動翻譜',
     ja: '聴いて自動譜めくり',
@@ -593,7 +593,7 @@ export default defineMessages({
     de: 'Hören & umblättern',
     fr: 'Écoute et tourne auto',
   },
-  '和声': {
+  和声: {
     en: 'Harmony',
     'zh-TW': '和聲',
     ja: '和声',
@@ -601,7 +601,7 @@ export default defineMessages({
     de: 'Harmonie',
     fr: 'Harmonie',
   },
-  '和弦音数': {
+  和弦音数: {
     en: 'Chord notes',
     'zh-TW': '和弦音數',
     ja: '和音構成音数',
@@ -609,7 +609,7 @@ export default defineMessages({
     de: 'Akkordtöne',
     fr: 'Notes d’accord',
   },
-  '在制谱软件中继续编辑': {
+  在制谱软件中继续编辑: {
     en: 'Edit in notation software',
     'zh-TW': '於製譜軟體中繼續編輯',
     ja: '楽譜作成ソフトで編集を続ける',
@@ -625,7 +625,7 @@ export default defineMessages({
     de: '„{0}“ auf dem Notenpult öffnen',
     fr: 'Ouvrir « {0} » sur le pupitre',
   },
-  '复用上次结果': {
+  复用上次结果: {
     en: 'Reused previous result',
     'zh-TW': '沿用上次結果',
     ja: '前回の結果を再利用',
@@ -641,7 +641,7 @@ export default defineMessages({
     de: 'Auf Takt {0} synchronisieren',
     fr: 'Caler sur la mesure {0}',
   },
-  '导入乐谱': {
+  导入乐谱: {
     en: 'Imported score',
     'zh-TW': '匯入樂譜',
     ja: '読み込んだ楽譜',
@@ -649,7 +649,7 @@ export default defineMessages({
     de: 'Importierte Partitur',
     fr: 'Partition importée',
   },
-  '导出与分享': {
+  导出与分享: {
     en: 'Export & share',
     'zh-TW': '匯出與分享',
     ja: '書き出しと共有',
@@ -665,7 +665,7 @@ export default defineMessages({
     de: 'Export fehlgeschlagen. Bitte erneut versuchen.',
     fr: 'Échec de l’export. Veuillez réessayer.',
   },
-  '小节纠偏': {
+  小节纠偏: {
     en: 'Sync bar',
     'zh-TW': '小節校準',
     ja: '小節を同期',
@@ -673,7 +673,7 @@ export default defineMessages({
     de: 'Takt synchronisieren',
     fr: 'Caler la mesure',
   },
-  '尚未运行': {
+  尚未运行: {
     en: 'Not run yet',
     'zh-TW': '尚未執行',
     ja: '未実行',
@@ -697,7 +697,7 @@ export default defineMessages({
     de: '{0} Änderungen',
     fr: '{0} modifications',
   },
-  '已导入本地乐谱': {
+  已导入本地乐谱: {
     en: 'Local score imported',
     'zh-TW': '已匯入本機樂譜',
     ja: 'ローカル楽譜を読み込みました',
@@ -713,7 +713,7 @@ export default defineMessages({
     de: 'Importiert: {0} ({1})',
     fr: 'Importé : {0} ({1})',
   },
-  '已弹完': {
+  已弹完: {
     en: 'Done',
     'zh-TW': '已彈完',
     ja: '完了',
@@ -721,7 +721,7 @@ export default defineMessages({
     de: 'Fertig',
     fr: 'Terminé',
   },
-  '应用改编': {
+  应用改编: {
     en: 'Apply mode',
     'zh-TW': '套用改編',
     ja: '旋法を適用',
@@ -729,7 +729,7 @@ export default defineMessages({
     de: 'Modus anwenden',
     fr: 'Appliquer le mode',
   },
-  '应用移调': {
+  应用移调: {
     en: 'Apply',
     'zh-TW': '套用移調',
     ja: '適用',
@@ -737,7 +737,7 @@ export default defineMessages({
     de: 'Anwenden',
     fr: 'Appliquer',
   },
-  '开弹即自动跟随': {
+  开弹即自动跟随: {
     en: 'Play to follow',
     'zh-TW': '開彈即自動跟隨',
     ja: '弾き始めると自動追従',
@@ -745,7 +745,7 @@ export default defineMessages({
     de: 'Losspielen zum Mitfolgen',
     fr: 'Jouez pour lancer le suivi',
   },
-  '当前演奏': {
+  当前演奏: {
     en: 'Current performance',
     'zh-TW': '目前演奏',
     ja: '現在の演奏',
@@ -761,7 +761,7 @@ export default defineMessages({
     de: 'Für diese Einspielung ist kein Notenbild verfügbar.',
     fr: 'Aucune partition disponible pour cette interprétation.',
   },
-  '当前版本': {
+  当前版本: {
     en: 'Active',
     'zh-TW': '目前版本',
     ja: '適用中',
@@ -769,7 +769,7 @@ export default defineMessages({
     de: 'Aktiv',
     fr: 'Actif',
   },
-  '往前': {
+  往前: {
     en: 'Back',
     'zh-TW': '往前',
     ja: '戻る',
@@ -777,7 +777,7 @@ export default defineMessages({
     de: 'Zurück',
     fr: 'Retour',
   },
-  '往前翻': {
+  往前翻: {
     en: 'Previous turn',
     'zh-TW': '往前翻',
     ja: '前のページへ',
@@ -785,7 +785,7 @@ export default defineMessages({
     de: 'Zurückblättern',
     fr: 'Tourne précédente',
   },
-  '往后翻': {
+  往后翻: {
     en: 'Next turn',
     'zh-TW': '往後翻',
     ja: '次のページへ',
@@ -793,7 +793,7 @@ export default defineMessages({
     de: 'Weiterblättern',
     fr: 'Tourne suivante',
   },
-  '恢复原调': {
+  恢复原调: {
     en: 'Reset key',
     'zh-TW': '恢復原調',
     ja: '原調に戻す',
@@ -801,7 +801,7 @@ export default defineMessages({
     de: 'Originaltonart',
     fr: 'Rétablir la tonalité',
   },
-  '恢复听音': {
+  恢复听音: {
     en: 'Resume',
     'zh-TW': '恢復聽音',
     ja: '再開',
@@ -809,7 +809,7 @@ export default defineMessages({
     de: 'Fortsetzen',
     fr: 'Reprendre',
   },
-  '恢复听音翻谱': {
+  恢复听音翻谱: {
     en: 'Resume listening',
     'zh-TW': '恢復聽音翻譜',
     ja: '聴音を再開',
@@ -817,7 +817,7 @@ export default defineMessages({
     de: 'Zuhören fortsetzen',
     fr: 'Reprendre l’écoute',
   },
-  '恢复标准谱面': {
+  恢复标准谱面: {
     en: 'Reset score size',
     'zh-TW': '恢復標準譜面',
     ja: '標準サイズに戻す',
@@ -825,7 +825,7 @@ export default defineMessages({
     de: 'Standardgröße',
     fr: 'Taille standard',
   },
-  '我的版本': {
+  我的版本: {
     en: 'My versions',
     'zh-TW': '我的版本',
     ja: '保存済みバージョン',
@@ -833,7 +833,7 @@ export default defineMessages({
     de: 'Meine Versionen',
     fr: 'Mes versions',
   },
-  '我的调性版本': {
+  我的调性版本: {
     en: 'My saved keys',
     'zh-TW': '我的調性版本',
     ja: '保存した調',
@@ -841,7 +841,7 @@ export default defineMessages({
     de: 'Gespeicherte Tonarten',
     fr: 'Mes tonalités enregistrées',
   },
-  '打开': {
+  打开: {
     en: 'Open',
     'zh-TW': '開啟',
     ja: '開く',
@@ -857,7 +857,7 @@ export default defineMessages({
     de: 'Öffnet in {0}',
     fr: 'S’ouvre en {0}',
   },
-  '按拍选音': {
+  按拍选音: {
     en: 'Choose a note by beat',
     'zh-TW': '依拍選音',
     ja: '拍ごとに音符を選択',
@@ -873,7 +873,7 @@ export default defineMessages({
     de: 'Folgt der Melodie zum nächstliegenden Ton der Pentatonik.',
     fr: 'Suit le mouvement mélodique vers la note pentatonique la plus proche.',
   },
-  '按调号和移调幅度推荐': {
+  按调号和移调幅度推荐: {
     en: 'Based on signature and distance',
     'zh-TW': '依調號與移調幅度推薦',
     ja: '調号と移調幅からおすすめを表示',
@@ -881,7 +881,7 @@ export default defineMessages({
     de: 'Nach Vorzeichen und Abstand',
     fr: 'Selon l’armure et l’écart',
   },
-  '推荐乐谱': {
+  推荐乐谱: {
     en: 'Featured piano pieces',
     'zh-TW': '推薦樂譜',
     ja: 'おすすめのピアノ曲',
@@ -889,7 +889,7 @@ export default defineMessages({
     de: 'Empfohlene Klavierstücke',
     fr: 'Pièces de piano suggérées',
   },
-  '推荐易读调性': {
+  推荐易读调性: {
     en: 'Easier to read',
     'zh-TW': '推薦易讀調性',
     ja: '譜読みしやすい調',
@@ -929,7 +929,7 @@ export default defineMessages({
     de: 'Einige Töne liegen außerhalb von A0–C8. Wähle einen anderen Grundton.',
     fr: 'Certaines notes dépassent la0–do8 (A0–C8). Choisissez une autre tonique.',
   },
-  '改编方式': {
+  改编方式: {
     en: 'Arrangement method',
     'zh-TW': '改編方式',
     ja: '変換方式',
@@ -937,7 +937,7 @@ export default defineMessages({
     de: 'Bearbeitungsart',
     fr: 'Méthode d’adaptation',
   },
-  '改编设置': {
+  改编设置: {
     en: 'Arrangement settings',
     'zh-TW': '改編設定',
     ja: 'アレンジ設定',
@@ -953,7 +953,7 @@ export default defineMessages({
     de: 'Durch den neuen Notensatz können einzelne Vortragszeichen vereinfacht werden.',
     fr: 'La nouvelle gravure peut simplifier certaines indications.',
   },
-  '改编预览': {
+  改编预览: {
     en: 'Arranged',
     'zh-TW': '改編預覽',
     ja: 'アレンジ後',
@@ -961,7 +961,7 @@ export default defineMessages({
     de: 'Bearbeitet',
     fr: 'Adapté',
   },
-  '放大': {
+  放大: {
     en: 'Zoom in',
     'zh-TW': '放大',
     ja: '拡大',
@@ -969,7 +969,7 @@ export default defineMessages({
     de: 'Vergrößern',
     fr: 'Zoom avant',
   },
-  '放大谱面': {
+  放大谱面: {
     en: 'Enlarge score',
     'zh-TW': '放大譜面',
     ja: '楽譜を拡大',
@@ -977,7 +977,7 @@ export default defineMessages({
     de: 'Noten vergrößern',
     fr: 'Agrandir la partition',
   },
-  '整页': {
+  整页: {
     en: 'Full',
     'zh-TW': '整頁',
     ja: '全ページ',
@@ -985,7 +985,7 @@ export default defineMessages({
     de: 'Ganz',
     fr: 'Entière',
   },
-  '无升降号': {
+  无升降号: {
     en: 'No ♯ or ♭',
     'zh-TW': '無升降記號',
     ja: '調号なし',
@@ -1049,7 +1049,7 @@ export default defineMessages({
     de: 'Diese Partitur konnte nicht gelesen werden. Prüfe die Datei oder wähle eine andere Ausgabe.',
     fr: 'Impossible de lire cette partition. Vérifiez le fichier ou essayez une autre édition.',
   },
-  '时刻': {
+  时刻: {
     en: 'Time',
     'zh-TW': '時間點',
     ja: '時刻',
@@ -1057,7 +1057,7 @@ export default defineMessages({
     de: 'Zeitpunkt',
     fr: 'Temps',
   },
-  '显示和声': {
+  显示和声: {
     en: 'Show harmony',
     'zh-TW': '顯示和聲',
     ja: '和声を表示',
@@ -1065,7 +1065,7 @@ export default defineMessages({
     de: 'Harmonie anzeigen',
     fr: 'Afficher l’harmonie',
   },
-  '暂不登录': {
+  暂不登录: {
     en: 'Not now',
     'zh-TW': '暫不登入',
     ja: 'あとで',
@@ -1081,7 +1081,7 @@ export default defineMessages({
     de: 'Pausiert bei Takt {0}',
     fr: 'En pause à la mesure {0}',
   },
-  '暂无书签': {
+  暂无书签: {
     en: 'No bookmarks yet',
     'zh-TW': '尚無書籤',
     ja: 'ブックマークはありません',
@@ -1089,7 +1089,7 @@ export default defineMessages({
     de: 'Noch keine Lesezeichen',
     fr: 'Aucun signet',
   },
-  '曲终': {
+  曲终: {
     en: 'Fine',
     'zh-TW': '曲終',
     ja: 'Fine',
@@ -1097,7 +1097,7 @@ export default defineMessages({
     de: 'Fine',
     fr: 'Fine',
   },
-  '曲谱': {
+  曲谱: {
     en: 'Score',
     'zh-TW': '曲譜',
     ja: '楽譜',
@@ -1105,7 +1105,7 @@ export default defineMessages({
     de: 'Noten',
     fr: 'Partition',
   },
-  '最后一页': {
+  最后一页: {
     en: 'Last page',
     'zh-TW': '最後一頁',
     ja: '最終ページ',
@@ -1113,7 +1113,7 @@ export default defineMessages({
     de: 'Letzte Seite',
     fr: 'Dernière page',
   },
-  '未标调': {
+  未标调: {
     en: 'Unspecified',
     'zh-TW': '未標調',
     ja: '調号なし',
@@ -1137,7 +1137,7 @@ export default defineMessages({
     de: 'Diese Tonart konnte nicht gesetzt werden. Aktuelle Partitur und Position bleiben erhalten.',
     fr: 'Impossible de générer cette tonalité. La partition et la position actuelles sont conservées.',
   },
-  '本小节没有音符': {
+  本小节没有音符: {
     en: 'This bar has no notes',
     'zh-TW': '本小節沒有音符',
     ja: 'この小節には音符がありません',
@@ -1145,7 +1145,7 @@ export default defineMessages({
     de: 'Dieser Takt enthält keine Noten',
     fr: 'Cette mesure ne contient aucune note',
   },
-  '本机乐谱': {
+  本机乐谱: {
     en: 'Local score',
     'zh-TW': '本機樂譜',
     ja: 'ローカル楽譜',
@@ -1153,7 +1153,7 @@ export default defineMessages({
     de: 'Lokale Partitur',
     fr: 'Partition locale',
   },
-  '本机实时听音': {
+  本机实时听音: {
     en: 'On-device audio',
     'zh-TW': '本機即時聽音',
     ja: 'オンデバイス聴音',
@@ -1215,7 +1215,7 @@ export default defineMessages({
     ja: '表情豊かな演奏を準備中…',
     ko: '표현력 있는 연주 준비 중…',
     de: 'Ausdrucksvolles Spiel wird vorbereitet…',
-    fr: 'Préparation de l\'interprétation expressive…',
+    fr: "Préparation de l'interprétation expressive…",
   },
   '正在准备钢琴瀑布…': {
     en: 'Preparing piano waterfall…',
@@ -1265,7 +1265,7 @@ export default defineMessages({
     de: 'Wird transponiert…',
     fr: 'Transposition…',
   },
-  '浏览器编译': {
+  浏览器编译: {
     en: 'Compiled in browser',
     'zh-TW': '瀏覽器編譯',
     ja: 'ブラウザでコンパイル完了',
@@ -1273,7 +1273,7 @@ export default defineMessages({
     de: 'Im Browser kompiliert',
     fr: 'Compilé dans le navigateur',
   },
-  '添加音符': {
+  添加音符: {
     en: 'Add note',
     'zh-TW': '新增音符',
     ja: '音符を追加',
@@ -1281,7 +1281,7 @@ export default defineMessages({
     de: 'Note hinzufügen',
     fr: 'Ajouter une note',
   },
-  '演奏生成完成': {
+  演奏生成完成: {
     en: 'Performance generated',
     'zh-TW': '演奏生成完成',
     ja: '演奏の生成が完了しました',
@@ -1289,7 +1289,7 @@ export default defineMessages({
     de: 'Aufführung erstellt',
     fr: 'Interprétation générée',
   },
-  '瀑布': {
+  瀑布: {
     en: 'Waterfall',
     'zh-TW': '瀑布',
     ja: 'フォール',
@@ -1305,7 +1305,7 @@ export default defineMessages({
     de: 'Ränder antippen zum Blättern, Mitte für Vollbild',
     fr: 'Touchez les bords pour tourner, le centre pour le plein écran',
   },
-  '点击输入小节号跳转': {
+  点击输入小节号跳转: {
     en: 'Click to jump to a bar',
     'zh-TW': '點擊輸入小節號跳轉',
     ja: 'クリックして小節番号を入力',
@@ -1313,7 +1313,7 @@ export default defineMessages({
     de: 'Klicken, um zu einem Takt zu springen',
     fr: 'Cliquer pour aller à une mesure',
   },
-  '点击音符可定位播放': {
+  点击音符可定位播放: {
     en: 'Select a note to move the playhead',
     'zh-TW': '點擊音符即可定位播放',
     ja: '音符を選ぶと再生位置を移動できます',
@@ -1321,7 +1321,7 @@ export default defineMessages({
     de: 'Note wählen, um den Abspielkopf zu setzen',
     fr: 'Touchez une note pour déplacer la lecture',
   },
-  '点选当前小节以纠偏': {
+  点选当前小节以纠偏: {
     en: 'Tap current bar to sync',
     'zh-TW': '點選目前小節以校準',
     ja: '現在の小節をタップして同期',
@@ -1329,7 +1329,7 @@ export default defineMessages({
     de: 'Aktuellen Takt zum Synchronisieren antippen',
     fr: 'Touchez la mesure actuelle pour recaler',
   },
-  '点选想听的小节': {
+  点选想听的小节: {
     en: 'Choose a bar to listen',
     'zh-TW': '點選想聽的小節',
     ja: '試聴したい小節を選択',
@@ -1337,7 +1337,7 @@ export default defineMessages({
     de: 'Takt zum Anhören antippen',
     fr: 'Choisissez une mesure à écouter',
   },
-  '版本名称': {
+  版本名称: {
     en: 'Version name',
     'zh-TW': '版本名稱',
     ja: 'バージョン名',
@@ -1345,7 +1345,7 @@ export default defineMessages({
     de: 'Versionsname',
     fr: 'Nom de la version',
   },
-  '版本来源': {
+  版本来源: {
     en: 'Source edition',
     'zh-TW': '版本來源',
     ja: '底本',
@@ -1353,7 +1353,7 @@ export default defineMessages({
     de: 'Quellausgabe',
     fr: 'Édition source',
   },
-  '琶音明细': {
+  琶音明细: {
     en: 'Arpeggio details',
     'zh-TW': '琶音明細',
     ja: 'アルペジオ詳細',
@@ -1377,7 +1377,7 @@ export default defineMessages({
     de: 'System-/Tabaudio',
     fr: 'Audio système / onglet',
   },
-  '登录': {
+  登录: {
     en: 'Sign in',
     'zh-TW': '登入',
     ja: 'ログイン',
@@ -1393,7 +1393,7 @@ export default defineMessages({
     de: 'Melde dich an, um mehrere Tonarten zu speichern und auf allen Geräten zu nutzen.',
     fr: 'Connectez-vous pour enregistrer plusieurs tonalités et les retrouver sur tous vos appareils.',
   },
-  '目标调性': {
+  目标调性: {
     en: 'Target key',
     'zh-TW': '目標調性',
     ja: '移調先の調',
@@ -1417,7 +1417,7 @@ export default defineMessages({
     de: 'Privat importierte Partituren können nur lokal exportiert werden.',
     fr: 'Les partitions privées importées ne peuvent être exportées que localement.',
   },
-  '移调': {
+  移调: {
     en: 'Transpose',
     'zh-TW': '移調',
     ja: '移調',
@@ -1433,7 +1433,7 @@ export default defineMessages({
     de: 'Transponiere das Stück, um deine erste Version zu speichern.',
     fr: 'Transposez la pièce pour enregistrer votre première version.',
   },
-  '移调幅度': {
+  移调幅度: {
     en: 'Shift',
     'zh-TW': '移調幅度',
     ja: '移調幅',
@@ -1441,7 +1441,7 @@ export default defineMessages({
     de: 'Verschiebung',
     fr: 'Écart',
   },
-  '移调预览': {
+  移调预览: {
     en: 'Transposed',
     'zh-TW': '移調預覽',
     ja: '移調後',
@@ -1505,7 +1505,7 @@ export default defineMessages({
     de: 'Takte {0}–{1}',
     fr: 'Mesures {0}–{1}',
   },
-  '第几拍': {
+  第几拍: {
     en: 'Beat',
     'zh-TW': '第幾拍',
     ja: '拍の位置',
@@ -1521,7 +1521,7 @@ export default defineMessages({
     de: 'Wartet auf MIDI…',
     fr: 'En attente du piano MIDI…',
   },
-  '级数': {
+  级数: {
     en: 'Degrees',
     'zh-TW': '級數',
     ja: '度数',
@@ -1529,7 +1529,7 @@ export default defineMessages({
     de: 'Stufen',
     fr: 'Degrés',
   },
-  '纸张大小': {
+  纸张大小: {
     en: 'Paper size',
     'zh-TW': '紙張大小',
     ja: '用紙サイズ',
@@ -1545,7 +1545,7 @@ export default defineMessages({
     de: 'Folgt Stimmführung und Akkorden und bewahrt den Leitton in Moll-Kadenzen.',
     fr: 'Suit les voix et les accords en préservant la sensible aux cadences mineures.',
   },
-  '缩小': {
+  缩小: {
     en: 'Zoom out',
     'zh-TW': '縮小',
     ja: '縮小',
@@ -1553,7 +1553,7 @@ export default defineMessages({
     de: 'Verkleinern',
     fr: 'Zoom arrière',
   },
-  '缺少可排版的乐谱数据': {
+  缺少可排版的乐谱数据: {
     en: 'Missing score data for engraving.',
     'zh-TW': '缺少可排版的樂譜資料',
     ja: '浄書するための楽譜データが不足しています。',
@@ -1561,7 +1561,7 @@ export default defineMessages({
     de: 'Fehlende Notendaten für den Satz.',
     fr: 'Données de partition manquantes pour la gravure.',
   },
-  '翻谱方式': {
+  翻谱方式: {
     en: 'Page turns',
     'zh-TW': '翻譜方式',
     ja: '譜めくり方式',
@@ -1569,7 +1569,7 @@ export default defineMessages({
     de: 'Umblättern',
     fr: 'Tourne des pages',
   },
-  '翻谱设置': {
+  翻谱设置: {
     en: 'Auto-turn',
     'zh-TW': '翻譜設定',
     ja: '自動譜めくり',
@@ -1577,7 +1577,7 @@ export default defineMessages({
     de: 'Auto-Blättern',
     fr: 'Tourne auto',
   },
-  '自动翻谱': {
+  自动翻谱: {
     en: 'Auto turn',
     'zh-TW': '自動翻譜',
     ja: '自動譜めくり',
@@ -1585,7 +1585,7 @@ export default defineMessages({
     de: 'Auto-Blättern',
     fr: 'Tourne auto',
   },
-  '自定义乐谱': {
+  自定义乐谱: {
     en: 'Custom score',
     'zh-TW': '自訂樂譜',
     ja: 'カスタム楽譜',
@@ -1594,14 +1594,14 @@ export default defineMessages({
     fr: 'Partition personnalisée',
   },
   '表现力演奏暂不可用，已切换到原谱。': {
-    en: 'Expressive playback isn\'t available right now; playing the score instead.',
+    en: "Expressive playback isn't available right now; playing the score instead.",
     'zh-TW': '表現力演奏暫不可用，已切換到原譜。',
     ja: '表情豊かな演奏は現在利用できないため、楽譜どおりの再生に切り替えました。',
     ko: '표현력 있는 연주를 지금 사용할 수 없어 악보 재생으로 전환했습니다.',
     de: 'Ausdrucksvolles Spiel ist derzeit nicht verfügbar; stattdessen wird die Partitur abgespielt.',
-    fr: 'L\'interprétation expressive est indisponible pour le moment ; lecture de la partition à la place.',
+    fr: "L'interprétation expressive est indisponible pour le moment ; lecture de la partition à la place.",
   },
-  '视图切换': {
+  视图切换: {
     en: 'Switch view',
     'zh-TW': '切換檢視',
     ja: '表示を切り替え',
@@ -1609,7 +1609,7 @@ export default defineMessages({
     de: 'Ansicht wechseln',
     fr: 'Changer de vue',
   },
-  '识别版': {
+  识别版: {
     en: 'Transcription',
     'zh-TW': '辨識版',
     ja: '採譜版',
@@ -1617,7 +1617,7 @@ export default defineMessages({
     de: 'Transkription',
     fr: 'Transcription',
   },
-  '试听原版': {
+  试听原版: {
     en: 'Preview',
     'zh-TW': '試聽原版',
     ja: '試聴',
@@ -1625,7 +1625,7 @@ export default defineMessages({
     de: 'Vorhören',
     fr: 'Aperçu',
   },
-  '试听改编': {
+  试听改编: {
     en: 'Preview',
     'zh-TW': '試聽改編',
     ja: '試聴',
@@ -1633,7 +1633,7 @@ export default defineMessages({
     de: 'Vorhören',
     fr: 'Aperçu',
   },
-  '试听移调': {
+  试听移调: {
     en: 'Preview',
     'zh-TW': '試聽移調',
     ja: '試聴',
@@ -1673,7 +1673,7 @@ export default defineMessages({
     de: 'Bitte Mikrofonzugriff erlauben und erneut versuchen.',
     fr: 'Autorisez l’accès au microphone et réessayez.',
   },
-  '调式': {
+  调式: {
     en: 'Mode',
     'zh-TW': '調式',
     ja: '旋法',
@@ -1681,7 +1681,7 @@ export default defineMessages({
     de: 'Modus',
     fr: 'Mode',
   },
-  '调性与改编': {
+  调性与改编: {
     en: 'Key & mode',
     'zh-TW': '調性與改編',
     ja: '調と旋法',
@@ -1689,7 +1689,7 @@ export default defineMessages({
     de: 'Tonart & Modus',
     fr: 'Tonalité et mode',
   },
-  '调性链接': {
+  调性链接: {
     en: 'Link to this key',
     'zh-TW': '調性連結',
     ja: 'この調へのリンク',
@@ -1697,7 +1697,7 @@ export default defineMessages({
     de: 'Link zu dieser Tonart',
     fr: 'Lien vers cette tonalité',
   },
-  '谱架上还没有乐谱': {
+  谱架上还没有乐谱: {
     en: 'No score on the stand yet',
     'zh-TW': '譜架上還沒有樂譜',
     ja: '譜面台にまだ楽譜がありません',
@@ -1705,7 +1705,7 @@ export default defineMessages({
     de: 'Noch keine Partitur auf dem Notenpult',
     fr: 'Aucune partition sur le pupitre',
   },
-  '跟着谱子听': {
+  跟着谱子听: {
     en: 'Follow the score',
     'zh-TW': '跟著樂譜聽',
     ja: '楽譜を見ながら聴く',
@@ -1713,7 +1713,7 @@ export default defineMessages({
     de: 'Partitur mitlesen',
     fr: 'Suivre la partition',
   },
-  '跟谱中': {
+  跟谱中: {
     en: 'Following',
     'zh-TW': '跟譜中',
     ja: '追従中',
@@ -1737,7 +1737,7 @@ export default defineMessages({
     de: 'Zu Note {1} in Takt {0} springen',
     fr: 'Aller à la note {1} de la mesure {0}',
   },
-  '跳至小节': {
+  跳至小节: {
     en: 'Go to bar',
     'zh-TW': '跳至小節',
     ja: '小節へ移動',
@@ -1745,7 +1745,7 @@ export default defineMessages({
     de: 'Zu Takt',
     fr: 'Aller à la mesure',
   },
-  '跳转': {
+  跳转: {
     en: 'Jump',
     'zh-TW': '跳轉',
     ja: '移動',
@@ -1753,7 +1753,7 @@ export default defineMessages({
     de: 'Springen',
     fr: 'Aller',
   },
-  '跳转页码或小节': {
+  跳转页码或小节: {
     en: 'Jump to page or bar',
     'zh-TW': '跳轉頁碼或小節',
     ja: 'ページまたは小節へ移動',
@@ -1761,7 +1761,7 @@ export default defineMessages({
     de: 'Zu Seite oder Takt springen',
     fr: 'Aller à une page ou mesure',
   },
-  '轻点恢复听音': {
+  轻点恢复听音: {
     en: 'Tap to resume',
     'zh-TW': '輕點恢復聽音',
     ja: 'タップして再開',
@@ -1769,7 +1769,7 @@ export default defineMessages({
     de: 'Tippen zum Fortsetzen',
     fr: 'Touchez pour reprendre',
   },
-  '输入': {
+  输入: {
     en: 'Input',
     'zh-TW': '輸入',
     ja: '入力',
@@ -1777,7 +1777,7 @@ export default defineMessages({
     de: 'Eingang',
     fr: 'Entrée',
   },
-  '还原后滚奏': {
+  还原后滚奏: {
     en: 'Restored roll',
     'zh-TW': '還原後滾奏',
     ja: '復元後のロール',
@@ -1785,7 +1785,7 @@ export default defineMessages({
     de: 'Korrigiertes Rollen',
     fr: 'Arpège restitué',
   },
-  '还原由低至高的琶音': {
+  还原由低至高的琶音: {
     en: 'Restored the bottom-to-top roll',
     'zh-TW': '還原由低至高的琶音',
     ja: '低音から高音へのロールを復元',
@@ -1793,7 +1793,7 @@ export default defineMessages({
     de: 'Aufwärts-Arpeggio wiederhergestellt',
     fr: 'Arpège de bas en haut restitué',
   },
-  '还原识别结果': {
+  还原识别结果: {
     en: 'Restore transcription',
     'zh-TW': '還原辨識結果',
     ja: '採譜結果を元に戻す',
@@ -1833,7 +1833,7 @@ export default defineMessages({
     de: 'Verbinde dich mit der Cloud-Bibliothek, um Versionen zu speichern oder zu öffnen.',
     fr: 'Connectez-vous au cloud pour enregistrer ou ouvrir des versions.',
   },
-  '退出全屏': {
+  退出全屏: {
     en: 'Exit full screen',
     'zh-TW': '退出全螢幕',
     ja: '全画面を終了',
@@ -1841,7 +1841,7 @@ export default defineMessages({
     de: 'Vollbild beenden',
     fr: 'Quitter le plein écran',
   },
-  '退出谱架': {
+  退出谱架: {
     en: 'Close music stand',
     'zh-TW': '關閉譜架',
     ja: '譜面台を閉じる',
@@ -1849,7 +1849,7 @@ export default defineMessages({
     de: 'Notenpult schließen',
     fr: 'Fermer le pupitre',
   },
-  '选小节试听': {
+  选小节试听: {
     en: 'Listen from bar',
     'zh-TW': '選小節試聽',
     ja: '小節を選んで試聴',
@@ -1857,7 +1857,7 @@ export default defineMessages({
     de: 'Ab Takt hören',
     fr: 'Écouter dès une mesure',
   },
-  '选择曲谱': {
+  选择曲谱: {
     en: 'Select score',
     'zh-TW': '選擇曲譜',
     ja: '楽譜を選択',
@@ -1865,7 +1865,7 @@ export default defineMessages({
     de: 'Partitur wählen',
     fr: 'Choisir une partition',
   },
-  '逐小节校对': {
+  逐小节校对: {
     en: 'Review by bar',
     'zh-TW': '逐小節校對',
     ja: '小節ごとに校訂',
@@ -1881,7 +1881,7 @@ export default defineMessages({
     de: 'Ordnet jeden Ton der Zieltonleiter zu – ideal zum Üben einzelner Melodien.',
     fr: 'Projette chaque note sur la gamme cible. Idéal pour travailler une mélodie.',
   },
-  '重新移调': {
+  重新移调: {
     en: 'Try again',
     'zh-TW': '重新移調',
     ja: '再試行',
@@ -1889,7 +1889,7 @@ export default defineMessages({
     de: 'Erneut versuchen',
     fr: 'Réessayer',
   },
-  '重试排版': {
+  重试排版: {
     en: 'Retry engraving',
     'zh-TW': '重試排版',
     ja: '浄書を再試行',
@@ -1897,13 +1897,13 @@ export default defineMessages({
     de: 'Notensatz wiederholen',
     fr: 'Relancer la gravure',
   },
-  '重试表现力演奏': {
+  重试表现力演奏: {
     en: 'Retry expressive playback',
     'zh-TW': '重試表現力演奏',
     ja: '表情豊かな演奏を再試行',
     ko: '표현력 있는 연주 다시 시도',
     de: 'Ausdrucksvolles Spiel wiederholen',
-    fr: 'Réessayer l\'interprétation expressive',
+    fr: "Réessayer l'interprétation expressive",
   },
   '链接只包含公开作品和调性，不会改变对方的默认调性。': {
     en: 'The link contains only the public piece and key. The recipient’s preferences stay unchanged.',
@@ -1913,7 +1913,7 @@ export default defineMessages({
     de: 'Der Link enthält nur das öffentliche Werk und die Tonart. Die Einstellungen der Empfänger bleiben unverändert.',
     fr: 'Le lien contient uniquement l’œuvre publique et sa tonalité, sans modifier les préférences du destinataire.',
   },
-  '错音修正': {
+  错音修正: {
     en: 'Correct notes',
     'zh-TW': '錯音修正',
     ja: '音符の修正',
@@ -1921,7 +1921,7 @@ export default defineMessages({
     de: 'Noten korrigieren',
     fr: 'Corriger les notes',
   },
-  '降低半音': {
+  降低半音: {
     en: 'Down one semitone',
     'zh-TW': '降低半音',
     ja: '半音下げる',
@@ -1929,7 +1929,7 @@ export default defineMessages({
     de: 'Einen Halbton tiefer',
     fr: 'Baisser d’un demi-ton',
   },
-  '降半音': {
+  降半音: {
     en: 'Lower one semitone',
     'zh-TW': '降半音',
     ja: '半音下げる',
@@ -1937,7 +1937,7 @@ export default defineMessages({
     de: 'Halbton tiefer',
     fr: 'Baisser d’un demi-ton',
   },
-  '随奏谱': {
+  随奏谱: {
     en: 'Follow score',
     'zh-TW': '隨奏譜',
     ja: '追従楽譜',
@@ -1953,7 +1953,7 @@ export default defineMessages({
     de: 'Die Mitlese-Partitur konnte nicht geladen werden.',
     fr: 'Impossible de charger le suivi de partition.',
   },
-  '隐藏和声': {
+  隐藏和声: {
     en: 'Hide harmony',
     'zh-TW': '隱藏和聲',
     ja: '和声を隠す',
@@ -1961,7 +1961,7 @@ export default defineMessages({
     de: 'Harmonie ausblenden',
     fr: 'Masquer l’harmonie',
   },
-  '音高': {
+  音高: {
     en: 'Pitch',
     'zh-TW': '音高',
     ja: '音高',
@@ -1969,7 +1969,7 @@ export default defineMessages({
     de: 'Tonhöhe',
     fr: 'Hauteur',
   },
-  '页码滑块': {
+  页码滑块: {
     en: 'Page scrubber',
     'zh-TW': '頁碼滑桿',
     ja: 'ページスライダー',
@@ -1985,7 +1985,7 @@ export default defineMessages({
     de: 'Erstdownload ca. {0} MiB',
     fr: 'Premier téléchargement d’environ {0} Mio',
   },
-  '首页预览': {
+  首页预览: {
     en: 'First page preview',
     'zh-TW': '首頁預覽',
     ja: '1ページ目のプレビュー',

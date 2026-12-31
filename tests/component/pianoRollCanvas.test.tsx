@@ -31,7 +31,11 @@ function createMidi(pitches: number[] = [60, 64, 67]): { midi: Midi; notes: Simp
   return { midi, notes };
 }
 
-function setupStudio(midi: Midi, scoreNotes: SimpleNote[], restoredNotes: SimpleNote[] = scoreNotes) {
+function setupStudio(
+  midi: Midi,
+  scoreNotes: SimpleNote[],
+  restoredNotes: SimpleNote[] = scoreNotes,
+) {
   useStudioStore.setState({
     scoreMidi: midi,
     scoreNotes,
@@ -108,8 +112,14 @@ describe('PianoRollCanvas playback decoupling and filtered store repaints', () =
 
     originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
     originalClientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
-    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1060 });
-    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 420 });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get: () => 1060,
+    });
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+      configurable: true,
+      get: () => 420,
+    });
 
     originalHidden = Object.getOwnPropertyDescriptor(document, 'hidden');
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
@@ -141,7 +151,8 @@ describe('PianoRollCanvas playback decoupling and filtered store repaints', () =
         return [];
       }
     }
-    globalThis.IntersectionObserver = TrackingIntersectionObserver as unknown as typeof IntersectionObserver;
+    globalThis.IntersectionObserver =
+      TrackingIntersectionObserver as unknown as typeof IntersectionObserver;
 
     rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
       const id = ++rafId;
@@ -157,9 +168,11 @@ describe('PianoRollCanvas playback decoupling and filtered store repaints', () =
 
   afterEach(() => {
     HTMLCanvasElement.prototype.getContext = originalGetContext;
-    if (originalClientWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', originalClientWidth);
+    if (originalClientWidth)
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', originalClientWidth);
     else delete (HTMLElement.prototype as { clientWidth?: unknown }).clientWidth;
-    if (originalClientHeight) Object.defineProperty(HTMLElement.prototype, 'clientHeight', originalClientHeight);
+    if (originalClientHeight)
+      Object.defineProperty(HTMLElement.prototype, 'clientHeight', originalClientHeight);
     else delete (HTMLElement.prototype as { clientHeight?: unknown }).clientHeight;
     if (originalHidden) Object.defineProperty(document, 'hidden', originalHidden);
     else delete (document as { hidden?: unknown }).hidden;
@@ -415,7 +428,10 @@ describe('PianoRollCanvas playback decoupling and filtered store repaints', () =
 
     // Mark canvas off-screen via IntersectionObserver
     act(() => {
-      ioCallback?.([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver);
+      ioCallback?.(
+        [{ isIntersecting: false } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
     });
 
     // Play and update score while off-screen -> must NOT schedule rAF or repaint yet
@@ -428,7 +444,10 @@ describe('PianoRollCanvas playback decoupling and filtered store repaints', () =
 
     // Scroll back into view -> rebuilds scene, repaints, and schedules rAF
     act(() => {
-      ioCallback?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+      ioCallback?.(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
     });
     expect(sceneMocks.prepareRoll).toHaveBeenCalledTimes(1);
     expect(sceneMocks.drawRoll).toHaveBeenCalledTimes(1);

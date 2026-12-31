@@ -133,7 +133,9 @@ describe('Studio WAV export topbar spinner, status banner, and inline SoundPanel
     expect(busyTrigger.querySelector('svg.animate-spin')).not.toBeNull();
 
     // Visible role="status" banner appears above the workspace
-    const banner = screen.getByText('正在渲染 WAV 音频，部分操作暂不可用…').closest('[role="status"]');
+    const banner = screen
+      .getByText('正在渲染 WAV 音频，部分操作暂不可用…')
+      .closest('[role="status"]');
     expect(banner).not.toBeNull();
     expect(banner).toHaveClass('studio-busy-banner');
     expect(banner?.querySelector('svg.animate-spin')).not.toBeNull();
@@ -142,7 +144,9 @@ describe('Studio WAV export topbar spinner, status banner, and inline SoundPanel
     act(() => setLocale('en'));
     expect(screen.getByRole('button', { name: 'Rendering…' })).toHaveAttribute('aria-busy', 'true');
     expect(
-      screen.getByText('Rendering WAV audio… Controls are paused until export finishes.').closest('[role="status"]'),
+      screen
+        .getByText('Rendering WAV audio… Controls are paused until export finishes.')
+        .closest('[role="status"]'),
     ).not.toBeNull();
 
     await expectNoA11yViolations(container);
@@ -197,7 +201,9 @@ describe('Studio WAV export topbar spinner, status banner, and inline SoundPanel
       expect(idleTrigger).not.toHaveAttribute('aria-busy');
     });
     expect(screen.queryByText('正在渲染 WAV 音频，部分操作暂不可用…')).toBeNull();
-    const alert = screen.getByText('WAV 导出失败: offline context crashed').closest('[role="alert"]');
+    const alert = screen
+      .getByText('WAV 导出失败: offline context crashed')
+      .closest('[role="alert"]');
     expect(alert).not.toBeNull();
   });
 

@@ -74,7 +74,7 @@ export function localizeSetText(
 ): string {
   const base = set[field] ?? '';
   if (locale === 'zh-CN') {
-    return base || (field === 'title' ? set.enTitle ?? '' : '');
+    return base || (field === 'title' ? (set.enTitle ?? '') : '');
   }
   const serverLocalized = set.i18n?.[locale]?.[field]?.trim();
   if (serverLocalized) return serverLocalized;
@@ -83,7 +83,7 @@ export function localizeSetText(
     if (translated !== base) return translated;
   }
   if (locale === 'zh-TW') {
-    return base ? localizeCatalogText(base, 'zh-TW') : field === 'title' ? set.enTitle ?? '' : '';
+    return base ? localizeCatalogText(base, 'zh-TW') : field === 'title' ? (set.enTitle ?? '') : '';
   }
   const enLocalized = set.i18n?.en?.[field]?.trim();
   if (enLocalized) return enLocalized;
@@ -99,9 +99,9 @@ export function localizeGuideText(
   field: 'title' | 'note' | 'piece',
   locale: Locale,
 ): string {
-  const base = field === 'piece' ? guide.pieceZh ?? '' : guide[field] ?? '';
+  const base = field === 'piece' ? (guide.pieceZh ?? '') : (guide[field] ?? '');
   if (locale === 'zh-CN') {
-    return base || (field === 'piece' ? guide.pieceEn ?? '' : '');
+    return base || (field === 'piece' ? (guide.pieceEn ?? '') : '');
   }
   const serverLocalized = guide.i18n?.[locale]?.[field]?.trim();
   if (serverLocalized) return serverLocalized;
@@ -110,7 +110,11 @@ export function localizeGuideText(
     if (translated !== base) return translated;
   }
   if (locale === 'zh-TW') {
-    return base ? localizeCatalogText(base, 'zh-TW') : field === 'piece' ? guide.pieceEn ?? '' : '';
+    return base
+      ? localizeCatalogText(base, 'zh-TW')
+      : field === 'piece'
+        ? (guide.pieceEn ?? '')
+        : '';
   }
   const enLocalized = guide.i18n?.en?.[field]?.trim();
   if (enLocalized) return enLocalized;
@@ -138,9 +142,7 @@ function isCuratedSetDetail(value: unknown): value is CuratedSetDetail {
   if (!value || typeof value !== 'object') return false;
   const obj = value as Record<string, unknown>;
   return (
-    typeof obj.id === 'string' &&
-    typeof obj.albumId === 'string' &&
-    Array.isArray(obj.scoreIds)
+    typeof obj.id === 'string' && typeof obj.albumId === 'string' && Array.isArray(obj.scoreIds)
   );
 }
 
@@ -156,7 +158,8 @@ function isCuratedGuideListResponse(value: unknown): value is CuratedGuideListRe
       typeof (item as Record<string, unknown>).scoreId === 'string' &&
       typeof (item as Record<string, unknown>).albumId === 'string' &&
       Boolean((item as Record<string, unknown>).cover) &&
-      typeof ((item as Record<string, unknown>).cover as Record<string, unknown>).albumId === 'string',
+      typeof ((item as Record<string, unknown>).cover as Record<string, unknown>).albumId ===
+        'string',
   );
 }
 

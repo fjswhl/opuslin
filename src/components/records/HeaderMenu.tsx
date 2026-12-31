@@ -12,7 +12,10 @@ import {
 } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { LOCALE_LABELS, setLocale, SUPPORTED_LOCALES, t, useLocale } from '../../i18n';
-import { setSingleKeyShortcutsEnabled, useSingleKeyShortcutsEnabled } from '../../lib/spaceShortcut';
+import {
+  setSingleKeyShortcutsEnabled,
+  useSingleKeyShortcutsEnabled,
+} from '../../lib/spaceShortcut';
 import { helpPath, pageTitles, type Page } from '../../navigation';
 import { Button } from '../ui/button';
 
@@ -44,11 +47,19 @@ export function HeaderMenu({
     const cls = mobile ? 'menu-mobile-only' : undefined;
     return (
       <>
-        <a className={cls} href="/identify" aria-current={!mobile && page === 'identify' ? 'page' : undefined}>
+        <a
+          className={cls}
+          href="/identify"
+          aria-current={!mobile && page === 'identify' ? 'page' : undefined}
+        >
           <Mic />
           {t(pageTitles.identify)}
         </a>
-        <a className={cls} href="/transcribe" aria-current={!mobile && page === 'transcribe' ? 'page' : undefined}>
+        <a
+          className={cls}
+          href="/transcribe"
+          aria-current={!mobile && page === 'transcribe' ? 'page' : undefined}
+        >
           <AudioLines />
           {t(pageTitles.transcribe)}
         </a>
@@ -56,7 +67,11 @@ export function HeaderMenu({
           <Plus />
           {t('导入乐谱 (.ly / .mid / MusicXML)')}
         </Button>
-        <a className={cls} href="/studio" aria-current={!mobile && page === 'studio' ? 'page' : undefined}>
+        <a
+          className={cls}
+          href="/studio"
+          aria-current={!mobile && page === 'studio' ? 'page' : undefined}
+        >
           <SlidersHorizontal />
           {t(pageTitles.studio)}
         </a>
@@ -76,7 +91,13 @@ export function HeaderMenu({
             sideOffset={8}
             aria-label={t('音乐工具')}
           >
-            <nav aria-label={t('音乐工具')} onClick={() => onOpenChange(false)}>
+            <nav
+              aria-label={t('音乐工具')}
+              onClick={() => onOpenChange(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') onOpenChange(false);
+              }}
+            >
               {renderTools()}
             </nav>
           </Popover.Content>
@@ -96,7 +117,13 @@ export function HeaderMenu({
           sideOffset={8}
           aria-label={t('更多操作')}
         >
-          <nav aria-label={t('更多操作')} onClick={() => onOpenChange(false)}>
+          <nav
+            aria-label={t('更多操作')}
+            onClick={() => onOpenChange(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') onOpenChange(false);
+            }}
+          >
             {renderTools(true)}
             <hr className="menu-divider menu-mobile-only" />
             {hasAccount && (
@@ -132,7 +159,7 @@ export function HeaderMenu({
               <span>{singleKeyShortcutsEnabled ? t('已开启') : t('已关闭')}</span>
             </Button>
           </div>
-          <div className="menu-language" role="group" aria-label={t('界面语言')}>
+          <fieldset className="menu-language" aria-label={t('界面语言')}>
             <span className="menu-language-head">
               <Globe2 size={14} aria-hidden="true" />
               {t('界面语言')}
@@ -155,7 +182,7 @@ export function HeaderMenu({
                 </Button>
               ))}
             </div>
-          </div>
+          </fieldset>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

@@ -54,11 +54,13 @@ export function resolveLocale(
   candidates: readonly string[] | string | null | undefined,
   fallback: Locale = 'en',
 ): Locale {
-  const tags = typeof candidates === 'string' ? parseAcceptLanguage(candidates) : (candidates ?? []);
+  const tags =
+    typeof candidates === 'string' ? parseAcceptLanguage(candidates) : (candidates ?? []);
   for (const tag of tags) {
     const norm = tag.trim().toLowerCase().replace(/_/g, '-');
     if (!norm) continue;
-    if (norm === 'zh-tw' || norm === 'zh-hk' || norm === 'zh-mo' || norm.startsWith('zh-hant')) return 'zh-TW';
+    if (norm === 'zh-tw' || norm === 'zh-hk' || norm === 'zh-mo' || norm.startsWith('zh-hant'))
+      return 'zh-TW';
     if (norm === 'zh' || norm.startsWith('zh-')) return 'zh-CN';
     if (norm === 'ja' || norm.startsWith('ja-')) return 'ja';
     if (norm === 'ko' || norm.startsWith('ko-')) return 'ko';
@@ -83,10 +85,15 @@ const ZH_CN_OVERRIDES: Partial<Record<MessageKey, string>> = {
   '体裁：夜曲': '夜曲',
 };
 
-export function formatMessage(locale: Locale, key: MessageKey, ...values: (string | number)[]): string {
-  const template = locale === 'zh-CN'
-    ? (ZH_CN_OVERRIDES[key] ?? key)
-    : (dictionaries[locale]?.[key] ?? dictionaries.en?.[key] ?? key);
+export function formatMessage(
+  locale: Locale,
+  key: MessageKey,
+  ...values: (string | number)[]
+): string {
+  const template =
+    locale === 'zh-CN'
+      ? (ZH_CN_OVERRIDES[key] ?? key)
+      : (dictionaries[locale]?.[key] ?? dictionaries.en?.[key] ?? key);
   return template.replace(/\{(\d+)\}/g, (_, index: string) => {
     const value = values[Number(index)];
     return String(value);

@@ -116,22 +116,28 @@ export function catalogListening(
   xml: boolean,
   options?: string | CatalogListeningOptions,
 ) {
-  const opts: CatalogListeningOptions = typeof options === 'string' ? { buildPrefix: options } : (options ?? {});
-  const activeBuildPrefix = opts.buildPrefix ? pathnameOfKey(opts.buildPrefix) : deriveBuildPrefix(prefix);
+  const opts: CatalogListeningOptions =
+    typeof options === 'string' ? { buildPrefix: options } : (options ?? {});
+  const activeBuildPrefix = opts.buildPrefix
+    ? pathnameOfKey(opts.buildPrefix)
+    : deriveBuildPrefix(prefix);
   const limit = opts.maxEntries ?? MAX_LISTENING_CACHE_ENTRIES;
   const deferSave = opts.deferSave ?? true;
 
-  const cache = (typeof caches !== 'undefined'
-    ? caches.open(LISTENING_CACHE_NAME).then((storage) => {
-        if (!hasPruned(storage, activeBuildPrefix)) {
-          void pruneListeningCache(storage, activeBuildPrefix, limit);
-        }
-        return storage;
-      })
-    : Promise.resolve(undefined)
+  const cache = (
+    typeof caches !== 'undefined'
+      ? caches.open(LISTENING_CACHE_NAME).then((storage) => {
+          if (!hasPruned(storage, activeBuildPrefix)) {
+            void pruneListeningCache(storage, activeBuildPrefix, limit);
+          }
+          return storage;
+        })
+      : Promise.resolve(undefined)
   ).catch(() => undefined);
 
-  async function read<T>(kind: string): Promise<{ data: T; promote?: () => Promise<void> } | undefined> {
+  async function read<T>(
+    kind: string,
+  ): Promise<{ data: T; promote?: () => Promise<void> } | undefined> {
     const key = prefix + kind;
     try {
       const storage = await cache;
@@ -216,14 +222,21 @@ export function catalogListening(
         return false;
       }
     },
-    loadPages: sheetLayouts(async compact => {
+    loadPages: sheetLayouts(async (compact) => {
       const kind = compact ? 'compact' : 'wide';
       const savedEntry = await read<{ pages: string[]; layout?: FollowScore }>(kind);
       const saved = savedEntry?.data;
-      if (Array.isArray(saved?.pages) && saved.pages.length &&
-          saved.pages.every(p => typeof p === 'string' && p.includes('</svg>'))) {
+      if (
+        Array.isArray(saved?.pages) &&
+        saved.pages.length &&
+        saved.pages.every((p) => typeof p === 'string' && p.includes('</svg>'))
+      ) {
         const { pages, layout } = saved;
-        if (layout?.pages?.length === pages.length && layout.rows?.length && layout.measures?.length) {
+        if (
+          layout?.pages?.length === pages.length &&
+          layout.rows?.length &&
+          layout.measures?.length
+        ) {
           if (savedEntry?.promote) {
             if (deferSave) void savedEntry.promote();
             else await savedEntry.promote();

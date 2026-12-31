@@ -30,9 +30,7 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function makeListResponse(
-  items = showcase.playlists.slice(0, 3),
-): CuratedPlaylistListResponse {
+function makeListResponse(items = showcase.playlists.slice(0, 3)): CuratedPlaylistListResponse {
   return {
     items: items as unknown as CuratedPlaylistListResponse['items'],
     total: 10,
@@ -156,7 +154,9 @@ describe('Playlists alerts, post-load recovery, and category persistence', () =>
     };
     mockUseAlbumIndex.mockReturnValue({
       index: {
-        entries: [{ album: albumA, key: albumA.id, composer: 'Chopin', title: 'Nocturnes', year: 1832 }],
+        entries: [
+          { album: albumA, key: albumA.id, composer: 'Chopin', title: 'Nocturnes', year: 1832 },
+        ],
         cycles: new Map([['chopin-nocturnes', albumA]]),
         composers: new Map([['Chopin', [albumA]]]),
         byId: new Map([['chopin-nocturnes', albumA]]),
@@ -272,7 +272,9 @@ describe('Playlists alerts, post-load recovery, and category persistence', () =>
     // LiveStatus announces failure assertively on the same mounted DOM node
     expect(liveRegion).toHaveAttribute('role', 'alert');
     expect(liveRegion).toHaveAttribute('aria-live', 'assertive');
-    expect(liveRegion.textContent).toContain('无法更新“场景心境”分类的播放列表，当前显示的是先前结果。');
+    expect(liveRegion.textContent).toContain(
+      '无法更新“场景心境”分类的播放列表，当前显示的是先前结果。',
+    );
 
     // Retry recovers and updates cards + returns LiveStatus to polite
     await user.click(within(banner).getByRole('button', { name: '重试' }));

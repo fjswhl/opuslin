@@ -7,7 +7,7 @@ export function sheetLayouts(render: (compact: boolean) => Promise<string[]>): S
   const load: SheetLoader = (compact = false) => {
     const cached = layouts.get(compact);
     if (cached) return cached;
-    const pages = render(compact).catch(error => {
+    const pages = render(compact).catch((error) => {
       layouts.delete(compact);
       // Some editions specify their own page geometry or unbreakable lines.
       if (compact) return load();
@@ -28,7 +28,8 @@ export function watchScoreWidth(changed: () => void) {
   return () => query.removeEventListener('change', changed);
 }
 
-const singleSystemQuery = '(orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) and (max-height: 660px)';
+const singleSystemQuery =
+  '(orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) and (max-height: 660px)';
 export const singleSystemScore = () => window.matchMedia(singleSystemQuery).matches;
 
 export function watchScoreHeight(changed: () => void) {

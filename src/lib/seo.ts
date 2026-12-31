@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import { canonicalPathname, type Page } from '../navigation';
 import type { Locale } from '../i18n';
@@ -42,10 +42,14 @@ export const useSeoOverride = create<SeoOverrideState>(() => ({
 }));
 
 export function usePageSeo(path: string | null, meta: SeoMetaOverride | null, depsKey: string) {
+  const metaRef = useRef(meta);
+  metaRef.current = meta;
   useEffect(() => {
-    if (!path || !meta) return;
+    void depsKey;
+    const currentMeta = metaRef.current;
+    if (!path || !currentMeta) return;
     const normalized = canonicalPathname(path);
-    useSeoOverride.setState({ path: normalized, meta });
+    useSeoOverride.setState({ path: normalized, meta: currentMeta });
     return () => {
       const current = useSeoOverride.getState();
       if (current.path === normalized) {
@@ -64,7 +68,8 @@ export function syncRouteSeo(ctx: RouteSeoContext, override: SeoOverrideState) {
       if (seq !== syncSeq) return;
       const base = buildBaseRouteSeo(ctx);
       const clean = canonicalPathname(ctx.pathname);
-      const merged = override.path === clean && override.meta ? { ...base, ...override.meta } : base;
+      const merged =
+        override.path === clean && override.meta ? { ...base, ...override.meta } : base;
       applyDocumentSeo(merged);
     })
     .catch(() => {

@@ -42,7 +42,11 @@ describe('worker/pulse (PostHog same-origin reverse proxy)', () => {
     const { env } = await makeEnv();
     const ctx = createExecutionContext();
 
-    const getRes = await worker.fetch(new Request('https://opuslin.uk/api/pulse/e/', { method: 'GET' }), env, ctx);
+    const getRes = await worker.fetch(
+      new Request('https://opuslin.uk/api/pulse/e/', { method: 'GET' }),
+      env,
+      ctx,
+    );
     expect(getRes.status).toBe(405);
 
     const badPath = await worker.fetch(
@@ -90,24 +94,30 @@ describe('worker/pulse (PostHog same-origin reverse proxy)', () => {
       forwardedUrl = String(input);
       forwardedHeaders = new Headers(init?.headers);
       forwardedRedirect = init?.redirect;
-      return new Response('{"status":1}', { status: 200, headers: { 'content-type': 'application/json' } });
+      return new Response('{"status":1}', {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
     }) as typeof fetch;
 
     const res = await worker.fetch(
-      new Request('https://opuslin.uk/api/pulse/e/?ip=1&ver=1.467.2&compression=gzip-js&evil=drop', {
-        method: 'POST',
-        headers: {
-          Origin: 'https://opuslin.uk',
-          'Sec-Fetch-Site': 'same-origin',
-          'Content-Type': 'application/json',
-          Cookie: '__session=secret-clerk-cookie',
-          Authorization: 'Bearer secret-jwt',
-          Referer: 'https://opuslin.uk/studio/0123456789abcdef0123456789abcdef',
-          'CF-Connecting-IP': '203.0.113.42',
-          'User-Agent': 'OpuslinTest/1.0',
+      new Request(
+        'https://opuslin.uk/api/pulse/e/?ip=1&ver=1.467.2&compression=gzip-js&evil=drop',
+        {
+          method: 'POST',
+          headers: {
+            Origin: 'https://opuslin.uk',
+            'Sec-Fetch-Site': 'same-origin',
+            'Content-Type': 'application/json',
+            Cookie: '__session=secret-clerk-cookie',
+            Authorization: 'Bearer secret-jwt',
+            Referer: 'https://opuslin.uk/studio/0123456789abcdef0123456789abcdef',
+            'CF-Connecting-IP': '203.0.113.42',
+            'User-Agent': 'OpuslinTest/1.0',
+          },
+          body: JSON.stringify({ event: 'piece_opened' }),
         },
-        body: JSON.stringify({ event: 'piece_opened' }),
-      }),
+      ),
       env,
       ctx,
     );

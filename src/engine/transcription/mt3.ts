@@ -47,11 +47,42 @@ export const MT3_FULL_PLUS_GROUP_NAMES: Record<string, number> = {
 };
 
 export const GROUP_FIRST_PROGRAM: Record<number, number> = {
-  0: 0, 1: 2, 2: 8, 3: 16, 4: 24, 5: 26, 6: 29, 7: 32, 8: 33,
-  9: 40, 10: 41, 11: 42, 12: 43, 13: 46, 14: 47, 15: 48, 16: 50,
-  17: 52, 18: 55, 19: 56, 20: 57, 21: 58, 22: 60, 23: 61, 24: 64,
-  25: 66, 26: 67, 27: 68, 28: 69, 29: 70, 30: 71, 31: 72, 32: 80,
-  33: 88, 34: 100, 35: 101,
+  0: 0,
+  1: 2,
+  2: 8,
+  3: 16,
+  4: 24,
+  5: 26,
+  6: 29,
+  7: 32,
+  8: 33,
+  9: 40,
+  10: 41,
+  11: 42,
+  12: 43,
+  13: 46,
+  14: 47,
+  15: 48,
+  16: 50,
+  17: 52,
+  18: 55,
+  19: 56,
+  20: 57,
+  21: 58,
+  22: 60,
+  23: 61,
+  24: 64,
+  25: 66,
+  26: 67,
+  27: 68,
+  28: 69,
+  29: 70,
+  30: 71,
+  31: 72,
+  32: 80,
+  33: 88,
+  34: 100,
+  35: 101,
 };
 
 const PROGRAM_TO_INSTRUMENT = new Map<number, string>();
@@ -81,15 +112,7 @@ export function programForInstrument(instrument: string): number {
 }
 
 export type EventType =
-  | 'PAD'
-  | 'EOS'
-  | 'UNK'
-  | 'shift'
-  | 'pitch'
-  | 'velocity'
-  | 'tie'
-  | 'program'
-  | 'drum';
+  'PAD' | 'EOS' | 'UNK' | 'shift' | 'pitch' | 'velocity' | 'tie' | 'program' | 'drum';
 
 export interface VocabEvent {
   type: EventType;
@@ -151,10 +174,7 @@ export function forbiddenTokenIds(vocab: MT3Vocab, instruments: string[]): Set<n
   return forbidden;
 }
 
-export function tieSectionTokenIds(
-  vocab: MT3Vocab,
-  openKeys: Array<[number, number]>,
-): number[] {
+export function tieSectionTokenIds(vocab: MT3Vocab, openKeys: Array<[number, number]>): number[] {
   const tokens: number[] = [];
   let progState: number | null = null;
   const sorted = openKeys.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);

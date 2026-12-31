@@ -29,16 +29,19 @@ function speedRatio(style?: Interpretation) {
 // Interpolate between complete beat clocks. Every interval stays positive,
 // including when moving directly between two live slider settings.
 export function timeChange(tempo?: TempoAnchor[], to = naturalStyle, from = naturalStyle) {
-  const before = speedRatio(from), after = speedRatio(to);
+  const before = speedRatio(from),
+    after = speedRatio(to);
   if (!tempo?.length || from.rubato === to.rubato) {
-    return before === after ? undefined : (s: number) => s * before / after;
+    return before === after ? undefined : (s: number) => (s * before) / after;
   }
   const at = (beat: TempoAnchor, amount: number) =>
-    beat[0] + (beat[amount < 0 ? 1 : 2] - beat[0]) * Math.abs(amount) / 100;
-  const adjust = interpolateOffsets(tempo.map(beat => {
-    const time = at(beat, from.rubato);
-    return { time, offset: at(beat, to.rubato) - time };
-  }));
+    beat[0] + ((beat[amount < 0 ? 1 : 2] - beat[0]) * Math.abs(amount)) / 100;
+  const adjust = interpolateOffsets(
+    tempo.map((beat) => {
+      const time = at(beat, from.rubato);
+      return { time, offset: at(beat, to.rubato) - time };
+    }),
+  );
   return (s: number) => adjust(s * before) / after;
 }
 
@@ -46,10 +49,14 @@ export function timeChange(tempo?: TempoAnchor[], to = naturalStyle, from = natu
 // notes alone would change the number of notes in a trill.
 export function retimeNotes(notes: SimpleNote[], warp?: (s: number) => number) {
   if (!warp) return notes;
-  return notes.map(n => {
+  return notes.map((n) => {
     const s = warp(n.s);
-    return { ...n, s, d: warp(n.s + n.d) - s,
-      keyDuration: n.keyDuration == null ? undefined : warp(n.s + n.keyDuration) - s };
+    return {
+      ...n,
+      s,
+      d: warp(n.s + n.d) - s,
+      keyDuration: n.keyDuration == null ? undefined : warp(n.s + n.keyDuration) - s,
+    };
   });
 }
 
@@ -85,7 +92,8 @@ function legacyTempoMap(notes: SimpleNote[], amount: number) {
 }
 
 function interpolateOffsets(anchors: { time: number; offset: number }[]) {
-  const first = anchors[0], last = anchors[anchors.length - 1];
+  const first = anchors[0],
+    last = anchors[anchors.length - 1];
   return (s: number) => {
     if (s <= first.time || s >= last.time) return s;
     let lo = 0,
@@ -113,7 +121,8 @@ function scoreReference(midi: Midi) {
     .map((n) => ({ p: n.midi, s: n.time, d: n.duration, v: Math.round(n.velocity * 127) }));
   const { hand } = handsFor(midi, notes);
   const upper = new Map<number, number>();
-  for (const n of notes) if (hand.get(n) === 'right') upper.set(n.s, Math.max(n.p, upper.get(n.s) ?? 0));
+  for (const n of notes)
+    if (hand.get(n) === 'right') upper.set(n.s, Math.max(n.p, upper.get(n.s) ?? 0));
   const ref = notes.map((n) => {
     const isLeft = hand.get(n) === 'left';
     return {
@@ -133,7 +142,15 @@ export function interpret({ original, style }: VirtuosoSource, score: Midi): Per
   // Beat-clock rubato and overall speed are applied after ornament expansion.
   const legacyRubato = original.tempo ? 0 : style.rubato;
   const lhSoft = style.lhSoftness ?? 0;
-  if (!legacyRubato && !style.freedom && !style.touch && !style.melody && !lhSoft && !style.legato && !style.pedal)
+  if (
+    !legacyRubato &&
+    !style.freedom &&
+    !style.touch &&
+    !style.melody &&
+    !lhSoft &&
+    !style.legato &&
+    !style.pedal
+  )
     return original;
   const written = scoreReference(score);
   const { notes, pedals } = original;
@@ -158,12 +175,13 @@ export function interpret({ original, style }: VirtuosoSource, score: Midi): Per
     const next = new Map<number, number>();
     for (const n of shaped.toSorted((a, b) => b.s - a.s)) {
       const repeat = next.get(n.p);
-      if (repeat != null && repeat > n.s) n.d = Math.min(n.d, Math.max(0.005, repeat - n.s - 0.008));
+      if (repeat != null && repeat > n.s)
+        n.d = Math.min(n.d, Math.max(0.005, repeat - n.s - 0.008));
       next.set(n.p, n.s);
     }
   }
   const depth = style.pedal / 100;
-  const adjusted = pedals.map(cc => {
+  const adjusted = pedals.map((cc) => {
     const time = warp(cc.time);
     if (cc.number !== 64 || cc.value === 0) return { ...cc, time };
     if (depth <= -0.95) return { ...cc, time, value: 0 };
@@ -173,10 +191,10 @@ export function interpret({ original, style }: VirtuosoSource, score: Midi): Per
   // Even a fully depressed written pedal can sound warmer. Narrow the gap
   // before the next stroke without erasing a single change of harmony.
   if (depth > 0) {
-    let up: typeof adjusted[number] | undefined;
+    let up: (typeof adjusted)[number] | undefined;
     for (const cc of adjusted) {
       if (cc.number !== 64) continue;
-      if (up && cc.value) up.time += depth * Math.min(.12, (cc.time - up.time) * .65);
+      if (up && cc.value) up.time += depth * Math.min(0.12, (cc.time - up.time) * 0.65);
       up = cc.value ? undefined : cc;
     }
     adjusted.sort((a, b) => a.time - b.time);

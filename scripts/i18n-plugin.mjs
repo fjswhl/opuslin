@@ -45,7 +45,9 @@ export function i18nMessages() {
         const encoded = deflateRawSync(data, { level: 9 }).toString('base64');
         return [
           "import { inflateSync } from 'fflate';",
-          'const bytes = Uint8Array.from(atob(' + JSON.stringify(encoded) + '), c => c.charCodeAt(0));',
+          'const bytes = Uint8Array.from(atob(' +
+            JSON.stringify(encoded) +
+            '), c => c.charCodeAt(0));',
           'export default JSON.parse(new TextDecoder().decode(inflateSync(bytes)));',
         ].join('\n');
       }

@@ -59,6 +59,8 @@ export function PianoRollCanvas({
   const wakeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    void externalMidi;
+    void externalNotes;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { alpha: false });
     if (!canvas || !ctx) return;
@@ -128,7 +130,16 @@ export function PianoRollCanvas({
         canvas.height = ch;
       }
 
-      if (w && h && (force || resized || changed || now !== prevTime || prevReduced !== motion.matches || fxActive)) {
+      if (
+        w &&
+        h &&
+        (force ||
+          resized ||
+          changed ||
+          now !== prevTime ||
+          prevReduced !== motion.matches ||
+          fxActive)
+      ) {
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         fxActive = drawRoll(ctx, w, h, scene, now, motion.matches);
         prevTime = now;
@@ -243,6 +254,7 @@ export function PianoRollCanvas({
   }, [usesExternalSource, usesPianoClock, externalSubscribe, externalMidi, externalNotes]);
 
   useEffect(() => {
+    void isPlaying;
     wakeRef.current?.();
   }, [isPlaying]);
 
@@ -255,7 +267,9 @@ export function PianoRollCanvas({
           width={1060}
           height={420}
           role="img"
-          aria-label={t('实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。')}
+          aria-label={t(
+            '实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。',
+          )}
           className="roll-canvas"
         />
       </div>
@@ -275,9 +289,9 @@ export function PianoRollCanvas({
       {arpeggios.length > 0 && (
         <div className="cues">
           <span>{t('试听琶音片段')}</span>
-          {arpeggios.map((a, idx) => (
+          {arpeggios.map((a) => (
             <Button
-              key={`${a.bar}-${idx}`}
+              key={`${a.bar}-${a.time_sec}`}
               variant="toggle"
               size="xs"
               onClick={() => playFrom(Math.max(0, a.time_sec - 1.5))}

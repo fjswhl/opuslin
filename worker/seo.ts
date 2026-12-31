@@ -21,14 +21,17 @@ import {
 } from '../src/lib/seoShared';
 import { albums as featuredAlbums } from '../src/store/featured';
 import { resolveLocale } from './i18n';
-import {
-  getPlaylistDetailFromD1,
-  PLAYLIST_ID_PATTERN,
-  querySeedPlaylistDetail,
-} from './playlists';
+import { getPlaylistDetailFromD1, PLAYLIST_ID_PATTERN, querySeedPlaylistDetail } from './playlists';
 
 type ComposerTuple = [full: string, zh: string, albums: number, pieces: number];
-type AlbumTuple = [composer: string, nameZh: string, nameEn: string, playable: number, total: number, isCycle?: 1];
+type AlbumTuple = [
+  composer: string,
+  nameZh: string,
+  nameEn: string,
+  playable: number,
+  total: number,
+  isCycle?: 1,
+];
 type WorkTuple = [
   author: string,
   composerKey: string,
@@ -166,7 +169,10 @@ function writeScoreCache(db: D1Database, id: string, value: CachedScoreSeo | nul
   store.negative.set(id, { expires: now + SCORE_SEO_NEGATIVE_TTL_MS, value: null });
 }
 
-async function lookupScoreSeo(db: D1Database | undefined, id: string): Promise<CachedScoreSeo | null> {
+async function lookupScoreSeo(
+  db: D1Database | undefined,
+  id: string,
+): Promise<CachedScoreSeo | null> {
   if (!db) return null;
   const cached = readScoreCache(db, id);
   if (cached !== undefined) return cached;
@@ -189,7 +195,8 @@ async function lookupScoreSeo(db: D1Database | undefined, id: string): Promise<C
       composer: row.composer,
       collection: row.collection,
     }) as Record<string, unknown>;
-    const str = (key: string) => (typeof localized[key] === 'string' ? (localized[key] as string) : '');
+    const str = (key: string) =>
+      typeof localized[key] === 'string' ? (localized[key] as string) : '';
     const entry: CachedScoreSeo = {
       titleZh: str('displayName') || str('title') || str('name') || id,
       titleEn: str('displayNameEn') || str('titleEn') || str('nameEn') || str('title') || id,
@@ -219,7 +226,12 @@ function zhText(text: string, locale: Locale): string {
   return localizeCatalogText(text, locale);
 }
 
-function composerDisplay(key: string, locale: Locale, fallbackFull?: string, fallbackZh?: string): string {
+function composerDisplay(
+  key: string,
+  locale: Locale,
+  fallbackFull?: string,
+  fallbackZh?: string,
+): string {
   if (isChineseLocale(locale)) {
     const localized = displayComposerName(key, locale);
     if (localized && localized !== publicComposer(key)) return localized;
@@ -231,10 +243,14 @@ function composerDisplay(key: string, locale: Locale, fallbackFull?: string, fal
     if (localized && localized !== publicComposer(key)) return localized;
     return tuple?.[0] || fallbackFull || publicComposer(key);
   }
-  return tuple?.[1] ? zhText(tuple[1], locale) : (fallbackFull || publicComposer(key));
+  return tuple?.[1] ? zhText(tuple[1], locale) : fallbackFull || publicComposer(key);
 }
 
-function defaultNoscript(heading: string, summary: string, links: readonly [label: string, href: string][]): string {
+function defaultNoscript(
+  heading: string,
+  summary: string,
+  links: readonly [label: string, href: string][],
+): string {
   const nav = links
     .map(([label, href]) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`)
     .join(' · ');
@@ -276,7 +292,16 @@ function buildCollectionRouteMeta(options: {
   noscriptHeading?: string;
   robots?: string;
 }): RouteSeoMeta {
-  const { locale, chinese, title, description, canonicalPath, breadcrumbs, noscriptHeading, robots } = options;
+  const {
+    locale,
+    chinese,
+    title,
+    description,
+    canonicalPath,
+    breadcrumbs,
+    noscriptHeading,
+    robots,
+  } = options;
   return {
     lang: locale,
     ogLocale: OG_LOCALES[locale],
@@ -290,11 +315,20 @@ function buildCollectionRouteMeta(options: {
     ldJson: {
       '@context': 'https://schema.org',
       '@graph': [
-        buildCollectionPageLd({ canonicalPath, name: title, description, includeWebsitePartOf: true }),
+        buildCollectionPageLd({
+          canonicalPath,
+          name: title,
+          description,
+          includeWebsitePartOf: true,
+        }),
         buildBreadcrumbLd(breadcrumbs),
       ],
     },
-    noscriptHtml: defaultNoscript(noscriptHeading ?? title, description, commonNavLinks(chinese, locale)),
+    noscriptHtml: defaultNoscript(
+      noscriptHeading ?? title,
+      description,
+      commonNavLinks(chinese, locale),
+    ),
   };
 }
 
@@ -307,7 +341,8 @@ function buildWebAppRouteMeta(options: {
   breadcrumbLabel: string;
   includeFreeOffer?: boolean;
 }): RouteSeoMeta {
-  const { locale, chinese, title, description, canonicalPath, breadcrumbLabel, includeFreeOffer } = options;
+  const { locale, chinese, title, description, canonicalPath, breadcrumbLabel, includeFreeOffer } =
+    options;
   return {
     lang: locale,
     ogLocale: OG_LOCALES[locale],
@@ -342,7 +377,17 @@ function buildMusicCompositionMeta(options: {
   artistName: string;
   composition: Omit<MusicCompositionLdOptions, 'canonicalPath' | 'description'>;
 }): RouteSeoMeta {
-  const { locale, chinese, title, description, canonicalPath, image, pieceTitle, artistName, composition } = options;
+  const {
+    locale,
+    chinese,
+    title,
+    description,
+    canonicalPath,
+    image,
+    pieceTitle,
+    artistName,
+    composition,
+  } = options;
   return {
     lang: locale,
     ogLocale: OG_LOCALES[locale],
@@ -363,7 +408,11 @@ function buildMusicCompositionMeta(options: {
         ]),
       ],
     },
-    noscriptHtml: defaultNoscript(`${pieceTitle} — ${artistName}`, description, commonNavLinks(chinese, locale)),
+    noscriptHtml: defaultNoscript(
+      `${pieceTitle} — ${artistName}`,
+      description,
+      commonNavLinks(chinese, locale),
+    ),
   };
 }
 
@@ -410,7 +459,10 @@ function playlistMeta(playlist: PlaylistDetail, locale: Locale): RouteSeoMeta {
   const pageUrl = absoluteUrl(canonicalPath);
   const title = chinese ? `${name} · 精选播放列表 | Opuslin` : `${name} · Piano Playlist | Opuslin`;
   const description = chinese
-    ? zhText(`${tagline} 共收录 ${playlist.trackCount} 首可听作品，涵盖 ${playlist.composerCount} 位作曲家，约 ${playlist.estimatedMinutes} 分钟。在 Opuslin 谱林免费听全曲并实时跟谱。`, locale)
+    ? zhText(
+        `${tagline} 共收录 ${playlist.trackCount} 首可听作品，涵盖 ${playlist.composerCount} 位作曲家，约 ${playlist.estimatedMinutes} 分钟。在 Opuslin 谱林免费听全曲并实时跟谱。`,
+        locale,
+      )
     : `${tagline} ${detail} ${playlist.trackCount} playable piano pieces by ${playlist.composerCount} composers (~${playlist.estimatedMinutes} min) on Opuslin.`;
 
   const trackElements = playlist.tracks.slice(0, 25).map((tr, i) => ({
@@ -454,7 +506,7 @@ function playlistMeta(playlist: PlaylistDetail, locale: Locale): RouteSeoMeta {
           '@id': `${pageUrl}#playlist`,
           url: pageUrl,
           name,
-          alternateName: chinese ? (playlist.i18n?.en?.title || undefined) : playlist.title,
+          alternateName: chinese ? playlist.i18n?.en?.title || undefined : playlist.title,
           description: detail || tagline,
           numTracks: playlist.trackCount,
           track: {
@@ -497,16 +549,28 @@ export async function resolveRouteSeo(
     canonicalPath.startsWith('/key/')
   ) {
     const title = isSharedStudioRoute(canonicalPath)
-      ? (chinese ? zhText('分享的演奏 | Opuslin', locale) : 'Shared Performance | Opuslin')
+      ? chinese
+        ? zhText('分享的演奏 | Opuslin', locale)
+        : 'Shared Performance | Opuslin'
       : canonicalPath === '/records'
-        ? (chinese ? zhText('我的音乐 | Opuslin', locale) : 'My Music | Opuslin')
+        ? chinese
+          ? zhText('我的音乐 | Opuslin', locale)
+          : 'My Music | Opuslin'
         : canonicalPath === '/profile'
-          ? (chinese ? zhText('个人中心 | Opuslin', locale) : 'My Profile | Opuslin')
+          ? chinese
+            ? zhText('个人中心 | Opuslin', locale)
+            : 'My Profile | Opuslin'
           : canonicalPath.startsWith('/stand')
-            ? (chinese ? zhText('谱架 | Opuslin', locale) : 'Music Stand | Opuslin')
+            ? chinese
+              ? zhText('谱架 | Opuslin', locale)
+              : 'Music Stand | Opuslin'
             : canonicalPath.startsWith('/key/')
-              ? (chinese ? zhText('移调与调式转换 | Opuslin', locale) : 'Transposition & Mode Tool | Opuslin')
-              : (chinese ? zhText('演奏室 | Opuslin', locale) : 'Performance Studio | Opuslin');
+              ? chinese
+                ? zhText('移调与调式转换 | Opuslin', locale)
+                : 'Transposition & Mode Tool | Opuslin'
+              : chinese
+                ? zhText('演奏室 | Opuslin', locale)
+                : 'Performance Studio | Opuslin';
     const description = chinese
       ? zhText('在 Opuslin 谱林浏览器内管理个人音乐、打开谱架或试听演奏。', locale)
       : 'Manage your local library, open the fullscreen music stand, or listen in the Opuslin studio.';
@@ -527,7 +591,10 @@ export async function resolveRouteSeo(
   if (canonicalPath === '/') {
     const title = chinese ? zhText('Opuslin 谱林 · 看见音乐', locale) : 'Opuslin · See the Music';
     const description = chinese
-      ? zhText(`Opuslin 谱林是免费开放的古典钢琴数字图书馆。在线聆听 ${stats.playablePieces.toLocaleString('zh-CN')}+ 首完整演奏、实时跟谱看和声，覆盖 ${stats.composers} 位作曲家与 ${stats.albums} 套作品集，并支持浏览器本地听音扒谱与识曲。`, locale)
+      ? zhText(
+          `Opuslin 谱林是免费开放的古典钢琴数字图书馆。在线聆听 ${stats.playablePieces.toLocaleString('zh-CN')}+ 首完整演奏、实时跟谱看和声，覆盖 ${stats.composers} 位作曲家与 ${stats.albums} 套作品集，并支持浏览器本地听音扒谱与识曲。`,
+          locale,
+        )
       : `Opuslin is a free, open digital library for classical piano. Listen to ${stats.playablePieces.toLocaleString('en-US')}+ complete performances across ${stats.composers} composers and ${stats.albums} albums, follow synchronized sheet music and harmony in real time, or transcribe and practice in your browser.`;
     return {
       lang: locale,
@@ -545,9 +612,14 @@ export async function resolveRouteSeo(
 
   // 3. Featured Picks (/picks, /listen, /listen/)
   if (canonicalPath === '/picks') {
-    const title = chinese ? zhText('六首钢琴曲，六种听法 · Opuslin', locale) : 'Six ways to listen · Opuslin';
+    const title = chinese
+      ? zhText('六首钢琴曲，六种听法 · Opuslin', locale)
+      : 'Six ways to listen · Opuslin';
     const description = chinese
-      ? zhText('从巴赫、莫扎特、肖邦到德彪西与萨蒂，聆听六首完整古典钢琴演奏，随时切入实时同步乐谱与和声分析。', locale)
+      ? zhText(
+          '从巴赫、莫扎特、肖邦到德彪西与萨蒂，聆听六首完整古典钢琴演奏，随时切入实时同步乐谱与和声分析。',
+          locale,
+        )
       : 'From Bach to Satie, listen to six complete classical piano performances and follow the synchronized score and harmony in real time on Opuslin.';
     return {
       lang: locale,
@@ -573,7 +645,9 @@ export async function resolveRouteSeo(
               itemListElement: featuredAlbums.map((a, idx) => ({
                 '@type': 'ListItem',
                 position: idx + 1,
-                name: chinese ? `${zhText(a.composer, locale)} · ${zhText(a.title, locale)} (${a.opus})` : `${a.artist} · ${a.titleEn} ${a.opus}`,
+                name: chinese
+                  ? `${zhText(a.composer, locale)} · ${zhText(a.title, locale)} (${a.opus})`
+                  : `${a.artist} · ${a.titleEn} ${a.opus}`,
                 url: absoluteUrl(`/listen/${a.score}/v1/`),
               })),
             },
@@ -584,17 +658,15 @@ export async function resolveRouteSeo(
           ]),
         ],
       },
-      noscriptHtml: defaultNoscript(
-        title,
-        description,
-        [
-          ...featuredAlbums.map((a): [string, string] => [
-            chinese ? `${zhText(a.title, locale)} · ${zhText(a.composer, locale)}` : `${a.titleEn} · ${a.artist}`,
-            `/listen/${a.score}/v1/`,
-          ]),
-          ...commonNavLinks(chinese, locale).slice(0, 3),
-        ],
-      ),
+      noscriptHtml: defaultNoscript(title, description, [
+        ...featuredAlbums.map((a): [string, string] => [
+          chinese
+            ? `${zhText(a.title, locale)} · ${zhText(a.composer, locale)}`
+            : `${a.titleEn} · ${a.artist}`,
+          `/listen/${a.score}/v1/`,
+        ]),
+        ...commonNavLinks(chinese, locale).slice(0, 3),
+      ]),
     };
   }
 
@@ -607,7 +679,10 @@ export async function resolveRouteSeo(
       const artistName = chinese ? zhText(found.composer, locale) : found.artist;
       const title = `${artistName} · ${pieceTitle} ${found.opus} | Opuslin`;
       const description = chinese
-        ? zhText(`${found.note} 在 Opuslin 谱林完整聆听${found.composer}《${found.title}》（${found.opus}）并实时跟谱看和声。`, locale)
+        ? zhText(
+            `${found.note} 在 Opuslin 谱林完整聆听${found.composer}《${found.title}》（${found.opus}）并实时跟谱看和声。`,
+            locale,
+          )
         : `Listen to ${found.artist}’s ${found.titleEn} (${found.opus}) and follow the synchronized piano score and harmony in real time on Opuslin.`;
       const pageUrl = absoluteUrl(canonicalPath);
       return {
@@ -640,7 +715,11 @@ export async function resolveRouteSeo(
             ]),
           ],
         },
-        noscriptHtml: defaultNoscript(`${pieceTitle} (${found.opus})`, description, commonNavLinks(chinese, locale)),
+        noscriptHtml: defaultNoscript(
+          `${pieceTitle} (${found.opus})`,
+          description,
+          commonNavLinks(chinese, locale),
+        ),
       };
     }
     return buildNoindexFallback({
@@ -655,9 +734,14 @@ export async function resolveRouteSeo(
 
   // 5. Playlists index & detail (/playlists, /playlists/<id>)
   if (canonicalPath === '/playlists') {
-    const title = chinese ? zhText('精选古典钢琴播放列表 | Opuslin', locale) : 'Curated Classical Piano Playlists | Opuslin';
+    const title = chinese
+      ? zhText('精选古典钢琴播放列表 | Opuslin', locale)
+      : 'Curated Classical Piano Playlists | Opuslin';
     const description = chinese
-      ? zhText(`浏览 ${stats.playlists} 份主题古典钢琴播放列表：经典必听、深夜助眠、专注阅读、风格漫游与学琴进阶，均可免费听全曲与实时跟谱。`, locale)
+      ? zhText(
+          `浏览 ${stats.playlists} 份主题古典钢琴播放列表：经典必听、深夜助眠、专注阅读、风格漫游与学琴进阶，均可免费听全曲与实时跟谱。`,
+          locale,
+        )
       : `Explore ${stats.playlists} curated classical piano playlists for focus, sleep, discovery, and practice — free complete playback with synchronized sheet music on Opuslin.`;
     return buildCollectionRouteMeta({
       locale,
@@ -693,9 +777,14 @@ export async function resolveRouteSeo(
 
   // 6. Composers index & detail (/composers, /composers/<name>)
   if (canonicalPath === '/composers') {
-    const title = chinese ? zhText(`古典钢琴作曲家目录（${stats.composers} 位）| Opuslin`, locale) : `Classical Piano Composers (${stats.composers}) | Opuslin`;
+    const title = chinese
+      ? zhText(`古典钢琴作曲家目录（${stats.composers} 位）| Opuslin`, locale)
+      : `Classical Piano Composers (${stats.composers}) | Opuslin`;
     const description = chinese
-      ? zhText(`按作曲家浏览 Opuslin 谱林曲库：涵盖巴赫、莫扎特、贝多芬、肖邦、舒曼、李斯特、德彪西、拉赫玛尼诺夫等 ${stats.composers} 位作曲家的 ${stats.playablePieces.toLocaleString('zh-CN')}+ 首免费可听钢琴乐谱。`, locale)
+      ? zhText(
+          `按作曲家浏览 Opuslin 谱林曲库：涵盖巴赫、莫扎特、贝多芬、肖邦、舒曼、李斯特、德彪西、拉赫玛尼诺夫等 ${stats.composers} 位作曲家的 ${stats.playablePieces.toLocaleString('zh-CN')}+ 首免费可听钢琴乐谱。`,
+          locale,
+        )
       : `Browse ${stats.composers} classical piano composers on Opuslin — Bach, Mozart, Beethoven, Chopin, Schumann, Liszt, Debussy, Rachmaninoff and more, with ${stats.playablePieces.toLocaleString('en-US')}+ free playable scores.`;
     return buildCollectionRouteMeta({
       locale,
@@ -730,7 +819,10 @@ export async function resolveRouteSeo(
         ? zhText(`${displayName}${secondary} · 钢琴作品与免费乐谱 | Opuslin`, locale)
         : `${displayName} · Piano Scores & Recordings | Opuslin`;
       const description = chinese
-        ? zhText(`在 Opuslin 谱林免费聆听${displayName}${secondary}的 ${pieceCount} 首钢琴作品（收录于 ${albumCount} 套作品集），支持实时同步跟谱、和声分析与翻页谱架。`, locale)
+        ? zhText(
+            `在 Opuslin 谱林免费聆听${displayName}${secondary}的 ${pieceCount} 首钢琴作品（收录于 ${albumCount} 套作品集），支持实时同步跟谱、和声分析与翻页谱架。`,
+            locale,
+          )
         : `Listen to ${pieceCount} playable piano pieces across ${albumCount} albums by ${fullName} on Opuslin. Follow synchronized sheet music and harmony free in your browser.`;
       const pageUrl = absoluteUrl(resolvedCanonical);
       return {
@@ -767,7 +859,11 @@ export async function resolveRouteSeo(
             ]),
           ],
         },
-        noscriptHtml: defaultNoscript(`${displayName}${secondary}`, description, commonNavLinks(chinese, locale)),
+        noscriptHtml: defaultNoscript(
+          `${displayName}${secondary}`,
+          description,
+          commonNavLinks(chinese, locale),
+        ),
       };
     }
     const fallbackName = publicComposer(decoded);
@@ -789,7 +885,10 @@ export async function resolveRouteSeo(
       ? zhText(`古典钢琴作品集与全集（${stats.albums} 套）| Opuslin`, locale)
       : `Classical Piano Albums & Complete Sets (${stats.albums}) | Opuslin`;
     const description = chinese
-      ? zhText(`按原乐章顺序浏览 ${stats.albums} 套古典钢琴作品集与 ${stats.cycles} 套经典全集（贝多芬 32 首奏鸣曲、肖邦夜曲全集、巴赫平均律、门德尔松无词歌等），免费听全曲并实时跟谱。`, locale)
+      ? zhText(
+          `按原乐章顺序浏览 ${stats.albums} 套古典钢琴作品集与 ${stats.cycles} 套经典全集（贝多芬 32 首奏鸣曲、肖邦夜曲全集、巴赫平均律、门德尔松无词歌等），免费听全曲并实时跟谱。`,
+          locale,
+        )
       : `Browse ${stats.albums} classical piano albums and ${stats.cycles} complete cycles in original movement order — Beethoven’s 32 Sonatas, Chopin’s Nocturnes, Bach’s Well-Tempered Clavier, and more on Opuslin.`;
     return buildCollectionRouteMeta({
       locale,
@@ -817,7 +916,10 @@ export async function resolveRouteSeo(
       const artistEn = seoIndex.composers[composerKey]?.[0] || composerKey;
       const title = `${albumName} · ${artistName} | Opuslin`;
       const description = chinese
-        ? zhText(`免费聆听${artistName}作品集《${nameZh}》（${nameEn || nameZh}），包含 ${playableCount} 首可听钢琴乐谱${totalCount > playableCount ? `（共 ${totalCount} 曲）` : ''}，支持顺序播放、实时跟谱与和声显示。`, locale)
+        ? zhText(
+            `免费聆听${artistName}作品集《${nameZh}》（${nameEn || nameZh}），包含 ${playableCount} 首可听钢琴乐谱${totalCount > playableCount ? `（共 ${totalCount} 曲）` : ''}，支持顺序播放、实时跟谱与和声显示。`,
+            locale,
+          )
         : `Listen to ${artistEn}’s ${nameEn || nameZh} on Opuslin — ${playableCount} playable piano ${playableCount === 1 ? 'score' : 'scores'}${totalCount > playableCount ? ` of ${totalCount}` : ''} with synchronized sheet music and harmony.`;
       const pageUrl = absoluteUrl(resolvedCanonical);
       const composerPath = '/composers/' + encodeURIComponent(composerKey);
@@ -843,7 +945,9 @@ export async function resolveRouteSeo(
               byArtist: {
                 '@type': 'Person',
                 name: artistEn,
-                ...(seoIndex.composers[composerKey]?.[1] ? { alternateName: seoIndex.composers[composerKey][1] } : {}),
+                ...(seoIndex.composers[composerKey]?.[1]
+                  ? { alternateName: seoIndex.composers[composerKey][1] }
+                  : {}),
                 url: absoluteUrl(composerPath),
               },
               description,
@@ -856,15 +960,11 @@ export async function resolveRouteSeo(
             ]),
           ],
         },
-        noscriptHtml: defaultNoscript(
-          `${albumName} — ${artistName}`,
-          description,
-          [
-            [artistName, composerPath],
-            [chinese ? zhText('全部作品集', locale) : 'All albums', '/albums'],
-            ...commonNavLinks(chinese, locale).slice(0, 3),
-          ],
-        ),
+        noscriptHtml: defaultNoscript(`${albumName} — ${artistName}`, description, [
+          [artistName, composerPath],
+          [chinese ? zhText('全部作品集', locale) : 'All albums', '/albums'],
+          ...commonNavLinks(chinese, locale).slice(0, 3),
+        ]),
       };
     }
     return buildNoindexFallback({
@@ -883,7 +983,10 @@ export async function resolveRouteSeo(
       ? zhText('古典钢琴作品目录与可听乐谱 | Opuslin', locale)
       : 'Classical Piano Work Catalogue | Opuslin';
     const description = chinese
-      ? zhText(`检索古典钢琴作品目录，含 ${stats.playableWorks.toLocaleString('zh-CN')} 部完整可听作品与 ${stats.playablePieces.toLocaleString('zh-CN')}+ 份关联乐谱，支持中英文别名、作品号与调性搜索。`, locale)
+      ? zhText(
+          `检索古典钢琴作品目录，含 ${stats.playableWorks.toLocaleString('zh-CN')} 部完整可听作品与 ${stats.playablePieces.toLocaleString('zh-CN')}+ 份关联乐谱，支持中英文别名、作品号与调性搜索。`,
+          locale,
+        )
       : `Search the classical piano work catalogue on Opuslin with ${stats.playableWorks.toLocaleString('en-US')} playable works and ${stats.playablePieces.toLocaleString('en-US')}+ linked sheet music editions.`;
     return buildCollectionRouteMeta({
       locale,
@@ -903,18 +1006,36 @@ export async function resolveRouteSeo(
     const id = workMatch[1];
     const tuple = seoIndex.works[id];
     if (tuple) {
-      const [fullAuthor, composerKey, zhComposer, workTitleEn, workTitleCn, opus, key, year, style, scoreCount] = tuple;
+      const [
+        fullAuthor,
+        composerKey,
+        zhComposer,
+        workTitleEn,
+        workTitleCn,
+        opus,
+        key,
+        year,
+        style,
+        scoreCount,
+      ] = tuple;
       const primaryTitle = chinese && workTitleCn ? zhText(workTitleCn, locale) : workTitleEn;
       const artistName = composerKey
         ? composerDisplay(composerKey, locale, fullAuthor, zhComposer)
-        : (chinese && zhComposer ? zhText(zhComposer, locale) : fullAuthor);
+        : chinese && zhComposer
+          ? zhText(zhComposer, locale)
+          : fullAuthor;
       const facts = [opus, key, year, style].filter(Boolean).join(' · ');
       const title = `${primaryTitle} · ${artistName} | Opuslin`;
       const description = chinese
-        ? zhText(`在 Opuslin 谱林免费聆听${artistName}《${workTitleCn || workTitleEn}》${workTitleCn && workTitleEn ? `（${workTitleEn}）` : ''}${facts ? `，${facts}` : ''}。共关联 ${scoreCount} 份钢琴乐谱，支持实时跟谱与和声查看。`, locale)
+        ? zhText(
+            `在 Opuslin 谱林免费聆听${artistName}《${workTitleCn || workTitleEn}》${workTitleCn && workTitleEn ? `（${workTitleEn}）` : ''}${facts ? `，${facts}` : ''}。共关联 ${scoreCount} 份钢琴乐谱，支持实时跟谱与和声查看。`,
+            locale,
+          )
         : `Listen to ${workTitleEn}${facts ? ` (${facts})` : ''} by ${fullAuthor} on Opuslin. ${scoreCount} linked piano ${scoreCount === 1 ? 'edition' : 'editions'} with synchronized sheet music and harmony.`;
       const pageUrl = absoluteUrl(canonicalPath);
-      const composerPath = composerKey ? '/composers/' + encodeURIComponent(composerKey) : '/composers';
+      const composerPath = composerKey
+        ? '/composers/' + encodeURIComponent(composerKey)
+        : '/composers';
       return {
         lang: locale,
         ogLocale,
@@ -950,21 +1071,19 @@ export async function resolveRouteSeo(
             ]),
           ],
         },
-        noscriptHtml: defaultNoscript(
-          `${primaryTitle} — ${artistName}`,
-          description,
-          [
-            [artistName, composerPath],
-            [chinese ? zhText('作品目录', locale) : 'All works', '/works'],
-            ...commonNavLinks(chinese, locale).slice(0, 3),
-          ],
-        ),
+        noscriptHtml: defaultNoscript(`${primaryTitle} — ${artistName}`, description, [
+          [artistName, composerPath],
+          [chinese ? zhText('作品目录', locale) : 'All works', '/works'],
+          ...commonNavLinks(chinese, locale).slice(0, 3),
+        ]),
       };
     }
     // Unplayable catalogue reference stubs stay accessible to users but should not dilute crawl budget.
     return buildNoindexFallback({
       locale,
-      title: chinese ? zhText(`作品目录 #${id} | Opuslin`, locale) : `Work #${id} · Catalogue | Opuslin`,
+      title: chinese
+        ? zhText(`作品目录 #${id} | Opuslin`, locale)
+        : `Work #${id} · Catalogue | Opuslin`,
       description: chinese
         ? zhText('Opuslin 谱林古典钢琴作品目录条目。', locale)
         : 'Classical piano work catalogue entry on Opuslin.',
@@ -978,9 +1097,14 @@ export async function resolveRouteSeo(
     if (genreMatch && GENRE_LABELS[genreMatch[1]]) {
       const g = GENRE_LABELS[genreMatch[1]];
       const labelText = chinese ? zhText(g.zh, locale) : g.en;
-      const title = chinese ? zhText(`${labelText} — 免费乐谱与完整演奏 | Opuslin`, locale) : `${labelText} — Free Scores & Performances | Opuslin`;
+      const title = chinese
+        ? zhText(`${labelText} — 免费乐谱与完整演奏 | Opuslin`, locale)
+        : `${labelText} — Free Scores & Performances | Opuslin`;
       const description = chinese
-        ? zhText(`在 Opuslin 谱林浏览并免费聆听古典${g.zh}，支持实时乐谱同步跟随、和声显示与谱架翻页。`, locale)
+        ? zhText(
+            `在 Opuslin 谱林浏览并免费聆听古典${g.zh}，支持实时乐谱同步跟随、和声显示与谱架翻页。`,
+            locale,
+          )
         : `Explore and listen to ${g.en.toLowerCase()} on Opuslin with synchronized sheet music, real-time harmony display, and hands-free score following.`;
       return buildCollectionRouteMeta({
         locale,
@@ -1025,7 +1149,10 @@ export async function resolveRouteSeo(
     }
 
     const sub = canonicalPath.slice('/browse'.length);
-    const subCopy: Record<string, { zhTitle: string; enTitle: string; zhDesc: string; enDesc: string }> = {
+    const subCopy: Record<
+      string,
+      { zhTitle: string; enTitle: string; zhDesc: string; enDesc: string }
+    > = {
       '': {
         zhTitle: '浏览古典钢琴曲库 | Opuslin',
         enTitle: 'Browse Classical Piano Library | Opuslin',
@@ -1035,38 +1162,48 @@ export async function resolveRouteSeo(
       '/all': {
         zhTitle: '全部可听钢琴曲目 | Opuslin',
         enTitle: 'All Playable Piano Pieces | Opuslin',
-        zhDesc: '浏览 Opuslin 谱林全部可听古典钢琴曲目，支持按体裁、时期和曲名筛选，点击即可听全曲并跟谱。',
-        enDesc: 'Explore every playable classical piano piece on Opuslin. Filter by genre, period, or title and follow synchronized sheet music free.',
+        zhDesc:
+          '浏览 Opuslin 谱林全部可听古典钢琴曲目，支持按体裁、时期和曲名筛选，点击即可听全曲并跟谱。',
+        enDesc:
+          'Explore every playable classical piano piece on Opuslin. Filter by genre, period, or title and follow synchronized sheet music free.',
       },
       '/sets': {
         zhTitle: '整套古典钢琴全集 | Opuslin',
         enTitle: 'Complete Classical Piano Sets & Cycles | Opuslin',
-        zhDesc: '按原顺序聆听贝多芬奏鸣曲、肖邦夜曲、莫扎特奏鸣曲、舒伯特即兴曲、拉赫玛尼诺夫前奏曲等完整全集。',
-        enDesc: 'Listen to complete classical piano cycles in original order — Beethoven Sonatas, Chopin Nocturnes, Mozart Sonatas, Schubert Impromptus, and Rachmaninoff Preludes.',
+        zhDesc:
+          '按原顺序聆听贝多芬奏鸣曲、肖邦夜曲、莫扎特奏鸣曲、舒伯特即兴曲、拉赫玛尼诺夫前奏曲等完整全集。',
+        enDesc:
+          'Listen to complete classical piano cycles in original order — Beethoven Sonatas, Chopin Nocturnes, Mozart Sonatas, Schubert Impromptus, and Rachmaninoff Preludes.',
       },
       '/themes': {
         zhTitle: '跟着乐谱听古典钢琴 | Opuslin',
         enTitle: 'Score-Following Listening Guides | Opuslin',
-        zhDesc: '通过精选导赏主题边听边看乐谱：巴赫创意曲与哥德堡变奏曲、肖邦夜曲、舒曼梦幻曲与德彪西月光。',
-        enDesc: 'Guided score-following introductions to Bach, Chopin, Schumann, and Debussy piano masterworks on Opuslin.',
+        zhDesc:
+          '通过精选导赏主题边听边看乐谱：巴赫创意曲与哥德堡变奏曲、肖邦夜曲、舒曼梦幻曲与德彪西月光。',
+        enDesc:
+          'Guided score-following introductions to Bach, Chopin, Schumann, and Debussy piano masterworks on Opuslin.',
       },
       '/genres': {
         zhTitle: '按体裁浏览钢琴曲库 | Opuslin',
         enTitle: 'Classical Piano Music by Genre | Opuslin',
-        zhDesc: '按夜曲、奏鸣曲、练习曲、前奏曲、圆舞曲、变奏曲、组曲、赋格等体裁探索古典钢琴作品与免费乐谱。',
-        enDesc: 'Explore classical piano scores by genre: nocturnes, sonatas, études, preludes, waltzes, variations, suites, and fugues.',
+        zhDesc:
+          '按夜曲、奏鸣曲、练习曲、前奏曲、圆舞曲、变奏曲、组曲、赋格等体裁探索古典钢琴作品与免费乐谱。',
+        enDesc:
+          'Explore classical piano scores by genre: nocturnes, sonatas, études, preludes, waltzes, variations, suites, and fugues.',
       },
       '/periods': {
         zhTitle: '按历史时期浏览钢琴曲库 | Opuslin',
         enTitle: 'Classical Piano Music by Historical Period | Opuslin',
         zhDesc: '穿越巴洛克、古典主义、浪漫主义至现代时期，在线免费聆听钢琴经典并同步阅读乐谱。',
-        enDesc: 'Explore Baroque, Classical, Romantic, and 20th-century piano repertoire with free playback and synchronized scores.',
+        enDesc:
+          'Explore Baroque, Classical, Romantic, and 20th-century piano repertoire with free playback and synchronized scores.',
       },
       '/scores': {
         zhTitle: '高级曲谱筛选与检索引擎 | Opuslin',
         enTitle: 'Filter & Search Piano Scores | Opuslin',
         zhDesc: '按作曲家、时期、体裁、调式、版本与关键词精确筛选 Opuslin 谱林全库钢琴乐谱。',
-        enDesc: 'Filter and search the complete Opuslin piano score archive by composer, period, genre, edition, and catalogue number.',
+        enDesc:
+          'Filter and search the complete Opuslin piano score archive by composer, period, genre, edition, and catalogue number.',
       },
     };
     const chosen = subCopy[sub] ?? subCopy[''];
@@ -1097,7 +1234,10 @@ export async function resolveRouteSeo(
       ? zhText('在线钢琴乐谱阅读器与演奏编辑器 | Opuslin', locale)
       : 'Online Piano Score Player & Editor (MusicXML / LilyPond / MIDI) | Opuslin';
     const description = chinese
-      ? zhText('在浏览器免费阅读、编辑并播放 LilyPond、MusicXML 与 MIDI 钢琴乐谱，支持实时跟谱、和声分析、移调与 AI 表现力演奏。', locale)
+      ? zhText(
+          '在浏览器免费阅读、编辑并播放 LilyPond、MusicXML 与 MIDI 钢琴乐谱，支持实时跟谱、和声分析、移调与 AI 表现力演奏。',
+          locale,
+        )
       : 'Read, play, transpose, and shape LilyPond, MusicXML, and MIDI piano scores directly in your browser with synchronized score following and expressive playback on Opuslin.';
     return buildWebAppRouteMeta({
       locale,
@@ -1118,7 +1258,10 @@ export async function resolveRouteSeo(
       const artistName = chinese ? zhText(featured.composer, locale) : featured.artist;
       const title = `${pieceTitle} · ${artistName} | Opuslin`;
       const description = chinese
-        ? zhText(`在 Opuslin 谱林在线查看并播放${featured.composer}《${featured.title}》（${featured.opus}）钢琴乐谱，支持实时跟谱、和声分析、变速练习与移调。`, locale)
+        ? zhText(
+            `在 Opuslin 谱林在线查看并播放${featured.composer}《${featured.title}》（${featured.opus}）钢琴乐谱，支持实时跟谱、和声分析、变速练习与移调。`,
+            locale,
+          )
         : `Follow the interactive piano score and play ${featured.titleEn} (${featured.opus}) by ${featured.artist} in your browser on Opuslin.`;
       return buildMusicCompositionMeta({
         locale,
@@ -1144,7 +1287,10 @@ export async function resolveRouteSeo(
       const artistName = composerDisplay(scoreInfo.composer, locale);
       const title = `${pieceTitle} · ${artistName} | Opuslin`;
       const description = chinese
-        ? zhText(`在 Opuslin 谱林免费查看与聆听${artistName}的《${scoreInfo.titleZh}》钢琴乐谱，支持实时跟谱、和声查看、移调与变速练习。`, locale)
+        ? zhText(
+            `在 Opuslin 谱林免费查看与聆听${artistName}的《${scoreInfo.titleZh}》钢琴乐谱，支持实时跟谱、和声查看、移调与变速练习。`,
+            locale,
+          )
         : `Read and play the piano score for ${scoreInfo.titleEn} by ${seoIndex.composers[scoreInfo.composer]?.[0] || scoreInfo.composer} free in your browser on Opuslin.`;
       return buildMusicCompositionMeta({
         locale,
@@ -1182,7 +1328,10 @@ export async function resolveRouteSeo(
       ? zhText('关于谱林 Opuslin — 开放的古典钢琴数字图书馆', locale)
       : 'About Opuslin — Open Public Digital Library for Classical Piano';
     const description = chinese
-      ? zhText('谱林是一座开放、交互式、可听可翻页的公共古典钢琴数字图书馆。以 AGPLv3 开源，无需付费或广告，免费听全曲、跟谱看和声、用谱架自动翻页。', locale)
+      ? zhText(
+          '谱林是一座开放、交互式、可听可翻页的公共古典钢琴数字图书馆。以 AGPLv3 开源，无需付费或广告，免费听全曲、跟谱看和声、用谱架自动翻页。',
+          locale,
+        )
       : 'Opuslin is an open-source (AGPLv3), interactive public digital library for classical piano: listen to complete performances, follow synchronized scores and harmony, and practice free in your browser.';
     return {
       lang: locale,
@@ -1219,7 +1368,10 @@ export async function resolveRouteSeo(
       ? zhText('免费在线钢琴听音扒谱（音频转五线谱 / MIDI）| Opuslin', locale)
       : 'Free Browser Piano Audio-to-Score Transcription (AI Sheet Music & MIDI) | Opuslin';
     const description = chinese
-      ? zhText('直接在浏览器本地将钢琴录音或音频转为可排版五线谱、MusicXML 与 MIDI，无需上传音频到云端，内置神经转谱引擎。', locale)
+      ? zhText(
+          '直接在浏览器本地将钢琴录音或音频转为可排版五线谱、MusicXML 与 MIDI，无需上传音频到云端，内置神经转谱引擎。',
+          locale,
+        )
       : 'Transcribe piano audio recordings into printable sheet music, MusicXML, and MIDI directly on your device in the browser — free, private, and powered by on-device neural transcription on Opuslin.';
     return buildWebAppRouteMeta({
       locale,
@@ -1237,7 +1389,10 @@ export async function resolveRouteSeo(
       ? zhText('古典钢琴听音识曲 — 实时定位到具体乐谱小节 | Opuslin', locale)
       : 'Classical Piano Piece Identifier — Recognize Music to the Exact Bar | Opuslin';
     const description = chinese
-      ? zhText('通过麦克风或浏览器音频识别古典钢琴作品，不仅告诉你曲名和作曲家，更直接定位到乐谱中的具体小节并立即跟谱聆听。', locale)
+      ? zhText(
+          '通过麦克风或浏览器音频识别古典钢琴作品，不仅告诉你曲名和作曲家，更直接定位到乐谱中的具体小节并立即跟谱聆听。',
+          locale,
+        )
       : 'Identify classical piano pieces from your microphone or browser audio directly on your device — pinpoint the exact printed measure and jump straight into the synchronized score on Opuslin.';
     return buildWebAppRouteMeta({
       locale,
@@ -1251,7 +1406,9 @@ export async function resolveRouteSeo(
   }
 
   // Fallback
-  const fallbackTitle = chinese ? zhText('Opuslin 谱林 · 看见音乐', locale) : 'Opuslin · See the Music';
+  const fallbackTitle = chinese
+    ? zhText('Opuslin 谱林 · 看见音乐', locale)
+    : 'Opuslin · See the Music';
   return {
     lang: locale,
     ogLocale,
@@ -1282,20 +1439,76 @@ export function applySeoToHtml(html: string, meta: RouteSeoMeta): string {
   let out = html;
   out = replaceOnce(out, /<html\s+lang="[^"]*"/i, `<html lang="${escapeHtml(meta.lang)}"`);
   out = replaceOnce(out, /<title>[\s\S]*?<\/title>/i, `<title>${escTitle}</title>`);
-  out = replaceOnce(out, /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, `<meta name="robots" content="${robots}" />`);
-  out = replaceOnce(out, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escDesc}" />`);
-  out = replaceOnce(out, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escUrl}" />`);
-  out = replaceOnce(out, /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:type" content="${escapeHtml(meta.ogType)}" />`);
-  out = replaceOnce(out, /<meta\s+property="og:locale"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:locale" content="${escapeHtml(meta.ogLocale)}" />`);
-  out = replaceOnce(out, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escUrl}" />`);
-  out = replaceOnce(out, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escTitle}" />`);
-  out = replaceOnce(out, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escDesc}" />`);
-  out = replaceOnce(out, /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escImg}" />`);
-  out = replaceOnce(out, /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:alt" content="${escAlt}" />`);
-  out = replaceOnce(out, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escTitle}" />`);
-  out = replaceOnce(out, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escDesc}" />`);
-  out = replaceOnce(out, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escImg}" />`);
-  out = replaceOnce(out, /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image:alt" content="${escAlt}" />`);
+  out = replaceOnce(
+    out,
+    /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="robots" content="${robots}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="description" content="${escDesc}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+    `<link rel="canonical" href="${escUrl}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:type" content="${escapeHtml(meta.ogType)}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+property="og:locale"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:locale" content="${escapeHtml(meta.ogLocale)}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:url" content="${escUrl}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:title" content="${escTitle}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:description" content="${escDesc}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:image" content="${escImg}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:image:alt" content="${escAlt}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:title" content="${escTitle}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:description" content="${escDesc}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:image" content="${escImg}" />`,
+  );
+  out = replaceOnce(
+    out,
+    /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:image:alt" content="${escAlt}" />`,
+  );
 
   if (meta.ldJson) {
     out = replaceOnce(

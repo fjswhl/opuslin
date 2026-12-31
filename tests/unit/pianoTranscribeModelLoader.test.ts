@@ -44,22 +44,50 @@ function makeFakeM2stMeta(): M2STMeta {
 }
 
 const TEST_TRANSKUN_ASSETS = [
-  { key: 'bb', label: 'Transkun 声学主干', asset: { path: '/models/transkun_backbone.onnx', revision: '1' }, weight: 0.46 },
-  { key: 'sc', label: 'Transkun 区间解码器', asset: { path: '/models/transkun_scorer.onnx', revision: '1' }, weight: 0.02 },
-  { key: 'at', label: 'Transkun 力度/踏板头', asset: { path: '/models/transkun_attrs.onnx', revision: '1' }, weight: 0.04 },
+  {
+    key: 'bb',
+    label: 'Transkun 声学主干',
+    asset: { path: '/models/transkun_backbone.onnx', revision: '1' },
+    weight: 0.46,
+  },
+  {
+    key: 'sc',
+    label: 'Transkun 区间解码器',
+    asset: { path: '/models/transkun_scorer.onnx', revision: '1' },
+    weight: 0.02,
+  },
+  {
+    key: 'at',
+    label: 'Transkun 力度/踏板头',
+    asset: { path: '/models/transkun_attrs.onnx', revision: '1' },
+    weight: 0.04,
+  },
 ] as const;
 
 const TEST_M2ST_ASSETS = [
-  { key: 'me', label: 'M2ST 打谱编码器', asset: { path: '/models/m2st_encoder.onnx', revision: '1' }, weight: 0.24 },
-  { key: 'ms', label: 'M2ST 打谱解码器', asset: { path: '/models/m2st_step.onnx', revision: '1' }, weight: 0.24 },
+  {
+    key: 'me',
+    label: 'M2ST 打谱编码器',
+    asset: { path: '/models/m2st_encoder.onnx', revision: '1' },
+    weight: 0.24,
+  },
+  {
+    key: 'ms',
+    label: 'M2ST 打谱解码器',
+    asset: { path: '/models/m2st_step.onnx', revision: '1' },
+    weight: 0.24,
+  },
 ] as const;
 
 function createMockOrt() {
   const wasmBinary = new ArrayBuffer(16);
-  const create = vi.fn(async (bytes: Uint8Array) => ({
-    __bytesLen: bytes.byteLength,
-    run: vi.fn(),
-  }) as unknown as Ort.InferenceSession);
+  const create = vi.fn(
+    async (bytes: Uint8Array) =>
+      ({
+        __bytesLen: bytes.byteLength,
+        run: vi.fn(),
+      }) as unknown as Ort.InferenceSession,
+  );
 
   const ort = {
     env: {
@@ -79,7 +107,12 @@ function createMockOrt() {
 
 function createHarness(overrides: Partial<PianoModelLoaderDeps> = {}) {
   const { ort, create: ortCreate, wasmBinary } = createMockOrt();
-  const statuses: Array<{ phase: ModelStatusPhase; progress: number; message: string; adapter?: string }> = [];
+  const statuses: Array<{
+    phase: ModelStatusPhase;
+    progress: number;
+    message: string;
+    adapter?: string;
+  }> = [];
   const createSessionWithFallback = vi.fn(
     async (_ort: OrtModule, bytes: Uint8Array, preferWebGpu: boolean) => ({
       session: { __bytesLen: bytes.byteLength, run: vi.fn() } as unknown as Ort.InferenceSession,
@@ -118,7 +151,16 @@ function createHarness(overrides: Partial<PianoModelLoaderDeps> = {}) {
   };
 
   const loader = createPianoModelLoader(deps);
-  return { loader, deps, ort, ortCreate, wasmBinary, statuses, createSessionWithFallback, downloadBytes };
+  return {
+    loader,
+    deps,
+    ort,
+    ortCreate,
+    wasmBinary,
+    statuses,
+    createSessionWithFallback,
+    downloadBytes,
+  };
 }
 
 describe('createPianoModelLoader', () => {
@@ -201,9 +243,7 @@ describe('createPianoModelLoader', () => {
     for (const gate of gates.values()) gate.resolve(new Uint8Array(128));
     await p;
 
-    const loadingProgresses = statuses
-      .filter((s) => s.phase === 'loading')
-      .map((s) => s.progress);
+    const loadingProgresses = statuses.filter((s) => s.phase === 'loading').map((s) => s.progress);
     expect(loadingProgresses.length).toBeGreaterThan(3);
     for (let i = 1; i < loadingProgresses.length; i++) {
       expect(loadingProgresses[i]).toBeGreaterThanOrEqual(loadingProgresses[i - 1]);
@@ -244,7 +284,10 @@ describe('createPianoModelLoader', () => {
         });
         expect(ort.env.wasm.wasmBinary).toBe(wasmBinary);
         return {
-          session: { __bytesLen: bytes.byteLength, run: vi.fn() } as unknown as Ort.InferenceSession,
+          session: {
+            __bytesLen: bytes.byteLength,
+            run: vi.fn(),
+          } as unknown as Ort.InferenceSession,
           ep: (preferWebGpu ? 'WebGPU' : 'WASM') as 'WebGPU' | 'WASM',
         };
       },
@@ -405,10 +448,12 @@ describe('createPianoModelLoader', () => {
     let loaderRef!: ReturnType<typeof createPianoModelLoader>;
     const { ort } = createMockOrt();
     const origCreate = ort.InferenceSession.create;
-    ort.InferenceSession.create = vi.fn(async (bytes: Uint8Array, opts?: Ort.InferenceSession.SessionOptions) => {
-      stagedPeakBytes = Math.max(stagedPeakBytes, loaderRef.getRetainedBufferBytes());
-      return origCreate(bytes, opts);
-    }) as unknown as typeof Ort.InferenceSession.create;
+    ort.InferenceSession.create = vi.fn(
+      async (bytes: Uint8Array, opts?: Ort.InferenceSession.SessionOptions) => {
+        stagedPeakBytes = Math.max(stagedPeakBytes, loaderRef.getRetainedBufferBytes());
+        return origCreate(bytes, opts);
+      },
+    ) as unknown as typeof Ort.InferenceSession.create;
 
     loaderRef = createPianoModelLoader({
       initOrtRuntime: vi.fn(async () => ort),
@@ -419,7 +464,10 @@ describe('createPianoModelLoader', () => {
       createSessionWithFallback: vi.fn(async (_ort, bytes, preferWebGpu) => {
         stagedPeakBytes = Math.max(stagedPeakBytes, loaderRef.getRetainedBufferBytes());
         return {
-          session: { __bytesLen: bytes.byteLength, run: vi.fn() } as unknown as Ort.InferenceSession,
+          session: {
+            __bytesLen: bytes.byteLength,
+            run: vi.fn(),
+          } as unknown as Ort.InferenceSession,
           ep: (preferWebGpu ? 'WebGPU' : 'WASM') as 'WebGPU' | 'WASM',
         };
       }),
@@ -457,7 +505,10 @@ describe('pianoTranscribe.worker staged message lifecycle', () => {
   });
 
   async function bootWorker(opts: {
-    downloadBytes: (url: string, onProgress?: (loaded: number, total: number) => void) => Promise<Uint8Array>;
+    downloadBytes: (
+      url: string,
+      onProgress?: (loaded: number, total: number) => void,
+    ) => Promise<Uint8Array>;
   }) {
     const posted: Array<Record<string, unknown>> = [];
     const fakeSelf: {

@@ -135,9 +135,7 @@ describe('StudioGrandPianoPlayer.loadHallIr commit-after-success', () => {
     expect(player.activeHallId).toBe('musikverein');
 
     const okBuffer = new ArrayBuffer(16);
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(okBuffer, { status: 200 }),
-    );
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(okBuffer, { status: 200 }));
     await expect(player.loadHallIr('french_salon')).resolves.toMatchObject({ id: 'french_salon' });
     expect(player.activeHallId).toBe('french_salon');
   });
@@ -241,7 +239,11 @@ describe('useStudioStore audio recovery, hall rollback, and preference writes', 
 
     await useStudioStore.getState().retryTimbre();
     expect(loadSpy).toHaveBeenCalledTimes(2);
-    expect(loadSpy).toHaveBeenLastCalledWith('finalencore_g275', expect.any(Function), expect.any(Function));
+    expect(loadSpy).toHaveBeenLastCalledWith(
+      'finalencore_g275',
+      expect.any(Function),
+      expect.any(Function),
+    );
     expect(useStudioStore.getState().activeTimbreId).toBe('finalencore_g275');
     expect(useStudioStore.getState().lastWorkingTimbreId).toBe('finalencore_g275');
     expect(useStudioStore.getState().failedTimbreId).toBeNull();

@@ -262,7 +262,8 @@ function emitSegment(
     ended?: boolean;
   },
 ) {
-  const frames = opts.frames ?? Math.max(1024, Math.round((opts.endSongSec - opts.startSongSec) * 48000));
+  const frames =
+    opts.frames ?? Math.max(1024, Math.round((opts.endSongSec - opts.startSongSec) * 48000));
   const internal = player as unknown as {
     handleWorkerSegment: (msg: {
       generation: number;
@@ -386,7 +387,7 @@ describe('playbackContext & unlockPlayback gesture priming', () => {
 
   it('still primes MediaSession keepalive even if AudioContext construction throws, and replaces closed contexts', () => {
     const primeSpy = vi.spyOn(mediaSession, 'prime').mockImplementation(() => {});
-    vi.stubGlobal('AudioContext', function ThrowingAudioContext() {
+    vi.stubGlobal('AudioContext', function throwingAudioContext() {
       throw new Error('NotAllowedError');
     });
 
@@ -469,8 +470,18 @@ describe('StudioGrandPianoPlayer lifecycle notifications & seamless seek', () =>
     await vi.advanceTimersByTimeAsync(0);
 
     expect(events.map((e) => e.event)).toEqual(['seek', 'play']);
-    expect(events[0]).toMatchObject({ event: 'seek', isPlaying: true, currentTime: 24, duration: 60 });
-    expect(events[1]).toMatchObject({ event: 'play', isPlaying: true, currentTime: 24, duration: 60 });
+    expect(events[0]).toMatchObject({
+      event: 'seek',
+      isPlaying: true,
+      currentTime: 24,
+      duration: 60,
+    });
+    expect(events[1]).toMatchObject({
+      event: 'play',
+      isPlaying: true,
+      currentTime: 24,
+      duration: 60,
+    });
 
     // Deliver segment 0 at t=24 and advance audio clock by 2.5s
     const playMsg = worker.messages.filter((m) => m.type === 'play').at(-1)!;
@@ -515,7 +526,12 @@ describe('StudioGrandPianoPlayer lifecycle notifications & seamless seek', () =>
     expect(player.isPlaying).toBe(false);
     expect(player.getCurrentTime()).toBe(0);
     expect(events.map((e) => e.event)).toEqual(['end']);
-    expect(events[0]).toMatchObject({ event: 'end', reason: 'ended', isPlaying: false, currentTime: 0 });
+    expect(events[0]).toMatchObject({
+      event: 'end',
+      reason: 'ended',
+      isPlaying: false,
+      currentTime: 0,
+    });
     expect(onEnd).toHaveBeenCalledTimes(1);
     expect(onScoreEnd).toHaveBeenCalledTimes(1);
 
@@ -699,14 +715,9 @@ describe('StudioGrandPianoPlayer iOS interrupted / suspended / closed AudioConte
 
     // Unexpected closed state clears stale context and lets next play() allocate a fresh one
     const replacementCtx = new MockAudioContext('running');
-    vi.stubGlobal(
-      'AudioContext',
-      class {
-        constructor() {
-          return replacementCtx;
-        }
-      },
-    );
+    vi.stubGlobal('AudioContext', function replacementAudioContext() {
+      return replacementCtx;
+    });
     ctx.state = 'running';
     await player.play(5);
     events.length = 0;
@@ -714,7 +725,11 @@ describe('StudioGrandPianoPlayer iOS interrupted / suspended / closed AudioConte
 
     expect(player.isPlaying).toBe(false);
     expect(ctx.listenerCount('statechange')).toBe(0);
-    expect(events.at(-1)).toMatchObject({ event: 'interrupted', reason: 'system', isPlaying: false });
+    expect(events.at(-1)).toMatchObject({
+      event: 'interrupted',
+      reason: 'system',
+      isPlaying: false,
+    });
 
     await player.play(5);
     expect(player.isPlaying).toBe(true);
@@ -829,7 +844,13 @@ describe('StudioGrandPianoPlayer background / lock-screen playback resilience', 
       hallConvolver: ConvolverNode | null;
       previewOutput: GainNode | null;
       previewConnected: boolean;
-      preview: Array<{ min: number; max: number; root: number; offset: number; buffer: AudioBuffer }>;
+      preview: Array<{
+        min: number;
+        max: number;
+        root: number;
+        offset: number;
+        buffer: AudioBuffer;
+      }>;
       activeEngine: 'sf2' | 'preview';
       ready: boolean;
     };

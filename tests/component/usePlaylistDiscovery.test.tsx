@@ -152,9 +152,9 @@ describe('usePlaylistDiscovery hooks', () => {
 
     // Retry reuses the failed playlist ID and shuffle option
     clearPlaylistClientCache();
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      jsonResponse({ ...sampleDetail, id: 'failing-playlist' }),
-    ) as typeof fetch;
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ ...sampleDetail, id: 'failing-playlist' })) as typeof fetch;
     await act(async () => {
       await errResult.current.retryPlaylist();
     });
@@ -170,7 +170,9 @@ describe('usePlaylistDiscovery hooks', () => {
 
     // HTTP 404 returns null from fetchCuratedPlaylist -> typed not_found error
     clearPlaylistClientCache();
-    globalThis.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 404 })) as typeof fetch;
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 404 })) as typeof fetch;
     const onNotFoundError = vi.fn();
     const { result: notFoundResult } = renderHook(() =>
       useCuratedPlaylistStarter(openScore, { onError: onNotFoundError }),
@@ -251,9 +253,7 @@ describe('usePlaylistDiscovery hooks', () => {
     const onStart = vi.fn();
     const onError = vi.fn();
 
-    const { result } = renderHook(() =>
-      useRandomLibraryStarter(openScore, { onStart, onError }),
-    );
+    const { result } = renderHook(() => useRandomLibraryStarter(openScore, { onStart, onError }));
 
     await act(async () => {
       await result.current.startRandomLibrary();
@@ -309,16 +309,20 @@ describe('usePlaylistDiscovery hooks', () => {
     };
 
     // 1. Runtime payload validation rejects malformed/wrong-shape payloads
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      jsonResponse({ items: [{ id: 'not-a-playlist' }], total: 1 }),
-    ) as typeof fetch;
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ items: [{ id: 'not-a-playlist' }], total: 1 }),
+      ) as typeof fetch;
     await expect(fetchCuratedPlaylists({ featured: true })).rejects.toThrow(
       'Invalid playlists payload',
     );
 
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      jsonResponse({ id: 'missing-tracks', title: 'Broken', category: 'mood', covers: [] }),
-    ) as typeof fetch;
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ id: 'missing-tracks', title: 'Broken', category: 'mood', covers: [] }),
+      ) as typeof fetch;
     await expect(fetchCuratedPlaylist('missing-tracks')).rejects.toThrow(
       'Invalid playlist detail payload',
     );

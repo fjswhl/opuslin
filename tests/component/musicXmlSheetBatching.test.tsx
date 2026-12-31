@@ -28,12 +28,7 @@ function makeRect(x: number, y: number, width: number, height: number): DOMRect 
   } as DOMRect;
 }
 
-function attachBox(
-  el: Element,
-  box: DOMRect,
-  log?: string[],
-  label?: string,
-) {
+function attachBox(el: Element, box: DOMRect, log?: string[], label?: string) {
   Object.defineProperty(el, 'getBBox', {
     configurable: true,
     value: () => {
@@ -95,7 +90,10 @@ describe('musicXmlSheet SVG read/write batching', () => {
     separateGraceClefs(svg);
 
     const firstWriteIdx = log.findIndex((entry) => entry.startsWith('write:'));
-    const lastReadIdx = log.reduce((acc, entry, idx) => (entry.startsWith('read:') ? idx : acc), -1);
+    const lastReadIdx = log.reduce(
+      (acc, entry, idx) => (entry.startsWith('read:') ? idx : acc),
+      -1,
+    );
     expect(firstWriteIdx).toBeGreaterThan(0);
     expect(lastReadIdx).toBeLessThan(firstWriteIdx);
 
@@ -162,7 +160,10 @@ describe('musicXmlSheet SVG read/write batching', () => {
     const shifts = fitBarsOnPage(svg, [0, 1], 10);
 
     const firstWriteIdx = log.findIndex((entry) => entry.startsWith('write:'));
-    const lastReadIdx = log.reduce((acc, entry, idx) => (entry.startsWith('read:') ? idx : acc), -1);
+    const lastReadIdx = log.reduce(
+      (acc, entry, idx) => (entry.startsWith('read:') ? idx : acc),
+      -1,
+    );
     expect(firstWriteIdx).toBeGreaterThan(0);
     expect(lastReadIdx).toBeLessThan(firstWriteIdx);
 
@@ -173,7 +174,9 @@ describe('musicXmlSheet SVG read/write batching', () => {
     const scale0 = (limit0 - left0) / (right0 - left0);
     const offset0 = left0 * (1 - scale0);
     expect(bar0.sn1.getAttribute('transform')).toBe(`translate(${offset0},0) scale(${scale0},1)`);
-    expect(bar0.sn2.getAttribute('transform')).toBe(`translate(${offset0},0) scale(${scale0},1) translate(3,0)`);
+    expect(bar0.sn2.getAttribute('transform')).toBe(
+      `translate(${offset0},0) scale(${scale0},1) translate(3,0)`,
+    );
 
     // Verify bar 1 also transformed
     const left1 = 260;
@@ -222,7 +225,9 @@ describe('musicXmlSheet SVG read/write batching', () => {
           configurable: true,
           value: () => {
             if (readCount === 0) {
-              attachedGroupCountAtFirstRead = svg.querySelectorAll(':scope > g[data-row-ink]').length;
+              attachedGroupCountAtFirstRead = svg.querySelectorAll(
+                ':scope > g[data-row-ink]',
+              ).length;
               bassAttrCountAtFirstRead = svg.querySelectorAll('.osmd-staffline[data-bass]').length;
             }
             readCount++;

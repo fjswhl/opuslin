@@ -2,11 +2,7 @@ import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
 import { accountApi } from '../../worker/accounts';
 import type { AccountEnv } from '../../worker/auth';
-import {
-  createAccountD1,
-  createClerkTokenFactory,
-  createMemoryR2,
-} from '../helpers/cloudflare';
+import { createAccountD1, createClerkTokenFactory, createMemoryR2 } from '../helpers/cloudflare';
 import { makeMinimalMidi } from '../helpers/musicFixtures';
 
 const APP_ORIGIN = 'https://opuslin.uk';
@@ -147,7 +143,12 @@ describe('worker & library latency benchmark (configurable D1/R2 mock delay)', (
       const tUsageBefore = performance.now();
       await sleep(D1_DELAY_MS);
       for (let row = 0; row < 8; row++) {
-        await Promise.all([sleep(R2_DELAY_MS), sleep(R2_DELAY_MS), sleep(R2_DELAY_MS), sleep(R2_DELAY_MS)]);
+        await Promise.all([
+          sleep(R2_DELAY_MS),
+          sleep(R2_DELAY_MS),
+          sleep(R2_DELAY_MS),
+          sleep(R2_DELAY_MS),
+        ]);
         await sleep(D1_DELAY_MS);
       }
       await sleep(D1_DELAY_MS);
@@ -191,7 +192,9 @@ describe('worker & library latency benchmark (configurable D1/R2 mock delay)', (
       );
       expect(listBeforeRes.status).toBe(200);
       const usageSeqRes = await accountApi(
-        new Request(`${APP_ORIGIN}/api/library/usage`, { headers: { Authorization: `Bearer ${token}` } }),
+        new Request(`${APP_ORIGIN}/api/library/usage`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
         env2,
       );
       expect(usageSeqRes.status).toBe(200);
@@ -201,11 +204,15 @@ describe('worker & library latency benchmark (configurable D1/R2 mock delay)', (
       const tRefreshAfter = performance.now();
       const [listParRes, usageParRes] = await Promise.all([
         accountApi(
-          new Request(`${APP_ORIGIN}/api/library`, { headers: { Authorization: `Bearer ${token}` } }),
+          new Request(`${APP_ORIGIN}/api/library`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
           env2,
         ),
         accountApi(
-          new Request(`${APP_ORIGIN}/api/library/usage`, { headers: { Authorization: `Bearer ${token}` } }),
+          new Request(`${APP_ORIGIN}/api/library/usage`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
           env2,
         ),
       ]);

@@ -7,7 +7,8 @@ import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
 import { trackShareCreated } from '../../lib/analytics';
 
-const formatClock = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const formatClock = (s: number) =>
+  Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 export interface SharePopoverProps {
   title: string;
@@ -31,7 +32,10 @@ export function SharePopover({
   const [includeKey, setIncludeKey] = useState(true);
   const [copied, setCopied] = useState<'yes' | 'manual'>();
   const link = useRef<HTMLInputElement>(null);
-  const url = buildUrl({ time: includeTime ? at : undefined, includeKey: Boolean(keyOptionLabel && includeKey) });
+  const url = buildUrl({
+    time: includeTime ? at : undefined,
+    includeKey: Boolean(keyOptionLabel && includeKey),
+  });
 
   async function copy() {
     try {
@@ -81,8 +85,9 @@ export function SharePopover({
             </Popover.Close>
           </div>
           {subtitle && <small>{subtitle}</small>}
-          <label>
+          <label htmlFor="shareIncludeTime">
             <Checkbox
+              id="shareIncludeTime"
               checked={includeTime}
               onChange={(next) => {
                 setIncludeTime(next);
@@ -92,8 +97,9 @@ export function SharePopover({
             <span>{t('从 {0} 开始', formatClock(at))}</span>
           </label>
           {keyOptionLabel && (
-            <label>
+            <label htmlFor="shareIncludeKey">
               <Checkbox
+                id="shareIncludeKey"
                 checked={includeKey}
                 onChange={(next) => {
                   setIncludeKey(next);

@@ -88,7 +88,10 @@ export function clearPrecompiledCatalogCache(): void {
   }
 }
 
-export function peekPrecompiledSheet(url: string | undefined, compact: boolean): string[] | undefined {
+export function peekPrecompiledSheet(
+  url: string | undefined,
+  compact: boolean,
+): string[] | undefined {
   const file = extractCatalogFile(url);
   if (!file) return undefined;
   return getLru(sheetCache.lru, `${file.hash}:${compact ? 'compact' : 'wide'}`);
@@ -193,7 +196,8 @@ function validateSheetPack(
 ): string[] | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const pack = raw as Partial<PrecompiledSheetPack>;
-  const expectedVersion = format === 'xml' ? PRECOMPILED_XML_SHEET_VERSION : PRECOMPILED_SHEET_VERSION;
+  const expectedVersion =
+    format === 'xml' ? PRECOMPILED_XML_SHEET_VERSION : PRECOMPILED_SHEET_VERSION;
   if (pack.v !== expectedVersion || pack.hash !== hash) return undefined;
   if (format === 'xml') {
     if (pack.kind !== kind || pack.format !== 'xml') return undefined;
@@ -246,7 +250,8 @@ function fetchCachedPack<T>(
   validate: (raw: unknown) => T | undefined,
   signal?: AbortSignal,
 ): Promise<T | undefined> {
-  if (signal?.aborted) return Promise.reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+  if (signal?.aborted)
+    return Promise.reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
   const cached = getLru(cache.lru, cacheKey);
   if (cached) return Promise.resolve(cached);
   if (cache.missing.has(cacheKey)) return Promise.resolve(undefined);
@@ -280,7 +285,8 @@ export function fetchPrecompiledSheet(
   compact: boolean,
   signal?: AbortSignal,
 ): Promise<string[] | undefined> {
-  if (signal?.aborted) return Promise.reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+  if (signal?.aborted)
+    return Promise.reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
   const file = extractCatalogFile(url);
   if (!file || typeof fetch === 'undefined') {
     return Promise.resolve(undefined);
@@ -312,16 +318,24 @@ export function fetchPrecompiledSheet(
 }
 
 export function precompiledSheetLoader(url: string, fallback: SheetLoader): SheetLoader {
-  return sheetLayouts(async (compact) => (await fetchPrecompiledSheet(url, compact)) ?? fallback(compact));
+  return sheetLayouts(
+    async (compact) => (await fetchPrecompiledSheet(url, compact)) ?? fallback(compact),
+  );
 }
 
 export function fetchPrecompiledPlayback(
   url: string,
   signal?: AbortSignal,
 ): Promise<PrecompiledPlaybackPack | undefined> {
-  if (signal?.aborted) return Promise.reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+  if (signal?.aborted)
+    return Promise.reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
   const file = extractCatalogFile(url);
-  if (!file || file.format !== 'ly' || typeof DecompressionStream === 'undefined' || typeof fetch === 'undefined') {
+  if (
+    !file ||
+    file.format !== 'ly' ||
+    typeof DecompressionStream === 'undefined' ||
+    typeof fetch === 'undefined'
+  ) {
     return Promise.resolve(undefined);
   }
   return fetchCachedPack(

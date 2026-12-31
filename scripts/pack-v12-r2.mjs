@@ -26,13 +26,17 @@ export function validateOrv12Binary(bytes) {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, 16);
   const magic = dv.getUint32(0, true);
   if (magic !== MAGIC_ORV12) {
-    throw new Error(`Expected OR12 magic 0x${MAGIC_ORV12.toString(16)}, got 0x${magic.toString(16)}`);
+    throw new Error(
+      `Expected OR12 magic 0x${MAGIC_ORV12.toString(16)}, got 0x${magic.toString(16)}`,
+    );
   }
   const formatVersion = dv.getUint32(4, true);
   const headerLen = dv.getUint32(8, true);
   const dataOffset = dv.getUint32(12, true);
   if (formatVersion !== 1 || 16 + headerLen > dataOffset || dataOffset > bytes.byteLength) {
-    throw new Error(`Invalid OR12 header layout (ver=${formatVersion}, headerLen=${headerLen}, dataOffset=${dataOffset})`);
+    throw new Error(
+      `Invalid OR12 header layout (ver=${formatVersion}, headerLen=${headerLen}, dataOffset=${dataOffset})`,
+    );
   }
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(16, 16 + headerLen)));
   if (header?.config?.version !== 12) {
@@ -123,7 +127,8 @@ function parseCliArgs(argv) {
     const a = argv[i];
     if (a === '--input' || a === '-i') opts.inputPath = argv[++i] ?? '';
     else if (a === '--out' || a === '-o') opts.outDir = argv[++i] ?? opts.outDir;
-    else if (a === '--chunk-mib') opts.chunkSize = Math.max(1024 * 1024, Math.round(Number(argv[++i]) * 1024 * 1024));
+    else if (a === '--chunk-mib')
+      opts.chunkSize = Math.max(1024 * 1024, Math.round(Number(argv[++i]) * 1024 * 1024));
     else if (a === '--chunk-bytes') opts.chunkSize = Math.max(1024 * 1024, Number(argv[++i]));
     else if (a === '--stride') opts.stride = Math.max(1, Number(argv[++i]));
     else if (a === '--write-manifest') opts.writeManifest = true;
@@ -136,7 +141,9 @@ function parseCliArgs(argv) {
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const opts = parseCliArgs(process.argv.slice(2));
   if (!opts.inputPath) {
-    console.error('Usage: node scripts/pack-v12-r2.mjs --input <rubato_v12_wg.bin> [--chunk-mib 4] [--write-manifest] [--dry-run]');
+    console.error(
+      'Usage: node scripts/pack-v12-r2.mjs --input <rubato_v12_wg.bin> [--chunk-mib 4] [--write-manifest] [--dry-run]',
+    );
     process.exit(2);
   }
   const res = await packOrv12Binary(opts);

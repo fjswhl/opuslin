@@ -19,10 +19,7 @@ export class AssetDownloadError extends LocalizedError {
   readonly status?: number;
   readonly offline: boolean;
 
-  constructor(
-    key: MessageKey,
-    options?: { status?: number; offline?: boolean },
-  ) {
+  constructor(key: MessageKey, options?: { status?: number; offline?: boolean }) {
     super(key);
     this.status = options?.status;
     this.offline = Boolean(options?.offline);
@@ -37,7 +34,9 @@ export interface PruneAssetPacksOptions {
 
 // Keep the chunk hashes in their own build-versioned module. Only clients
 // using a soundfont or model need the list, and an open tab keeps its release.
-const manifests = import.meta.glob<Record<string, Pack>>('/public/packs/manifest.json', { import: 'default' });
+const manifests = import.meta.glob<Record<string, Pack>>('/public/packs/manifest.json', {
+  import: 'default',
+});
 const loadManifest = Object.values(manifests)[0];
 export const ortWasmPath = '/ort/ort-wasm-simd-threaded.jsep.wasm';
 const defaultPaths = [sources.abbey.path];
@@ -78,7 +77,12 @@ function diskCache(): Promise<Cache | undefined> {
     cachePromise = undefined;
     storageCooldownUntil = 0;
   }
-  return cachePromise ??= Promise.resolve().then(() => caches.open(ASSET_PACK_CACHE_NAME)).catch(() => undefined);
+  if (!cachePromise) {
+    cachePromise = Promise.resolve()
+      .then(() => caches.open(ASSET_PACK_CACHE_NAME))
+      .catch(() => undefined);
+  }
+  return cachePromise;
 }
 
 function isQuotaExceededError(err: unknown): boolean {
@@ -190,9 +194,13 @@ export async function pruneSupersededAssetPacks(options?: PruneAssetPacksOptions
         } catch {
           continue;
         }
-        const isSupersededPack = Boolean(packs && pathname.startsWith('/packs/') && !packs.has(pathname));
+        const isSupersededPack = Boolean(
+          packs && pathname.startsWith('/packs/') && !packs.has(pathname),
+        );
         const isSupersededPerf = Boolean(
-          performancePacks && pathname.startsWith('/performance-packs/') && !performancePacks.has(pathname),
+          performancePacks &&
+            pathname.startsWith('/performance-packs/') &&
+            !performancePacks.has(pathname),
         );
         if (!isSupersededPack && !isSupersededPerf) continue;
 
@@ -297,7 +305,14 @@ async function evictOldestAssetPackEntries(cache: Cache, excludeUrl: string): Pr
 const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
 function isRetryableHttpStatus(status: number): boolean {
-  return status === 408 || status === 500 || status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 525);
+  return (
+    status === 408 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    (status >= 520 && status <= 525)
+  );
 }
 
 function sleepMs(ms: number): Promise<void> {
@@ -347,7 +362,10 @@ function notifyPartProgress(url: string, loadedBytes: number, totalBytes: number
   }
 }
 
-async function readResponseBytes(response: Response, url?: string): Promise<Uint8Array<ArrayBuffer>> {
+async function readResponseBytes(
+  response: Response,
+  url?: string,
+): Promise<Uint8Array<ArrayBuffer>> {
   const hasListeners = Boolean(url && (partProgressListeners.get(url)?.size ?? 0) > 0);
   if (!hasListeners || !response.body || typeof response.body.getReader !== 'function') {
     return new Uint8Array(await response.arrayBuffer());
@@ -393,16 +411,25 @@ function validatePackResponse(response: Response): void {
   if (response.status === 429) {
     throw new AssetDownloadError('操作过于频繁，请在一分钟后重试。', { status: 429 });
   }
-  if (!response.ok || response.status !== 200 || isHtmlContentType(response.headers.get('content-type'))) {
-    throw new LocalizedError("下载分块失败");
+  if (
+    !response.ok ||
+    response.status !== 200 ||
+    isHtmlContentType(response.headers.get('content-type'))
+  ) {
+    throw new LocalizedError('下载分块失败');
   }
 }
 
-async function verified(response: Response, digest: string, url?: string): Promise<Uint8Array<ArrayBuffer>> {
+async function verified(
+  response: Response,
+  digest: string,
+  url?: string,
+): Promise<Uint8Array<ArrayBuffer>> {
   validatePackResponse(response);
   const bytes = await readResponseBytes(response, url);
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  if (!hash.every((v, i) => v === parseInt(digest.slice(i * 2, i * 2 + 2), 16))) throw new LocalizedError("资源分块校验失败");
+  if (!hash.every((v, i) => v === parseInt(digest.slice(i * 2, i * 2 + 2), 16)))
+    throw new LocalizedError('资源分块校验失败');
   return bytes;
 }
 
@@ -411,7 +438,11 @@ async function readCachedPart(response: Response): Promise<Uint8Array<ArrayBuffe
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function putPackWithRetry(cache: Cache, url: string, bytes: Uint8Array<ArrayBuffer>): Promise<boolean> {
+async function putPackWithRetry(
+  cache: Cache,
+  url: string,
+  bytes: Uint8Array<ArrayBuffer>,
+): Promise<boolean> {
   try {
     await cache.put(url, makePackResponse(bytes));
     storageCooldownUntil = 0;
@@ -463,7 +494,7 @@ async function fetchAndVerifyPart(
           throw error;
         }
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-          throw new AssetDownloadError("离线所需资源尚未下载完整，请联网继续。", { offline: true });
+          throw new AssetDownloadError('离线所需资源尚未下载完整，请联网继续。', { offline: true });
         }
         if (attempt < NETWORK_RETRY_DELAYS_MS.length) {
           await sleepMs(NETWORK_RETRY_DELAYS_MS[attempt]);
@@ -486,8 +517,11 @@ async function readPart(
   if (!bypassCache) {
     const hit = await cache?.match(url).catch(() => undefined);
     if (hit) {
-      try { return { bytes: await readCachedPart(hit), fromCache: true }; }
-      catch { await cache?.delete(url).catch(() => {}); }
+      try {
+        return { bytes: await readCachedPart(hit), fromCache: true };
+      } catch {
+        await cache?.delete(url).catch(() => {});
+      }
     }
   }
   const bytes = await fetchAndVerifyPart(url, digest, background, canWriteCache);
@@ -503,9 +537,10 @@ function part(path: string, digest: string, background: boolean) {
   if (pending) return pending;
   const read = () => readPart(url, digest, background);
   // Another tab may already be filling this content-addressed cache entry.
-  const download = typeof navigator !== 'undefined' && navigator.locks
-    ? navigator.locks.request('pianora:' + url, read).then(bytes => bytes)
-    : read();
+  const download =
+    typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('pianora:' + url, read).then((bytes) => bytes)
+      : read();
   const promise = download.finally(() => jobs.delete(url));
   jobs.set(url, promise);
   return promise;
@@ -515,13 +550,14 @@ function refetchPart(path: string, digest: string, background: boolean): Promise
   const url = partUrl(path, digest);
   const read = () => readPart(url, digest, background, true);
   return typeof navigator !== 'undefined' && navigator.locks
-    ? navigator.locks.request('pianora:' + url, read).then(bytes => bytes)
+    ? navigator.locks.request('pianora:' + url, read).then((bytes) => bytes)
     : read();
 }
 
 export async function packedAsset(url: string) {
   scheduleIdleAssetPackPrune();
-  if (!loadManifest || !globalThis.crypto?.subtle || typeof DecompressionStream === 'undefined') return;
+  if (!loadManifest || !globalThis.crypto?.subtle || typeof DecompressionStream === 'undefined')
+    return;
   const request = new URL(url, currentOrigin());
   // Builds without packs and stale tabs can still use the original release URL.
   const packs = await loadManifest().catch(() => undefined);
@@ -572,7 +608,8 @@ export async function getCachedAssetUrls(urls: readonly string[]): Promise<Set<s
 
 function assetGroupForPath(path: string): 'rubato' | 'soundfont' | 'lilypond' | null {
   const lower = path.toLowerCase();
-  if (lower.includes('soundfont') || lower.endsWith('.sf2') || lower.endsWith('.sf3')) return 'soundfont';
+  if (lower.includes('soundfont') || lower.endsWith('.sf2') || lower.endsWith('.sf3'))
+    return 'soundfont';
   if (lower.includes('rubato')) return 'rubato';
   if (lower.includes('lilypond')) return 'lilypond';
   return null;
@@ -590,7 +627,7 @@ async function decompressChunk(
   });
   const stream = source.pipeThrough(new DecompressionStream('gzip'));
   const raw = new Uint8Array(await new Response(stream).arrayBuffer());
-  if (raw.length !== expectedLength) throw new LocalizedError("资源分块长度不匹配");
+  if (raw.length !== expectedLength) throw new LocalizedError('资源分块长度不匹配');
   return raw;
 }
 
@@ -725,7 +762,8 @@ export async function unpackAsset(
       }
     }
     try {
-      const hwConcurrency = (typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 0) || 4;
+      const hwConcurrency =
+        (typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 0) || 4;
       const workers = Math.min(pack.parts.length, Math.max(2, Math.min(6, hwConcurrency)));
       await Promise.all(Array.from({ length: workers }, () => read()));
       if (group) {
@@ -746,7 +784,9 @@ export async function unpackAsset(
         });
       }
       throw err;
-    } finally { failed = true; }
+    } finally {
+      failed = true;
+    }
     return output;
   } finally {
     activeReads--;
@@ -773,30 +813,51 @@ export async function warmPerformanceAssets() {
   let index = 0;
   let initialized = false;
   let failures = 0;
-  const queue = defaultPaths.flatMap(path => (packs[path]?.parts ?? []).map(digest => ({ path, digest })));
-  const eligible = () => !disposed && Date.now() >= storageCooldownUntil && failures < 3 && !!globalThis.crypto?.subtle && typeof DecompressionStream !== 'undefined' && document.visibilityState === 'visible' && navigator.onLine &&
-    !connection?.saveData && !['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '') &&
+  const queue = defaultPaths.flatMap((path) =>
+    (packs[path]?.parts ?? []).map((digest) => ({ path, digest })),
+  );
+  const eligible = () =>
+    !disposed &&
+    Date.now() >= storageCooldownUntil &&
+    failures < 3 &&
+    !!globalThis.crypto?.subtle &&
+    typeof DecompressionStream !== 'undefined' &&
+    document.visibilityState === 'visible' &&
+    navigator.onLine &&
+    !connection?.saveData &&
+    !['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '') &&
     connection?.type !== 'cellular' &&
     // Some mobile browsers report a cellular link as effectiveType "4g" even on Wi-Fi.
     // Only speculate on touch devices when the browser identifies an unmetered link.
-    (!matchMedia('(pointer: coarse)').matches || ['wifi','ethernet'].includes(connection?.type ?? ''));
+    (!matchMedia('(pointer: coarse)').matches ||
+      ['wifi', 'ethernet'].includes(connection?.type ?? ''));
   function schedule(delay = 250) {
     clearTimeout(timer);
     if (idle) window.cancelIdleCallback(idle);
     if (running || !eligible() || index >= queue.length) return;
     timer = window.setTimeout(() => {
-      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(() => { idle = 0; void warm(); });
+      if ('requestIdleCallback' in window)
+        idle = window.requestIdleCallback(() => {
+          idle = 0;
+          void warm();
+        });
       else void warm();
     }, delay);
   }
   async function warm() {
     if (!eligible()) return;
-    if (activeReads) { schedule(750); return; }
+    if (activeReads) {
+      schedule(750);
+      return;
+    }
     running = true;
     let retry = false;
     try {
       const cache = await diskCache();
-      if (!cache) { index = queue.length; return; }
+      if (!cache) {
+        index = queue.length;
+        return;
+      }
       if (!initialized) {
         initialized = true;
         await pruneSupersededAssetPacks();
@@ -815,8 +876,10 @@ export async function warmPerformanceAssets() {
       if (!(await cache.keys(partUrl(path, digest))).length) await part(path, digest, true);
       index++;
       failures = 0;
-    } catch { failures++; retry = true; }
-    finally {
+    } catch {
+      failures++;
+      retry = true;
+    } finally {
       running = false;
       schedule(retry ? 30000 : 50);
     }

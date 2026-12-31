@@ -93,13 +93,17 @@ export function createDefaultFilmNewtWeights(): FilmNewtWeights {
   };
 
   // Band 0 (40–220 Hz): Warm copper-wound bass saturation (even 2nd + smooth 3rd harmonic)
-  const lut0 = buildLut((x) => 1.04 * Math.tanh(0.88 * x) + 0.14 * (x * x) / (1.0 + 0.75 * x * x));
+  const lut0 = buildLut(
+    (x) => 1.04 * Math.tanh(0.88 * x) + (0.14 * (x * x)) / (1.0 + 0.75 * x * x),
+  );
   // Band 1 (220–900 Hz): Velvety Steinway spruce singing bloom
-  const lut1 = buildLut((x) => 1.03 * Math.tanh(0.80 * x) + 0.12 * (x * x) / (1.0 + 0.90 * x * x));
+  const lut1 = buildLut((x) => 1.03 * Math.tanh(0.8 * x) + (0.12 * (x * x)) / (1.0 + 0.9 * x * x));
   // Band 2 (0.9–3.2 kHz): Soft symmetric hammer-felt compression + vocal projection
-  const lut2 = buildLut((x) => 1.12 * Math.tanh(0.92 * x) + 0.06 * (x * x) / (1.0 + 1.1 * x * x));
+  const lut2 = buildLut((x) => 1.12 * Math.tanh(0.92 * x) + (0.06 * (x * x)) / (1.0 + 1.1 * x * x));
   // Band 3 (3.2–9 kHz): Crisp asymmetric concert-wire transient sheen (gated 0–50 ms!)
-  const lut3 = buildLut((x) => 0.95 * Math.tanh(1.18 * x) + 0.22 * (x * x) / (1.0 + 0.85 * x * x));
+  const lut3 = buildLut(
+    (x) => 0.95 * Math.tanh(1.18 * x) + (0.22 * (x * x)) / (1.0 + 0.85 * x * x),
+  );
 
   // Hand-calibrated FiLM MLP (6 -> 16 -> 16) mapping
   // c = [v_bass, v_mid, v_upper, v_treble, pedal, uc] -> [gamma0..3, beta0..3, mix0..3, tiltDb0..3]
@@ -158,7 +162,7 @@ export function createDefaultFilmNewtWeights(): FilmNewtWeights {
   }
 
   // Output 8..11: mix[b] = 0.85 * sigmoid(o[8+b]) -> ~0.04 at pp, ~0.18 at mf, ~0.48 at fff
-  const mixBias = [-1.45, -1.55, -1.35, -1.10];
+  const mixBias = [-1.45, -1.55, -1.35, -1.1];
   for (let b = 0; b < 4; b++) {
     b2[8 + b] = mixBias[b];
     w2[(8 + b) * MLP_HID + b] = 1.05;
@@ -186,11 +190,11 @@ export function createDefaultFilmNewtWeights(): FilmNewtWeights {
   w2[14 * MLP_HID + 2] = 0.28;
   w2[14 * MLP_HID + 6] = 0.24;
   w2[14 * MLP_HID + 11] = -0.32;
-  w2[14 * MLP_HID + 10] = -0.20;
+  w2[14 * MLP_HID + 10] = -0.2;
 
   b2[15] = 0.05;
   w2[15 * MLP_HID + 3] = 0.26;
-  w2[15 * MLP_HID + 7] = 0.30;
+  w2[15 * MLP_HID + 7] = 0.3;
   w2[15 * MLP_HID + 8] = 0.34;
   w2[15 * MLP_HID + 11] = -0.58;
   w2[15 * MLP_HID + 10] = -0.36;
@@ -218,7 +222,7 @@ export class FastFilmNewtShaper {
   private readonly sr: number;
   private readonly rmsAtkCoeff: number;
   private readonly rmsRelCoeff: number;
-  private readonly regDecaySec = new Float32Array([0.65, 0.50, 0.40, 0.30]);
+  private readonly regDecaySec = new Float32Array([0.65, 0.5, 0.4, 0.3]);
   private readonly hiTransFallDecay: number;
   private readonly hiTransRiseDecay: number;
   private readonly res0HpAlpha: number;
@@ -312,7 +316,12 @@ export class FastFilmNewtShaper {
    */
   setWeights(w: FilmNewtWeights): boolean {
     if (!w || !Array.isArray(w.luts) || w.luts.length !== BANDS) return false;
-    if (!w.filmMlp || w.filmMlp.inDim !== MLP_IN || w.filmMlp.hiddenDim !== MLP_HID || w.filmMlp.outDim !== MLP_OUT) {
+    if (
+      !w.filmMlp ||
+      w.filmMlp.inDim !== MLP_IN ||
+      w.filmMlp.hiddenDim !== MLP_HID ||
+      w.filmMlp.outDim !== MLP_OUT
+    ) {
       return false;
     }
     const n = w.lutSize;
@@ -566,13 +575,19 @@ export class FastFilmNewtShaper {
     const f2 = this.rmsFloors[2];
     const f3 = this.rmsFloors[3];
 
-    const lut0 = this.luts[0], lut1 = this.luts[1], lut2 = this.luts[2], lut3 = this.luts[3];
+    const lut0 = this.luts[0],
+      lut1 = this.luts[1],
+      lut2 = this.luts[2],
+      lut3 = this.luts[3];
     const maxX = this.lutMaxX;
     const invSpan = this.lutInvSpan;
     const lastF = this.lutSize - 1;
     const invN = 1.0 / frames;
 
-    let gam0 = this.prevGamma[0], gam1 = this.prevGamma[1], gam2 = this.prevGamma[2], gam3 = this.prevGamma[3];
+    let gam0 = this.prevGamma[0],
+      gam1 = this.prevGamma[1],
+      gam2 = this.prevGamma[2],
+      gam3 = this.prevGamma[3];
     const dGam0 = (this.curGamma[0] - gam0) * invN;
     const dGam1 = (this.curGamma[1] - gam1) * invN;
     const dGam2 = (this.curGamma[2] - gam2) * invN;
@@ -582,24 +597,33 @@ export class FastFilmNewtShaper {
     let betP1 = (this.prevBeta[1] + maxX) * invSpan;
     let betP2 = (this.prevBeta[2] + maxX) * invSpan;
     let betP3 = (this.prevBeta[3] + maxX) * invSpan;
-    const dBetP0 = ((this.curBeta[0] - this.prevBeta[0]) * invSpan) * invN;
-    const dBetP1 = ((this.curBeta[1] - this.prevBeta[1]) * invSpan) * invN;
-    const dBetP2 = ((this.curBeta[2] - this.prevBeta[2]) * invSpan) * invN;
-    const dBetP3 = ((this.curBeta[3] - this.prevBeta[3]) * invSpan) * invN;
+    const dBetP0 = (this.curBeta[0] - this.prevBeta[0]) * invSpan * invN;
+    const dBetP1 = (this.curBeta[1] - this.prevBeta[1]) * invSpan * invN;
+    const dBetP2 = (this.curBeta[2] - this.prevBeta[2]) * invSpan * invN;
+    const dBetP3 = (this.curBeta[3] - this.prevBeta[3]) * invSpan * invN;
 
-    let zb0 = this.prevZeroBias[0], zb1 = this.prevZeroBias[1], zb2 = this.prevZeroBias[2], zb3 = this.prevZeroBias[3];
+    let zb0 = this.prevZeroBias[0],
+      zb1 = this.prevZeroBias[1],
+      zb2 = this.prevZeroBias[2],
+      zb3 = this.prevZeroBias[3];
     const dZb0 = (this.lutZeroBias[0] - zb0) * invN;
     const dZb1 = (this.lutZeroBias[1] - zb1) * invN;
     const dZb2 = (this.lutZeroBias[2] - zb2) * invN;
     const dZb3 = (this.lutZeroBias[3] - zb3) * invN;
 
-    let mix0 = this.prevMix[0], mix1 = this.prevMix[1], mix2 = this.prevMix[2], mix3Base = this.prevMix[3];
+    let mix0 = this.prevMix[0],
+      mix1 = this.prevMix[1],
+      mix2 = this.prevMix[2],
+      mix3Base = this.prevMix[3];
     const dMix0 = (this.curMix[0] - mix0) * invN;
     const dMix1 = (this.curMix[1] - mix1) * invN;
     const dMix2 = (this.curMix[2] - mix2) * invN;
     const dMix3Base = (this.curMix[3] - mix3Base) * invN;
 
-    let gn0 = this.prevGain[0], gn1 = this.prevGain[1], gn2 = this.prevGain[2], gn3 = this.prevGain[3];
+    let gn0 = this.prevGain[0],
+      gn1 = this.prevGain[1],
+      gn2 = this.prevGain[2],
+      gn3 = this.prevGain[3];
     const dGn0 = (this.curGain[0] - gn0) * invN;
     const dGn1 = (this.curGain[1] - gn1) * invN;
     const dGn2 = (this.curGain[2] - gn2) * invN;
@@ -611,25 +635,59 @@ export class FastFilmNewtShaper {
 
     const stL = this.stL;
     const stR = this.stR;
-    let lM1 = stL[0], lM2 = stL[1], lApH = stL[2], lApL = stL[3], lL1 = stL[4], lL2 = stL[5], lH1 = stL[6], lH2 = stL[7];
-    let rM1 = stR[0], rM2 = stR[1], rApH = stR[2], rApL = stR[3], rL1 = stR[4], rL2 = stR[5], rH1 = stR[6], rH2 = stR[7];
+    let lM1 = stL[0],
+      lM2 = stL[1],
+      lApH = stL[2],
+      lApL = stL[3],
+      lL1 = stL[4],
+      lL2 = stL[5],
+      lH1 = stL[6],
+      lH2 = stL[7];
+    let rM1 = stR[0],
+      rM2 = stR[1],
+      rApH = stR[2],
+      rApL = stR[3],
+      rL1 = stR[4],
+      rL2 = stR[5],
+      rH1 = stR[6],
+      rH2 = stR[7];
 
-    let ms0 = this.bandMs[0], ms1 = this.bandMs[1], ms2 = this.bandMs[2], ms3 = this.bandMs[3];
+    let ms0 = this.bandMs[0],
+      ms1 = this.bandMs[1],
+      ms2 = this.bandMs[2],
+      ms3 = this.bandMs[3];
     let htF = this.hiTransFall;
     let htR = this.hiTransRise;
     const htFDec = this.hiTransFallDecay;
     const htRDec = this.hiTransRiseDecay;
     const hp0A = this.res0HpAlpha;
     const lp3A = this.res3LpAlpha;
-    let hp0L = this.res0HpL, hp0R = this.res0HpR;
-    let lp3L = this.res3LpL, lp3R = this.res3LpR;
+    let hp0L = this.res0HpL,
+      hp0R = this.res0HpR;
+    let lp3L = this.res3LpL,
+      lp3R = this.res3LpR;
 
     for (let i = 0; i < frames; i++) {
-      gam0 += dGam0; gam1 += dGam1; gam2 += dGam2; gam3 += dGam3;
-      betP0 += dBetP0; betP1 += dBetP1; betP2 += dBetP2; betP3 += dBetP3;
-      zb0 += dZb0; zb1 += dZb1; zb2 += dZb2; zb3 += dZb3;
-      mix0 += dMix0; mix1 += dMix1; mix2 += dMix2; mix3Base += dMix3Base;
-      gn0 += dGn0; gn1 += dGn1; gn2 += dGn2; gn3 += dGn3;
+      gam0 += dGam0;
+      gam1 += dGam1;
+      gam2 += dGam2;
+      gam3 += dGam3;
+      betP0 += dBetP0;
+      betP1 += dBetP1;
+      betP2 += dBetP2;
+      betP3 += dBetP3;
+      zb0 += dZb0;
+      zb1 += dZb1;
+      zb2 += dZb2;
+      zb3 += dZb3;
+      mix0 += dMix0;
+      mix1 += dMix1;
+      mix2 += dMix2;
+      mix3Base += dMix3Base;
+      gn0 += dGn0;
+      gn1 += dGn1;
+      gn2 += dGn2;
+      gn3 += dGn3;
 
       // 1. Phase-exact 4-band TPT Linkwitz-Riley 2nd-order crossover (Left)
       const xL = bufL[i];
@@ -729,8 +787,16 @@ export class FastFilmNewtShaper {
       }
 
       // 5. Evaluate smoothly per-sample RMS-normalized, zero-DC branchless FiLM-NEWT LUT waveshapers
-      let outL = gn0 * b0L + (gn1 - (active1 ? mix1 : 0)) * b1L + (gn2 - (active2 ? mix2 : 0)) * b2L + gn3 * b3L;
-      let outR = gn0 * b0R + (gn1 - (active1 ? mix1 : 0)) * b1R + (gn2 - (active2 ? mix2 : 0)) * b2R + gn3 * b3R;
+      let outL =
+        gn0 * b0L +
+        (gn1 - (active1 ? mix1 : 0)) * b1L +
+        (gn2 - (active2 ? mix2 : 0)) * b2L +
+        gn3 * b3L;
+      let outR =
+        gn0 * b0R +
+        (gn1 - (active1 ? mix1 : 0)) * b1R +
+        (gn2 - (active2 ? mix2 : 0)) * b2R +
+        gn3 * b3R;
 
       // Band 0 (40–220 Hz copper bass + 40 Hz HP on residual)
       if (active0) {
@@ -740,12 +806,14 @@ export class FastFilmNewtShaper {
         const outS0 = s0 / gam0;
 
         let p = b0L * inP0 + betP0;
-        if (p < 0) p = 0; else if (p > lastF) p = lastF;
+        if (p < 0) p = 0;
+        else if (p > lastF) p = lastF;
         let idx = p | 0;
         const resL = (lut0[idx] + (p - idx) * (lut0[idx + 1] - lut0[idx]) - zb0) * outS0 - b0L;
 
         p = b0R * inP0 + betP0;
-        if (p < 0) p = 0; else if (p > lastF) p = lastF;
+        if (p < 0) p = 0;
+        else if (p > lastF) p = lastF;
         idx = p | 0;
         const resR = (lut0[idx] + (p - idx) * (lut0[idx + 1] - lut0[idx]) - zb0) * outS0 - b0R;
 
@@ -763,12 +831,14 @@ export class FastFilmNewtShaper {
         const outMix1 = (mix1 * s1) / gam1;
 
         let p = b1L * inP1 + betP1;
-        if (p < 0) p = 0; else if (p > lastF) p = lastF;
+        if (p < 0) p = 0;
+        else if (p > lastF) p = lastF;
         let idx = p | 0;
         outL += (lut1[idx] + (p - idx) * (lut1[idx + 1] - lut1[idx]) - zb1) * outMix1;
 
         p = b1R * inP1 + betP1;
-        if (p < 0) p = 0; else if (p > lastF) p = lastF;
+        if (p < 0) p = 0;
+        else if (p > lastF) p = lastF;
         idx = p | 0;
         outR += (lut1[idx] + (p - idx) * (lut1[idx + 1] - lut1[idx]) - zb1) * outMix1;
       }
@@ -781,12 +851,14 @@ export class FastFilmNewtShaper {
         const outMix2 = (mix2 * s2) / gam2;
 
         let p = b2L * inP2 + betP2;
-        if (p < 0) p = 0; else if (p > lastF) p = lastF;
+        if (p < 0) p = 0;
+        else if (p > lastF) p = lastF;
         let idx = p | 0;
         outL += (lut2[idx] + (p - idx) * (lut2[idx + 1] - lut2[idx]) - zb2) * outMix2;
 
         p = b2R * inP2 + betP2;
-        if (p < 0) p = 0; else if (p > lastF) p = lastF;
+        if (p < 0) p = 0;
+        else if (p > lastF) p = lastF;
         idx = p | 0;
         outR += (lut2[idx] + (p - idx) * (lut2[idx + 1] - lut2[idx]) - zb2) * outMix2;
       }
@@ -800,12 +872,14 @@ export class FastFilmNewtShaper {
         const outS3 = s3 / gam3;
 
         let p = b3L * inP3 + betP3;
-        if (p < 0) p = 0; else if (p > lastF) p = lastF;
+        if (p < 0) p = 0;
+        else if (p > lastF) p = lastF;
         let idx = p | 0;
         const resL = (lut3[idx] + (p - idx) * (lut3[idx + 1] - lut3[idx]) - zb3) * outS3 - b3L;
 
         p = b3R * inP3 + betP3;
-        if (p < 0) p = 0; else if (p > lastF) p = lastF;
+        if (p < 0) p = 0;
+        else if (p > lastF) p = lastF;
         idx = p | 0;
         const resR = (lut3[idx] + (p - idx) * (lut3[idx + 1] - lut3[idx]) - zb3) * outS3 - b3R;
 
@@ -824,12 +898,31 @@ export class FastFilmNewtShaper {
       bufR[i] = outR;
     }
 
-    stL[0] = lM1; stL[1] = lM2; stL[2] = lApH; stL[3] = lApL; stL[4] = lL1; stL[5] = lL2; stL[6] = lH1; stL[7] = lH2;
-    stR[0] = rM1; stR[1] = rM2; stR[2] = rApH; stR[3] = rApL; stR[4] = rL1; stR[5] = rL2; stR[6] = rH1; stR[7] = rH2;
-    this.bandMs[0] = ms0; this.bandMs[1] = ms1; this.bandMs[2] = ms2; this.bandMs[3] = ms3;
+    stL[0] = lM1;
+    stL[1] = lM2;
+    stL[2] = lApH;
+    stL[3] = lApL;
+    stL[4] = lL1;
+    stL[5] = lL2;
+    stL[6] = lH1;
+    stL[7] = lH2;
+    stR[0] = rM1;
+    stR[1] = rM2;
+    stR[2] = rApH;
+    stR[3] = rApL;
+    stR[4] = rL1;
+    stR[5] = rL2;
+    stR[6] = rH1;
+    stR[7] = rH2;
+    this.bandMs[0] = ms0;
+    this.bandMs[1] = ms1;
+    this.bandMs[2] = ms2;
+    this.bandMs[3] = ms3;
     this.hiTransFall = htF;
     this.hiTransRise = htR;
-    this.res0HpL = hp0L; this.res0HpR = hp0R;
-    this.res3LpL = lp3L; this.res3LpR = lp3R;
+    this.res0HpL = hp0L;
+    this.res0HpR = hp0R;
+    this.res3LpL = lp3L;
+    this.res3LpR = lp3R;
   }
 }

@@ -37,12 +37,13 @@ interface MenuProps {
   retry?: () => void;
 }
 export function CatalogField({ label, value, onChange, options, id, disabled, retry }: MenuProps) {
+  const selectId = id ?? `catalog-${label}`;
   return (
     <div className="catalog-field">
-      <label>
+      <label htmlFor={selectId}>
         <span>{t(label)}</span>
         <Select
-          id={id}
+          id={selectId}
           aria-label={t(label)}
           value={value}
           onValueChange={onChange}

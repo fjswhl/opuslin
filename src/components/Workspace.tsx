@@ -1,6 +1,14 @@
 import { AlertCircle, AudioLines, LibraryBig, Music2 } from 'lucide-react';
 import { t, display, errorText, type DisplayText } from '../i18n';
-import { currentPage, editorHref, editorPageId, isPublicScoreId, navigate, replaceUrl, standRoute } from '../navigation';
+import {
+  currentPage,
+  editorHref,
+  editorPageId,
+  isPublicScoreId,
+  navigate,
+  replaceUrl,
+  standRoute,
+} from '../navigation';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { isCacheEligibleWithStoredPrefs } from '../engine/audioCache';
 import { ensureLivePlaybackBridge } from '../engine/livePlaybackBridge';
@@ -19,7 +27,11 @@ const RecentGenerations = lazy(() =>
 );
 
 export default function Workspace({
-  page, shareId, publishableKey, listenScoreId, onStudioDisplayedScoreChange,
+  page,
+  shareId,
+  publishableKey,
+  listenScoreId,
+  onStudioDisplayedScoreChange,
 }: {
   page: 'editor' | 'studio';
   shareId: string | null;
@@ -30,24 +42,33 @@ export default function Workspace({
   useEffect(() => {
     ensureLivePlaybackBridge();
   }, []);
-  const [shared, setShared] = useState<{id: string; error?: DisplayText} | null>(null);
+  const [shared, setShared] = useState<{ id: string; error?: DisplayText } | null>(null);
   const [sharedAttempt, setSharedAttempt] = useState(0);
   useEffect(() => {
+    void sharedAttempt;
     if (page !== 'studio' || !shareId) return;
     const controller = new AbortController();
     void (async () => {
       try {
-        const [response, sheet] = await Promise.all(['performance','notation'].map(name =>
-          fetch('/p/'+shareId+'/'+name, {signal:controller.signal})));
-        if (!response.ok) throw new Error(t("这场演奏暂不可用。"));
+        const [response, sheet] = await Promise.all(
+          ['performance', 'notation'].map((name) =>
+            fetch('/p/' + shareId + '/' + name, { signal: controller.signal }),
+          ),
+        );
+        if (!response.ok) throw new Error(t('这场演奏暂不可用。'));
         const bytes = new Uint8Array(await response.arrayBuffer());
-        const notation = sheet.status === 404
-          ? undefined
-          : await import('../engine/savedNotation').then(({ unpackNotation }) => unpackNotation(sheet));
+        const notation =
+          sheet.status === 404
+            ? undefined
+            : await import('../engine/savedNotation').then(({ unpackNotation }) =>
+                unpackNotation(sheet),
+              );
         if (controller.signal.aborted) return;
         const sharedTitle = decodeURIComponent(response.headers.get('X-Pianora-Title') ?? '');
         const sharedTakeLabel = decodeURIComponent(response.headers.get('X-Pianora-Take') ?? '');
-        useStudioStore.getState().openPerformanceMidi(bytes, sharedTitle, sharedTakeLabel, notation);
+        useStudioStore
+          .getState()
+          .openPerformanceMidi(bytes, sharedTitle, sharedTakeLabel, notation);
         const dur = useStudioStore.getState().getActiveTrackData().duration;
         if (!standRoute() && currentPage() === 'studio') {
           usePlaybackStore.getState().syncActiveSession({
@@ -66,19 +87,21 @@ export default function Workspace({
             activateMediaSession: false,
           });
         }
-        setShared({id:shareId});
-      } catch (error) { if (!controller.signal.aborted) setShared({id:shareId, error:errorText(error)}); }
+        setShared({ id: shareId });
+      } catch (error) {
+        if (!controller.signal.aborted) setShared({ id: shareId, error: errorText(error) });
+      }
     })();
     return () => controller.abort();
   }, [page, shareId, sharedAttempt]);
   const takes = useStudioStore((s) => s.takes);
   const studioPieceId = useStudioStore((s) => s.pieceId);
-  const error = useStudioStore(s => s.errorMsg);
-  const progress = useStudioStore(s => s.progressMsg);
+  const error = useStudioStore((s) => s.errorMsg);
+  const progress = useStudioStore((s) => s.progressMsg);
   const busy = useStudioStore((s) => s.busy);
   const studioDisplayedScoreId =
     page === 'studio' && takes.length > 0 && (!shareId || (shared?.id === shareId && !shared.error))
-      ? (studioPieceId || shareId || 'studio')
+      ? studioPieceId || shareId || 'studio'
       : null;
   useEffect(() => {
     onStudioDisplayedScoreChange?.(studioDisplayedScoreId);
@@ -111,7 +134,9 @@ export default function Workspace({
         try {
           const recent = JSON.parse(localStorage.getItem('pianora.lastPiece') || 'null');
           if (isPublicScoreId(recent?.id)) id = recent.id;
-        } catch { /* Storage can be disabled in private browsing. */ }
+        } catch {
+          /* Storage can be disabled in private browsing. */
+        }
         targetId = id;
         void source.selectPreset(id);
       } else if (isPublicScoreId(source.selectedPresetId)) {
@@ -121,10 +146,10 @@ export default function Workspace({
     const studio = useStudioStore.getState();
     const skipEagerTimbre = Boolean(
       page === 'editor' &&
-      !source.originalFile &&
-      !source.requestedShift &&
-      !source.openTranspose &&
-      isCacheEligibleWithStoredPrefs(targetId),
+        !source.originalFile &&
+        !source.requestedShift &&
+        !source.openTranspose &&
+        isCacheEligibleWithStoredPrefs(targetId),
     );
     // Default to the selected piano timbre (Abbey Road Steinway D) on cold editor entry
     // for non-cached scores; skip eager SF3 download when pre-generated cache applies.
@@ -133,33 +158,51 @@ export default function Workspace({
     }
   }, [page, listenScoreId]);
   if (page === 'studio' && shareId) {
-    if (shared?.id !== shareId) return <LoadingStatus>{t("正在打开演奏…")}</LoadingStatus>;
+    if (shared?.id !== shareId) return <LoadingStatus>{t('正在打开演奏…')}</LoadingStatus>;
     if (shared.error) {
       return (
         <Card className="studio-empty grid items-center text-center" role="alert">
           <AlertCircle size={20} aria-hidden />
-          <h1>{t("这场演奏暂不可用。")}</h1>
+          <h1>{t('这场演奏暂不可用。')}</h1>
           <p>{display(shared.error)}</p>
           <div className="studio-empty-actions">
-            <Button onClick={() => { setShared(null); setSharedAttempt(n => n + 1); }}>{t('重试')}</Button>
-            <Button asChild variant="outline"><a href="/browse">{t('浏览曲库')}</a></Button>
-            <Button asChild variant="outline"><a href="/">{t('发现')}</a></Button>
+            <Button
+              onClick={() => {
+                setShared(null);
+                setSharedAttempt((n) => n + 1);
+              }}
+            >
+              {t('重试')}
+            </Button>
+            <Button asChild variant="outline">
+              <a href="/browse">{t('浏览曲库')}</a>
+            </Button>
+            <Button asChild variant="outline">
+              <a href="/">{t('发现')}</a>
+            </Button>
           </div>
         </Card>
       );
     }
   }
   const content = (
-    <Suspense fallback={<LoadingStatus>{t("正在打开演奏室…")}</LoadingStatus>}>
+    <Suspense fallback={<LoadingStatus>{t('正在打开演奏室…')}</LoadingStatus>}>
       {page === 'editor' && (
-        <ScoreSidebar publishableKey={publishableKey}
+        <ScoreSidebar
+          publishableKey={publishableKey}
           onGenerated={() => {
             if (currentPage() === 'editor') navigate('/studio');
           }}
         />
       )}
-      {page === 'studio' && !takes.length && error && <Alert variant="destructive" className="mb-4"><AlertDescription>{display(error)}</AlertDescription></Alert>}
-      {page === 'studio' && !takes.length && busy && <LoadingStatus className="muted mb-4">{display(progress)}</LoadingStatus>}
+      {page === 'studio' && !takes.length && error && (
+        <Alert variant="destructive" className="mb-4">
+          <AlertDescription>{display(error)}</AlertDescription>
+        </Alert>
+      )}
+      {page === 'studio' && !takes.length && busy && (
+        <LoadingStatus className="muted mb-4">{display(progress)}</LoadingStatus>
+      )}
       {page === 'studio' && !takes.length && !busy && !error && (
         <Card className="studio-empty grid items-center text-center">
           <div className="tx-drop-icon" aria-hidden="true">
@@ -183,7 +226,9 @@ export default function Workspace({
           </div>
         </Card>
       )}
-      {page === 'studio' && takes.length > 0 && <StudioPanel publishableKey={publishableKey} key={takes[0].id} />}
+      {page === 'studio' && takes.length > 0 && (
+        <StudioPanel publishableKey={publishableKey} key={takes[0].id} />
+      )}
       {page === 'studio' && !shareId && <RecentGenerations hasSession={Boolean(takes.length)} />}
     </Suspense>
   );

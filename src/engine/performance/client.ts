@@ -3,7 +3,17 @@ import type { RawArpeggioAnnotation } from '../arpeggio';
 import type { ScoreOrnament } from '../ornaments';
 import { velocityFeature } from './expression';
 import { metronomeMidi, writtenPedalsByScore } from './holds';
-import type { Backend, InputNote, ModelScore, Pedal, Performance, Progress, RenderRequest, PerformanceMarks, Update } from './types';
+import type {
+  Backend,
+  InputNote,
+  ModelScore,
+  Pedal,
+  Performance,
+  Progress,
+  RenderRequest,
+  PerformanceMarks,
+  Update,
+} from './types';
 
 const ORNAMENT_KIND_ID: Record<string, number> = {
   trill: 1,
@@ -76,7 +86,10 @@ export function modelScore(
         const qKey = Math.round(quarter * 12);
         const isArp = Boolean(
           (mark?.notation?.[5] ?? 0) > 0 ||
-            (arpQuarterKeys && (arpQuarterKeys.has(qKey) || arpQuarterKeys.has(qKey - 1) || arpQuarterKeys.has(qKey + 1))),
+            (arpQuarterKeys &&
+              (arpQuarterKeys.has(qKey) ||
+                arpQuarterKeys.has(qKey - 1) ||
+                arpQuarterKeys.has(qKey + 1))),
         );
         return {
           p: n.midi,
@@ -88,12 +101,18 @@ export function modelScore(
           voice: mark?.voice ?? track + 1,
           divisions: mark?.divisions ?? ppq,
           bar: mark?.measure ?? Math.floor(meter?.measures ?? 0) + relative,
-          barStart: mark?.measureStart != null ? mark.measureStart / ppq : (meter?.ticks ?? 0) / ppq + relative * barLength,
+          barStart:
+            mark?.measureStart != null
+              ? mark.measureStart / ppq
+              : (meter?.ticks ?? 0) / ppq + relative * barLength,
           numerator,
           denominator,
           estimatedTempo: mark?.tempoHint != null,
           bpm: mark?.tempoHint ?? tempo?.bpm ?? 120,
-          tempoStart: Math.min(quarter, Math.max((tempo?.ticks ?? 0) / ppq, mark?.directionStart ?? 0)),
+          tempoStart: Math.min(
+            quarter,
+            Math.max((tempo?.ticks ?? 0) / ppq, mark?.directionStart ?? 0),
+          ),
           dynamic: mark?.dynamic ?? velocityFeature(n.velocity),
           dynamicStart: mark?.dynamicStart ?? quarter,
           dynamicShape: mark?.dynamicShape,
@@ -236,8 +255,12 @@ export async function prewarmRubatoWorker() {
   try {
     const cache = await caches.open('pianora-asset-packs-v1');
     const keys = await cache.keys();
-    const hasGpu = !webGpuDisabled && typeof navigator !== 'undefined' && 'gpu' in navigator && !!navigator.gpu;
-    if (hasGpu && keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato_wg-'))) {
+    const hasGpu =
+      !webGpuDisabled && typeof navigator !== 'undefined' && 'gpu' in navigator && !!navigator.gpu;
+    if (
+      hasGpu &&
+      keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato_wg-'))
+    ) {
       targetBackend = 'WebGPU';
     } else if (keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato-'))) {
       targetBackend = 'WASM';
@@ -247,7 +270,13 @@ export async function prewarmRubatoWorker() {
   }
   if (!targetBackend || warmRubato) return;
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-  const slot: WarmSlot = { worker, backend: targetBackend, busy: false, prewarming: true, idleTimer: null };
+  const slot: WarmSlot = {
+    worker,
+    backend: targetBackend,
+    busy: false,
+    prewarming: true,
+    idleTimer: null,
+  };
   warmRubato = slot;
   const id = nextRequestId++;
   const onMessage = ({ data }: MessageEvent<Update>) => {
@@ -286,7 +315,12 @@ function runWorker(
   backend: Backend,
   progress: Progress,
   signal: AbortSignal,
-  onPartial?: (output: Performance, doneWindows: number, totalWindows: number, readyNotes: number) => void,
+  onPartial?: (
+    output: Performance,
+    doneWindows: number,
+    totalWindows: number,
+    readyNotes: number,
+  ) => void,
 ): Promise<Performance> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
@@ -345,7 +379,10 @@ function runWorker(
         worker.removeEventListener('message', onMessage);
         worker.removeEventListener('error', onError);
         signal.removeEventListener('abort', onAbort);
-        for (const p of helperPorts) try { p.close(); } catch {}
+        for (const p of helperPorts)
+          try {
+            p.close();
+          } catch {}
         for (const hw of helpers) hw.terminate();
         helpers.length = helperPorts.length = 0;
       };
@@ -376,12 +413,20 @@ function runWorker(
               worker.removeEventListener('error', onErr);
               s.draining = null;
               if (drop) disposeWarmRubato(s);
-              else { s.busy = false; scheduleWarmReclaim(s); }
+              else {
+                s.busy = false;
+                scheduleWarmReclaim(s);
+              }
               done();
             };
             const onMsg = ({ data }: MessageEvent<Update>) => {
-              if ((data.id === undefined || data.id === id) &&
-                  (data.status === 'cancelled' || data.status === 'result' || data.status === 'error' || data.status === 'backend-error')) {
+              if (
+                (data.id === undefined || data.id === id) &&
+                (data.status === 'cancelled' ||
+                  data.status === 'result' ||
+                  data.status === 'error' ||
+                  data.status === 'backend-error')
+              ) {
                 end(data.status === 'backend-error');
               }
             };
@@ -422,11 +467,13 @@ function runWorker(
         if (data.status === 'partial') {
           const act = ensureEmbeddedMicroGesture(data.output);
           if (act) {
-            v12ActivationChain = v12ActivationChain.then(() => act).then(() => {
-              if (!settled && !signal.aborted) {
-                onPartial?.(data.output, data.doneWindows, data.totalWindows, data.readyNotes);
-              }
-            });
+            v12ActivationChain = v12ActivationChain
+              .then(() => act)
+              .then(() => {
+                if (!settled && !signal.aborted) {
+                  onPartial?.(data.output, data.doneWindows, data.totalWindows, data.readyNotes);
+                }
+              });
           } else {
             onPartial?.(data.output, data.doneWindows, data.totalWindows, data.readyNotes);
           }
@@ -444,9 +491,16 @@ function runWorker(
           }
           return;
         }
-        if (data.status === 'cancelled') { finish(); return reject(new DOMException('Aborted', 'AbortError')); }
+        if (data.status === 'cancelled') {
+          finish();
+          return reject(new DOMException('Aborted', 'AbortError'));
+        }
         kill();
-        reject(data.status === 'backend-error' ? new BackendError(data.message) : new Error(data.message));
+        reject(
+          data.status === 'backend-error'
+            ? new BackendError(data.message)
+            : new Error(data.message),
+        );
       };
 
       signal.addEventListener('abort', onAbort, { once: true });
@@ -473,7 +527,13 @@ export async function renderLocal(
           if (!signal.aborted) onPartial({ ...out, backend }, doneW, totalW, readyNotes);
         }
       : undefined;
-  if (preferGPU && !webGpuDisabled && typeof navigator !== 'undefined' && 'gpu' in navigator && navigator.gpu) {
+  if (
+    preferGPU &&
+    !webGpuDisabled &&
+    typeof navigator !== 'undefined' &&
+    'gpu' in navigator &&
+    navigator.gpu
+  ) {
     const gpuAbort = new AbortController();
     const onCallerAbort = () => gpuAbort.abort(signal.reason);
     if (signal.aborted) {

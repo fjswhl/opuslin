@@ -16,7 +16,10 @@ function resolveTimelineSkew(tlNow: number, frameTime?: number): number {
   if (frameTime !== undefined && Number.isFinite(frameTime) && frameTime > 0) {
     const raw = tlNow - frameTime;
     const sample = Math.abs(raw) < SKEW_DEADBAND_MS ? 0 : raw;
-    if (measuredTimelineSkewMs === null || Math.abs(sample - measuredTimelineSkewMs) >= SKEW_DEADBAND_MS) {
+    if (
+      measuredTimelineSkewMs === null ||
+      Math.abs(sample - measuredTimelineSkewMs) >= SKEW_DEADBAND_MS
+    ) {
       measuredTimelineSkewMs = sample;
     }
     return measuredTimelineSkewMs;
@@ -30,13 +33,14 @@ function resolveTimelineSkew(tlNow: number, frameTime?: number): number {
 // attacks. Ease that isolated jump within the width of each notehead while
 // keeping every beat boundary, barline, attack time and row end locked.
 function smoothRuns(points: Point[]) {
-  const x = points.map(point => point.x);
+  const x = points.map((point) => point.x);
   for (let i = 1; i + 1 < points.length; i++) {
     if (points[i].anchor) continue;
     const before = points[i].start - points[i - 1].start;
     const after = points[i + 1].start - points[i].start;
     if (Math.max(before, after) > 0.15) continue;
-    const left = x[i] - x[i - 1], right = x[i + 1] - x[i];
+    const left = x[i] - x[i - 1],
+      right = x[i + 1] - x[i];
     const limit = Math.min(halfHead, left / 3, right / 3);
     const shift = (right * before - left * after) / (before + after);
     points[i].x += Math.max(-limit, Math.min(limit, shift / 2));
@@ -78,7 +82,12 @@ export function cursorPaths(timeline: ReturnType<typeof followTimeline>) {
       if (cue.right > cue.left && cue.start < end) add(cue.start, cue.x + halfHead, cue.beat);
     }
     const next = timeline[index + 1];
-    if (next && next.bar.row === bar.row && next.pass === pass && Math.abs(next.bar.moment - bar.end) < 1e-7)
+    if (
+      next &&
+      next.bar.row === bar.row &&
+      next.pass === pass &&
+      Math.abs(next.bar.moment - bar.end) < 1e-7
+    )
       return;
     add(end, bar.right, true);
     smoothRuns(points);
@@ -86,10 +95,11 @@ export function cursorPaths(timeline: ReturnType<typeof followTimeline>) {
     // Harmonic mean of neighboring slopes keeps the cubic monotone and
     // preserves velocity at noteheads even where spacing or tempo changes.
     for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1], b = points[i];
+      const a = points[i - 1],
+        b = points[i];
       const dt = Math.max(MIN_SEGMENT_SEC, b.start - a.start);
       const speed = (b.x - a.x) / dt;
-      a.speed = i === 1 ? speed : 2 * a.speed * speed / (a.speed + speed);
+      a.speed = i === 1 ? speed : (2 * a.speed * speed) / (a.speed + speed);
       b.speed = speed;
     }
     points = [];
@@ -100,14 +110,18 @@ export function cursorPaths(timeline: ReturnType<typeof followTimeline>) {
 function cursorX(path: Point[], time: number) {
   const index = atTime(path, time);
   if (index < 0) return path[0].x;
-  const a = path[index], b = path[index + 1];
+  const a = path[index],
+    b = path[index + 1];
   if (!b) return a.x;
   const duration = b.start - a.start;
   if (!(duration > 0)) return b.x;
   const t = (time - a.start) / duration;
   // Cubic Hermite interpolation passes through each attack at its exact time.
-  return a.x + (b.x - a.x) * t * t * (3 - 2 * t)
-    + duration * t * (1 - t) * ((1 - t) * a.speed - t * b.speed);
+  return (
+    a.x +
+    (b.x - a.x) * t * t * (3 - 2 * t) +
+    duration * t * (1 - t) * ((1 - t) * a.speed - t * b.speed)
+  );
 }
 
 // Convert each Hermite segment to a Bézier with linear time. The line still
@@ -163,7 +177,8 @@ export function animateCursor(
     }
     const created = !animation;
     animation ??= line.animate(keyframes(path, scale), {
-      duration: durationMs, fill: 'both',
+      duration: durationMs,
+      fill: 'both',
     });
     if (animation.playbackRate !== rate) {
       animation.playbackRate = rate;
@@ -211,7 +226,10 @@ export function animateCursor(
             if (frameTime !== undefined) {
               const tlNow = Number(document.timeline?.currentTime ?? 0);
               const prevSkew = measuredTimelineSkewMs ?? 0;
-              if (tlNow > 0 && Math.abs(resolveTimelineSkew(tlNow, frameTime) - prevSkew) >= SKEW_DEADBAND_MS) {
+              if (
+                tlNow > 0 &&
+                Math.abs(resolveTimelineSkew(tlNow, frameTime) - prevSkew) >= SKEW_DEADBAND_MS
+              ) {
                 align(frameTime, false);
               }
             }

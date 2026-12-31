@@ -58,7 +58,15 @@ describe('KeySignature & KeyName', () => {
   });
 
   it('renders exact sharp/flat count and tonic triad highlight on treble staff SVG', () => {
-    const eMajor = { delta: 4, steps: 2, semitones: 4, key: 4, minor: false, tonic: 'E', known: true };
+    const eMajor = {
+      delta: 4,
+      steps: 2,
+      semitones: 4,
+      key: 4,
+      minor: false,
+      tonic: 'E',
+      known: true,
+    };
     expect(staffDegree(eMajor)).toBe(2);
 
     const { container } = render(<Signature by={eMajor} highlight="mode" thirdChanged />);
@@ -78,11 +86,7 @@ describe('PieceHeading', () => {
   it('splits primary title and subtitle on " · ", displays artist byline, and passes a11y checks', async () => {
     const { container } = render(
       <main>
-        <PieceHeading
-          cover={1}
-          artist="Frédéric Chopin"
-          title="降E大调夜曲 · Op. 9 No. 2"
-        />
+        <PieceHeading cover={1} artist="Frédéric Chopin" title="降E大调夜曲 · Op. 9 No. 2" />
       </main>,
     );
 
@@ -360,7 +364,9 @@ describe('standBook helpers', () => {
       throw new Error('blocked');
     });
     expect(loadStandBookmarks('chopin_op9_2')).toEqual([]);
-    expect(() => saveStandBookmarks('chopin_op9_2', [{ id: 'b1', bar: 1, label: '' }])).not.toThrow();
+    expect(() =>
+      saveStandBookmarks('chopin_op9_2', [{ id: 'b1', bar: 1, label: '' }]),
+    ).not.toThrow();
   });
 });
 
@@ -379,12 +385,7 @@ describe('Stand navigation popover and bookmarks', () => {
 
   async function renderStand(id = 'chopin_op9_2', close = vi.fn()) {
     const view = render(
-      <Stand
-        request={{ mode: 'score', id }}
-        direct={true}
-        close={close}
-        listenFrom={vi.fn()}
-      />,
+      <Stand request={{ mode: 'score', id }} direct={true} close={close} listenFrom={vi.fn()} />,
     );
     await waitFor(() => {
       expect(view.container.querySelector('.stand-page')).not.toBeNull();
@@ -422,7 +423,9 @@ describe('Stand navigation popover and bookmarks', () => {
 
     // G shortcut opens popover and focuses the measure input
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', bubbles: true, cancelable: true }));
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', bubbles: true, cancelable: true }),
+      );
     });
     const measureInput = screen.getByRole('spinbutton', { name: '跳至小节' });
     expect(document.activeElement).toBe(measureInput);
@@ -435,7 +438,9 @@ describe('Stand navigation popover and bookmarks', () => {
 
     // Entering a measure above max clamps to last measure (page 3)
     await user.click(trigger);
-    fireEvent.change(screen.getByRole('spinbutton', { name: '跳至小节' }), { target: { value: '999' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: '跳至小节' }), {
+      target: { value: '999' },
+    });
     await user.click(screen.getByRole('button', { name: '跳转' }));
     expect(container.querySelector('.stand-progress b')?.textContent?.trim()).toBe('3 / 3');
   });
@@ -467,20 +472,26 @@ describe('Stand navigation popover and bookmarks', () => {
 
     // Outside pointer tap on stand-rack dismisses popover
     const rack = container.querySelector('.stand-rack')!;
-    fireEvent.pointerDown(rack, { pointerId: 1, isPrimary: true, clientX: 50, clientY: 50, button: 0 });
-    fireEvent.pointerUp(rack, { pointerId: 1, isPrimary: true, clientX: 50, clientY: 50, button: 0 });
+    fireEvent.pointerDown(rack, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 50,
+      clientY: 50,
+      button: 0,
+    });
+    fireEvent.pointerUp(rack, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 50,
+      clientY: 50,
+      button: 0,
+    });
     expect(screen.queryByRole('dialog', { name: '跳转页码或小节' })).not.toBeInTheDocument();
   });
 });
 
 describe('BarTurnControl inline bar jump', () => {
-  const bars = [
-    { start: 0 },
-    { start: 2 },
-    { start: 4 },
-    { start: 6 },
-    { start: 8 },
-  ];
+  const bars = [{ start: 0 }, { start: 2 }, { start: 4 }, { start: 6 }, { start: 8 }];
 
   it('switches to numeric input on click, seeks clamped bar on Enter and blur, and cancels on Escape', async () => {
     setLocale('zh-CN');
@@ -491,12 +502,7 @@ describe('BarTurnControl inline bar jump', () => {
     });
 
     render(
-      <BarTurnControl
-        bars={bars}
-        getTime={() => currentTime}
-        onSeek={onSeek}
-        playing={false}
-      />,
+      <BarTurnControl bars={bars} getTime={() => currentTime} onSeek={onSeek} playing={false} />,
     );
 
     // Click counter to enter edit mode and jump to bar 4 on Enter

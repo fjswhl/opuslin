@@ -16,9 +16,16 @@ import {
   type FilmNewtWeights,
 } from '@/engine/hammerFeltShaper';
 import filmNewtWeightsJson from '@/engine/filmNewtWeights.json';
-import { KeyOffReleaseBankPlayer, type PedalClipZone, type ReleaseSampleZone } from '@/engine/keyOffReleaseBank';
+import {
+  KeyOffReleaseBankPlayer,
+  type PedalClipZone,
+  type ReleaseSampleZone,
+} from '@/engine/keyOffReleaseBank';
 import { NeighborRoundRobinTable, type NeighborVoiceLike } from '@/engine/neighborRoundRobin';
-import { computeStrikeMicroVariation, DynamicHallSendController } from '@/engine/pianoMicroAcoustics';
+import {
+  computeStrikeMicroVariation,
+  DynamicHallSendController,
+} from '@/engine/pianoMicroAcoustics';
 import { SympatheticResonanceEngine } from '@/engine/sympatheticResonance';
 import {
   MASTER_COMP_RATIO,
@@ -182,11 +189,17 @@ describe('Acoustic Engine 4.0 — Native-Zone Quadrature & Micro-Acoustic 3-Way 
     // Stereo-phase-locked +90° quadrature cursor shift + effFc (curFc + modEnvToFilterFc) guard
     const makeSineData = (freq: number, phase: number) => {
       const arr = new Float32Array(2048);
-      for (let i = 0; i < arr.length; i++) arr[i] = Math.sin((2 * Math.PI * freq * i) / 48000 + phase);
+      for (let i = 0; i < arr.length; i++)
+        arr[i] = Math.sin((2 * Math.PI * freq * i) / 48000 + phase);
       return arr;
     };
     const s0 = makeSineData(587.33, 0.0);
-    const makeVoicePair = (data: Float32Array, rootKey: number, curFc: number, modEnvFc: number): NeighborVoiceLike[] =>
+    const makeVoicePair = (
+      data: Float32Array,
+      rootKey: number,
+      curFc: number,
+      modEnvFc: number,
+    ): NeighborVoiceLike[] =>
       [0, 1].map(() => {
         const gens = new Int16Array(96);
         gens[GeneratorTypes.initialFilterFc] = curFc;
@@ -306,7 +319,11 @@ describe('Acoustic Engine 4.0 — Dry Key-Off Ordering Fix & OREL v2 Damper/Peda
 });
 
 describe('Acoustic Engine 4.0 — Sympathetic 3.0 (88-String + 16-Duplex + Pedal-Lift Bloom + Silent Capture)', () => {
-  function synthesizeRichChord(midis: number[], durSec: number, amp = 0.08): { L: Float32Array; R: Float32Array } {
+  function synthesizeRichChord(
+    midis: number[],
+    durSec: number,
+    amp = 0.08,
+  ): { L: Float32Array; R: Float32Array } {
     const n = Math.ceil((durSec * SR) / 128) * 128;
     const L = new Float32Array(n);
     const R = new Float32Array(n);
@@ -340,7 +357,8 @@ describe('Acoustic Engine 4.0 — Sympathetic 3.0 (88-String + 16-Duplex + Pedal
       let fired = false;
       for (let pos = 0; pos < L.length; pos += 128) {
         const t = pos / SR;
-        while (pIdx < pedEvents.length && pedEvents[pIdx].t <= t) eng.setPedalDepth(pedEvents[pIdx++].d);
+        while (pIdx < pedEvents.length && pedEvents[pIdx].t <= t)
+          eng.setPedalDepth(pedEvents[pIdx++].d);
         if (!fired && t >= 0.01) {
           fired = true;
           for (const m of chord) eng.noteOn(m, 92, 0);
@@ -369,7 +387,10 @@ describe('Acoustic Engine 4.0 — Sympathetic 3.0 (88-String + 16-Duplex + Pedal
 
     const up = runCase([{ t: 0, d: 0 }]);
     const down = runCase([{ t: 0, d: 1 }]);
-    const lift = runCase([{ t: 0, d: 0 }, { t: 0.4, d: 1 }]);
+    const lift = runCase([
+      { t: 0, d: 0 },
+      { t: 0.4, d: 1 },
+    ]);
 
     expect(down.wetRelDry - up.wetRelDry).toBeGreaterThanOrEqual(4.0);
     // Clean, strictly linear duplex sheen: rises cleanly on pedal-down with zero synthetic overdrive!
@@ -387,7 +408,7 @@ describe('Acoustic Engine 4.0 — Sympathetic 3.0 (88-String + 16-Duplex + Pedal
       const t = i / SR;
       if (t < 0.05 || t > 0.24) continue;
       const dt = t - 0.05;
-      const env = Math.min(1, dt / 0.005) * (t > 0.20 ? Math.max(0, 1 - (t - 0.20) / 0.04) : 1);
+      const env = Math.min(1, dt / 0.005) * (t > 0.2 ? Math.max(0, 1 - (t - 0.2) / 0.04) : 1);
       let s = 0;
       for (let h = 1; h <= 8; h++) s += Math.sin(2 * Math.PI * fC2 * h * dt) / Math.pow(h, 0.9);
       dL[i] = 0.08 * env * s;
@@ -408,7 +429,7 @@ describe('Acoustic Engine 4.0 — Sympathetic 3.0 (88-String + 16-Duplex + Pedal
         on = true;
         eng.noteOn(36, 108, 0);
       }
-      if (!off && t >= 0.20) {
+      if (!off && t >= 0.2) {
         off = true;
         eng.noteOff(36, 0);
       }
@@ -442,7 +463,11 @@ describe('Acoustic Engine 4.0 — Fast-FiLM-NEWT 4-Band Hammer-Felt Shaper', () 
       const dry = new Float32Array(N);
       for (let i = 0; i < N; i++) {
         const t = i / SR;
-        dry[i] = 0.04 * (Math.sin(2 * Math.PI * 261.6 * t) + 0.35 * Math.sin(2 * Math.PI * 1800 * t) + 0.18 * Math.sin(2 * Math.PI * 4200 * t));
+        dry[i] =
+          0.04 *
+          (Math.sin(2 * Math.PI * 261.6 * t) +
+            0.35 * Math.sin(2 * Math.PI * 1800 * t) +
+            0.18 * Math.sin(2 * Math.PI * 4200 * t));
       }
       const L = dry.slice();
       const R = dry.slice();
@@ -499,7 +524,10 @@ describe('Acoustic Engine 4.0 — Fast-FiLM-NEWT 4-Band Hammer-Felt Shaper', () 
     const R = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       const t = i / SR;
-      const s = 0.25 * Math.sin(2 * Math.PI * 207.65 * t) + 0.20 * Math.sin(2 * Math.PI * 415.3 * t) + 0.15 * Math.sin(2 * Math.PI * 622.25 * t);
+      const s =
+        0.25 * Math.sin(2 * Math.PI * 207.65 * t) +
+        0.2 * Math.sin(2 * Math.PI * 415.3 * t) +
+        0.15 * Math.sin(2 * Math.PI * 622.25 * t);
       L[i] = s;
       R[i] = s;
     }
@@ -543,7 +571,7 @@ describe('Acoustic Engine 4.0 — Dynamic Early/Diffuse Hall Send & DG Mastering
       dryGains = ctrl.stepBlock(0.28, blockSec, 0);
     }
     expect(dryGains.earlyWet).toBeCloseTo(0.28, 4);
-    expect(dryGains.diffuseWet).toBeLessThan(0.28 * 0.90);
+    expect(dryGains.diffuseWet).toBeLessThan(0.28 * 0.9);
     expect(dryGains.diffuseWet).toBeGreaterThanOrEqual(0.28 * 0.78);
 
     // Slow pedaled Romantic chord (~2 notes/sec, pedal=1)
@@ -555,7 +583,7 @@ describe('Acoustic Engine 4.0 — Dynamic Early/Diffuse Hall Send & DG Mastering
     }
     expect(pedGains.earlyWet).toBeCloseTo(0.28, 4);
     expect(pedGains.diffuseWet).toBeGreaterThan(0.28 * 1.12);
-    expect(pedGains.diffuseWet).toBeLessThanOrEqual(0.28 * 1.20);
+    expect(pedGains.diffuseWet).toBeLessThanOrEqual(0.28 * 1.2);
 
     // Micro-variation helper produces bounded jitter on rapid repeats
     const mv = computeStrikeMicroVariation(SR, true, 3, 0.5, 0.25);

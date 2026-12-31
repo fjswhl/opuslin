@@ -92,7 +92,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const title = useStudioStore((s) => s.performanceTitle);
   const studioArtist = useStudioStore((s) => s.performanceArtist);
   const studioAlbum = useStudioStore((s) => s.performanceAlbum);
-  const selectedPreset = useScoreStore((s) => (s.selectedPreset?.id === pieceId ? s.selectedPreset : null));
+  const selectedPreset = useScoreStore((s) =>
+    s.selectedPreset?.id === pieceId ? s.selectedPreset : null,
+  );
   const savedMidi = takes[0]?.model === 'midi';
   const takeCount = takes.length;
   const missingOriginal = useStudioStore(
@@ -123,16 +125,17 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const downloadMidi = useStudioStore((s) => s.downloadMidi);
   const exportWav = useStudioStore((s) => s.exportWav);
   const trial = useGuestAllowance('render', publishableKey);
-  const hasSource = useScoreStore(
-    (s) => Boolean(s.importedScore) || Boolean(s.lyCode.trim()),
-  );
+  const hasSource = useScoreStore((s) => Boolean(s.importedScore) || Boolean(s.lyCode.trim()));
   const canGenerate = useScoreStore(
-    (s) => !busy && !s.loading && !s.error && (Boolean(s.importedScore) || Boolean(s.lyCode.trim())),
+    (s) =>
+      !busy && !s.loading && !s.error && (Boolean(s.importedScore) || Boolean(s.lyCode.trim())),
   );
   const source = useStudioStore((s) => s.performanceSource);
   const performanceBars = useStudioStore((s) => s.totalBars);
   const writtenBars = useScoreStore((s) =>
-    source && (s.transposition?.current.source ?? s.originalFile) === source && s.importedScore?.kind === 'musicxml'
+    source &&
+    (s.transposition?.current.source ?? s.originalFile) === source &&
+    s.importedScore?.kind === 'musicxml'
       ? s.importedScore.barCount
       : undefined,
   );
@@ -185,7 +188,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
     const resolvedAlbum = display(studioAlbum) || t('演奏室');
     const preservesQueue = Boolean(
       pb.queue &&
-      (pb.queue.ids.includes(resolvedScoreId) || pb.activePiece?.scoreId === resolvedScoreId),
+        (pb.queue.ids.includes(resolvedScoreId) || pb.activePiece?.scoreId === resolvedScoreId),
     );
     const resolvedHref = isPublicScoreId(pieceId)
       ? editorHref(pieceId)
@@ -211,17 +214,31 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
       waiting: effectiveWaiting,
       activateMediaSession: effectivePlaying,
     });
-  }, [locale, title, studioArtist, studioAlbum, pieceId, cover, selectedPreset, isMultiInstrument, artwork?.albumId, duration, playing, busy]);
-  const strikes =
-    track === 'score' || !activeTake?.midi
-      ? notes
-      : activeTake.midi.restored;
-  const clock = track === 'final_restored' && activeTake?.scoreClock ? activeTake.scoreClock : notes;
+  }, [
+    locale,
+    title,
+    studioArtist,
+    studioAlbum,
+    pieceId,
+    cover,
+    selectedPreset,
+    isMultiInstrument,
+    artwork?.albumId,
+    duration,
+    playing,
+    busy,
+  ]);
+  const strikes = track === 'score' || !activeTake?.midi ? notes : activeTake.midi.restored;
+  const clock =
+    track === 'final_restored' && activeTake?.scoreClock ? activeTake.scoreClock : notes;
 
   const [layout, setLayout] = useState<{ clock: typeof clock; bars: MeasureTime[] }>();
   const receive = useMemo(() => (bars: MeasureTime[]) => setLayout({ clock, bars }), [clock]);
   const bars = useMemo(
-    () => (score ? measureGrid(score, clock, duration, layout?.clock === clock ? layout.bars : undefined) : []),
+    () =>
+      score
+        ? measureGrid(score, clock, duration, layout?.clock === clock ? layout.bars : undefined)
+        : [],
     [score, clock, duration, layout],
   );
   const {
@@ -233,7 +250,10 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
   const count = bars.length;
   const getPianoTime = useCallback(() => pianoPlayer.getCurrentTime(), []);
   const seekPiano = useCallback((time: number) => useStudioStore.getState().seekTo(time), []);
-  const subscribePiano = useCallback((listener: () => void) => pianoPlayer.subscribeClock(listener), []);
+  const subscribePiano = useCallback(
+    (listener: () => void) => pianoPlayer.subscribeClock(listener),
+    [],
+  );
 
   function openLab() {
     setLabOpen(true);
@@ -287,7 +307,12 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
               <h1>{display(title)}</h1>
               <p>
                 {isMultiInstrument ? t('多乐器合奏') : t('钢琴独奏')}
-                {displayBars > 0 && <> · <span className="tn">{t('{0} 小节', displayBars)}</span></>}
+                {displayBars > 0 && (
+                  <>
+                    {' '}
+                    · <span className="tn">{t('{0} 小节', displayBars)}</span>
+                  </>
+                )}
                 {' · '}
                 <span className="tn">{fmtTime(duration)}</span>
               </p>
@@ -305,7 +330,12 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   </Button>
                 </Popover.Trigger>
                 <Popover.Portal>
-                  <Popover.Content className="studio-menu-popover" align="end" sideOffset={8} collisionPadding={12}>
+                  <Popover.Content
+                    className="studio-menu-popover"
+                    align="end"
+                    sideOffset={8}
+                    collisionPadding={12}
+                  >
                     <button
                       type="button"
                       className="row-link save-disc"
@@ -315,7 +345,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                         setLocalSaveOpen(true);
                       }}
                     >
-                      <i><Disc3 /></i>
+                      <i>
+                        <Disc3 />
+                      </i>
                       <span>
                         <b>{t('收进唱片架')}</b>
                         <small>{t('保存演奏和可用的谱面，仅保存在本机。')}</small>
@@ -356,13 +388,22 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   disabled={!score || busy || exportingWav}
                   aria-busy={exportingWav ? 'true' : undefined}
                 >
-                  {exportingWav ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Download aria-hidden />}
+                  {exportingWav ? (
+                    <Loader2 size={13} className="animate-spin" aria-hidden />
+                  ) : (
+                    <Download aria-hidden />
+                  )}
                   <span>{exportingWav ? t('渲染中…') : t('导出')}</span>
                   {!exportingWav && <ChevronDown aria-hidden />}
                 </Button>
               </Popover.Trigger>
               <Popover.Portal>
-                <Popover.Content className="studio-menu-popover" align="end" sideOffset={8} collisionPadding={12}>
+                <Popover.Content
+                  className="studio-menu-popover"
+                  align="end"
+                  sideOffset={8}
+                  collisionPadding={12}
+                >
                   <button
                     id="exportWavBtn"
                     type="button"
@@ -373,7 +414,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                       void exportWav();
                     }}
                   >
-                    <i><AudioWaveform /></i>
+                    <i>
+                      <AudioWaveform />
+                    </i>
                     <span>
                       <b>{exportingWav ? t('渲染中…') : t('导出 WAV')}</b>
                       <small>{t('包含音色与厅堂混响')}</small>
@@ -390,7 +433,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                       downloadMidi();
                     }}
                   >
-                    <i><Download /></i>
+                    <i>
+                      <Download />
+                    </i>
                     <span>
                       <b>{t('下载 MIDI')}</b>
                       <small>{t('含踏板控制')}</small>
@@ -454,7 +499,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
         <div className="studio-workspace" data-focus={focusScore ? 'true' : 'false'}>
           <div className="studio-stage">
             <div className="studio-stage-bar">
-              <div className="seg seg-sm studio-stage-tabs" role="group" aria-label={t('演奏工具')}>
+              <fieldset className="seg seg-sm studio-stage-tabs" aria-label={t('演奏工具')}>
                 <button
                   type="button"
                   aria-pressed={stageView === 'follow'}
@@ -493,7 +538,7 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 >
                   {t('三角钢琴')}
                 </button>
-              </div>
+              </fieldset>
 
               <div className="studio-stage-actions">
                 <Button
@@ -525,19 +570,29 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
               </div>
             </div>
 
-            {(!savedMidi || (stageView !== 'roll' && stageView !== 'grand') || (showFollowBook && count > 0)) && (
+            {(!savedMidi ||
+              (stageView !== 'roll' && stageView !== 'grand') ||
+              (showFollowBook && count > 0)) && (
               <div className="studio-stage-subbar">
                 {!savedMidi && <TrackSwitch />}
                 <div className="studio-stage-tools">
                   {stageView !== 'roll' && stageView !== 'grand' && (
                     <div className="studio-harmony-checks">
-                      <label>
-                        <Checkbox checked={showHarmony} onChange={setShowHarmony} />
+                      <label htmlFor="studio-show-harmony">
+                        <Checkbox
+                          id="studio-show-harmony"
+                          checked={showHarmony}
+                          onChange={setShowHarmony}
+                        />
                         <span>{t('和声分析')}</span>
                       </label>
                       {showHarmony && (
-                        <label>
-                          <Checkbox checked={degrees} onChange={setDegrees} />
+                        <label htmlFor="studio-show-degrees">
+                          <Checkbox
+                            id="studio-show-degrees"
+                            checked={degrees}
+                            onChange={setDegrees}
+                          />
                           <span>{t('显示级数')}</span>
                         </label>
                       )}
@@ -593,7 +648,13 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 )}
                 <div className="score-stage">
                   {stageView === 'split' && (
-                    <Suspense fallback={<div className="desk-roll-wait desk-roll-wait-split" role="status">{t('正在准备钢琴瀑布…')}</div>}>
+                    <Suspense
+                      fallback={
+                        <div className="desk-roll-wait desk-roll-wait-split" role="status">
+                          {t('正在准备钢琴瀑布…')}
+                        </div>
+                      }
+                    >
                       <PianoRoll
                         midi={score}
                         notes={strikes}
@@ -630,7 +691,11 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                           {t('显示 MIDI 随奏谱')}
                         </Button>
                       ) : (
-                        <FollowScorePanel harmony={harmony} degrees={degrees} onTimeline={receive} />
+                        <FollowScorePanel
+                          harmony={harmony}
+                          degrees={degrees}
+                          onTimeline={receive}
+                        />
                       )}
                     </div>
                     {showHarmony && (
@@ -643,17 +708,27 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                 </div>
               </div>
             ) : stageView === 'sheet' ? (
-              <Suspense fallback={<LoadingStatus className="muted">{t('正在准备五线谱…')}</LoadingStatus>}>
+              <Suspense
+                fallback={<LoadingStatus className="muted">{t('正在准备五线谱…')}</LoadingStatus>}
+              >
                 <SheetMusicPanel
                   harmony={harmony}
                   degrees={degrees}
-                  tools={showHarmony ? <HarmonyReadout harmony={harmony} degrees={degrees} /> : undefined}
+                  tools={
+                    showHarmony ? <HarmonyReadout harmony={harmony} degrees={degrees} /> : undefined
+                  }
                 />
               </Suspense>
             ) : stageView === 'grand' ? (
               <Card asChild className="roll-card">
                 <section>
-                  <Suspense fallback={<div className="desk-roll-wait" role="status">{t('正在准备 3D 施坦威钢琴…')}</div>}>
+                  <Suspense
+                    fallback={
+                      <div className="desk-roll-wait" role="status">
+                        {t('正在准备 3D 施坦威钢琴…')}
+                      </div>
+                    }
+                  >
                     <GrandPianoStage onFallbackView={() => showStageView('follow')} />
                   </Suspense>
                   <GenerationRecord />
@@ -662,7 +737,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
             ) : (
               <Card asChild className="roll-card">
                 <section>
-                  <Suspense fallback={<LoadingStatus className="muted">{t('正在加载…')}</LoadingStatus>}>
+                  <Suspense
+                    fallback={<LoadingStatus className="muted">{t('正在加载…')}</LoadingStatus>}
+                  >
                     <PianoRoll />
                   </Suspense>
                   <GenerationRecord />
@@ -777,10 +854,15 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
                   }}
                 >
                   <Sparkles aria-hidden className={busy ? 'spin' : ''} />
-                  <span>{busy ? `${t('正在生成演奏…')} ${Math.round(progressPct)}%` : t('生成演奏')}</span>
+                  <span>
+                    {busy ? `${t('正在生成演奏…')} ${Math.round(progressPct)}%` : t('生成演奏')}
+                  </span>
                 </Button>
                 {busy && (
-                  <Button variant="outline" onClick={() => useStudioStore.getState().cancelGeneration()}>
+                  <Button
+                    variant="outline"
+                    onClick={() => useStudioStore.getState().cancelGeneration()}
+                  >
                     {t('取消生成')}
                   </Button>
                 )}

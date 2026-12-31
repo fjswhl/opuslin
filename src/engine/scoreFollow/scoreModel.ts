@@ -40,44 +40,147 @@ interface RawNote {
 }
 
 const BAROQUE_COMPOSERS = [
-  'bach', 'handel', 'haendel', 'scarlatti', 'couperin', 'rameau', 'pachelbel',
-  'vivaldi', 'purcell', 'telemann', 'buxtehude', 'frescobaldi', 'byrd', 'zipoli', 'soler',
-  '巴赫', '亨德尔', '斯卡拉蒂',
+  'bach',
+  'handel',
+  'haendel',
+  'scarlatti',
+  'couperin',
+  'rameau',
+  'pachelbel',
+  'vivaldi',
+  'purcell',
+  'telemann',
+  'buxtehude',
+  'frescobaldi',
+  'byrd',
+  'zipoli',
+  'soler',
+  '巴赫',
+  '亨德尔',
+  '斯卡拉蒂',
 ];
 const CLASSICAL_COMPOSERS = [
-  'mozart', 'haydn', 'beethoven', 'clementi', 'kuhlau', 'dussek', 'czerny',
-  'diabelli', 'hummel', 'reicha', 'boccherini', 'carl philipp', 'c.p.e.', 'johann christian',
-  '莫扎特', '海顿', '贝多芬', '车尔尼', '克莱门蒂',
+  'mozart',
+  'haydn',
+  'beethoven',
+  'clementi',
+  'kuhlau',
+  'dussek',
+  'czerny',
+  'diabelli',
+  'hummel',
+  'reicha',
+  'boccherini',
+  'carl philipp',
+  'c.p.e.',
+  'johann christian',
+  '莫扎特',
+  '海顿',
+  '贝多芬',
+  '车尔尼',
+  '克莱门蒂',
 ];
 const ROMANTIC_COMPOSERS = [
-  'chopin', 'schumann', 'schubert', 'liszt', 'brahms', 'mendelssohn', 'tchaikovsky',
-  'rachmaninoff', 'rachmaninov', 'grieg', 'dvorak', 'dvořák', 'burgmuller', 'burgmüller',
-  'heller', 'mussorgsky', 'balakirev', 'glinka', 'borodin', 'field', 'albeniz', 'albéniz',
-  'granados', 'saint-saens', 'saint-saëns', 'faure', 'fauré', 'franck', 'elgar', 'sibelius',
-  'moszkowski', 'paderewski', 'rubinstein', 'lyadov', 'medtner',
-  '肖邦', '舒曼', '舒伯特', '李斯特', '勃拉姆斯', '门德尔松', '柴可夫斯基', '拉赫玛尼诺夫', '格里格',
+  'chopin',
+  'schumann',
+  'schubert',
+  'liszt',
+  'brahms',
+  'mendelssohn',
+  'tchaikovsky',
+  'rachmaninoff',
+  'rachmaninov',
+  'grieg',
+  'dvorak',
+  'dvořák',
+  'burgmuller',
+  'burgmüller',
+  'heller',
+  'mussorgsky',
+  'balakirev',
+  'glinka',
+  'borodin',
+  'field',
+  'albeniz',
+  'albéniz',
+  'granados',
+  'saint-saens',
+  'saint-saëns',
+  'faure',
+  'fauré',
+  'franck',
+  'elgar',
+  'sibelius',
+  'moszkowski',
+  'paderewski',
+  'rubinstein',
+  'lyadov',
+  'medtner',
+  '肖邦',
+  '舒曼',
+  '舒伯特',
+  '李斯特',
+  '勃拉姆斯',
+  '门德尔松',
+  '柴可夫斯基',
+  '拉赫玛尼诺夫',
+  '格里格',
 ];
 const IMPRESSIONIST_COMPOSERS = [
-  'debussy', 'ravel', 'satie', 'scriabin', 'skryabin', 'mompou', 'respighi',
-  'boulanger', 'chabrier', "d'indy", 'dukas', 'messiaen',
-  '德彪西', '拉威尔', '萨蒂', '斯克里亚宾',
+  'debussy',
+  'ravel',
+  'satie',
+  'scriabin',
+  'skryabin',
+  'mompou',
+  'respighi',
+  'boulanger',
+  'chabrier',
+  "d'indy",
+  'dukas',
+  'messiaen',
+  '德彪西',
+  '拉威尔',
+  '萨蒂',
+  '斯克里亚宾',
 ];
 const MODERN_COMPOSERS = [
-  'joplin', 'bartok', 'bartók', 'prokofiev', 'shostakovich', 'stravinsky',
-  'gershwin', 'kapustin', 'khachaturian', 'kabalevsky', 'poulenc', 'milhaud',
-  'turina', 'villa-lobos', 'ginastera', 'piazzolla',
-  '普罗科菲耶夫', '肖斯塔科维奇', '巴托克', '格什温',
+  'joplin',
+  'bartok',
+  'bartók',
+  'prokofiev',
+  'shostakovich',
+  'stravinsky',
+  'gershwin',
+  'kapustin',
+  'khachaturian',
+  'kabalevsky',
+  'poulenc',
+  'milhaud',
+  'turina',
+  'villa-lobos',
+  'ginastera',
+  'piazzolla',
+  '普罗科菲耶夫',
+  '肖斯塔科维奇',
+  '巴托克',
+  '格什温',
 ];
 
 function inferScoreEra(composer?: string): ScoreFollowEra | undefined {
   if (!composer) return undefined;
-  const low = composer.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replaceAll('_', ' ');
-  if (low.includes('carl philipp') || low.includes('c.p.e.') || low.includes('johann christian')) return 'classical';
-  if (BAROQUE_COMPOSERS.some(k => low.includes(k))) return 'baroque';
-  if (CLASSICAL_COMPOSERS.some(k => low.includes(k))) return 'classical';
-  if (IMPRESSIONIST_COMPOSERS.some(k => low.includes(k))) return 'impressionist';
-  if (MODERN_COMPOSERS.some(k => low.includes(k))) return 'modern';
-  if (ROMANTIC_COMPOSERS.some(k => low.includes(k))) return 'romantic';
+  const low = composer
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replaceAll('_', ' ');
+  if (low.includes('carl philipp') || low.includes('c.p.e.') || low.includes('johann christian'))
+    return 'classical';
+  if (BAROQUE_COMPOSERS.some((k) => low.includes(k))) return 'baroque';
+  if (CLASSICAL_COMPOSERS.some((k) => low.includes(k))) return 'classical';
+  if (IMPRESSIONIST_COMPOSERS.some((k) => low.includes(k))) return 'impressionist';
+  if (MODERN_COMPOSERS.some((k) => low.includes(k))) return 'modern';
+  if (ROMANTIC_COMPOSERS.some((k) => low.includes(k))) return 'romantic';
   return undefined;
 }
 
@@ -91,7 +194,7 @@ function classifyTrackHands(midi: Midi): Map<number, 'rh' | 'lh' | 'split'> {
 
   midi.tracks.forEach((track, idx) => {
     if (!track.notes.length || track.channel === 9) return;
-    const pitches = track.notes.map(n => n.midi).sort((a, b) => a - b);
+    const pitches = track.notes.map((n) => n.midi).sort((a, b) => a - b);
     const medianPitch = pitches[pitches.length >> 1];
     nonEmpty.push({ idx, name: (track.name || '').toLowerCase(), medianPitch });
   });
@@ -172,7 +275,10 @@ function classifySingleTrackNoteHands(
   }
 
   const order = Array.from({ length: n }, (_, i) => i).sort(
-    (a, b) => notes[a].ticks - notes[b].ticks || notes[a].time - notes[b].time || notes[a].midi - notes[b].midi,
+    (a, b) =>
+      notes[a].ticks - notes[b].ticks ||
+      notes[a].time - notes[b].time ||
+      notes[a].midi - notes[b].midi,
   );
   const clusterGapTicks = Math.max(1, Math.round(Math.max(1, ppq) / 12));
   const groups: number[][] = [];
@@ -270,7 +376,9 @@ function classifySingleTrackNoteHands(
         const nHi = notes[grp[k]];
         const gap = nHi.midi - nLo.midi;
         const fullSpan = notes[grp[m - 1]].midi - notes[grp[0]].midi;
-        const durRatio = Math.max(nLo.duration, nHi.duration) / Math.max(0.04, Math.min(nLo.duration, nHi.duration));
+        const durRatio =
+          Math.max(nLo.duration, nHi.duration) /
+          Math.max(0.04, Math.min(nLo.duration, nHi.duration));
         const hasDurBoundary = durRatio >= 1.45;
         if (hasDurBoundary) {
           cost -= 5.0;
@@ -280,7 +388,7 @@ function classifySingleTrackNoteHands(
         // Only reward wide inter-hand gaps when the whole chord actually spans > 10 semitones
         // or reaches well into the treble (prevents splitting 2-note LH 6ths like [55, 63]!)
         if (gap > 4 && (fullSpan > 10 || notes[grp[m - 1]].midi >= 68)) {
-          cost -= Math.min(14, gap - 4) * 0.90;
+          cost -= Math.min(14, gap - 4) * 0.9;
         }
         // Favor keeping a 2-3 note lower accompaniment triad (span <= 10) intact in LH under a melody top note
         const lhSpanHere = nLo.midi - notes[grp[0]].midi;
@@ -292,7 +400,13 @@ function classifySingleTrackNoteHands(
         const p = notes[grp[0]].midi;
         cost += k === 1 ? Math.max(0, p - 62) * 0.9 : Math.max(0, 58 - p) * 0.9;
       }
-      if (k === 0 && m >= 2 && wRh > 0 && notes[grp[m - 1]].midi <= 68 && rhHeldHi - notes[grp[0]].midi >= 9) {
+      if (
+        k === 0 &&
+        m >= 2 &&
+        wRh > 0 &&
+        notes[grp[m - 1]].midi <= 68 &&
+        rhHeldHi - notes[grp[0]].midi >= 9
+      ) {
         cost += 14.0;
       }
       if (cost < bestCost) {
@@ -304,12 +418,18 @@ function classifySingleTrackNoteHands(
     for (let i = 0; i < bestK; i++) {
       const idx = grp[i];
       hands[idx] = 'lh';
-      heldLh.push({ p: notes[idx].midi, end: notes[idx].time + Math.max(0.03, notes[idx].duration) });
+      heldLh.push({
+        p: notes[idx].midi,
+        end: notes[idx].time + Math.max(0.03, notes[idx].duration),
+      });
     }
     for (let i = bestK; i < m; i++) {
       const idx = grp[i];
       hands[idx] = 'rh';
-      heldRh.push({ p: notes[idx].midi, end: notes[idx].time + Math.max(0.03, notes[idx].duration) });
+      heldRh.push({
+        p: notes[idx].midi,
+        end: notes[idx].time + Math.max(0.03, notes[idx].duration),
+      });
     }
 
     if (bestK > 0) {
@@ -366,10 +486,7 @@ function findTimelineBar(timeline: ScoreTimeline, scoreTime: number): number {
   return lo;
 }
 
-function findNearestCue(
-  cues: ScoreTimeline[number]['cues'],
-  scoreTime: number,
-): number {
+function findNearestCue(cues: ScoreTimeline[number]['cues'], scoreTime: number): number {
   if (!cues.length) return -1;
   let bestIdx = 0;
   let bestDiff = Math.abs(cues[0].start - scoreTime);
@@ -428,7 +545,7 @@ export function compileScoreForFollow(
 
   // Build canonical (ticks, pitch) index map matching `ornaments.ts` & `arpeggio.ts`
   const allMidiNotes = midi.tracks
-    .flatMap(t => (t.channel === 9 ? [] : t.notes))
+    .flatMap((t) => (t.channel === 9 ? [] : t.notes))
     .sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);
   const scoreIndexByNote = new Map<(typeof allMidiNotes)[number], number>();
   for (let i = 0; i < allMidiNotes.length; i++) {
@@ -443,7 +560,7 @@ export function compileScoreForFollow(
     for (let i = 0; i < track.notes.length; i++) {
       const n = track.notes[i];
       if (n.midi < MIN_MIDI || n.midi > MAX_MIDI) continue;
-      const hand: 'rh' | 'lh' = splitHands ? splitHands[i] : (role === 'lh' ? 'lh' : 'rh');
+      const hand: 'rh' | 'lh' = splitHands ? splitHands[i] : role === 'lh' ? 'lh' : 'rh';
       rawNotes.push({
         pitch: n.midi,
         ticks: n.ticks,
@@ -489,7 +606,8 @@ export function compileScoreForFollow(
   for (let i = 0; i < clusters.length; i++) {
     const c = clusters[i];
     const scoreTime = c.start;
-    const nextTime = i + 1 < clusters.length ? clusters[i + 1].start : Math.max(scoreTime + 0.5, midi.duration);
+    const nextTime =
+      i + 1 < clusters.length ? clusters[i + 1].start : Math.max(scoreTime + 0.5, midi.duration);
     const duration = Math.max(0.03, nextTime - scoreTime);
 
     // Prune notes that finished before this event (leave tiny 25ms overlap margin)
@@ -589,7 +707,11 @@ export function compileScoreForFollow(
   }
 
   // Compute median inter-onset interval for tempo & phrasing priors
-  const iois = events.slice(0, -1).map(e => e.duration).filter(d => d >= 0.04 && d <= 4.0).sort((a, b) => a - b);
+  const iois = events
+    .slice(0, -1)
+    .map((e) => e.duration)
+    .filter((d) => d >= 0.04 && d <= 4.0)
+    .sort((a, b) => a - b);
   const medianIoi = iois.length ? iois[iois.length >> 1] : 0.25;
 
   // ── P0 #2: Explicit + Automatic Ornaments & Rolled Arpeggios / Hand-Asynchrony ──────────────
@@ -604,7 +726,13 @@ export function compileScoreForFollow(
         if (mark.tailTurn) pitches.push(mark.tailTurn.upper, mark.tailTurn.lower);
       } else if (mark.kind === 'trill' || mark.kind === 'prall') {
         pitches.push(mark.upper);
-        if (mark.ending || mark.tailTurn || mark.start === 'below' || mark.approach === mark.lower || mark.departure === mark.lower) {
+        if (
+          mark.ending ||
+          mark.tailTurn ||
+          mark.start === 'below' ||
+          mark.approach === mark.lower ||
+          mark.departure === mark.lower
+        ) {
           pitches.push(mark.lower);
         }
         if (mark.tailTurn) pitches.push(mark.tailTurn.upper, mark.tailTurn.lower);
@@ -648,7 +776,11 @@ export function compileScoreForFollow(
         continue;
       }
       let end = i + 1;
-      while (end + 1 < E && events[end].duration <= 0.085 && events[end + 1].scoreTime - ev0.scoreTime <= 1.6) {
+      while (
+        end + 1 < E &&
+        events[end].duration <= 0.085 &&
+        events[end + 1].scoreTime - ev0.scoreTime <= 1.6
+      ) {
         const nextEv = events[end + 1];
         if (nextEv.onsetPitches.length === 0) break;
         const pN = nextEv.onsetPitches[nextEv.onsetPitches.length - 1];
@@ -681,7 +813,7 @@ export function compileScoreForFollow(
           ev.isArpeggio = true;
           ev.rolledSpanSec = Math.max(
             ev.rolledSpanSec ?? 0,
-            Math.min(0.32, 0.10 + 0.032 * Math.max(2, ev.onsetPitches.length)),
+            Math.min(0.32, 0.1 + 0.032 * Math.max(2, ev.onsetPitches.length)),
           );
           break;
         }
@@ -701,7 +833,11 @@ export function compileScoreForFollow(
       if (span >= 19 && nOn >= 4) {
         ev.isArpeggio = true;
         ev.rolledSpanSec = Math.max(ev.rolledSpanSec ?? 0, 0.18);
-      } else if (nOn >= 4 || (nOn >= 3 && span >= 14) || (bothHandsStrike && (isExpressiveEra || span >= 17))) {
+      } else if (
+        nOn >= 4 ||
+        (nOn >= 3 && span >= 14) ||
+        (bothHandsStrike && (isExpressiveEra || span >= 17))
+      ) {
         ev.rolledSpanSec = Math.max(
           ev.rolledSpanSec ?? 0,
           isExpressiveEra ? 0.14 : nOn >= 4 ? 0.13 : 0.105,
@@ -736,7 +872,7 @@ export function compileScoreForFollow(
           end++;
         }
         if (end - i >= 2) {
-          const spanSec = Math.min(0.32, (events[end].scoreTime - events[i].scoreTime) + 0.08);
+          const spanSec = Math.min(0.32, events[end].scoreTime - events[i].scoreTime + 0.08);
           for (let k = i; k <= end; k++) {
             events[k].isArpeggio = true;
             events[k].rolledSpanSec = Math.max(events[k].rolledSpanSec ?? 0, spanSec);
@@ -814,12 +950,17 @@ export function compileScoreForFollow(
   }
 
   const baseEraElasticity =
-    era === 'impressionist' ? 1.28
-    : era === 'romantic' ? 1.22
-    : era === 'modern' ? 1.08
-    : era === 'classical' ? 1.05
-    : era === 'baroque' ? 1.00
-    : 1.10;
+    era === 'impressionist'
+      ? 1.28
+      : era === 'romantic'
+        ? 1.22
+        : era === 'modern'
+          ? 1.08
+          : era === 'classical'
+            ? 1.05
+            : era === 'baroque'
+              ? 1.0
+              : 1.1;
 
   let lSky = 0;
   let rSky = 0;
@@ -850,7 +991,7 @@ export function compileScoreForFollow(
         let sw = 1.0;
         if (p === topP) {
           // Melody soprano voice carries strongest tracking evidence
-          sw = p >= winTop - 2 ? 1.32 : 1.20;
+          sw = p >= winTop - 2 ? 1.32 : 1.2;
           const pd = durMap.get(p) ?? ev.duration;
           if (pd >= Math.max(0.45, medianIoi * 2.0)) sw += 0.08;
         } else if (p === botP && p <= 56) {
@@ -858,7 +999,7 @@ export function compileScoreForFollow(
           sw = ev.isBarStart || p <= winBot + 2 ? 1.24 : 1.14;
         } else {
           // Inner chord / accompaniment voices are softly voiced and easily masked
-          sw = m >= 4 ? 0.72 : 0.80;
+          sw = m >= 4 ? 0.72 : 0.8;
         }
 
         // Blend Rubato performance velocity salience when available
@@ -891,34 +1032,41 @@ export function compileScoreForFollow(
     // Rest gap / breath before the next event
     const nextEv = i + 1 < E ? events[i + 1] : null;
     const restGap = nextEv ? Math.max(0, nextEv.scoreTime - clusterMaxNoteEnd[i]) : 0.5;
-    const isLongNote = ev.duration >= Math.max(0.60, medianIoi * 2.6);
+    const isLongNote = ev.duration >= Math.max(0.6, medianIoi * 2.6);
     const nextIsBarStart = nextEv ? nextEv.isBarStart : true;
-    const isCadenceEnd = (isLongNote && nextIsBarStart) || (nextIsBarStart && harmNovelty >= 0.55 && ev.duration >= medianIoi * 1.8);
+    const isCadenceEnd =
+      (isLongNote && nextIsBarStart) ||
+      (nextIsBarStart && harmNovelty >= 0.55 && ev.duration >= medianIoi * 1.8);
 
     // Duration elasticity & phrase breath
     let elasticity = baseEraElasticity;
     if (isLongNote) elasticity += 0.18;
-    if (restGap >= 0.10) elasticity += 0.22;
+    if (restGap >= 0.1) elasticity += 0.22;
     if (isCadenceEnd) elasticity += 0.18;
     if (ev.ornamentPitches && ev.ornamentPitches.length > 0) elasticity += 0.25;
 
     let breath = 0;
-    if (restGap >= 0.10) breath = Math.max(breath, clamp(0.65 + restGap * 0.9, 0, 1));
+    if (restGap >= 0.1) breath = Math.max(breath, clamp(0.65 + restGap * 0.9, 0, 1));
     if (isCadenceEnd) breath = Math.max(breath, isLongNote ? 0.72 : 0.52);
     else if (isLongNote) breath = Math.max(breath, 0.45);
-    if (ev.isBarStart && harmNovelty >= 0.60) breath = Math.max(breath, 0.35);
+    if (ev.isBarStart && harmNovelty >= 0.6) breath = Math.max(breath, 0.35);
 
     // Derive empirical rubato tempo elasticity & breath pauses directly from Rubato performanceNotes
-    if (nextEv && eventPerfStart[i] >= 0 && eventPerfStart[i + 1] > eventPerfStart[i] && ev.duration >= 0.06) {
+    if (
+      nextEv &&
+      eventPerfStart[i] >= 0 &&
+      eventPerfStart[i + 1] > eventPerfStart[i] &&
+      ev.duration >= 0.06
+    ) {
       const perfIoi = eventPerfStart[i + 1] - eventPerfStart[i];
       const stretch = clamp(perfIoi / ev.duration, 0.55, 2.8);
       if (stretch > 1.15) {
         elasticity = Math.max(elasticity, clamp(stretch, 1.0, 2.5));
       } else if (stretch < 0.82) {
-        elasticity = Math.min(elasticity, clamp(stretch + 0.12, 0.80, 1.0));
+        elasticity = Math.min(elasticity, clamp(stretch + 0.12, 0.8, 1.0));
       }
       if (stretch >= 1.32 && (ev.duration >= 0.25 || nextIsBarStart)) {
-        breath = Math.max(breath, clamp((stretch - 1.18) * 1.25, 0.40, 0.95));
+        breath = Math.max(breath, clamp((stretch - 1.18) * 1.25, 0.4, 0.95));
       }
       if (eventPerfMaxEnd[i] > 0) {
         const perfBreathGap = eventPerfStart[i + 1] - eventPerfMaxEnd[i];
@@ -928,7 +1076,7 @@ export function compileScoreForFollow(
       }
     }
 
-    ev.durationElasticity = Number(clamp(elasticity, 0.80, 2.50).toFixed(3));
+    ev.durationElasticity = Number(clamp(elasticity, 0.8, 2.5).toFixed(3));
     ev.phraseBreath = Number(clamp(breath, 0, 1).toFixed(3));
   }
 
@@ -944,7 +1092,7 @@ export function compileScoreForFollow(
         rowIndex: ev.rowIndex,
         pass: ev.pass,
         scoreStart: tlEntry?.scoreStart ?? ev.scoreTime,
-        scoreEnd: tlEntry?.scoreEnd ?? (ev.scoreTime + ev.duration),
+        scoreEnd: tlEntry?.scoreEnd ?? ev.scoreTime + ev.duration,
         firstEventIndex: ev.index,
         lastEventIndex: ev.index,
         sectionStartBarIndex: 0,
@@ -964,7 +1112,8 @@ export function compileScoreForFollow(
     // chord occupying the second half of the bar, or beating beat 3 would prematurely skip the bar!).
     const lastEv = events[fromBar.lastEventIndex];
     const barDur = Math.max(0.1, fromBar.scoreEnd - fromBar.scoreStart);
-    const shortTail = lastEv && lastEv.duration <= 0.45 && (lastEv.scoreTime - fromBar.scoreStart) >= barDur * 0.72;
+    const shortTail =
+      lastEv && lastEv.duration <= 0.45 && lastEv.scoreTime - fromBar.scoreStart >= barDur * 0.72;
     const startSrc = shortTail
       ? Math.max(fromBar.firstEventIndex, fromBar.lastEventIndex - 1)
       : fromBar.lastEventIndex;
@@ -998,14 +1147,17 @@ export function compileScoreForFollow(
       const next = bars[i + 1];
 
       // Case 1: Written repeat-back jump (printed measure goes backward or stays on same measure, e.g. K.545 m28 -> m1)
-      if (next.measureNumber <= cur.measureNumber && !(next.measureNumber === cur.measureNumber && next.pass === cur.pass)) {
+      if (
+        next.measureNumber <= cur.measureNumber &&
+        !(next.measureNumber === cur.measureNumber && next.pass === cur.pass)
+      ) {
         cur.repeatBackToBarIndex = next.timelineIndex;
         repeatEndBarIdx.add(i);
         currentSectionStart = next.timelineIndex;
 
         // 1a. Allow skipping the repeat on pass 1: jump from `cur` to the continuation *after* the later pass of `cur`
         const curOccs = occsByMeasure.get(cur.measureNumber) ?? [];
-        const laterPos = curOccs.find(pos => pos > i);
+        const laterPos = curOccs.find((pos) => pos > i);
         if (laterPos !== undefined) {
           const afterLater = bars[laterPos + 1];
           if (afterLater) {
@@ -1018,7 +1170,7 @@ export function compileScoreForFollow(
 
         // 1c. Also link Volta-1 end (`cur`) to the next printed measure (`cur.measureNumber + 1`, Volta 2) if present later
         const nextPrintedOccs = occsByMeasure.get(cur.measureNumber + 1) ?? [];
-        const skipPos = nextPrintedOccs.find(pos => pos > i + 1);
+        const skipPos = nextPrintedOccs.find((pos) => pos > i + 1);
         if (skipPos !== undefined) {
           if (cur.repeatSkipToBarIndex === undefined) {
             cur.repeatSkipToBarIndex = bars[skipPos].timelineIndex;
@@ -1050,7 +1202,10 @@ export function compileScoreForFollow(
         } else if (
           prev.pass > 0 &&
           cur.pass === prev.pass &&
-          bars.some((b, idx) => repeatEndBarIdx.has(idx) && b.measureNumber === prev.measureNumber && idx < i - 1)
+          bars.some(
+            (b, idx) =>
+              repeatEndBarIdx.has(idx) && b.measureNumber === prev.measureNumber && idx < i - 1,
+          )
         ) {
           secStart = cur.timelineIndex;
         }
@@ -1062,7 +1217,10 @@ export function compileScoreForFollow(
   return {
     events,
     bars,
-    totalScoreDuration: Math.max(midi.duration, events.at(-1) ? events.at(-1)!.scoreTime + events.at(-1)!.duration : 0),
+    totalScoreDuration: Math.max(
+      midi.duration,
+      events.at(-1) ? events.at(-1)!.scoreTime + events.at(-1)!.duration : 0,
+    ),
     hasTwoHands: rhTotal > 0 && lhTotal > 0,
     medianIoi,
     era,

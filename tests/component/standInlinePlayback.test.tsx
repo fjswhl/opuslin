@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import Stand from '@/components/music/Stand';
-import type { Book, StandPlaybackController, StandPlaybackSnapshot } from '@/components/music/standBook';
+import type {
+  Book,
+  StandPlaybackController,
+  StandPlaybackSnapshot,
+} from '@/components/music/standBook';
 
 const openBookMock = vi.fn();
 const scoreFollowStartMock = vi.fn().mockResolvedValue(undefined);
@@ -148,7 +152,11 @@ function createPlayableBook(playback: StandPlaybackController, rowCount = 6): Bo
     title: 'Nocturne Op. 9 No. 2',
     credit: 'Chopin',
     play: (sec: number) => playback.play(sec),
-    midi: { duration: rowCount * 4, header: { ppq: 480, timeSignatures: [], ticksToSeconds: (t: number) => t / 480 }, tracks: [] } as unknown as Book['midi'],
+    midi: {
+      duration: rowCount * 4,
+      header: { ppq: 480, timeSignatures: [], ticksToSeconds: (t: number) => t / 480 },
+      tracks: [],
+    } as unknown as Book['midi'],
     pausedBar: undefined,
     ornaments: [],
     rawAnnotations: [],
@@ -175,7 +183,12 @@ describe('Stand inline playback dock and page sync', () => {
       }
       observe(target: Element) {
         this.cb(
-          [{ target, contentRect: { width: 900, height: 600 } as DOMRectReadOnly } as ResizeObserverEntry],
+          [
+            {
+              target,
+              contentRect: { width: 900, height: 600 } as DOMRectReadOnly,
+            } as ResizeObserverEntry,
+          ],
           this as unknown as ResizeObserver,
         );
       }

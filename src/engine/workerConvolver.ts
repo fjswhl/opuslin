@@ -171,7 +171,9 @@ class UniformPartitionStage {
     const blockSize = this.blockSize;
     const halfBins = this.halfBins;
     const numParts = Math.ceil(length / blockSize);
-    const isTrueStereo = Boolean(lr && rl && lr.length >= startOffset + length && rl.length >= startOffset + length);
+    const isTrueStereo = Boolean(
+      lr && rl && lr.length >= startOffset + length && rl.length >= startOffset + length,
+    );
     this.parts = numParts;
     this.trueStereo = isTrueStereo;
     this.irPacked = new Array(numParts);
@@ -188,7 +190,7 @@ class UniformPartitionStage {
         const packed = new Float32Array(halfBins * 8);
         for (let k = 0; k < halfBins; k++) {
           const o = k << 3;
-          packed[o] = mainPair.aRe[k];     // LL Re
+          packed[o] = mainPair.aRe[k]; // LL Re
           packed[o + 1] = mainPair.aIm[k]; // LL Im
           packed[o + 2] = crossPair.bRe[k]; // RL Re
           packed[o + 3] = crossPair.bIm[k]; // RL Im
@@ -279,20 +281,38 @@ class UniformPartitionStage {
           for (let k = k0; k < k1; k++) {
             const k4 = k << 2;
             const k8 = k << 3;
-            const xl0R = x0[k4], xl0I = x0[k4 + 1], xr0R = x0[k4 + 2], xr0I = x0[k4 + 3];
-            const xl1R = x1[k4], xl1I = x1[k4 + 1], xr1R = x1[k4 + 2], xr1I = x1[k4 + 3];
+            const xl0R = x0[k4],
+              xl0I = x0[k4 + 1],
+              xr0R = x0[k4 + 2],
+              xr0I = x0[k4 + 3];
+            const xl1R = x1[k4],
+              xl1I = x1[k4 + 1],
+              xr1R = x1[k4 + 2],
+              xr1I = x1[k4 + 3];
             acc[k4] +=
-              (xl0R * h0[k8] - xl0I * h0[k8 + 1]) + (xr0R * h0[k8 + 2] - xr0I * h0[k8 + 3]) +
-              (xl1R * h1[k8] - xl1I * h1[k8 + 1]) + (xr1R * h1[k8 + 2] - xr1I * h1[k8 + 3]);
+              xl0R * h0[k8] -
+              xl0I * h0[k8 + 1] +
+              (xr0R * h0[k8 + 2] - xr0I * h0[k8 + 3]) +
+              (xl1R * h1[k8] - xl1I * h1[k8 + 1]) +
+              (xr1R * h1[k8 + 2] - xr1I * h1[k8 + 3]);
             acc[k4 + 1] +=
-              (xl0R * h0[k8 + 1] + xl0I * h0[k8]) + (xr0R * h0[k8 + 3] + xr0I * h0[k8 + 2]) +
-              (xl1R * h1[k8 + 1] + xl1I * h1[k8]) + (xr1R * h1[k8 + 3] + xr1I * h1[k8 + 2]);
+              xl0R * h0[k8 + 1] +
+              xl0I * h0[k8] +
+              (xr0R * h0[k8 + 3] + xr0I * h0[k8 + 2]) +
+              (xl1R * h1[k8 + 1] + xl1I * h1[k8]) +
+              (xr1R * h1[k8 + 3] + xr1I * h1[k8 + 2]);
             acc[k4 + 2] +=
-              (xl0R * h0[k8 + 4] - xl0I * h0[k8 + 5]) + (xr0R * h0[k8 + 6] - xr0I * h0[k8 + 7]) +
-              (xl1R * h1[k8 + 4] - xl1I * h1[k8 + 5]) + (xr1R * h1[k8 + 6] - xr1I * h1[k8 + 7]);
+              xl0R * h0[k8 + 4] -
+              xl0I * h0[k8 + 5] +
+              (xr0R * h0[k8 + 6] - xr0I * h0[k8 + 7]) +
+              (xl1R * h1[k8 + 4] - xl1I * h1[k8 + 5]) +
+              (xr1R * h1[k8 + 6] - xr1I * h1[k8 + 7]);
             acc[k4 + 3] +=
-              (xl0R * h0[k8 + 5] + xl0I * h0[k8 + 4]) + (xr0R * h0[k8 + 7] + xr0I * h0[k8 + 6]) +
-              (xl1R * h1[k8 + 5] + xl1I * h1[k8 + 4]) + (xr1R * h1[k8 + 7] + xr1I * h1[k8 + 6]);
+              xl0R * h0[k8 + 5] +
+              xl0I * h0[k8 + 4] +
+              (xr0R * h0[k8 + 7] + xr0I * h0[k8 + 6]) +
+              (xl1R * h1[k8 + 5] + xl1I * h1[k8 + 4]) +
+              (xr1R * h1[k8 + 7] + xr1I * h1[k8 + 6]);
           }
         }
         if (p < parts) {
@@ -303,11 +323,14 @@ class UniformPartitionStage {
           for (let k = k0; k < k1; k++) {
             const k4 = k << 2;
             const k8 = k << 3;
-            const xlR = x[k4], xlI = x[k4 + 1], xrR = x[k4 + 2], xrI = x[k4 + 3];
-            acc[k4] += (xlR * h[k8] - xlI * h[k8 + 1]) + (xrR * h[k8 + 2] - xrI * h[k8 + 3]);
-            acc[k4 + 1] += (xlR * h[k8 + 1] + xlI * h[k8]) + (xrR * h[k8 + 3] + xrI * h[k8 + 2]);
-            acc[k4 + 2] += (xlR * h[k8 + 4] - xlI * h[k8 + 5]) + (xrR * h[k8 + 6] - xrI * h[k8 + 7]);
-            acc[k4 + 3] += (xlR * h[k8 + 5] + xlI * h[k8 + 4]) + (xrR * h[k8 + 7] + xrI * h[k8 + 6]);
+            const xlR = x[k4],
+              xlI = x[k4 + 1],
+              xrR = x[k4 + 2],
+              xrI = x[k4 + 3];
+            acc[k4] += xlR * h[k8] - xlI * h[k8 + 1] + (xrR * h[k8 + 2] - xrI * h[k8 + 3]);
+            acc[k4 + 1] += xlR * h[k8 + 1] + xlI * h[k8] + (xrR * h[k8 + 3] + xrI * h[k8 + 2]);
+            acc[k4 + 2] += xlR * h[k8 + 4] - xlI * h[k8 + 5] + (xrR * h[k8 + 6] - xrI * h[k8 + 7]);
+            acc[k4 + 3] += xlR * h[k8 + 5] + xlI * h[k8 + 4] + (xrR * h[k8 + 7] + xrI * h[k8 + 6]);
           }
         }
       }
@@ -321,10 +344,16 @@ class UniformPartitionStage {
           const h = irPacked[p];
           for (let k = k0; k < k1; k++) {
             const k4 = k << 2;
-            const a = x[k4], b = x[k4 + 1], c = h[k4], d = h[k4 + 1];
+            const a = x[k4],
+              b = x[k4 + 1],
+              c = h[k4],
+              d = h[k4 + 1];
             acc[k4] += a * c - b * d;
             acc[k4 + 1] += a * d + b * c;
-            const e = x[k4 + 2], f = x[k4 + 3], g = h[k4 + 2], j = h[k4 + 3];
+            const e = x[k4 + 2],
+              f = x[k4 + 3],
+              g = h[k4 + 2],
+              j = h[k4 + 3];
             acc[k4 + 2] += e * g - f * j;
             acc[k4 + 3] += e * j + f * g;
           }
@@ -355,7 +384,12 @@ class UniformPartitionStage {
     this.fftPlan.inverse(re, im);
   }
 
-  processBlockTo(inL: Float32Array, inR: Float32Array, outL: Float32Array, outR: Float32Array): void {
+  processBlockTo(
+    inL: Float32Array,
+    inR: Float32Array,
+    outL: Float32Array,
+    outR: Float32Array,
+  ): void {
     const blockSize = this.blockSize;
     const re = this.fftRe;
     const im = this.fftIm;
@@ -468,7 +502,15 @@ export class WorkerHallConvolver {
     // Stage 2: remaining IR samples [TAIL_BLOCK .. len-1] in 8192-sample partitions
     const remLen = len - headLen;
     if (remLen > 0) {
-      this.ensureTailStage().loadPartitions(left, right, TAIL_BLOCK, remLen, scale, crossLR, crossRL);
+      this.ensureTailStage().loadPartitions(
+        left,
+        right,
+        TAIL_BLOCK,
+        remLen,
+        scale,
+        crossLR,
+        crossRL,
+      );
     } else {
       this.tailStage?.clearPartitions();
     }

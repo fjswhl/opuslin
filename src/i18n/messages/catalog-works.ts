@@ -297,7 +297,7 @@ export default defineMessages({
     de: 'Fantasie d-Moll KV 397',
     fr: 'Fantaisie en ré mineur, K. 397',
   },
-  '一千年以后': {
+  一千年以后: {
     en: 'A Thousand Years Later',
     'zh-TW': '一千年以後',
     ja: '一千年後',
@@ -305,7 +305,7 @@ export default defineMessages({
     de: 'A Thousand Years Later',
     fr: 'Mille ans plus tard',
   },
-  '东风破': {
+  东风破: {
     en: 'East Wind Breaks',
     'zh-TW': '東風破',
     ja: '東風破',
@@ -337,7 +337,7 @@ export default defineMessages({
     de: 'Von der „Träumerei“ zurück zu den „Kinderszenen“',
     fr: 'De Rêverie aux Scènes d’enfants',
   },
-  '从咏叹调到三十个变奏': {
+  从咏叹调到三十个变奏: {
     en: 'One aria, thirty variations',
     'zh-TW': '從詠嘆調到三十個變奏',
     ja: 'アリアから30の変奏へ',
@@ -345,7 +345,7 @@ export default defineMessages({
     de: 'Eine Aria, dreißig Variationen',
     fr: 'Une aria, trente variations',
   },
-  '从琶音里找到歌声': {
+  从琶音里找到歌声: {
     en: 'Find the voice in the arpeggios',
     'zh-TW': '在琶音裡找到歌聲',
     ja: 'アルペジオの中に歌声を見つける',
@@ -361,7 +361,7 @@ export default defineMessages({
     de: 'Spiele die Sechzehntel ganz gleichmäßig und lass den Bass beim Harmoniewechsel im zweiten Takt klar hervortreten.',
     fr: 'Gardez les doubles croches régulières et laissez ressortir la basse au changement d’harmonie de la deuxième mesure.',
   },
-  '修炼爱情': {
+  修炼爱情: {
     en: 'Practice Love',
     'zh-TW': '修煉愛情',
     ja: '愛の修練',
@@ -385,7 +385,7 @@ export default defineMessages({
     de: 'Singe zuerst den Bass mit und achte darauf, wie viel Ruhezeit die Rückkehr zur Tonika im vierten Takt hat.',
     fr: 'Chantez d’abord la basse, puis écoutez combien le retour à la tonique s’attarde à la quatrième mesure.',
   },
-  '勃拉姆斯': {
+  勃拉姆斯: {
     en: 'Brahms',
     'zh-TW': '布拉姆斯',
     ja: 'ブラームス',
@@ -409,7 +409,7 @@ export default defineMessages({
     de: 'Mit 3 notierten Arpeggien',
     fr: '3 arpèges notés',
   },
-  '听两只手如何对话': {
+  听两只手如何对话: {
     en: 'A conversation between two hands',
     'zh-TW': '聽雙手如何對話',
     ja: '左右の手の対話を聴く',
@@ -441,7 +441,7 @@ export default defineMessages({
     de: 'Verfolge die aufsteigende Anfangsmelodie und ihr Echo in den anderen Stimmen.',
     fr: 'Écoutez les échos de la montée initiale dans les autres voix.',
   },
-  '听旋律怎样一次次回来': {
+  听旋律怎样一次次回来: {
     en: 'The return of a melody',
     'zh-TW': '聽旋律如何一次次再現',
     ja: '何度も帰ってくる旋律を聴く',
@@ -449,7 +449,7 @@ export default defineMessages({
     de: 'Wie eine Melodie immer wiederkehrt',
     fr: 'Le retour d’une mélodie',
   },
-  '听琶音托起旋律': {
+  听琶音托起旋律: {
     en: 'A melody carried by arpeggios',
     'zh-TW': '聽琶音托起旋律',
     ja: 'アルペジオが支える旋律を聴く',
@@ -457,7 +457,7 @@ export default defineMessages({
     de: 'Eine Melodie auf Arpeggien getragen',
     fr: 'Une mélodie portée par des arpèges',
   },
-  '周杰伦': {
+  周杰伦: {
     en: 'Jay Chou',
     'zh-TW': '周杰倫',
     ja: 'ジェイ・チョウ',
@@ -473,7 +473,7 @@ export default defineMessages({
     de: 'Goldberg-Variationen · Aria',
     fr: 'Variations Goldberg · Aria',
   },
-  '夜曲': {
+  夜曲: {
     en: 'Nocturne',
     'zh-TW': '夜曲',
     ja: 'ノクターン',
@@ -521,7 +521,7 @@ export default defineMessages({
     de: 'Was spielt die rechte Hand, sobald die linke das Anfangsmotiv übernimmt?',
     fr: 'Que joue la main droite lorsque la gauche reprend la phrase d’ouverture ?',
   },
-  '巴赫': {
+  巴赫: {
     en: 'Bach',
     'zh-TW': '巴哈',
     ja: 'バッハ',
@@ -553,7 +553,7 @@ export default defineMessages({
     de: 'Bach · Präludium C-Dur, BWV 846',
     fr: 'Bach · Prélude en do majeur, BWV 846',
   },
-  '布格缪勒': {
+  布格缪勒: {
     en: 'Burgmüller',
     'zh-TW': '布爾格彌勒',
     ja: 'ブルグミュラー',
@@ -569,7 +569,7 @@ export default defineMessages({
     de: 'Wohltemperiertes Klavier I · Präludium C-Dur',
     fr: 'Clavier bien tempéré I · Prélude en do majeur',
   },
-  '德彪西': {
+  德彪西: {
     en: 'Debussy',
     'zh-TW': '德布西',
     ja: 'ドビュッシー',
@@ -641,7 +641,7 @@ export default defineMessages({
     de: 'Zähle drei Viertel mit und halte den Bass des ersten Schlags, während auf dem zweiten Schlag der Akkord einsetzt.',
     fr: 'Comptez trois noires et tenez la basse du premier temps lorsque l’accord entre sur le deuxième.',
   },
-  '斯卡拉蒂': {
+  斯卡拉蒂: {
     en: 'Scarlatti',
     'zh-TW': '史卡拉第',
     ja: 'スカルラッティ',
@@ -649,7 +649,7 @@ export default defineMessages({
     de: 'Scarlatti',
     fr: 'Scarlatti',
   },
-  '晴天': {
+  晴天: {
     en: 'Sunny Day',
     'zh-TW': '晴天',
     ja: '晴れた日',
@@ -665,7 +665,7 @@ export default defineMessages({
     de: 'Sturmsonate Op. 31 Nr. 2 · I',
     fr: 'Sonate La Tempête, Op. 31 n° 2 · I',
   },
-  '曹操': {
+  曹操: {
     en: 'Cao Cao',
     'zh-TW': '曹操',
     ja: '曹操',
@@ -673,7 +673,7 @@ export default defineMessages({
     de: 'Cao Cao',
     fr: 'Cao Cao',
   },
-  '月光': {
+  月光: {
     en: 'Clair de lune',
     'zh-TW': '月光',
     ja: '月の光',
@@ -689,7 +689,7 @@ export default defineMessages({
     de: 'Clair de lune · Suite bergamasque',
     fr: 'Clair de lune · Suite bergamasque',
   },
-  '月光小品': {
+  月光小品: {
     en: 'Moonlight Miniature',
     'zh-TW': '月光小品',
     ja: '月光の小品',
@@ -697,7 +697,7 @@ export default defineMessages({
     de: 'Mondschein-Miniatur',
     fr: 'Miniature lunaire',
   },
-  '李斯特': {
+  李斯特: {
     en: 'Liszt',
     'zh-TW': '李斯特',
     ja: 'リスト',
@@ -729,7 +729,7 @@ export default defineMessages({
     de: 'Liszt · Consolation Nr. 4 Des-Dur, S. 172',
     fr: 'Liszt · Consolation n° 4 en ré♭ majeur, S. 172',
   },
-  '林俊杰': {
+  林俊杰: {
     en: 'JJ Lin',
     'zh-TW': '林俊傑',
     ja: 'リン・ジュンジエ',
@@ -737,7 +737,7 @@ export default defineMessages({
     de: 'JJ Lin',
     fr: 'JJ Lin',
   },
-  '柴可夫斯基': {
+  柴可夫斯基: {
     en: 'Tchaikovsky',
     'zh-TW': '柴可夫斯基',
     ja: 'チャイコフスキー',
@@ -785,7 +785,7 @@ export default defineMessages({
     de: 'Kinderszenen · Träumerei',
     fr: 'Scènes d’enfants · Rêverie',
   },
-  '第一号裸体舞曲': {
+  第一号裸体舞曲: {
     en: 'Gymnopédie No. 1',
     'zh-TW': '第一號裸體舞曲',
     ja: 'ジムノペディ 第1番',
@@ -793,7 +793,7 @@ export default defineMessages({
     de: 'Gymnopédie Nr. 1',
     fr: 'Gymnopédie n° 1',
   },
-  '第一号阿拉伯风格曲': {
+  第一号阿拉伯风格曲: {
     en: 'Arabesque No. 1',
     'zh-TW': '第一號阿拉伯風格曲',
     ja: 'アラベスク 第1番',
@@ -801,7 +801,7 @@ export default defineMessages({
     de: 'Arabesque Nr. 1',
     fr: 'Arabesque n° 1',
   },
-  '第二号阿拉伯风格曲': {
+  第二号阿拉伯风格曲: {
     en: 'Arabesque No. 2',
     'zh-TW': '第二號阿拉伯風格曲',
     ja: 'アラベスク 第2番',
@@ -809,7 +809,7 @@ export default defineMessages({
     de: 'Arabesque Nr. 2',
     fr: 'Arabesque n° 2',
   },
-  '红尘客栈': {
+  红尘客栈: {
     en: 'Red Dust Inn',
     'zh-TW': '紅塵客棧',
     ja: '紅塵客桟',
@@ -825,7 +825,7 @@ export default defineMessages({
     de: 'Etüde „Äolsharfe“',
     fr: 'Étude « Harpe éolienne »',
   },
-  '肖邦': {
+  肖邦: {
     en: 'Chopin',
     'zh-TW': '蕭邦',
     ja: 'ショパン',
@@ -833,7 +833,7 @@ export default defineMessages({
     de: 'Chopin',
     fr: 'Chopin',
   },
-  '背对背拥抱': {
+  背对背拥抱: {
     en: 'Back to Back',
     'zh-TW': '背對背擁抱',
     ja: '背中合わせの抱擁',
@@ -841,7 +841,7 @@ export default defineMessages({
     de: 'Back to Back',
     fr: 'Dos à dos',
   },
-  '致爱丽丝': {
+  致爱丽丝: {
     en: 'Für Elise',
     'zh-TW': '給愛麗絲',
     ja: 'エリーゼのために',
@@ -857,7 +857,7 @@ export default defineMessages({
     de: 'Für Elise WoO 59',
     fr: 'La Lettre à Élise, WoO 59',
   },
-  '舒曼': {
+  舒曼: {
     en: 'Schumann',
     'zh-TW': '舒曼',
     ja: 'シューマン',
@@ -881,7 +881,7 @@ export default defineMessages({
     de: 'Schumann · Kinderszenen, Op. 15 Nr. 1',
     fr: 'Schumann · Scènes d’enfants, Op. 15 n° 1',
   },
-  '莫扎特': {
+  莫扎特: {
     en: 'Mozart',
     'zh-TW': '莫札特',
     ja: 'モーツァルト',
@@ -921,7 +921,7 @@ export default defineMessages({
     de: 'Mozart · Fantasie d-Moll, KV 397',
     fr: 'Mozart · Fantaisie en ré mineur, K. 397',
   },
-  '萨蒂': {
+  萨蒂: {
     en: 'Satie',
     'zh-TW': '薩提',
     ja: 'サティ',
@@ -1001,7 +1001,7 @@ export default defineMessages({
     de: 'Merk dir die Basslinie am Anfang und verfolge sie durch die Variationen.',
     fr: 'Retenez la ligne de basse initiale et écoutez-la soutenir les variations.',
   },
-  '说了再见': {
+  说了再见: {
     en: 'Saying Goodbye',
     'zh-TW': '說了再見',
     ja: 'サヨナラを言って',
@@ -1009,7 +1009,7 @@ export default defineMessages({
     de: 'Saying Goodbye',
     fr: 'Dire au revoir',
   },
-  '贝多芬': {
+  贝多芬: {
     en: 'Beethoven',
     'zh-TW': '貝多芬',
     ja: 'ベートーヴェン',

@@ -119,7 +119,7 @@ export function synthesizePureHlPedals(
   let curUc = 0;
   let lastUcT = -1;
   const emitUnaCorda = (time: number, value: number) => {
-    const t = Math.max(lastUcT + 0.010, Math.max(0, time));
+    const t = Math.max(lastUcT + 0.01, Math.max(0, time));
     const v = clampPedal(Math.round(value), 0, 127);
     if (Math.abs(v - curUc) < 18 && !(v === 0 && curUc > 0)) return;
     pedals.push({ time: t, value: v, number: 67 });
@@ -129,7 +129,9 @@ export function synthesizePureHlPedals(
 
   const era = hlInput.era ?? inferHlPedalEra(hlInput.features176);
   const isDryEra = era === 0 || era === 1;
-  const scoreCc67 = (score.pedals ?? []).filter((p) => p.number === 67).sort((a, b) => a.time - b.time);
+  const scoreCc67 = (score.pedals ?? [])
+    .filter((p) => p.number === 67)
+    .sort((a, b) => a.time - b.time);
   let scoreCc67Idx = 0;
   let scoreUcState: 'none' | 'una_corda' | 'tre_corde' = 'none';
 
@@ -145,7 +147,8 @@ export function synthesizePureHlPedals(
     }
     const nextStart =
       g + 1 < gCount
-        ? notes[Math.min(notes.length - 1, spans ? spans[g + 1][0] : (gStarts?.[g + 1] ?? s))]?.s ?? earliestStrike + 1
+        ? (notes[Math.min(notes.length - 1, spans ? spans[g + 1][0] : (gStarts?.[g + 1] ?? s))]
+            ?.s ?? earliestStrike + 1)
         : earliestStrike + 1;
     const nextGap = Math.max(0.03, nextStart - earliestStrike);
 
@@ -159,20 +162,26 @@ export function synthesizePureHlPedals(
     const ucBase = prediction.groupPureUnaCorda[g];
     const ucPred =
       scoreUcState === 'una_corda'
-        ? (maxVel < 86 ? Math.max(ucBase, 0.62) : ucBase)
+        ? maxVel < 86
+          ? Math.max(ucBase, 0.62)
+          : ucBase
         : scoreUcState === 'tre_corde'
           ? 0
           : ucBase;
     if (maxVel >= 84 || ucPred < 0.28) {
       if (curUc > 0) emitUnaCorda(earliestStrike - 0.012, 0);
     } else if (ucPred >= 0.46) {
-      emitUnaCorda(earliestStrike - 0.010, clampPedal(Math.round(ucPred * 127), 58, 127));
+      emitUnaCorda(earliestStrike - 0.01, clampPedal(Math.round(ucPred * 127), 58, 127));
     }
 
     const depth = prediction.groupDepth[g];
     const lift = prediction.groupLift[g];
     const trough = prediction.groupTrough[g];
-    const catchDelay = clampPedal(prediction.groupCatch[g] * 0.100, 0.016, Math.min(0.095, nextGap * 0.58));
+    const catchDelay = clampPedal(
+      prediction.groupCatch[g] * 0.1,
+      0.016,
+      Math.min(0.095, nextGap * 0.58),
+    );
     const minPedalDepth = 0.18;
     const targetCC =
       depth >= minPedalDepth
@@ -197,7 +206,7 @@ export function synthesizePureHlPedals(
       }
       lastRefreshT = earliestStrike;
     } else if (Math.abs(targetCC - curPedal) >= 4) {
-      emitPedal(earliestStrike + 0.020, targetCC);
+      emitPedal(earliestStrike + 0.02, targetCC);
     }
   }
 

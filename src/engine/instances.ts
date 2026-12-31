@@ -14,7 +14,7 @@ export const lilypondEngine = {
   },
   sheetLoader(source: string): SheetLoader {
     let load: SheetLoader | undefined;
-    return async compact => {
+    return async (compact) => {
       load ??= (await import('./lilypond')).engine.sheetLoader(source);
       return load(compact);
     };

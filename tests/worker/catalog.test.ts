@@ -26,8 +26,16 @@ import { clearWorkerCache } from '../setup/worker';
 
 function indexAllScores(rawDb: ReturnType<typeof createCatalogD1>['rawDb']) {
   const rows = rawDb
-    .prepare('SELECT number, id, composer, collection, metadata FROM catalog_scores ORDER BY number')
-    .all() as Array<{ number: number; id: string; composer: string; collection: string; metadata: string }>;
+    .prepare(
+      'SELECT number, id, composer, collection, metadata FROM catalog_scores ORDER BY number',
+    )
+    .all() as Array<{
+    number: number;
+    id: string;
+    composer: string;
+    collection: string;
+    metadata: string;
+  }>;
   const deleteFacets = rawDb.prepare('DELETE FROM catalog_score_facets WHERE number = ?');
   const insertFacet = rawDb.prepare(
     'INSERT OR IGNORE INTO catalog_score_facets(dimension, value, number) VALUES (?, ?, ?)',
@@ -146,14 +154,20 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     // Insert files and scores; real SQLite triggers populate catalog_composers,
     // catalog_collections, and catalog_total automatically.
     catalogDb.rawDb
-      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
       .run('bach/prelude1.ly', lyObjectName, 64, 48);
     catalogDb.rawDb
-      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
       .run('chopin/nocturne_op9_2.mid', midObjectName, 32, 32);
 
     catalogDb.rawDb
-      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
       .run(
         1,
         'bach_wtc1_prelude1',
@@ -166,7 +180,9 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
         }),
       );
     catalogDb.rawDb
-      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
       .run(
         2,
         'chopin_op9_2',
@@ -199,7 +215,11 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     expect(postResp.status).toBe(405);
 
     // Composers list with trigger-maintained totals and tightened edge cache
-    const composersResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/composers'), env, ctx);
+    const composersResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/composers'),
+      env,
+      ctx,
+    );
     expect(composersResp.status).toBe(200);
     expect(composersResp.headers.get('cache-control')).toContain('s-maxage=300');
     const composersBody = (await composersResp.json()) as {
@@ -214,7 +234,11 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     ]);
 
     // Second hit reuses the per-D1 isolate memory cache without extra D1 reads
-    const composersCached = await catalogApi(new Request('https://opuslin.uk/api/catalog/composers'), env, ctx);
+    const composersCached = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/composers'),
+      env,
+      ctx,
+    );
     expect(composersCached.status).toBe(200);
     expect(await composersCached.json()).toEqual(composersBody);
 
@@ -237,7 +261,10 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       ctx,
     );
     expect(scoresResp.status).toBe(200);
-    const scoresBody = (await scoresResp.json()) as { items: { id: string; url: string }[]; next: number | null };
+    const scoresBody = (await scoresResp.json()) as {
+      items: { id: string; url: string }[];
+      next: number | null;
+    };
     expect(scoresBody.items).toHaveLength(1);
     expect(scoresBody.items[0].id).toBe('chopin_op9_2');
     expect(scoresBody.items[0].url).toBe(`/api/catalog/files/${midObjectName}`);
@@ -254,20 +281,27 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     expect(searchBody.items[0].id).toBe('bach_wtc1_prelude1');
 
     // Single score lookup & missing score 404
-    const single = await catalogApi(new Request('https://opuslin.uk/api/catalog/scores/chopin_op9_2'), env, ctx);
+    const single = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/scores/chopin_op9_2'),
+      env,
+      ctx,
+    );
     expect(single.status).toBe(200);
     expect(((await single.json()) as { composer: string }).composer).toBe('Chopin');
 
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/scores/nonexistent'), env, ctx)).status,
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/scores/nonexistent'), env, ctx))
+        .status,
     ).toBe(404);
 
     // Invalid limit (> 64) or invalid view -> 400
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/scores?limit=999'), env, ctx)).status,
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/scores?limit=999'), env, ctx))
+        .status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/scores?view=bogus'), env, ctx)).status,
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/scores?view=bogus'), env, ctx))
+        .status,
     ).toBe(400);
 
     await ctx.flush();
@@ -312,7 +346,13 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
 
     // Reject disallowed file extensions / malformed hashes
     expect(
-      (await catalogApi(new Request(`https://opuslin.uk/api/catalog/files/${hashLy}.html`), env, ctx)).status,
+      (
+        await catalogApi(
+          new Request(`https://opuslin.uk/api/catalog/files/${hashLy}.html`),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(404);
   });
 
@@ -328,12 +368,21 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     expect(expectedFeatured).toBe(6);
     expect(expectedMood).toBe(16);
 
-    const listResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists'), env, ctx);
+    const listResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists'),
+      env,
+      ctx,
+    );
     expect(listResp.status).toBe(200);
     expect(listResp.headers.get('cache-control')).toContain('max-age=0');
     expect(listResp.headers.get('cache-control')).toContain('s-maxage=60');
     const listBody = (await listResp.json()) as {
-      items: { id: string; category: string; featured: boolean; i18n: Record<string, { title?: string }> }[];
+      items: {
+        id: string;
+        category: string;
+        featured: boolean;
+        i18n: Record<string, { title?: string }>;
+      }[];
       total: number;
       filteredTotal: number;
       categories: { id: string; count: number }[];
@@ -402,16 +451,40 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
 
     // 5. Invalid params -> 400, missing slug -> 404, POST -> 405
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists?featured=9'), env, ctx)).status,
+      (
+        await catalogApi(
+          new Request('https://opuslin.uk/api/catalog/playlists?featured=9'),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists?category=BAD_CAT'), env, ctx)).status,
+      (
+        await catalogApi(
+          new Request('https://opuslin.uk/api/catalog/playlists?category=BAD_CAT'),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists/does-not-exist'), env, ctx)).status,
+      (
+        await catalogApi(
+          new Request('https://opuslin.uk/api/catalog/playlists/does-not-exist'),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(404);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists', { method: 'POST' }), env, ctx)).status,
+      (
+        await catalogApi(
+          new Request('https://opuslin.uk/api/catalog/playlists', { method: 'POST' }),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(405);
 
     // 6. Future admin backend mutations: draft (published=0) stays hidden, triggers update counts automatically
@@ -432,7 +505,9 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
 
     // Triggers maintained track_count=2, composer_count=2 automatically
     const metaRow = adminDb.rawDb
-      .prepare("SELECT track_count, composer_count FROM catalog_playlists WHERE id='winter-fireplace'")
+      .prepare(
+        "SELECT track_count, composer_count FROM catalog_playlists WHERE id='winter-fireplace'",
+      )
       .get() as { track_count: number; composer_count: number };
     expect(metaRow).toEqual({ track_count: 2, composer_count: 2 });
 
@@ -445,7 +520,9 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     expect(draftResp.status).toBe(404);
 
     // Publishing makes it immediately available on a fresh read (with custom admin i18n)
-    adminDb.rawDb.prepare("UPDATE catalog_playlists SET published=1 WHERE id='winter-fireplace'").run();
+    adminDb.rawDb
+      .prepare("UPDATE catalog_playlists SET published=1 WHERE id='winter-fireplace'")
+      .run();
     const publishedResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/playlists/winter-fireplace'),
       { CATALOG: adminDb, BIG_FILES: bigFiles },
@@ -477,7 +554,11 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       ctx,
     );
     expect(fallbackResp.status).toBe(200);
-    const fallbackBody = (await fallbackResp.json()) as { source: 'd1' | 'seed'; total: number; items: unknown[] };
+    const fallbackBody = (await fallbackResp.json()) as {
+      source: 'd1' | 'seed';
+      total: number;
+      items: unknown[];
+    };
     expect(fallbackBody.source).toBe('seed');
     expect(fallbackBody.total).toBe(CURATED_PLAYLISTS.length);
     expect(fallbackBody.items).toHaveLength(CURATED_PLAYLISTS.length);
@@ -502,7 +583,12 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       readFileSync(join(process.cwd(), 'catalog', 'seed', 'manifest.json'), 'utf8'),
     ) as { scores: Array<{ id: string; composer: string; file: string; [key: string]: unknown }> };
 
-    const extraScores: Array<{ id: string; composer: string; file: string; [key: string]: unknown }> = [
+    const extraScores: Array<{
+      id: string;
+      composer: string;
+      file: string;
+      [key: string]: unknown;
+    }> = [
       {
         id: 'pdmx_4889297',
         composer: 'Mendelssohn',
@@ -602,7 +688,11 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
         .filter((s) => s.comparison && (!selected.goal || s.goals.includes(selected.goal)))
         .map((s) => s.score);
       const candidates =
-        view === 'compare' ? new Set(comparisons) : view === 'practice' || selected.goal ? new Set(goals.keys()) : null;
+        view === 'compare'
+          ? new Set(comparisons)
+          : view === 'practice' || selected.goal
+            ? new Set(goals.keys())
+            : null;
       const rows = db.rawDb
         .prepare(
           `SELECT number, id, composer, collection,
@@ -612,14 +702,14 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
            FROM catalog_scores ORDER BY number`,
         )
         .all() as Array<{
-          number: number;
-          id: string;
-          composer: string;
-          collection: string;
-          name: string;
-          title: string | null;
-          metadata: string;
-        }>;
+        number: number;
+        id: string;
+        composer: string;
+        collection: string;
+        name: string;
+        title: string | null;
+        metadata: string;
+      }>;
       const predicate = scoreFilter(selected, search);
       return rows
         .filter((r) => {
@@ -627,7 +717,13 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
           if (collection && r.collection !== collection) return false;
           if (candidates && !candidates.has(r.id)) return false;
           const meta = JSON.parse(r.metadata) as Record<string, unknown>;
-          const aliases = [meta.displayName, meta.displayNameEn, meta.nameEn, meta.credit, meta.creditEn]
+          const aliases = [
+            meta.displayName,
+            meta.displayNameEn,
+            meta.nameEn,
+            meta.credit,
+            meta.creditEn,
+          ]
             .filter((v): v is string => typeof v === 'string' && v.length > 0)
             .join(' ');
           const row: Row = {
@@ -753,7 +849,9 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       let after = 0;
       const collectedNumbers: number[] = [];
       while (true) {
-        const pageUrl = new URL(`https://opuslin.uk/api/catalog/scores?${qs}&limit=3&after=${after}`);
+        const pageUrl = new URL(
+          `https://opuslin.uk/api/catalog/scores?${qs}&limit=3&after=${after}`,
+        );
         const resp = await catalogApi(new Request(pageUrl.toString()), env, ctx);
         expect(resp.status, `query=${qs} after=${after}`).toBe(200);
         const body = (await resp.json()) as {
@@ -789,10 +887,14 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
 
     const db = createCatalogD1();
     db.rawDb
-      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
       .run('chopin/op28_4.ly', lyObjectName, 64, 48);
     db.rawDb
-      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
       .run(
         7,
         'chopin_op28_4',
@@ -839,10 +941,14 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
   it('uses index lookups on catalog_score_facets, catalog_score_search_fts, and catalog_score_search_bigrams without full scans', () => {
     const db = createCatalogD1();
     db.rawDb
-      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
       .run('bach/prelude1.ly', lyObjectName, 64, 48);
     db.rawDb
-      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
       .run(
         1,
         'bach_wtc1_prelude1',
@@ -855,23 +961,50 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     const explainCases: Array<{
       label: string;
       params: Parameters<typeof buildDiscoveryQueries>[0];
-      expectedIndex: 'catalog_score_facets' | 'catalog_score_search_fts' | 'catalog_score_search_bigrams';
+      expectedIndex:
+        | 'catalog_score_facets'
+        | 'catalog_score_search_fts'
+        | 'catalog_score_search_bigrams';
       expectNoTempBTree?: boolean;
       expectFtsRowidPushdown?: boolean;
     }> = [
       {
         label: 'genre=nocturne',
-        params: { composer: null, collection: null, selected: { genre: 'nocturne' }, view: null, search: '', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: { genre: 'nocturne' },
+          view: null,
+          search: '',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_facets',
       },
       {
         label: 'level=intro',
-        params: { composer: null, collection: null, selected: { level: 'intro' }, view: null, search: '', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: { level: 'intro' },
+          view: null,
+          search: '',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_facets',
       },
       {
         label: 'duration=short',
-        params: { composer: null, collection: null, selected: { duration: 'short' }, view: null, search: '', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: { duration: 'short' },
+          view: null,
+          search: '',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_facets',
       },
       {
@@ -889,81 +1022,191 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       },
       {
         label: '3+ char search BWV 846',
-        params: { composer: null, collection: null, selected: {}, view: null, search: 'BWV 846', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: 'BWV 846',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_fts',
         expectNoTempBTree: true,
         expectFtsRowidPushdown: true,
       },
       {
         label: '3+ char search nocturne',
-        params: { composer: null, collection: null, selected: {}, view: null, search: 'nocturne', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: 'nocturne',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_fts',
         expectNoTempBTree: true,
         expectFtsRowidPushdown: true,
       },
       {
         label: '3+ char CJK search 前奏曲',
-        params: { composer: null, collection: null, selected: {}, view: null, search: '前奏曲', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: '前奏曲',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_fts',
         expectNoTempBTree: true,
         expectFtsRowidPushdown: true,
       },
       {
         label: '3+ char search + facet',
-        params: { composer: null, collection: null, selected: { genre: 'prelude' }, view: null, search: 'bwv 846', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: { genre: 'prelude' },
+          view: null,
+          search: 'bwv 846',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_fts',
         expectNoTempBTree: true,
       },
       {
         label: '3+ char search + composer',
-        params: { composer: 'Bach', collection: null, selected: {}, view: null, search: 'prelude', after: 0, limit: 48 },
+        params: {
+          composer: 'Bach',
+          collection: null,
+          selected: {},
+          view: null,
+          search: 'prelude',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_fts',
         expectNoTempBTree: true,
       },
       {
         label: '3+ char search + composer + collection',
-        params: { composer: 'Bach', collection: '平均律钢琴曲集 I', selected: {}, view: null, search: 'prelude', after: 0, limit: 48 },
+        params: {
+          composer: 'Bach',
+          collection: '平均律钢琴曲集 I',
+          selected: {},
+          view: null,
+          search: 'prelude',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_fts',
         expectNoTempBTree: true,
       },
       {
         label: 'Mendelssohn exact search MWV U 86',
-        params: { composer: null, collection: null, selected: {}, view: null, search: 'MWV U 86', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: 'MWV U 86',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_fts',
       },
       {
         label: '2-char CJK composer search 肖邦',
-        params: { composer: null, collection: null, selected: {}, view: null, search: '肖邦', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: '肖邦',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_bigrams',
       },
       {
         label: '2-char CJK genre search 夜曲',
-        params: { composer: null, collection: null, selected: {}, view: null, search: '夜曲', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: '夜曲',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_bigrams',
       },
       {
         label: '2-char opus search op 28',
-        params: { composer: null, collection: null, selected: {}, view: null, search: 'op 28', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: 'op 28',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_bigrams',
       },
       {
         label: '2-char CJK composer search 巴赫',
-        params: { composer: null, collection: null, selected: {}, view: null, search: '巴赫', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: '巴赫',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_bigrams',
       },
       {
         label: '2-char + 1-char mixed search 肖邦 c',
-        params: { composer: null, collection: null, selected: {}, view: null, search: '肖邦 c', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: '肖邦 c',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_bigrams',
       },
       {
         label: '2-char Mode 1 Mendelssohn search Op. 19',
-        params: { composer: null, collection: null, selected: {}, view: null, search: 'Op. 19', after: 0, limit: 48 },
+        params: {
+          composer: null,
+          collection: null,
+          selected: {},
+          view: null,
+          search: 'Op. 19',
+          after: 0,
+          limit: 48,
+        },
         expectedIndex: 'catalog_score_search_bigrams',
       },
     ];
 
-    for (const { label, params, expectedIndex, expectNoTempBTree, expectFtsRowidPushdown } of explainCases) {
+    for (const {
+      label,
+      params,
+      expectedIndex,
+      expectNoTempBTree,
+      expectFtsRowidPushdown,
+    } of explainCases) {
       const built = buildDiscoveryQueries(params);
       expect(built, label).not.toBeNull();
       for (const [kind, sql, bindings] of [
@@ -978,30 +1221,36 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
           /\bSCAN (?:catalog_scores|s\b)/,
         );
         if (expectedIndex === 'catalog_score_facets') {
-          expect(details, `${label} (${kind}) should use catalog_score_facets index:\n${details}`).toMatch(
-            /SEARCH (?:catalog_score_facets|f0) USING (?:COVERING )?PRIMARY KEY/,
-          );
+          expect(
+            details,
+            `${label} (${kind}) should use catalog_score_facets index:\n${details}`,
+          ).toMatch(/SEARCH (?:catalog_score_facets|f0) USING (?:COVERING )?PRIMARY KEY/);
         } else if (expectedIndex === 'catalog_score_search_bigrams') {
-          expect(details, `${label} (${kind}) must not scan catalog_score_search:\n${details}`).not.toMatch(
-            /\bSCAN (?:catalog_score_search|cs\b)/,
-          );
-          expect(details, `${label} (${kind}) should use catalog_score_search_bigrams index:\n${details}`).toMatch(
-            /SEARCH (?:catalog_score_search_bigrams|b\d+) USING (?:COVERING )?PRIMARY KEY/,
-          );
+          expect(
+            details,
+            `${label} (${kind}) must not scan catalog_score_search:\n${details}`,
+          ).not.toMatch(/\bSCAN (?:catalog_score_search|cs\b)/);
+          expect(
+            details,
+            `${label} (${kind}) should use catalog_score_search_bigrams index:\n${details}`,
+          ).toMatch(/SEARCH (?:catalog_score_search_bigrams|b\d+) USING (?:COVERING )?PRIMARY KEY/);
         } else {
-          expect(details, `${label} (${kind}) should use FTS5 virtual table index:\n${details}`).toMatch(
-            /VIRTUAL TABLE INDEX/,
-          );
+          expect(
+            details,
+            `${label} (${kind}) should use FTS5 virtual table index:\n${details}`,
+          ).toMatch(/VIRTUAL TABLE INDEX/);
         }
         if (expectNoTempBTree && kind === 'page') {
-          expect(details, `${label} (${kind}) must not use temp B-tree for ORDER BY:\n${details}`).not.toMatch(
-            /USE TEMP B-TREE FOR ORDER BY/,
-          );
+          expect(
+            details,
+            `${label} (${kind}) must not use temp B-tree for ORDER BY:\n${details}`,
+          ).not.toMatch(/USE TEMP B-TREE FOR ORDER BY/);
         }
         if (expectFtsRowidPushdown && kind === 'page') {
-          expect(details, `${label} (${kind}) should push down rowid range/order to FTS5:\n${details}`).toMatch(
-            /VIRTUAL TABLE INDEX 64:M1>/,
-          );
+          expect(
+            details,
+            `${label} (${kind}) should push down rowid range/order to FTS5:\n${details}`,
+          ).toMatch(/VIRTUAL TABLE INDEX 64:M1>/);
         }
       }
     }
@@ -1094,8 +1343,18 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     const r2 = createMemoryR2();
 
     const composers = [
-      'Bach', 'Chopin', 'Beethoven', 'Mozart', 'Debussy', 'Schumann',
-      'Liszt', 'Brahms', 'Schubert', 'Tchaikovsky', 'Mendelssohn', 'Scarlatti',
+      'Bach',
+      'Chopin',
+      'Beethoven',
+      'Mozart',
+      'Debussy',
+      'Schumann',
+      'Liszt',
+      'Brahms',
+      'Schubert',
+      'Tchaikovsky',
+      'Mendelssohn',
+      'Scarlatti',
     ];
     const forms = [
       { zh: '前奏曲', en: 'Prelude', col: '前奏曲集' },
@@ -1116,16 +1375,46 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     db.rawDb.exec('BEGIN');
     // Seed a handful of known IDs with facts/levels/studies first
     const knownSeeds = [
-      { id: 'short_etude', composer: 'Pianora', name: '4 小节快速体验片段', title: 'Lune Miniature', collection: '原创钢琴小品' },
-      { id: 'burgmuller_op100_3', composer: 'Burgmüller', name: '牧歌 Op. 100 No. 3', title: 'La Pastorale', collection: '25 首简易进阶练习曲 · Op. 100' },
-      { id: 'burgmuller_op100_5', composer: 'Burgmüller', name: '天真 Op. 100 No. 5', title: 'Innocence', collection: '25 首简易进阶练习曲 · Op. 100' },
-      { id: 'bach_wtc1_prelude1', composer: 'Bach', name: 'Prelude in C major, BWV 846', title: '平均律第一首前奏曲', collection: '平均律钢琴曲集 I' },
+      {
+        id: 'short_etude',
+        composer: 'Pianora',
+        name: '4 小节快速体验片段',
+        title: 'Lune Miniature',
+        collection: '原创钢琴小品',
+      },
+      {
+        id: 'burgmuller_op100_3',
+        composer: 'Burgmüller',
+        name: '牧歌 Op. 100 No. 3',
+        title: 'La Pastorale',
+        collection: '25 首简易进阶练习曲 · Op. 100',
+      },
+      {
+        id: 'burgmuller_op100_5',
+        composer: 'Burgmüller',
+        name: '天真 Op. 100 No. 5',
+        title: 'Innocence',
+        collection: '25 首简易进阶练习曲 · Op. 100',
+      },
+      {
+        id: 'bach_wtc1_prelude1',
+        composer: 'Bach',
+        name: 'Prelude in C major, BWV 846',
+        title: '平均律第一首前奏曲',
+        collection: '平均律钢琴曲集 I',
+      },
     ];
     for (let i = 0; i < knownSeeds.length; i++) {
       const s = knownSeeds[i];
       const file = `seed/${s.id}.mid`;
       insertFile.run(file, `${String(i + 1).padStart(64, '0')}.mid`, 64, 64);
-      insertScore.run(i + 1, s.id, s.composer, file, JSON.stringify({ name: s.name, title: s.title, collection: s.collection }));
+      insertScore.run(
+        i + 1,
+        s.id,
+        s.composer,
+        file,
+        JSON.stringify({ name: s.name, title: s.title, collection: s.collection }),
+      );
     }
 
     for (let n = knownSeeds.length + 1; n <= TOTAL_SCORES; n++) {
@@ -1171,7 +1460,10 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
         )
         .all<Row>();
       const numbers = results.filter(scoreFilter(selected, search)).map((r) => r.number);
-      const page = numbers.filter((n) => n > after).sort((a, b) => a - b).slice(0, limit + 1);
+      const page = numbers
+        .filter((n) => n > after)
+        .sort((a, b) => a - b)
+        .slice(0, limit + 1);
       const items = page.length
         ? (
             await d1
@@ -1286,7 +1578,13 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
         // Fresh wrapper per iteration to bypass isolateCatalogCache (measuring uncached path)
         const baseMeter = instrumentRowsRead(db);
         const t0 = performance.now();
-        const baseRes = await runLegacyDiscover(baseMeter.db, sc.selected, sc.search, sc.after, sc.limit);
+        const baseRes = await runLegacyDiscover(
+          baseMeter.db,
+          sc.selected,
+          sc.search,
+          sc.after,
+          sc.limit,
+        );
         baselineLatencies.push(performance.now() - t0);
         baselineRowsRead = baseMeter.rowsRead;
 
@@ -1296,23 +1594,43 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
         const postMeter = instrumentRowsRead(db);
         const ctx = createExecutionContext();
         const t1 = performance.now();
-        const resp = await catalogApi(new Request(sc.url), { CATALOG: postMeter.db, BIG_FILES: r2 }, ctx);
-        const body = (await resp.json()) as { items: Array<{ id: string }>; next: number | null; total: number };
+        const resp = await catalogApi(
+          new Request(sc.url),
+          { CATALOG: postMeter.db, BIG_FILES: r2 },
+          ctx,
+        );
+        const body = (await resp.json()) as {
+          items: Array<{ id: string }>;
+          next: number | null;
+          total: number;
+        };
         postFixLatencies.push(performance.now() - t1);
         postFixRowsRead = postMeter.rowsRead;
         await ctx.flush();
 
         // Exact payload parity on 3,810-row catalog
         expect(resp.status).toBe(200);
-        expect(body.items.map((item) => item.id), `${sc.name} items mismatch`).toEqual(baseRes.ids);
+        expect(
+          body.items.map((item) => item.id),
+          `${sc.name} items mismatch`,
+        ).toEqual(baseRes.ids);
         expect(body.next, `${sc.name} next mismatch`).toBe(baseRes.next);
         expect(body.total, `${sc.name} total mismatch`).toBe(baseRes.total);
       }
 
       // Row-read regression guard: never full-table scan (3,810 rows); stay bounded to page slice + count
-      expect(baselineRowsRead, `${sc.name} baseline should scan full 3,810 rows`).toBeGreaterThanOrEqual(TOTAL_SCORES);
-      expect(postFixRowsRead, `${sc.name} post-fix must actually execute uncached D1 queries`).toBeGreaterThan(0);
-      expect(postFixRowsRead, `${sc.name} post-fix rows_read must stay bounded`).toBeLessThanOrEqual(sc.limit + 2);
+      expect(
+        baselineRowsRead,
+        `${sc.name} baseline should scan full 3,810 rows`,
+      ).toBeGreaterThanOrEqual(TOTAL_SCORES);
+      expect(
+        postFixRowsRead,
+        `${sc.name} post-fix must actually execute uncached D1 queries`,
+      ).toBeGreaterThan(0);
+      expect(
+        postFixRowsRead,
+        `${sc.name} post-fix rows_read must stay bounded`,
+      ).toBeLessThanOrEqual(sc.limit + 2);
 
       summary.push({
         scenario: sc.name,
@@ -1327,7 +1645,9 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
 
     // Confirm measurable latency improvement across uncached benchmark scenarios
     for (const row of summary) {
-      expect(row.postFixP50Ms, `${row.scenario} p50 latency should improve`).toBeLessThan(row.baselineP50Ms);
+      expect(row.postFixP50Ms, `${row.scenario} p50 latency should improve`).toBeLessThan(
+        row.baselineP50Ms,
+      );
     }
 
     console.info('[catalog-discovery-benchmark]', JSON.stringify(summary));
@@ -1434,19 +1754,28 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
       ctx,
     );
     expect(repeatedResp.status).toBe(200);
-    const repeatedBody = (await repeatedResp.json()) as { items: Array<{ id: string }>; total: number };
+    const repeatedBody = (await repeatedResp.json()) as {
+      items: Array<{ id: string }>;
+      total: number;
+    };
     expect(repeatedBody.total).toBe(1);
     expect(repeatedBody.items[0].id).toBe('bach_wtc1_prelude1');
 
     // Exact matching is preserved when > MAX_BIGRAM_JOINS (4) and <= MAX_SEARCH_TERMS (12) bigrams are queried
     catalogDb.rawDb
-      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
       .run('test/six_bigrams.mid', `${'c'.repeat(64)}.mid`, 32, 32);
     catalogDb.rawDb
-      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
       .run('test/five_bigrams.mid', `${'d'.repeat(64)}.mid`, 32, 32);
     catalogDb.rawDb
-      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
       .run(
         10,
         'score_six_bigrams',
@@ -1455,7 +1784,9 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
         JSON.stringify({ name: 'Op 28 No 12 in la de', collection: 'Test' }),
       );
     catalogDb.rawDb
-      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
       .run(
         11,
         'score_five_bigrams',
@@ -1481,7 +1812,9 @@ describe('worker/catalog & discovery (SQLite D1 + R2 integration)', () => {
     expect(MAX_SEARCH_TERMS).toBe(12);
 
     const exactResp = await catalogApi(
-      new Request(`https://opuslin.uk/api/catalog/scores?q=${encodeURIComponent(sevenBigramQuery)}`),
+      new Request(
+        `https://opuslin.uk/api/catalog/scores?q=${encodeURIComponent(sevenBigramQuery)}`,
+      ),
       env,
       ctx,
     );

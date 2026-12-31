@@ -25,13 +25,20 @@ export default function Listening({
   const album = albums[id] ?? albums[0];
   const listeningNoteHeadingId = useId();
 
-  if (location.pathname.startsWith('/listen/') && recordRoute(location.pathname, location.search).index < 0) {
+  if (
+    location.pathname.startsWith('/listen/') &&
+    recordRoute(location.pathname, location.search).index < 0
+  ) {
     return (
       <Card className="studio-empty grid items-center text-center" role="alert">
         <h1>{t('找不到这版演奏。')}</h1>
         <div className="studio-empty-actions">
-          <Button asChild><a href="/">{t('返回唱片馆')}</a></Button>
-          <Button asChild variant="outline"><a href="/picks">{t('精选演奏')}</a></Button>
+          <Button asChild>
+            <a href="/">{t('返回唱片馆')}</a>
+          </Button>
+          <Button asChild variant="outline">
+            <a href="/picks">{t('精选演奏')}</a>
+          </Button>
         </div>
       </Card>
     );
@@ -58,15 +65,15 @@ export default function Listening({
             </div>
           </PieceHeading>
           <div className="piece-options">
-            <Button
-              variant="ghost"
-              onClick={() => openScore(album.score, { play: true })}
-            >
+            <Button variant="ghost" onClick={() => openScore(album.score, { play: true })}>
               {t('打开作品')}
             </Button>
           </div>
           {album.note && (
-            <section className="piece-below piece-listening-note" aria-labelledby={listeningNoteHeadingId}>
+            <section
+              className="piece-below piece-listening-note"
+              aria-labelledby={listeningNoteHeadingId}
+            >
               <h2 id={listeningNoteHeadingId} className="piece-listening-note-title">
                 <Feather size={14} aria-hidden="true" />
                 <span>{t('聆听导赏')}</span>

@@ -18,10 +18,18 @@ await mkdir(target, { recursive: true });
 for await (const { file, id, source, seed } of lilyEditions()) {
   const compiler = createReusableCompiler();
   try {
-    const result = await compiler.compile(seed ? withPerformanceAnnotations(source) : injectSchemeHook(source), { format: 'midi', includeSettings: settings, files });
+    const result = await compiler.compile(
+      seed ? withPerformanceAnnotations(source) : injectSchemeHook(source),
+      { format: 'midi', includeSettings: settings, files },
+    );
     const midi = Object.entries(result.files).find(([name]) => /\.midi?$/.test(name))?.[1];
     if (!midi) throw Error('Missing MIDI for ' + file);
-    const { midi: bytes, ornamentText, rawAnnotations, expressionText } = lilyPlayback(midi, result.files);
+    const {
+      midi: bytes,
+      ornamentText,
+      rawAnnotations,
+      expressionText,
+    } = lilyPlayback(midi, result.files);
     if (!new tone.Midi(bytes).duration) throw Error('No music for ' + file);
     index[id] = createHash('sha256').update(source).digest('hex');
     if (ornamentText.trim()) ornaments[id] = ornamentText.trim();

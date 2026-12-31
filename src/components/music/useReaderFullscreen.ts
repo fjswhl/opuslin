@@ -24,15 +24,19 @@ export function useReaderFullscreen() {
     function change() {
       if (native.current && !document.fullscreenElement) exit();
     }
-    function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !event.defaultPrevented &&
-          !document.querySelector('[role="listbox"]')) exit();
+    function onEscape(event: KeyboardEvent) {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector('[role="listbox"]')
+      )
+        exit();
     }
     document.addEventListener('fullscreenchange', change);
-    window.addEventListener('keydown', escape);
+    window.addEventListener('keydown', onEscape);
     return () => {
       document.removeEventListener('fullscreenchange', change);
-      window.removeEventListener('keydown', escape);
+      window.removeEventListener('keydown', onEscape);
       if (native.current && document.fullscreenElement === document.documentElement) {
         void document.exitFullscreen().catch(() => {});
       }
@@ -45,7 +49,9 @@ export function useReaderFullscreen() {
     // A fixed reader also works on devices that don't offer native fullscreen.
     if (!expanded && document.fullscreenEnabled && !document.fullscreenElement) {
       native.current = true;
-      void document.documentElement.requestFullscreen().catch(() => { native.current = false; });
+      void document.documentElement.requestFullscreen().catch(() => {
+        native.current = false;
+      });
     }
     setExpanded(!expanded);
   }

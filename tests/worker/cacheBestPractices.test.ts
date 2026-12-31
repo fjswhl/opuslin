@@ -91,12 +91,25 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     const db = createCatalogD1();
     const r2 = createMemoryR2();
     db.rawDb
-      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
       .run('bach/p1.mid', `${'a'.repeat(64)}.mid`, 8, 8);
     db.rawDb
-      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
-      .run(1, 'bach_p1', 'Bach', 'bach/p1.mid', JSON.stringify({ name: 'Prelude 1', collection: 'WTC I' }));
-    await r2.put(storageKey(`${'a'.repeat(64)}.mid`), new Uint8Array([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6]));
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
+      .run(
+        1,
+        'bach_p1',
+        'Bach',
+        'bach/p1.mid',
+        JSON.stringify({ name: 'Prelude 1', collection: 'WTC I' }),
+      );
+    await r2.put(
+      storageKey(`${'a'.repeat(64)}.mid`),
+      new Uint8Array([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6]),
+    );
 
     const env = { CATALOG: db, BIG_FILES: r2 };
     const ctx = createExecutionContext();
@@ -111,8 +124,12 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     ]) {
       const res = await catalogApi(new Request(`https://opuslin.uk${path}`), env, ctx);
       expect(res.status, path).toBe(200);
-      expect(res.headers.get('cache-control'), path).toBe('public, max-age=0, s-maxage=60, must-revalidate');
-      expect(res.headers.get('cdn-cache-control'), path).toBe('public, max-age=60, stale-while-revalidate=300');
+      expect(res.headers.get('cache-control'), path).toBe(
+        'public, max-age=0, s-maxage=60, must-revalidate',
+      );
+      expect(res.headers.get('cdn-cache-control'), path).toBe(
+        'public, max-age=60, stale-while-revalidate=300',
+      );
       const etag = res.headers.get('etag');
       expect(etag, path).toMatch(/^W\/"[0-9a-f]{16}"$/);
 
@@ -125,8 +142,12 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
       expect(hit304Weak.status, `${path} weak 304`).toBe(304);
       expect(hit304Weak.body).toBeNull();
       expect(hit304Weak.headers.get('etag')).toBe(etag);
-      expect(hit304Weak.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=60, must-revalidate');
-      expect(hit304Weak.headers.get('cdn-cache-control')).toBe('public, max-age=60, stale-while-revalidate=300');
+      expect(hit304Weak.headers.get('cache-control')).toBe(
+        'public, max-age=0, s-maxage=60, must-revalidate',
+      );
+      expect(hit304Weak.headers.get('cdn-cache-control')).toBe(
+        'public, max-age=60, stale-while-revalidate=300',
+      );
       expect(hit304Weak.headers.get('content-type')).toBeNull();
 
       const hit304Strong = await catalogApi(
@@ -146,8 +167,12 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     ]) {
       const res = await catalogApi(new Request(`https://opuslin.uk${path}`), env, ctx);
       expect(res.status, path).toBe(200);
-      expect(res.headers.get('cache-control'), path).toBe('public, max-age=60, s-maxage=300, must-revalidate');
-      expect(res.headers.get('cdn-cache-control'), path).toBe('public, max-age=300, stale-while-revalidate=600');
+      expect(res.headers.get('cache-control'), path).toBe(
+        'public, max-age=60, s-maxage=300, must-revalidate',
+      );
+      expect(res.headers.get('cdn-cache-control'), path).toBe(
+        'public, max-age=300, stale-while-revalidate=600',
+      );
       const etag = res.headers.get('etag');
       expect(etag, path).toMatch(/^W\/"[0-9a-f]{16}"$/);
 
@@ -171,7 +196,9 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
       ctx,
     );
     expect(file304.status).toBe(304);
-    expect(file304.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(file304.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(headSpy).toHaveBeenCalledTimes(1);
     expect(getSpy).toHaveBeenCalledTimes(0);
 
@@ -210,9 +237,16 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     agedHeaders.set('age', '55');
     // Trigger one call to capture the key, then overwrite caches.default with Age: 55
     const probeDb = wrapCountingD1(rawDb);
-    await catalogApi(new Request('https://opuslin.uk/api/catalog/guides'), { CATALOG: probeDb.db, BIG_FILES: r2 }, ctx);
+    await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/guides'),
+      { CATALOG: probeDb.db, BIG_FILES: r2 },
+      ctx,
+    );
     expect(capturedCacheUrl).toContain('_rev=');
-    await caches.default.put(new Request(capturedCacheUrl), new Response(seedBody, { status: 200, headers: agedHeaders }));
+    await caches.default.put(
+      new Request(capturedCacheUrl),
+      new Response(seedBody, { status: 200, headers: agedHeaders }),
+    );
 
     const isolateDb = wrapCountingD1(rawDb);
     const edgeHit = await catalogApi(
@@ -249,33 +283,64 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     // Edge hit with Age: 60 (0s remaining) must NOT populate isolate cache at all
     const expiredHeaders = new Headers(seedResp.headers);
     expiredHeaders.set('age', '60');
-    await caches.default.put(new Request(capturedCacheUrl), new Response(seedBody, { status: 200, headers: expiredHeaders }));
+    await caches.default.put(
+      new Request(capturedCacheUrl),
+      new Response(seedBody, { status: 200, headers: expiredHeaders }),
+    );
     const isolateDb2 = wrapCountingD1(rawDb);
-    await catalogApi(new Request('https://opuslin.uk/api/catalog/guides'), { CATALOG: isolateDb2.db, BIG_FILES: r2 }, ctx);
+    await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/guides'),
+      { CATALOG: isolateDb2.db, BIG_FILES: r2 },
+      ctx,
+    );
     expect(isolateDb2.getCount()).toBe(0);
     clearWorkerCache();
-    await catalogApi(new Request('https://opuslin.uk/api/catalog/guides'), { CATALOG: isolateDb2.db, BIG_FILES: r2 }, ctx);
+    await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/guides'),
+      { CATALOG: isolateDb2.db, BIG_FILES: r2 },
+      ctx,
+    );
     expect(isolateDb2.getCount()).toBeGreaterThan(0);
 
     // Editorial isolate TTL <= 30s; Catalog isolate TTL <= 60s
     clearWorkerCache();
     const ttlDb = wrapCountingD1(rawDb);
-    await catalogApi(new Request('https://opuslin.uk/api/catalog/guides'), { CATALOG: ttlDb.db, BIG_FILES: r2 }, ctx);
-    await catalogApi(new Request('https://opuslin.uk/api/catalog/composers'), { CATALOG: ttlDb.db, BIG_FILES: r2 }, ctx);
+    await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/guides'),
+      { CATALOG: ttlDb.db, BIG_FILES: r2 },
+      ctx,
+    );
+    await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/composers'),
+      { CATALOG: ttlDb.db, BIG_FILES: r2 },
+      ctx,
+    );
     clearWorkerCache();
     ttlDb.reset();
 
     vi.advanceTimersByTime(31_000);
     // At +31s: editorial MUST miss (TTL <= 30s), catalog MUST still hit (TTL 60s)
-    await catalogApi(new Request('https://opuslin.uk/api/catalog/composers'), { CATALOG: ttlDb.db, BIG_FILES: r2 }, ctx);
+    await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/composers'),
+      { CATALOG: ttlDb.db, BIG_FILES: r2 },
+      ctx,
+    );
     expect(ttlDb.getCount()).toBe(0);
-    await catalogApi(new Request('https://opuslin.uk/api/catalog/guides'), { CATALOG: ttlDb.db, BIG_FILES: r2 }, ctx);
+    await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/guides'),
+      { CATALOG: ttlDb.db, BIG_FILES: r2 },
+      ctx,
+    );
     expect(ttlDb.getCount()).toBeGreaterThan(0);
 
     ttlDb.reset();
     clearWorkerCache();
     vi.advanceTimersByTime(31_000); // Total +62s: catalog MUST miss now
-    await catalogApi(new Request('https://opuslin.uk/api/catalog/composers'), { CATALOG: ttlDb.db, BIG_FILES: r2 }, ctx);
+    await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/composers'),
+      { CATALOG: ttlDb.db, BIG_FILES: r2 },
+      ctx,
+    );
     expect(ttlDb.getCount()).toBeGreaterThan(0);
   });
 
@@ -296,7 +361,9 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     );
     for (let i = 0; i < 127; i++) {
       await catalogApi(
-        new Request(`https://opuslin.uk/api/catalog/composers?after=k${String(i).padStart(3, '0')}`),
+        new Request(
+          `https://opuslin.uk/api/catalog/composers?after=k${String(i).padStart(3, '0')}`,
+        ),
         { CATALOG: lruDb.db, BIG_FILES: r2 },
         ctx,
       );
@@ -336,13 +403,21 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     // 2. Duplicate 5-min setDetailCache removed; playlistDetailCache capped at 30s
     const setBefore = await getSetDetailFromD1(rawDb, 'chopin-nocturnes');
     expect(setBefore?.title).toBeTruthy();
-    rawDb.rawDb.prepare("UPDATE catalog_sets SET title = 'Updated Chopin Nocturnes' WHERE id = 'chopin-nocturnes'").run();
+    rawDb.rawDb
+      .prepare(
+        "UPDATE catalog_sets SET title = 'Updated Chopin Nocturnes' WHERE id = 'chopin-nocturnes'",
+      )
+      .run();
     const setAfter = await getSetDetailFromD1(rawDb, 'chopin-nocturnes');
     expect(setAfter?.title).toBe('Updated Chopin Nocturnes');
 
     const plBefore = await getPlaylistDetailFromD1(rawDb, 'classical-essentials');
     expect(plBefore?.title).toBeTruthy();
-    rawDb.rawDb.prepare("UPDATE catalog_playlists SET title = 'Updated Essentials' WHERE id = 'classical-essentials'").run();
+    rawDb.rawDb
+      .prepare(
+        "UPDATE catalog_playlists SET title = 'Updated Essentials' WHERE id = 'classical-essentials'",
+      )
+      .run();
     // Still cached within 30s for SSR SEO protection, expires after 31s (NOT 5 min!)
     vi.advanceTimersByTime(31_000);
     const plAfter = await getPlaylistDetailFromD1(rawDb, 'classical-essentials');
@@ -350,7 +425,9 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
 
     // 3. NEVER negative-cache seeded: false for 5 minutes (empty -> populated transitions immediately!)
     const emptyDb = createCatalogD1();
-    emptyDb.rawDb.exec('DELETE FROM catalog_playlist_tracks; DELETE FROM catalog_playlists; DELETE FROM catalog_sets; DELETE FROM catalog_guides;');
+    emptyDb.rawDb.exec(
+      'DELETE FROM catalog_playlist_tracks; DELETE FROM catalog_playlists; DELETE FROM catalog_sets; DELETE FROM catalog_guides;',
+    );
 
     expect((await listPlaylistsFromD1(emptyDb, {})).source).toBe('seed');
     expect((await listSetsFromD1(emptyDb, {})).source).toBe('seed');
@@ -390,7 +467,9 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
 
     // First query populates isolate cache
     const first = await catalogApi(
-      new Request('https://opuslin.uk/api/catalog/scores?composer=Opuslin&after=0&limit=48&q=++bwv++&q=nonce1'),
+      new Request(
+        'https://opuslin.uk/api/catalog/scores?composer=Opuslin&after=0&limit=48&q=++bwv++&q=nonce1',
+      ),
       env,
       ctx,
     );
@@ -458,11 +537,17 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
 
     const enWork = await worker.fetch(new Request('https://opuslin.uk/works/1458'), env, ctx);
     const zhWork = await worker.fetch(
-      new Request('https://opuslin.uk/works/1458', { headers: { 'Accept-Language': 'zh-CN,zh;q=0.9' } }),
+      new Request('https://opuslin.uk/works/1458', {
+        headers: { 'Accept-Language': 'zh-CN,zh;q=0.9' },
+      }),
       env,
       ctx,
     );
-    const enAlbum = await worker.fetch(new Request('https://opuslin.uk/albums/chopin-nocturnes'), env, ctx);
+    const enAlbum = await worker.fetch(
+      new Request('https://opuslin.uk/albums/chopin-nocturnes'),
+      env,
+      ctx,
+    );
 
     for (const res of [enWork, zhWork, enAlbum]) {
       expect(res.status).toBe(200);
@@ -482,16 +567,24 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     expect(etagEnWork).not.toBe(etagEnAlbum);
 
     // HEAD emits the same ETag as GET on non-D1 routes
-    const headWork = await worker.fetch(new Request('https://opuslin.uk/works/1458', { method: 'HEAD' }), env, ctx);
+    const headWork = await worker.fetch(
+      new Request('https://opuslin.uk/works/1458', { method: 'HEAD' }),
+      env,
+      ctx,
+    );
     expect(headWork.status).toBe(200);
     expect(headWork.headers.get('etag')).toBe(etagEnWork);
 
     // RFC 9110 §9.3.2: HEAD on D1-backed SEO routes skips D1 and omits ETag (never emits a lying fallback ETag)
     env.CATALOG.rawDb
-      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
       .run('chopin/custom_etude.mid', `${'d'.repeat(64)}.mid`, 16, 16);
     env.CATALOG.rawDb
-      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
       .run(
         501,
         'custom_chopin_etude',
@@ -499,7 +592,11 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
         'chopin/custom_etude.mid',
         JSON.stringify({ title: '练习曲', titleEn: 'Custom Chopin Etude', collection: 'Etudes' }),
       );
-    const getEditor = await worker.fetch(new Request('https://opuslin.uk/editor/custom_chopin_etude'), env, ctx);
+    const getEditor = await worker.fetch(
+      new Request('https://opuslin.uk/editor/custom_chopin_etude'),
+      env,
+      ctx,
+    );
     expect(getEditor.status).toBe(200);
     const editorEtag = getEditor.headers.get('etag');
     expect(editorEtag).toMatch(/^W\/"[0-9a-f]{16}"$/);
@@ -520,7 +617,9 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
 
     // Conditional If-None-Match (weak & strong forms) returns 304 Not Modified
     const res304 = await worker.fetch(
-      new Request('https://opuslin.uk/works/1458', { headers: { 'If-None-Match': etagEnWork.slice(2) } }),
+      new Request('https://opuslin.uk/works/1458', {
+        headers: { 'If-None-Match': etagEnWork.slice(2) },
+      }),
       env,
       ctx,
     );
@@ -557,21 +656,33 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
 
     // Insert the score into D1
     rawDb.rawDb
-      .prepare('INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_files(path, object_name, bytes, stored_bytes) VALUES (?, ?, ?, ?)',
+      )
       .run('bach/new.mid', `${'c'.repeat(64)}.mid`, 16, 16);
     rawDb.rawDb
-      .prepare('INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)')
+      .prepare(
+        'INSERT INTO catalog_scores(number, id, composer, file, metadata) VALUES (?, ?, ?, ?, ?)',
+      )
       .run(
         999,
         'newly_published_piece',
         'Bach',
         'bach/new.mid',
-        JSON.stringify({ title: '新发布前奏曲', titleEn: 'Newly Published Prelude', collection: 'WTC' }),
+        JSON.stringify({
+          title: '新发布前奏曲',
+          titleEn: 'Newly Published Prelude',
+          collection: 'WTC',
+        }),
       );
 
     // Within 30s negative TTL: served from negative cache (no extra D1 read)
     vi.advanceTimersByTime(10_000);
-    const stillCachedMissing = await resolveRouteSeo('/editor/newly_published_piece', 'en', counting.db);
+    const stillCachedMissing = await resolveRouteSeo(
+      '/editor/newly_published_piece',
+      'en',
+      counting.db,
+    );
     expect(stillCachedMissing.ogType).toBe('website');
     expect(counting.getCount()).toBe(1);
 
@@ -629,7 +740,9 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
 
     // 1. P0-5: Suffix Range bytes=-4 returns 206 Partial Content (NOT 200!) with exact Content-Range & Content-Length
     const suffixRes = await worker.fetch(
-      new Request(`https://opuslin.uk/ort/test.wasm?rev=${rev}`, { headers: { Range: 'bytes=-4' } }),
+      new Request(`https://opuslin.uk/ort/test.wasm?rev=${rev}`, {
+        headers: { Range: 'bytes=-4' },
+      }),
       env,
       ctx,
     );
@@ -641,7 +754,9 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
 
     // Suffix larger than object returns full 206 0-7/8
     const suffixLarge = await worker.fetch(
-      new Request(`https://opuslin.uk/ort/test.wasm?rev=${rev}`, { headers: { Range: 'bytes=-100' } }),
+      new Request(`https://opuslin.uk/ort/test.wasm?rev=${rev}`, {
+        headers: { Range: 'bytes=-100' },
+      }),
       env,
       ctx,
     );
@@ -770,7 +885,9 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     expect(headRange.status).toBe(206);
     expect(headRange.headers.get('content-range')).toBe('bytes 2-5/20');
     expect(headRange.headers.get('content-length')).toBe('4');
-    expect(headRange.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(headRange.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(headRange.body).toBeNull();
 
     // HEAD + out-of-range -> 416 with no-store
@@ -794,7 +911,9 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
       ctx,
     );
     expect(rec304.status).toBe(304);
-    expect(rec304.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(rec304.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(rec304.headers.get('accept-ranges')).toBe('bytes');
 
     // Weak If-Range rejected per RFC 9110 §13.1.5 -> full 200
@@ -810,18 +929,34 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
 
     // Every 400 / 404 / 405 across Worker & Catalog MUST carry explicit Cache-Control: no-store
     const errorCases: Array<{ req: Request; status: number; allow?: string }> = [
-      { req: new Request('https://opuslin.uk/recordings/demo-20.mp3', { method: 'POST' }), status: 405, allow: 'GET, HEAD' },
+      {
+        req: new Request('https://opuslin.uk/recordings/demo-20.mp3', { method: 'POST' }),
+        status: 405,
+        allow: 'GET, HEAD',
+      },
       { req: new Request('https://opuslin.uk/recordings/missing-20.mp3'), status: 404 },
-      { req: new Request('https://opuslin.uk/browse', { method: 'POST' }), status: 405, allow: 'GET, HEAD' },
+      {
+        req: new Request('https://opuslin.uk/browse', { method: 'POST' }),
+        status: 405,
+        allow: 'GET, HEAD',
+      },
       { req: new Request('https://opuslin.uk/.env'), status: 404 },
       { req: new Request('https://opuslin.uk/packs/missing.pack'), status: 404 },
-      { req: new Request('https://opuslin.uk/ort/missing.wasm', { method: 'POST' }), status: 405, allow: 'GET, HEAD' },
+      {
+        req: new Request('https://opuslin.uk/ort/missing.wasm', { method: 'POST' }),
+        status: 405,
+        allow: 'GET, HEAD',
+      },
       { req: new Request('https://opuslin.uk/ort/missing.wasm?rev=bad'), status: 400 },
       { req: new Request('https://opuslin.uk/ort/%E0%A4%A.wasm'), status: 400 },
       { req: new Request('https://opuslin.uk/ort/missing.wasm'), status: 404 },
       { req: new Request('https://opuslin.uk/api/catalog/scores?limit=999'), status: 400 },
       { req: new Request('https://opuslin.uk/api/catalog/scores/nonexistent'), status: 404 },
-      { req: new Request('https://opuslin.uk/api/catalog/sets', { method: 'POST' }), status: 405, allow: 'GET, HEAD' },
+      {
+        req: new Request('https://opuslin.uk/api/catalog/sets', { method: 'POST' }),
+        status: 405,
+        allow: 'GET, HEAD',
+      },
     ];
     for (const { req, status, allow } of errorCases) {
       const res = await worker.fetch(req, env, ctx);
@@ -851,29 +986,43 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     // GET /api/account/options
     const optGet = await accountApi(new Request('https://opuslin.uk/api/account/options'), env);
     expect(optGet.status).toBe(200);
-    expect(optGet.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300, must-revalidate');
-    expect(optGet.headers.get('cdn-cache-control')).toBe('public, max-age=300, stale-while-revalidate=600');
+    expect(optGet.headers.get('cache-control')).toBe(
+      'public, max-age=60, s-maxage=300, must-revalidate',
+    );
+    expect(optGet.headers.get('cdn-cache-control')).toBe(
+      'public, max-age=300, stale-while-revalidate=600',
+    );
     expect(optGet.headers.get('vary')).toBe('Sec-Fetch-Site');
     const etag = optGet.headers.get('etag');
     expect(etag).toMatch(/^W\/"[0-9a-f]{16}"$/);
 
     // HEAD /api/account/options
-    const optHead = await accountApi(new Request('https://opuslin.uk/api/account/options', { method: 'HEAD' }), env);
+    const optHead = await accountApi(
+      new Request('https://opuslin.uk/api/account/options', { method: 'HEAD' }),
+      env,
+    );
     expect(optHead.status).toBe(200);
     expect(optHead.headers.get('etag')).toBe(etag);
-    expect(optHead.headers.get('cache-control')).toBe('public, max-age=60, s-maxage=300, must-revalidate');
+    expect(optHead.headers.get('cache-control')).toBe(
+      'public, max-age=60, s-maxage=300, must-revalidate',
+    );
     expect(optHead.body).toBeNull();
 
     // Conditional 304 on /api/account/options
     const opt304 = await accountApi(
-      new Request('https://opuslin.uk/api/account/options', { headers: { 'If-None-Match': etag! } }),
+      new Request('https://opuslin.uk/api/account/options', {
+        headers: { 'If-None-Match': etag! },
+      }),
       env,
     );
     expect(opt304.status).toBe(304);
     expect(opt304.headers.get('vary')).toBe('Sec-Fetch-Site');
 
     // POST /api/account/options -> 405 private, no-store + CDN-Cache-Control: no-store
-    const optPost = await accountApi(new Request('https://opuslin.uk/api/account/options', { method: 'POST' }), env);
+    const optPost = await accountApi(
+      new Request('https://opuslin.uk/api/account/options', { method: 'POST' }),
+      env,
+    );
     expect(optPost.status).toBe(405);
     expect(optPost.headers.get('allow')).toBe('GET, HEAD');
     expect(optPost.headers.get('cache-control')).toBe('private, no-store');
@@ -887,7 +1036,9 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
 
     // /p/:shareId -> private, no-store + CDN-Cache-Control: no-store + Vary: Accept-Language
     const shareRes = await worker.fetch(
-      new Request(`https://opuslin.uk/p/${'a'.repeat(32)}`, { headers: { 'Accept-Language': 'zh-CN' } }),
+      new Request(`https://opuslin.uk/p/${'a'.repeat(32)}`, {
+        headers: { 'Accept-Language': 'zh-CN' },
+      }),
       env,
       ctx,
     );
@@ -928,7 +1079,11 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
       const cc = (hdrs.get('cache-control') ?? []).join(', ');
       if (cc.includes('immutable')) immutablePaths.push(pattern);
     }
-    expect(immutablePaths.sort()).toEqual(['/assets/*', '/packs/*.pack', '/performance-packs/*.pack']);
+    expect(immutablePaths.sort()).toEqual([
+      '/assets/*',
+      '/packs/*.pack',
+      '/performance-packs/*.pack',
+    ]);
 
     // Explicit rules present for all public static classes
     for (const required of [
@@ -948,12 +1103,17 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
       '/sitemaps/*',
     ]) {
       expect(blocks.has(required), `missing rule for ${required}`).toBe(true);
-      expect(blocks.get(required)?.get('cache-control')?.[0], `missing Cache-Control for ${required}`).toBeTruthy();
+      expect(
+        blocks.get(required)?.get('cache-control')?.[0],
+        `missing Cache-Control for ${required}`,
+      ).toBeTruthy();
     }
     expect(blocks.get('/social/*')?.get('cross-origin-resource-policy')?.[0]).toBe('cross-origin');
 
     // Compatible with scripts/early-hints.ts injection on / and /listen/*
-    const withHints = injectEarlyHintsHeaders(raw, ['</assets/index-abc.js>; rel=preload; as=script; crossorigin']);
+    const withHints = injectEarlyHintsHeaders(raw, [
+      '</assets/index-abc.js>; rel=preload; as=script; crossorigin',
+    ]);
     expect(withHints).toMatch(/^\/\r?\n  Link: <\/assets\/index-abc\.js>/m);
     expect(withHints).toMatch(/^\/listen\/\*\r?\n  Link: <\/assets\/index-abc\.js>/m);
   });

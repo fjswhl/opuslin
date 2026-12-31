@@ -5,7 +5,8 @@ import { checkSite, checkWwwRedirect } from '../../scripts/production-check.mjs'
 
 function mockLiveFetch(overrides: Record<string, Response> = {}) {
   return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const url =
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (url in overrides) return overrides[url];
     switch (url) {
       case 'https://opuslin.uk/':
@@ -71,7 +72,9 @@ describe('scripts/production-check.mjs', () => {
       }),
     );
 
-    await expect(checkWwwRedirect()).rejects.toThrow('Unexpected HTTP 302 for https://www.opuslin.uk/');
+    await expect(checkWwwRedirect()).rejects.toThrow(
+      'Unexpected HTTP 302 for https://www.opuslin.uk/',
+    );
   });
 
   it('checkWwwRedirect rejects wrong Location targets without logging header values', async () => {

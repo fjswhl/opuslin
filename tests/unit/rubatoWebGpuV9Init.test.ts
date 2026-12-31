@@ -13,7 +13,10 @@ import {
 import { MAGIC_ORV9, RubatoWebGpuEngineV9 } from '../../src/engine/performance/rubatoWebGpuV9';
 
 function buildMinimalOrv9Blob(): Uint8Array {
-  const tensors: Record<string, { off: number; len: number; dtype: 'f32' | 'i8'; shape: number[]; k_pad?: number }> = {};
+  const tensors: Record<
+    string,
+    { off: number; len: number; dtype: 'f32' | 'i8'; shape: number[]; k_pad?: number }
+  > = {};
   let dataBytes = 0;
 
   const addF32 = (name: string, shape: number[]) => {
@@ -160,8 +163,7 @@ function createMockWebGpuDevice(options?: {
   const poppedScopes: number[] = [];
   const createComputePipeline = vi.fn(() => ({ label: 'sync-pipe' }));
   const createComputePipelineAsync =
-    options?.createComputePipelineAsync ??
-    vi.fn(async () => ({ label: 'async-pipe' }));
+    options?.createComputePipelineAsync ?? vi.fn(async () => ({ label: 'async-pipe' }));
   const popErrorScope =
     options?.popErrorScope ??
     vi.fn(async () => {
@@ -278,7 +280,9 @@ describe('RubatoWebGpuEngineV9 parallel pipeline compilation', () => {
     const mock = createMockWebGpuDevice({ createComputePipelineAsync });
     const blob = buildMinimalOrv9Blob();
 
-    await expect(RubatoWebGpuEngineV9.create(blob)).rejects.toThrow('WGSL compilation failed for flash attention');
+    await expect(RubatoWebGpuEngineV9.create(blob)).rejects.toThrow(
+      'WGSL compilation failed for flash attention',
+    );
 
     expect(createComputePipelineAsync).toHaveBeenCalledTimes(8);
     expect(mock.popErrorScope).toHaveBeenCalledTimes(2);
@@ -298,7 +302,9 @@ describe('RubatoWebGpuEngineV9 parallel pipeline compilation', () => {
     const mock = createMockWebGpuDevice({ popErrorScope });
     const blob = buildMinimalOrv9Blob();
 
-    await expect(RubatoWebGpuEngineV9.create(blob)).rejects.toThrow('WebGPU v9 init failed: Invalid storage binding');
+    await expect(RubatoWebGpuEngineV9.create(blob)).rejects.toThrow(
+      'WebGPU v9 init failed: Invalid storage binding',
+    );
 
     expect(mock.buffers).toHaveLength(4);
     for (const buf of mock.buffers) {
@@ -311,7 +317,10 @@ describe('RubatoWebGpuEngineV9 parallel pipeline compilation', () => {
     installWebGpuGlobals();
     const perPipelineMs = 20;
     const createComputePipelineAsync = vi.fn(
-      () => new Promise<{ label: string }>((resolve) => setTimeout(() => resolve({ label: 'pipe' }), perPipelineMs)),
+      () =>
+        new Promise<{ label: string }>((resolve) =>
+          setTimeout(() => resolve({ label: 'pipe' }), perPipelineMs),
+        ),
     );
     createMockWebGpuDevice({ createComputePipelineAsync });
     const blob = buildMinimalOrv9Blob();
@@ -357,9 +366,18 @@ interface RubatoWebGpuEngineV9Internals {
   encodeConformerBlock: (...args: unknown[]) => void;
   encodeSaveAnchorH0: (...args: unknown[]) => void;
   buildEncLayerPlan: (eFilmBaseOff: number, encLoops: number) => LoopedLayerStepView[];
-  encodeEncoderPlanStep: (pass: GPUComputePassEncoder, L: number, step: LoopedLayerStepView) => void;
+  encodeEncoderPlanStep: (
+    pass: GPUComputePassEncoder,
+    L: number,
+    step: LoopedLayerStepView,
+  ) => void;
   buildCriticLayerPlan: () => LoopedLayerStepView[];
-  encodeCriticPlanStep: (pass: GPUComputePassEncoder, L: number, B: number, step: LoopedLayerStepView) => void;
+  encodeCriticPlanStep: (
+    pass: GPUComputePassEncoder,
+    L: number,
+    B: number,
+    step: LoopedLayerStepView,
+  ) => void;
   encodeMacroPass: (
     pass: GPUComputePassEncoder,
     M: number,
@@ -383,7 +401,10 @@ describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
     vi.unstubAllGlobals();
   });
 
-  async function createTestEngine(): Promise<{ engine: RubatoWebGpuEngineV9; internals: RubatoWebGpuEngineV9Internals }> {
+  async function createTestEngine(): Promise<{
+    engine: RubatoWebGpuEngineV9;
+    internals: RubatoWebGpuEngineV9Internals;
+  }> {
     installWebGpuGlobals();
     createMockWebGpuDevice();
     const engine = await RubatoWebGpuEngineV9.create(buildMinimalOrv9Blob());
@@ -411,13 +432,69 @@ describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
       const encCodaBase = encCoreBase + 4 * 2 * encCoreStride;
 
       expect(encPlan).toEqual([
-        { prefix: 'e.pre0', kernel: 7, gated: false, filmOff: encBase, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
-        { prefix: 'e.pre1', kernel: 15, gated: false, filmOff: encBase + 4 * D_ENC, loopIdx: 0, saveH0After: true, anchorBeforeLoop: -1 },
-        { prefix: 'e.c0', kernel: 15, gated: true, filmOff: encCoreBase, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
-        { prefix: 'e.c1', kernel: 31, gated: true, filmOff: encCoreBase + encCoreStride, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
-        { prefix: 'e.c0', kernel: 15, gated: true, filmOff: encCoreBase + 2 * encCoreStride, loopIdx: 1, saveH0After: false, anchorBeforeLoop: 1 },
-        { prefix: 'e.c1', kernel: 31, gated: true, filmOff: encCoreBase + 3 * encCoreStride, loopIdx: 1, saveH0After: false, anchorBeforeLoop: -1 },
-        { prefix: 'e.cod0', kernel: 7, gated: false, filmOff: encCodaBase, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
+        {
+          prefix: 'e.pre0',
+          kernel: 7,
+          gated: false,
+          filmOff: encBase,
+          loopIdx: 0,
+          saveH0After: false,
+          anchorBeforeLoop: -1,
+        },
+        {
+          prefix: 'e.pre1',
+          kernel: 15,
+          gated: false,
+          filmOff: encBase + 4 * D_ENC,
+          loopIdx: 0,
+          saveH0After: true,
+          anchorBeforeLoop: -1,
+        },
+        {
+          prefix: 'e.c0',
+          kernel: 15,
+          gated: true,
+          filmOff: encCoreBase,
+          loopIdx: 0,
+          saveH0After: false,
+          anchorBeforeLoop: -1,
+        },
+        {
+          prefix: 'e.c1',
+          kernel: 31,
+          gated: true,
+          filmOff: encCoreBase + encCoreStride,
+          loopIdx: 0,
+          saveH0After: false,
+          anchorBeforeLoop: -1,
+        },
+        {
+          prefix: 'e.c0',
+          kernel: 15,
+          gated: true,
+          filmOff: encCoreBase + 2 * encCoreStride,
+          loopIdx: 1,
+          saveH0After: false,
+          anchorBeforeLoop: 1,
+        },
+        {
+          prefix: 'e.c1',
+          kernel: 31,
+          gated: true,
+          filmOff: encCoreBase + 3 * encCoreStride,
+          loopIdx: 1,
+          saveH0After: false,
+          anchorBeforeLoop: -1,
+        },
+        {
+          prefix: 'e.cod0',
+          kernel: 7,
+          gated: false,
+          filmOff: encCodaBase,
+          loopIdx: 0,
+          saveH0After: false,
+          anchorBeforeLoop: -1,
+        },
       ]);
 
       internals.cfg.critic_pre_layers = 1;
@@ -436,12 +513,60 @@ describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
 
       const critPlan = internals.buildCriticLayerPlan();
       expect(critPlan).toEqual([
-        { prefix: 'c.pre0', kernel: 7, gated: false, filmOff: critBase, loopIdx: 0, saveH0After: true, anchorBeforeLoop: -1 },
-        { prefix: 'c.c0', kernel: 15, gated: true, filmOff: critCoreBase, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
-        { prefix: 'c.c1', kernel: 31, gated: true, filmOff: critCoreBase + critCoreStride, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
-        { prefix: 'c.c0', kernel: 15, gated: true, filmOff: critCoreBase + 2 * critCoreStride, loopIdx: 1, saveH0After: false, anchorBeforeLoop: 1 },
-        { prefix: 'c.c1', kernel: 31, gated: true, filmOff: critCoreBase + 3 * critCoreStride, loopIdx: 1, saveH0After: false, anchorBeforeLoop: -1 },
-        { prefix: 'c.cod0', kernel: 7, gated: false, filmOff: critCodaBase, loopIdx: 0, saveH0After: false, anchorBeforeLoop: -1 },
+        {
+          prefix: 'c.pre0',
+          kernel: 7,
+          gated: false,
+          filmOff: critBase,
+          loopIdx: 0,
+          saveH0After: true,
+          anchorBeforeLoop: -1,
+        },
+        {
+          prefix: 'c.c0',
+          kernel: 15,
+          gated: true,
+          filmOff: critCoreBase,
+          loopIdx: 0,
+          saveH0After: false,
+          anchorBeforeLoop: -1,
+        },
+        {
+          prefix: 'c.c1',
+          kernel: 31,
+          gated: true,
+          filmOff: critCoreBase + critCoreStride,
+          loopIdx: 0,
+          saveH0After: false,
+          anchorBeforeLoop: -1,
+        },
+        {
+          prefix: 'c.c0',
+          kernel: 15,
+          gated: true,
+          filmOff: critCoreBase + 2 * critCoreStride,
+          loopIdx: 1,
+          saveH0After: false,
+          anchorBeforeLoop: 1,
+        },
+        {
+          prefix: 'c.c1',
+          kernel: 31,
+          gated: true,
+          filmOff: critCoreBase + 3 * critCoreStride,
+          loopIdx: 1,
+          saveH0After: false,
+          anchorBeforeLoop: -1,
+        },
+        {
+          prefix: 'c.cod0',
+          kernel: 7,
+          gated: false,
+          filmOff: critCodaBase,
+          loopIdx: 0,
+          saveH0After: false,
+          anchorBeforeLoop: -1,
+        },
       ]);
     } finally {
       engine.dispose();
@@ -461,7 +586,9 @@ describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
       internals.cfg.phrase_gate_rank = 16;
 
       const events: string[] = [];
-      vi.spyOn(internals, 'u32Off').mockImplementation((name) => (name === 'rope.phr_cos' ? 111 : 222));
+      vi.spyOn(internals, 'u32Off').mockImplementation((name) =>
+        name === 'rope.phr_cos' ? 111 : 222,
+      );
       vi.spyOn(internals, 'dispW8').mockImplementation(() => {});
       vi.spyOn(internals, 'dispLN').mockImplementation(() => {});
       vi.spyOn(internals, 'dispF32').mockImplementation(() => {});
@@ -473,7 +600,9 @@ describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
         events.push(`gate:${String(args[1])}:k${String(args[5])}`);
       });
       const blockSpy = vi.spyOn(internals, 'encodeConformerBlock').mockImplementation((...args) => {
-        events.push(`block:${String(args[1])}:conv=${String(args[7])}:gated=${String(args[8])}:film=${String(args[9])}:ebias=${String(args[17])}:mode=${String(args[19])}`);
+        events.push(
+          `block:${String(args[1])}:conv=${String(args[7])}:gated=${String(args[8])}:film=${String(args[9])}:ebias=${String(args[17])}:mode=${String(args[19])}`,
+        );
       });
 
       const fakePass = {} as GPUComputePassEncoder;
@@ -515,7 +644,9 @@ describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
       internals.cfg.macro_coda_kernels = [7];
 
       const events: string[] = [];
-      vi.spyOn(internals, 'u32Off').mockImplementation((name) => (name === 'rope.bar_cos' ? 333 : 444));
+      vi.spyOn(internals, 'u32Off').mockImplementation((name) =>
+        name === 'rope.bar_cos' ? 333 : 444,
+      );
       vi.spyOn(internals, 'dispW8').mockImplementation(() => {});
       vi.spyOn(internals, 'dispLN').mockImplementation(() => {});
       vi.spyOn(internals, 'dispF32').mockImplementation(() => {});
@@ -527,7 +658,9 @@ describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
         events.push(`gate:${String(args[1])}:k${String(args[5])}`);
       });
       vi.spyOn(internals, 'encodeConformerBlock').mockImplementation((...args) => {
-        events.push(`block:${String(args[1])}:k=${String(args[6])}:film=${String(args[9])}:ebias=${String(args[17])}:loop=${String(args[18])}:mode=${String(args[19])}`);
+        events.push(
+          `block:${String(args[1])}:k=${String(args[6])}:film=${String(args[9])}:ebias=${String(args[17])}:loop=${String(args[18])}:mode=${String(args[19])}`,
+        );
       });
 
       const fakePass = {} as GPUComputePassEncoder;
@@ -568,21 +701,52 @@ describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
       internals.encodeEncoderPlanStep(fakePass, 128, encStep);
 
       expect(gateSpy).toHaveBeenCalledWith(
-        fakePass, 'e.ag', 128, OPUSLIN_V9_ENC_DIM, internals.cfg.enc_gate_rank, 2,
-        internals.arena.OFF_X, internals.arena.OFF_H0, internals.arena.OFF_D0,
-        internals.arena.OFF_H, internals.arena.OFF_T1, internals.arena.OFF_T2,
-        internals.arena.OFF_LOOP_INJ, true,
+        fakePass,
+        'e.ag',
+        128,
+        OPUSLIN_V9_ENC_DIM,
+        internals.cfg.enc_gate_rank,
+        2,
+        internals.arena.OFF_X,
+        internals.arena.OFF_H0,
+        internals.arena.OFF_D0,
+        internals.arena.OFF_H,
+        internals.arena.OFF_T1,
+        internals.arena.OFF_T2,
+        internals.arena.OFF_LOOP_INJ,
+        true,
       );
       expect(blockSpy).toHaveBeenCalledWith(
-        fakePass, 'e.c0', 128, 1, OPUSLIN_V9_ENC_DIM, internals.cfg.enc_heads, 15,
-        true, true, 4096,
-        internals.arena.OFF_X, internals.arena.OFF_H, internals.arena.OFF_T1, internals.arena.OFF_T2,
-        expect.any(Number), expect.any(Number), true,
-        'e.c0.ebias', 2, 'note8',
+        fakePass,
+        'e.c0',
+        128,
+        1,
+        OPUSLIN_V9_ENC_DIM,
+        internals.cfg.enc_heads,
+        15,
+        true,
+        true,
+        4096,
+        internals.arena.OFF_X,
+        internals.arena.OFF_H,
+        internals.arena.OFF_T1,
+        internals.arena.OFF_T2,
+        expect.any(Number),
+        expect.any(Number),
+        true,
+        'e.c0.ebias',
+        2,
+        'note8',
       );
       expect(saveSpy).toHaveBeenCalledWith(
-        fakePass, 'e.ag', 128, OPUSLIN_V9_ENC_DIM,
-        internals.arena.OFF_X, internals.arena.OFF_H0, internals.arena.OFF_D0, internals.arena.OFF_H,
+        fakePass,
+        'e.ag',
+        128,
+        OPUSLIN_V9_ENC_DIM,
+        internals.arena.OFF_X,
+        internals.arena.OFF_H0,
+        internals.arena.OFF_D0,
+        internals.arena.OFF_H,
       );
 
       gateSpy.mockClear();
@@ -601,16 +765,40 @@ describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
       internals.encodeCriticPlanStep(fakePass, 64, 2, critStep);
 
       expect(gateSpy).toHaveBeenCalledWith(
-        fakePass, 'c.ag', 128, 192, internals.cfg.critic_gate_rank, 1,
-        internals.arena.OFF_X, internals.arena.OFF_H0, internals.arena.OFF_D0,
-        internals.arena.OFF_H, internals.arena.OFF_T1, internals.arena.OFF_T2,
+        fakePass,
+        'c.ag',
+        128,
+        192,
+        internals.cfg.critic_gate_rank,
+        1,
+        internals.arena.OFF_X,
+        internals.arena.OFF_H0,
+        internals.arena.OFF_D0,
+        internals.arena.OFF_H,
+        internals.arena.OFF_T1,
+        internals.arena.OFF_T2,
       );
       expect(blockSpy).toHaveBeenCalledWith(
-        fakePass, 'c.c0', 64, 2, 192, 6, 31,
-        true, true, 8192,
-        internals.arena.OFF_X, internals.arena.OFF_H, internals.arena.OFF_T1, internals.arena.OFF_T2,
-        expect.any(Number), expect.any(Number), true,
-        null, 1, 'none',
+        fakePass,
+        'c.c0',
+        64,
+        2,
+        192,
+        6,
+        31,
+        true,
+        true,
+        8192,
+        internals.arena.OFF_X,
+        internals.arena.OFF_H,
+        internals.arena.OFF_T1,
+        internals.arena.OFF_T2,
+        expect.any(Number),
+        expect.any(Number),
+        true,
+        null,
+        1,
+        'none',
       );
       expect(saveSpy).not.toHaveBeenCalled();
     } finally {
@@ -618,4 +806,3 @@ describe('RubatoWebGpuEngineV9 looped layer plan and step dispatch', () => {
     }
   });
 });
-

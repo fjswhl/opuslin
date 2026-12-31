@@ -102,7 +102,10 @@ class MockCacheStorage {
     return this.buckets.delete(name);
   }
 
-  async match(request: RequestInfo | URL, options?: { cacheName?: string }): Promise<Response | undefined> {
+  async match(
+    request: RequestInfo | URL,
+    options?: { cacheName?: string },
+  ): Promise<Response | undefined> {
     if (options?.cacheName) {
       const bucket = this.buckets.get(options.cacheName);
       return bucket ? bucket.match(request) : undefined;
@@ -148,16 +151,15 @@ function makeRequest(urlOrPath: string, init: MockRequestInit = {}): Request {
   return req as unknown as Request;
 }
 
-function createSwHarness(options: {
-  build?: Partial<MockBuild>;
-  fetchImpl?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-} = {}) {
+function createSwHarness(
+  options: {
+    build?: Partial<MockBuild>;
+    fetchImpl?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+  } = {},
+) {
   const caches = new MockCacheStorage();
   const listeners = new Map<string, Array<(event: unknown) => void>>();
-  const fetchMock = vi.fn(
-    options.fetchImpl ??
-      (async () => makeJsonResponse({ ok: true })),
-  );
+  const fetchMock = vi.fn(options.fetchImpl ?? (async () => makeJsonResponse({ ok: true })));
   const build: MockBuild = {
     html: '<!doctype html><html><head><meta name="qa-release" content="2"></head><body>app</body></html>',
     assets: ['/assets/index-abc.js', '/assets/index-abc.css'],
@@ -319,10 +321,7 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
       ORIGIN + '/api/catalog/composers',
       makeJsonResponse({ items: [{ composer: 'Bach' }] }),
     );
-    await catalogCache.put(
-      ORIGIN + '/api/catalog/collections',
-      makeJsonResponse({ items: [] }),
-    );
+    await catalogCache.put(ORIGIN + '/api/catalog/collections', makeJsonResponse({ items: [] }));
 
     await sw.dispatchLifecycle('activate');
 
@@ -355,7 +354,8 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
   it('uses Network-First with cache:no-cache for playlists/sets/guides/scores so fresh 64 beats cached 32', async () => {
     const sw = createSwHarness({
       fetchImpl: async (input) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         if (url.includes('/api/catalog/playlists')) {
           return makeJsonResponse({ items: [{ id: 'fresh' }], total: 64 });
         }
@@ -428,9 +428,7 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
     await first.flushWaitUntil();
 
     const catalogCache = await sw.caches.open('pianora-pwa-catalog-v2');
-    expect(catalogCache.rawKeys()).toEqual([
-      ORIGIN + '/api/catalog/scores?composer=Bach&q=wtc',
-    ]);
+    expect(catalogCache.rawKeys()).toEqual([ORIGIN + '/api/catalog/scores?composer=Bach&q=wtc']);
 
     // Different query order hits the exact same canonical cache entry when offline
     online = false;
@@ -494,7 +492,10 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
     // 3. Network error falls back to cached hit
     mode = 'offline';
     const onOffline = await sw.dispatchFetch(makeRequest('/api/catalog/sets?featured=1'));
-    expect(await onOffline.response!.json()).toEqual({ items: [{ id: 'late-fresh-set' }], total: 24 });
+    expect(await onOffline.response!.json()).toEqual({
+      items: [{ id: 'late-fresh-set' }],
+      total: 24,
+    });
     await onOffline.flushWaitUntil();
 
     // 4. 404 deletes stale cached entry and returns 404
@@ -506,7 +507,9 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
     const on404 = await sw.dispatchFetch(makeRequest('/api/catalog/playlists/deleted-item'));
     expect(on404.response!.status).toBe(404);
     await on404.flushWaitUntil();
-    expect(await catalogCache.match(ORIGIN + '/api/catalog/playlists/deleted-item')).toBeUndefined();
+    expect(
+      await catalogCache.match(ORIGIN + '/api/catalog/playlists/deleted-item'),
+    ).toBeUndefined();
 
     // 5. 410 deletes stale cached entry and returns 410
     await catalogCache.put(
@@ -552,7 +555,8 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
       },
       {
         name: 'Cache-Control: private',
-        res: () => makeJsonResponse({ a: 1 }, { headers: { 'cache-control': 'private, max-age=60' } }),
+        res: () =>
+          makeJsonResponse({ a: 1 }, { headers: { 'cache-control': 'private, max-age=60' } }),
       },
       {
         name: 'Cache-Control: no-store',
@@ -560,7 +564,11 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
       },
       {
         name: 'HTML content-type',
-        res: () => makeResponse('<html>fallback</html>', { status: 200, headers: { 'content-type': 'text/html' } }),
+        res: () =>
+          makeResponse('<html>fallback</html>', {
+            status: 200,
+            headers: { 'content-type': 'text/html' },
+          }),
       },
     ];
 
@@ -585,7 +593,9 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
     const bypassedRequests = [
       makeRequest('/api/catalog/playlists?featured=1', { cache: 'no-store' }),
       makeRequest('/api/catalog/playlists?featured=1', { cache: 'only-if-cached', mode: 'cors' }),
-      makeRequest('/api/catalog/playlists?featured=1', { headers: { authorization: 'Bearer tok' } }),
+      makeRequest('/api/catalog/playlists?featured=1', {
+        headers: { authorization: 'Bearer tok' },
+      }),
       makeRequest('/assets/index-abc.js', { headers: { range: 'bytes=0-10' } }),
       makeRequest('/api/catalog/playlists?featured=1', { method: 'POST' }),
       makeRequest('https://other-origin.example/api/catalog/playlists'),
@@ -628,12 +638,12 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
   });
 
   it('enforces true LRU eviction and QuotaExceededError prune-and-retry on SCORES (64) and CATALOG (160)', async () => {
-    const scoreUrl = (n: number) =>
-      `/api/catalog/files/${n.toString(16).padStart(64, '0')}.ly`;
+    const scoreUrl = (n: number) => `/api/catalog/files/${n.toString(16).padStart(64, '0')}.ly`;
 
     const sw = createSwHarness({
       fetchImpl: async (input) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         if (url.includes('/api/catalog/files/')) {
           return makeResponse('ly-content-' + url, {
             status: 200,
@@ -713,7 +723,8 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
     let version = 1;
     const sw = createSwHarness({
       fetchImpl: async (input) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         return makeJsonResponse(
           { url, version },
           {
@@ -764,9 +775,14 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
     expect(catalogCache.deleteCount).toBe(deletesBeforeFreshHits);
 
     // Explicit cache: 'reload' bypasses fresh cache and forwards { cache: 'reload' }
-    const reloadRes = await sw.dispatchFetch(makeRequest('/api/catalog/scores', { cache: 'reload' }));
+    const reloadRes = await sw.dispatchFetch(
+      makeRequest('/api/catalog/scores', { cache: 'reload' }),
+    );
     expect(reloadRes.responded).toBe(true);
-    expect(await reloadRes.response!.json()).toEqual({ url: ORIGIN + '/api/catalog/scores', version: 2 });
+    expect(await reloadRes.response!.json()).toEqual({
+      url: ORIGIN + '/api/catalog/scores',
+      version: 2,
+    });
     expect(sw.fetchMock).toHaveBeenCalledTimes(1);
     expect(sw.fetchMock).toHaveBeenCalledWith(expect.anything(), { cache: 'reload' });
     await reloadRes.flushWaitUntil();
@@ -817,12 +833,12 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
   });
 
   it('tracks non-MRU score hits in memory with zero Cache Storage deletes or puts while preserving 64-entry LRU eviction', async () => {
-    const scoreUrl = (n: number) =>
-      `/api/catalog/files/${n.toString(16).padStart(64, '0')}.ly`;
+    const scoreUrl = (n: number) => `/api/catalog/files/${n.toString(16).padStart(64, '0')}.ly`;
 
     const sw = createSwHarness({
       fetchImpl: async (input) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         return makeResponse('ly-body-' + url, {
           status: 200,
           headers: { 'content-type': 'text/plain' },
@@ -867,7 +883,8 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
     // Cold worker startup lazily seeds LRU from existing Cache Storage keys
     const coldSw = createSwHarness({
       fetchImpl: async (input) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         return makeResponse('ly-body-' + url, {
           status: 200,
           headers: { 'content-type': 'text/plain' },
@@ -899,12 +916,12 @@ describe('scripts/pwa-worker.js caching strategy & hygiene', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
 
-    const scoreUrl = (n: number) =>
-      `/api/catalog/files/${n.toString(16).padStart(64, '0')}.ly`;
+    const scoreUrl = (n: number) => `/api/catalog/files/${n.toString(16).padStart(64, '0')}.ly`;
 
     const sw = createSwHarness({
       fetchImpl: async (input) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
         if (url.includes('/api/catalog/files/')) {
           return makeResponse('ly-score-' + url, {
             status: 200,

@@ -24,7 +24,7 @@ const authorByKey = new Map(composerRows);
 const keyByAuthor = new Map(composerRows.map(([key, value]) => [value, key]));
 const canonical = (id) => {
   const author = authorByKey.get(id);
-  return author ? keyByAuthor.get(author) ?? id : id;
+  return author ? (keyByAuthor.get(author) ?? id) : id;
 };
 
 const byId = new Map(albums.map((a) => [a.id, a]));
@@ -222,7 +222,11 @@ for (const album of albums) {
 }
 
 for (const score of seed.scores) {
-  if (byScore.has(score.id) || !['原创钢琴小品', '流行钢琴改编', '圣诞特别改编'].includes(score.collection)) continue;
+  if (
+    byScore.has(score.id) ||
+    !['原创钢琴小品', '流行钢琴改编', '圣诞特别改编'].includes(score.collection)
+  )
+    continue;
   seenComposers.add(canonical(score.composer));
   playablePieces++;
   const matched = periods(score.composer, score.displayName || score.name);
@@ -299,13 +303,14 @@ const resolvedPlaylists = CURATED_PLAYLISTS.map((spec, playlistIndex) => {
 
     const titleZh = item.titleZh || fallbackZh;
     const titleEn = item.titleEn || fallbackEn;
-    const subtitleZh =
-      item.subtitleZh ?? (hit && titleZh !== hit.album.name ? hit.album.name : '');
+    const subtitleZh = item.subtitleZh ?? (hit && titleZh !== hit.album.name ? hit.album.name : '');
     const subtitleEn =
-      item.subtitleEn ?? (hit && titleEn !== (hit.album.en || hit.album.name) ? (hit.album.en || hit.album.name) : '');
+      item.subtitleEn ??
+      (hit && titleEn !== (hit.album.en || hit.album.name) ? hit.album.en || hit.album.name : '');
 
     const secs = recordDurations[item.id] ?? scoreFacts[item.id]?.seconds;
-    const seconds = typeof secs === 'number' && Number.isFinite(secs) && secs > 0 ? Math.round(secs) : undefined;
+    const seconds =
+      typeof secs === 'number' && Number.isFinite(secs) && secs > 0 ? Math.round(secs) : undefined;
     if (seconds) {
       knownSeconds += seconds;
       knownCount++;

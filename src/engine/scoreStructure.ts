@@ -61,7 +61,12 @@ export function measureGrid(
     if (next <= tick) break;
     const scoreStart = header.ticksToSeconds(tick);
     const scoreEnd = header.ticksToSeconds(next);
-    bars.push({ scoreStart, scoreEnd, start: time(scoreStart), end: Math.min(duration, time(scoreEnd)) });
+    bars.push({
+      scoreStart,
+      scoreEnd,
+      start: time(scoreStart),
+      end: Math.min(duration, time(scoreEnd)),
+    });
     tick = next;
   }
   if (bars.length) bars[bars.length - 1] = { ...bars[bars.length - 1], end: duration };
@@ -78,4 +83,5 @@ export function resolveMeasureStartTime(
 }
 
 export const pitchName = (p: number) =>
-  ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][p % 12] + (Math.floor(p / 12) - 1);
+  ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'][p % 12] +
+  (Math.floor(p / 12) - 1);

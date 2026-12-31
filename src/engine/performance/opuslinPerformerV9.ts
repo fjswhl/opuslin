@@ -49,7 +49,14 @@ import {
   type StreamingTempoAnchor,
 } from './opuslinPerformerV7';
 import { float, ints, values, type Run, type Tensor } from './runtime';
-import type { ModelScore, OrnamentContextTuple, Pedal, Performance, Progress, TempoAnchor } from './types';
+import type {
+  ModelScore,
+  OrnamentContextTuple,
+  Pedal,
+  Performance,
+  Progress,
+  TempoAnchor,
+} from './types';
 
 export const OPUSLIN_V9_FEATURE_DIM = 144;
 export const OPUSLIN_V9_BAR_FEATURE_DIM = 96;
@@ -84,38 +91,109 @@ export {
 
 const RESIDUAL_SCALE_V9 = [2.2, 3.6, 2.0, 1.8, 1.8, 2.8, 2.5, 2.5, 2.6, 2.0, 2.8, 2.4] as const;
 
-const OPUSLIN_V9_TS4 = [0.0, 0.037187417443933266, 0.13238720610040242, 0.3760986650609635, 1.0] as const;
+const OPUSLIN_V9_TS4 = [
+  0.0, 0.037187417443933266, 0.13238720610040242, 0.3760986650609635, 1.0,
+] as const;
 const OPUSLIN_V9_TS2 = [0.0, 0.13238720610040242, 1.0] as const;
 export const OPUSLIN_V9_DEFAULT_TEMP = 0.38;
 
 // 16 disentangled 32-D style prototypes exported verbatim from `style_protos_v9.json`.
 const STYLE_PROTOS_V9: readonly (readonly number[])[] = [
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0.35, 1.45, 1.35, -0.25, 0.95, 0.55, 0.65, 0.9, -0.00649, 0.00892, 0.16193, -0.02813, -0.05692, 0.0304, 0.04006, 0.05964, 0.03638, 0.12523, -0.06304, 0.03294, 0.00159, 0.07274, -0.05922, -0.00419, 0.0743, -0.05442, -0.06163, -0.09101, 0.03335, 0.03297, -0.04373, -0.05193],
-  [1.15, 1.4, 0.7, 0.75, 0.3, -0.25, 0.2, 0.75, -0.11217, 0.04771, 0.15383, 0.13702, -0.04555, 0.06767, 0.05351, 0.11054, -0.14319, 0.06147, -0.02763, 0.0359, 0.02711, 0.0514, -0.12788, -0.04642, 0.06163, 0.03157, -0.07406, -0.0861, 0.02469, 0.09316, -0.01626, -0.10988],
-  [0.1, -0.45, -0.65, 0.3, -0.85, -1.35, -1.45, -0.65, -0.16776, 0.07666, 0.13349, 0.10855, -0.07903, 0.06865, -0.00757, 0.06659, -0.24565, 0.04873, 0.00613, -0.00859, 0.01067, 0.01439, -0.2094, 0.01872, 0.12267, 0.07159, -0.00716, -0.07561, 0.00421, 0.06546, 0.03671, 0.00313],
-  [0.65, 1.15, 0.55, 1.35, 0.2, 0.15, 0.4, 0.65, -0.14887, -0.05708, 0.1545, 0.08343, -0.05397, 0.06541, -0.0347, 0.06661, 0.0695, 0.05951, -0.06684, 0.04167, 0.02951, 0.06191, -0.00702, -0.00845, 0.04895, -0.04833, -0.05468, -0.08678, 0.02034, 0.02287, 0.0073, -0.13116],
-  [0.9, 1.05, 0.85, -1.15, 0.4, 0.75, 0.75, 0.35, -0.27453, -0.11859, 0.16798, 0.12095, -0.05257, 0.06509, 0.11146, 0.08096, 0.05469, 0.10545, -0.10977, 0.04031, 0.05463, 0.0664, -0.16423, -0.02965, 0.105, -0.0004, -0.01485, -0.10767, 0.09115, 0.03474, -0.02652, -0.15085],
-  [-0.2, 0.45, 0.95, -0.2, 1.35, 0.95, 0.45, 1.25, 0.00584, -0.06306, 0.16605, 0.0423, 0.04291, 0.12009, 0.09976, 0.04638, 0.37399, 0.07744, -0.11059, 0.02504, -0.01492, 0.14174, 0.0509, -0.0641, 0.0405, -0.07291, -0.14124, 0.0144, 0.07053, -0.00889, -0.01555, -0.06985],
-  [0.25, -0.1, -1.25, 0.55, -0.95, -0.55, -0.5, 0.15, -0.18431, 0.03123, 0.17096, 0.11907, -0.04494, 0.07671, 0.0239, 0.07537, -0.0116, 0.09488, -0.03103, 0.02232, -0.01628, 0.03234, -0.19755, -0.01997, 0.11907, 0.02566, -0.01497, -0.08209, 0.05091, 0.0357, 0.00797, -0.1022],
-  [0.15, 0.2, 0.55, -0.15, 0.75, 0.85, 0.55, 0.55, -0.14147, -0.06382, 0.16174, 0.08755, -0.08224, 0.11307, 0.09123, 0.11807, 0.11904, 0.07263, -0.08723, 0.02713, 0.03322, -0.00636, -0.14006, -0.00266, 0.08778, -0.06402, -0.07394, -0.09585, 0.07246, 0.01971, -0.01334, -0.12421],
-  [0.3, 0.55, 1.1, -0.95, 1.1, 1.25, 0.8, 0.6, -0.10364, -0.19337, 0.18025, 0.07977, -0.04604, 0.10947, 0.12065, 0.07014, 0.16974, 0.15105, -0.11126, 0.05296, 0.03367, 0.06688, -0.0931, -0.01576, 0.05719, -0.05572, -0.01563, -0.10842, 0.05357, 0.01607, 0.01739, -0.251],
-  [0.85, 1.1, 0.6, -0.55, 0.25, 0.65, 0.65, -0.15, -0.10883, -0.07762, 0.04747, 0.08355, -0.00944, 0.04901, 0.13282, 0.07716, 0.17809, 0.08892, -0.09051, 0.04408, 0.0189, 0.04914, -0.08116, 0.07659, 0.05331, -0.06274, -0.0811, -0.12139, 0.0489, 0.01475, -0.01667, -0.16773],
-  [-0.35, -0.55, -0.55, 0.15, -0.45, -0.45, -0.85, 0.25, -0.16362, 0.01174, 0.14848, 0.13422, -0.0864, 0.07561, 0.0298, 0.10107, 0.04626, 0.09592, -0.06055, 0.02995, 0.03928, 0.03311, -0.17719, -0.03118, 0.13073, 0.05982, -0.04785, -0.12523, 0.02738, 0.05877, 0.00777, -0.10126],
-  [-0.15, -0.2, -0.25, 0.65, -0.4, -1.05, -0.95, -0.35, -0.19358, 0.09925, 0.10739, 0.16035, -0.08056, 0.03324, -0.03918, 0.10415, -0.26618, 0.0899, -0.04533, -0.0223, 0.02177, 0.00948, -0.17424, -0.06381, 0.12893, 0.11259, -0.07659, -0.06501, 0.02773, 0.06859, 0.0215, -0.02459],
-  [-1.35, -0.15, 0.85, -0.25, 0.9, 0.7, 1.35, 0.45, -0.04839, -0.20802, 0.15352, 0.03586, -0.04077, 0.09707, 0.05785, 0.06775, 0.32113, 0.09389, -0.05782, 0.12828, 0.03195, 0.13132, 0.00656, -0.05237, -0.04304, -0.12774, -0.08871, -0.10099, 0.08802, -0.01628, -0.07238, -0.19341],
-  [-0.85, 0.15, 0.3, 0.1, 0.35, -0.25, -0.35, 0.8, -0.12958, -0.05402, 0.16137, 0.13694, -0.08302, 0.06944, 0.00156, 0.10115, -0.05544, 0.10686, -0.04586, 0.04228, 0.0279, 0.08707, -0.12186, -0.07273, 0.04977, 0.03285, -0.12576, -0.09254, 0.06475, 0.04498, -0.0299, -0.09565],
-  [-0.1, 0.15, -0.55, 0.0, 0.45, 0.65, 0.55, 1.3, 0.23013, 0.05702, -0.05528, -0.10225, 0.00756, -0.05625, 0.05961, -0.12382, 0.12007, -0.08661, -0.06215, 0.01926, -0.04384, 0.179, 0.20253, 0.04277, -0.12963, 0.02965, -0.11113, 0.03464, 0.16681, 0.0321, 0.01396, 0.01514],
+  [
+    0.35, 1.45, 1.35, -0.25, 0.95, 0.55, 0.65, 0.9, -0.00649, 0.00892, 0.16193, -0.02813, -0.05692,
+    0.0304, 0.04006, 0.05964, 0.03638, 0.12523, -0.06304, 0.03294, 0.00159, 0.07274, -0.05922,
+    -0.00419, 0.0743, -0.05442, -0.06163, -0.09101, 0.03335, 0.03297, -0.04373, -0.05193,
+  ],
+  [
+    1.15, 1.4, 0.7, 0.75, 0.3, -0.25, 0.2, 0.75, -0.11217, 0.04771, 0.15383, 0.13702, -0.04555,
+    0.06767, 0.05351, 0.11054, -0.14319, 0.06147, -0.02763, 0.0359, 0.02711, 0.0514, -0.12788,
+    -0.04642, 0.06163, 0.03157, -0.07406, -0.0861, 0.02469, 0.09316, -0.01626, -0.10988,
+  ],
+  [
+    0.1, -0.45, -0.65, 0.3, -0.85, -1.35, -1.45, -0.65, -0.16776, 0.07666, 0.13349, 0.10855,
+    -0.07903, 0.06865, -0.00757, 0.06659, -0.24565, 0.04873, 0.00613, -0.00859, 0.01067, 0.01439,
+    -0.2094, 0.01872, 0.12267, 0.07159, -0.00716, -0.07561, 0.00421, 0.06546, 0.03671, 0.00313,
+  ],
+  [
+    0.65, 1.15, 0.55, 1.35, 0.2, 0.15, 0.4, 0.65, -0.14887, -0.05708, 0.1545, 0.08343, -0.05397,
+    0.06541, -0.0347, 0.06661, 0.0695, 0.05951, -0.06684, 0.04167, 0.02951, 0.06191, -0.00702,
+    -0.00845, 0.04895, -0.04833, -0.05468, -0.08678, 0.02034, 0.02287, 0.0073, -0.13116,
+  ],
+  [
+    0.9, 1.05, 0.85, -1.15, 0.4, 0.75, 0.75, 0.35, -0.27453, -0.11859, 0.16798, 0.12095, -0.05257,
+    0.06509, 0.11146, 0.08096, 0.05469, 0.10545, -0.10977, 0.04031, 0.05463, 0.0664, -0.16423,
+    -0.02965, 0.105, -0.0004, -0.01485, -0.10767, 0.09115, 0.03474, -0.02652, -0.15085,
+  ],
+  [
+    -0.2, 0.45, 0.95, -0.2, 1.35, 0.95, 0.45, 1.25, 0.00584, -0.06306, 0.16605, 0.0423, 0.04291,
+    0.12009, 0.09976, 0.04638, 0.37399, 0.07744, -0.11059, 0.02504, -0.01492, 0.14174, 0.0509,
+    -0.0641, 0.0405, -0.07291, -0.14124, 0.0144, 0.07053, -0.00889, -0.01555, -0.06985,
+  ],
+  [
+    0.25, -0.1, -1.25, 0.55, -0.95, -0.55, -0.5, 0.15, -0.18431, 0.03123, 0.17096, 0.11907,
+    -0.04494, 0.07671, 0.0239, 0.07537, -0.0116, 0.09488, -0.03103, 0.02232, -0.01628, 0.03234,
+    -0.19755, -0.01997, 0.11907, 0.02566, -0.01497, -0.08209, 0.05091, 0.0357, 0.00797, -0.1022,
+  ],
+  [
+    0.15, 0.2, 0.55, -0.15, 0.75, 0.85, 0.55, 0.55, -0.14147, -0.06382, 0.16174, 0.08755, -0.08224,
+    0.11307, 0.09123, 0.11807, 0.11904, 0.07263, -0.08723, 0.02713, 0.03322, -0.00636, -0.14006,
+    -0.00266, 0.08778, -0.06402, -0.07394, -0.09585, 0.07246, 0.01971, -0.01334, -0.12421,
+  ],
+  [
+    0.3, 0.55, 1.1, -0.95, 1.1, 1.25, 0.8, 0.6, -0.10364, -0.19337, 0.18025, 0.07977, -0.04604,
+    0.10947, 0.12065, 0.07014, 0.16974, 0.15105, -0.11126, 0.05296, 0.03367, 0.06688, -0.0931,
+    -0.01576, 0.05719, -0.05572, -0.01563, -0.10842, 0.05357, 0.01607, 0.01739, -0.251,
+  ],
+  [
+    0.85, 1.1, 0.6, -0.55, 0.25, 0.65, 0.65, -0.15, -0.10883, -0.07762, 0.04747, 0.08355, -0.00944,
+    0.04901, 0.13282, 0.07716, 0.17809, 0.08892, -0.09051, 0.04408, 0.0189, 0.04914, -0.08116,
+    0.07659, 0.05331, -0.06274, -0.0811, -0.12139, 0.0489, 0.01475, -0.01667, -0.16773,
+  ],
+  [
+    -0.35, -0.55, -0.55, 0.15, -0.45, -0.45, -0.85, 0.25, -0.16362, 0.01174, 0.14848, 0.13422,
+    -0.0864, 0.07561, 0.0298, 0.10107, 0.04626, 0.09592, -0.06055, 0.02995, 0.03928, 0.03311,
+    -0.17719, -0.03118, 0.13073, 0.05982, -0.04785, -0.12523, 0.02738, 0.05877, 0.00777, -0.10126,
+  ],
+  [
+    -0.15, -0.2, -0.25, 0.65, -0.4, -1.05, -0.95, -0.35, -0.19358, 0.09925, 0.10739, 0.16035,
+    -0.08056, 0.03324, -0.03918, 0.10415, -0.26618, 0.0899, -0.04533, -0.0223, 0.02177, 0.00948,
+    -0.17424, -0.06381, 0.12893, 0.11259, -0.07659, -0.06501, 0.02773, 0.06859, 0.0215, -0.02459,
+  ],
+  [
+    -1.35, -0.15, 0.85, -0.25, 0.9, 0.7, 1.35, 0.45, -0.04839, -0.20802, 0.15352, 0.03586, -0.04077,
+    0.09707, 0.05785, 0.06775, 0.32113, 0.09389, -0.05782, 0.12828, 0.03195, 0.13132, 0.00656,
+    -0.05237, -0.04304, -0.12774, -0.08871, -0.10099, 0.08802, -0.01628, -0.07238, -0.19341,
+  ],
+  [
+    -0.85, 0.15, 0.3, 0.1, 0.35, -0.25, -0.35, 0.8, -0.12958, -0.05402, 0.16137, 0.13694, -0.08302,
+    0.06944, 0.00156, 0.10115, -0.05544, 0.10686, -0.04586, 0.04228, 0.0279, 0.08707, -0.12186,
+    -0.07273, 0.04977, 0.03285, -0.12576, -0.09254, 0.06475, 0.04498, -0.0299, -0.09565,
+  ],
+  [
+    -0.1, 0.15, -0.55, 0.0, 0.45, 0.65, 0.55, 1.3, 0.23013, 0.05702, -0.05528, -0.10225, 0.00756,
+    -0.05625, 0.05961, -0.12382, 0.12007, -0.08661, -0.06215, 0.01926, -0.04384, 0.179, 0.20253,
+    0.04277, -0.12963, 0.02965, -0.11113, 0.03464, 0.16681, 0.0321, 0.01396, 0.01514,
+  ],
 ];
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
 function inferEraV9(composer: string): number {
   const s = (composer || '').toLowerCase();
-  if (/bach|scarlatti|handel|haendel|rameau|couperin|vivaldi|telemann|巴赫|斯卡拉蒂|亨德尔/.test(s)) return 0;
+  if (/bach|scarlatti|handel|haendel|rameau|couperin|vivaldi|telemann|巴赫|斯卡拉蒂|亨德尔/.test(s))
+    return 0;
   if (/mozart|haydn|beethoven|clementi|kuhlau|莫扎特|海顿|贝多芬/.test(s)) return 1;
-  if (/debussy|ravel|satie|scriabin|prokofiev|bartok|rachmanin|德彪西|拉威尔|萨蒂|斯克里亚宾/.test(s)) return 3;
-  if (/chopin|liszt|schumann|schubert|brahms|mendelssohn|tchaikovsky|grieg|肖邦|李斯特|舒曼|舒伯特|勃拉姆斯/.test(s)) return 2;
+  if (
+    /debussy|ravel|satie|scriabin|prokofiev|bartok|rachmanin|德彪西|拉威尔|萨蒂|斯克里亚宾/.test(s)
+  )
+    return 3;
+  if (
+    /chopin|liszt|schumann|schubert|brahms|mendelssohn|tchaikovsky|grieg|肖邦|李斯特|舒曼|舒伯特|勃拉姆斯/.test(
+      s,
+    )
+  )
+    return 2;
   return -1;
 }
 
@@ -127,10 +205,18 @@ export function getStyleLatentV9(styleId: number, customZ?: Float32Array): Float
 
 const VOICE_PRIOR_PITCH = [75.0, 65.0, 55.0, 42.0] as const;
 const COMBOS_2: readonly (readonly [number, number])[] = [
-  [0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [1, 2],
+  [1, 3],
+  [2, 3],
 ];
 const COMBOS_3: readonly (readonly [number, number, number])[] = [
-  [0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3],
+  [0, 1, 2],
+  [0, 1, 3],
+  [0, 2, 3],
+  [1, 2, 3],
 ];
 const COMBOS_4: readonly (readonly [number, number, number, number])[] = [[0, 1, 2, 3]];
 
@@ -166,7 +252,17 @@ export function trackPolyphonicVoicesV9(
   const overlapCnt = new Float32Array(n);
 
   if (n === 0 || spans.length === 0) {
-    return { streamId, cantabile, isEntry, prevDp, nextDp, prevIoiLog, nextIoiLog, stepwiseSlur, overlapCnt };
+    return {
+      streamId,
+      cantabile,
+      isEntry,
+      prevDp,
+      nextDp,
+      prevIoiLog,
+      nextIoiLog,
+      stepwiseSlur,
+      overlapCnt,
+    };
   }
 
   const F7 = OPUSLIN_V7_FEATURE_DIM;
@@ -224,7 +320,8 @@ export function trackPolyphonicVoicesV9(
       }
       assigned[0] = bestV;
     } else if (k <= 4) {
-      const combos: readonly (readonly number[])[] = k === 2 ? COMBOS_2 : k === 3 ? COMBOS_3 : COMBOS_4;
+      const combos: readonly (readonly number[])[] =
+        k === 2 ? COMBOS_2 : k === 3 ? COMBOS_3 : COMBOS_4;
       let bestC = 1e9;
       let bestTup = combos[0];
       for (let ci = 0; ci < combos.length; ci++) {
@@ -239,7 +336,7 @@ export function trackPolyphonicVoicesV9(
           if (dt > 0.0 && dt <= 6.0) {
             cTot += Math.abs(pi - lastP[v]) / 7.5;
           } else {
-            cTot += Math.abs(pi - VOICE_PRIOR_PITCH[v]) / 9.0 + 0.70;
+            cTot += Math.abs(pi - VOICE_PRIOR_PITCH[v]) / 9.0 + 0.7;
           }
           if (held[v]) cTot += 1.25;
           if (v === 0 && f128[idxJ * F7 + 35] >= 0.85) cTot -= 0.35;
@@ -259,7 +356,7 @@ export function trackPolyphonicVoicesV9(
         const hi = f128[idxJ * F7 + 76];
         if (j === 0) assigned[j] = 0;
         else if (j === k - 1) assigned[j] = 3;
-        else assigned[j] = hi > 0.0 || (hi === 0.0 && j < (k >> 1)) ? 1 : 2;
+        else assigned[j] = hi > 0.0 || (hi === 0.0 && j < k >> 1) ? 1 : 2;
       }
     }
 
@@ -284,7 +381,7 @@ export function trackPolyphonicVoicesV9(
         const stepBonus = absDp >= 1.0 && absDp <= 7.0 ? 1.0 : absDp > 7.0 ? 0.35 : 0.0;
         const moveBonus = absDp >= 0.5 ? 1.0 : 0.0;
         recentStep[v] = 0.62 * recentStep[v] + 0.38 * stepBonus;
-        recentMove[v] = 0.60 * recentMove[v] + 0.40 * moveBonus;
+        recentMove[v] = 0.6 * recentMove[v] + 0.4 * moveBonus;
       } else {
         prevIoiLog[idxJ] = Math.log1p(Math.min(16.0, di)) / 2.8;
         if (g > 0 && anyOtherRecent >= 1) isEntry[idxJ] = 1.0;
@@ -308,8 +405,8 @@ export function trackPolyphonicVoicesV9(
         0.28 * Math.max(melJ, inJ) +
         0.16 * isEntry[idxJ] +
         (v === 0 && skyJ >= 0.85 ? 0.14 : 0.0) +
-        ((v === 1 || v === 2) && inJ >= 0.40 ? 0.12 : 0.0);
-      if (recentMove[v] < 0.20 && isEntry[idxJ] < 0.5) baseSal *= 0.45;
+        ((v === 1 || v === 2) && inJ >= 0.4 ? 0.12 : 0.0);
+      if (recentMove[v] < 0.2 && isEntry[idxJ] < 0.5) baseSal *= 0.45;
       cantabile[idxJ] = clamp(baseSal, 0.0, 1.0);
     }
 
@@ -372,7 +469,17 @@ export function trackPolyphonicVoicesV9(
     }
   }
 
-  return { streamId, cantabile, isEntry, prevDp, nextDp, prevIoiLog, nextIoiLog, stepwiseSlur, overlapCnt };
+  return {
+    streamId,
+    cantabile,
+    isEntry,
+    prevDp,
+    nextDp,
+    prevIoiLog,
+    nextIoiLog,
+    stepwiseSlur,
+    overlapCnt,
+  };
 }
 
 /**
@@ -465,8 +572,8 @@ export function computeWholePieceFormV9(
     }
     desc[dOff + 24] = mp * 0.45;
     desc[dOff + 25] = sp * 0.35;
-    desc[dOff + 26] = dl * 0.40;
-    desc[dOff + 27] = bf80[b * B7 + 74] * 0.30;
+    desc[dOff + 26] = dl * 0.4;
+    desc[dOff + 27] = bf80[b * B7 + 74] * 0.3;
   }
 
   // 4-bar L2-normalized patches [M, 112]
@@ -698,7 +805,7 @@ export function computeWholePieceFormV9(
       if (bestShiftSim >= 0.88 && bestShiftJ >= 0) {
         priorMatches = 1;
         firstM = bestShiftJ;
-        bestP = Math.max(bestP, 0.80 * bestShiftSim);
+        bestP = Math.max(bestP, 0.8 * bestShiftSim);
         keyShift[m] = Math.min(bestShiftK, 12 - bestShiftK) / 6.0;
       }
     }
@@ -726,12 +833,14 @@ export function computeWholePieceFormV9(
     }
   }
   const peakScale = Math.max(4.0, 0.15 * nBars);
-  const codaStart = nBars >= 24 ? Math.max(Math.floor(0.84 * nBars), Math.min(nBars - 1, lastRecapBar + 4)) : nBars;
+  const codaStart =
+    nBars >= 24 ? Math.max(Math.floor(0.84 * nBars), Math.min(nBars - 1, lastRecapBar + 4)) : nBars;
 
   for (let m = 0; m < nBars; m++) {
     const o = m * 16;
     const safeCnt = Math.max(1.0, bCnt[m]);
-    const activeStreams = bStreams[m * 4] + bStreams[m * 4 + 1] + bStreams[m * 4 + 2] + bStreams[m * 4 + 3];
+    const activeStreams =
+      bStreams[m * 4] + bStreams[m * 4 + 1] + bStreams[m * 4 + 2] + bStreams[m * 4 + 3];
     const prevHt = bf80[Math.max(0, m - 1) * B7 + 68];
     bfExtra[o + 0] = occIdx[m];
     bfExtra[o + 1] = totalOccs[m];
@@ -744,7 +853,8 @@ export function computeWholePieceFormV9(
     bfExtra[o + 8] = secPos[m];
     bfExtra[o + 9] = secIdxNorm[m];
     bfExtra[o + 10] = Math.tanh((m - mPeak) / peakScale);
-    bfExtra[o + 11] = m >= codaStart ? clamp((m - codaStart) / Math.max(4.0, nBars - codaStart), 0.0, 1.0) : 0.0;
+    bfExtra[o + 11] =
+      m >= codaStart ? clamp((m - codaStart) / Math.max(4.0, nBars - codaStart), 0.0, 1.0) : 0.0;
     bfExtra[o + 12] = activeStreams / 4.0;
     bfExtra[o + 13] = bInnerCant[m] / Math.max(1.0, bInnerCnt[m]);
     bfExtra[o + 14] = clamp(bOrnCnt[m] / safeCnt, 0.0, 1.0);
@@ -755,14 +865,14 @@ export function computeWholePieceFormV9(
 }
 
 interface OpuslinV9Extracted {
-  features: Float32Array;       // [N, 144]
-  barFeatures: Float32Array;    // [M, 96]
-  noteBarIdx: Int16Array;       // [N]
-  barFirstOcc: Int16Array;      // [M] (-1 if novel, < m if recurring)
-  barSectionId: Int16Array;     // [M]
-  phraseId: Int16Array;         // [N]
+  features: Float32Array; // [N, 144]
+  barFeatures: Float32Array; // [M, 96]
+  noteBarIdx: Int16Array; // [N]
+  barFirstOcc: Int16Array; // [M] (-1 if novel, < m if recurring)
+  barSectionId: Int16Array; // [M]
+  phraseId: Int16Array; // [N]
   nBars: number;
-  gid: Int32Array;              // [N]
+  gid: Int32Array; // [N]
   spans: Array<[number, number]>;
 }
 
@@ -788,10 +898,15 @@ export function extractOpuslinV9Features(score: ModelScore): OpuslinV9Extracted 
   }
   if (n === 0 || nBars === 0) {
     return {
-      features, barFeatures, noteBarIdx,
+      features,
+      barFeatures,
+      noteBarIdx,
       barFirstOcc: new Int16Array(nBars).fill(-1),
       barSectionId: new Int16Array(nBars),
-      phraseId, nBars, gid, spans,
+      phraseId,
+      nBars,
+      gid,
+      spans,
     };
   }
 
@@ -805,7 +920,16 @@ export function extractOpuslinV9Features(score: ModelScore): OpuslinV9Extracted 
   }
 
   const pv = trackPolyphonicVoicesV9(pitch, quarter, durQ, spans, f128);
-  const form = computeWholePieceFormV9(bf80, nBars, noteBarIdx, pitch, durQ, f128, pv.streamId, pv.cantabile);
+  const form = computeWholePieceFormV9(
+    bf80,
+    nBars,
+    noteBarIdx,
+    pitch,
+    durQ,
+    f128,
+    pv.streamId,
+    pv.cantabile,
+  );
 
   for (let m = 0; m < nBars; m++) {
     barFeatures.set(form.bfExtra.subarray(m * 16, (m + 1) * 16), m * B9 + B7);
@@ -840,13 +964,19 @@ export function extractOpuslinV9Features(score: ModelScore): OpuslinV9Extracted 
   }
 
   for (let i = 0; i < features.length; i++) if (!Number.isFinite(features[i])) features[i] = 0;
-  for (let i = 0; i < barFeatures.length; i++) if (!Number.isFinite(barFeatures[i])) barFeatures[i] = 0;
+  for (let i = 0; i < barFeatures.length; i++)
+    if (!Number.isFinite(barFeatures[i])) barFeatures[i] = 0;
 
   return {
-    features, barFeatures, noteBarIdx,
+    features,
+    barFeatures,
+    noteBarIdx,
     barFirstOcc: form.barFirstOcc,
     barSectionId: form.barSectionId,
-    phraseId, nBars, gid, spans,
+    phraseId,
+    nBars,
+    gid,
+    spans,
   };
 }
 
@@ -937,7 +1067,8 @@ export function buildMusicalGraphEdgesV9(
   const L = end - start;
   const ll = L * L;
   const total = OPUSLIN_V9_NUM_EDGES * ll;
-  const out = scratch && scratch.length >= total ? scratch.subarray(0, total) : new Float32Array(total);
+  const out =
+    scratch && scratch.length >= total ? scratch.subarray(0, total) : new Float32Array(total);
   out.fill(0);
 
   const g0 = gid[start];
@@ -1042,7 +1173,8 @@ export function decodeOpuslinV9Performance(
     const f80View = new Float32Array(n * 80);
     for (let i = 0; i < n; i++) f80View.set(features144.subarray(i * F, i * F + 80), i * 80);
     const bf36View = new Float32Array(nBars * 36);
-    for (let m = 0; m < nBars; m++) bf36View.set(barFeatures96.subarray(m * B9, m * B9 + 36), m * 36);
+    for (let m = 0; m < nBars; m++)
+      bf36View.set(barFeatures96.subarray(m * B9, m * B9 + 36), m * 36);
     const cal = calibrateConcertTempo(score, f80View, bf36View, nBars);
     if (cal?.applied) calScale = cal.scale;
   }
@@ -1067,7 +1199,12 @@ export function decodeOpuslinV9Performance(
   const gHold = new Uint8Array(gCount);
   const gFermataRest = new Uint8Array(gCount);
   const gDirected = new Uint8Array(gCount);
-  const gHasStream = [new Uint8Array(gCount), new Uint8Array(gCount), new Uint8Array(gCount), new Uint8Array(gCount)];
+  const gHasStream = [
+    new Uint8Array(gCount),
+    new Uint8Array(gCount),
+    new Uint8Array(gCount),
+    new Uint8Array(gCount),
+  ];
   const gPedDepth = new Float64Array(gCount);
   const gPedLift = new Float64Array(gCount);
   const gPedTrough = new Float64Array(gCount);
@@ -1078,7 +1215,12 @@ export function decodeOpuslinV9Performance(
     const [s, e] = spans[g];
     gQ[g] = notes[s].quarter;
     gRefSpq[g] = 60 / (clamp(notes[s].bpm || 100, 30, 260) * calScale);
-    let tSum = 0, dSum = 0, lMax = 0, trSum = 0, cSum = 0, ucSum = 0;
+    let tSum = 0,
+      dSum = 0,
+      lMax = 0,
+      trSum = 0,
+      cSum = 0,
+      ucSum = 0;
     for (let i = s; i < e; i++) {
       const off = i * T;
       const fOff = i * F;
@@ -1134,13 +1276,19 @@ export function decodeOpuslinV9Performance(
   const gTimeNat = new Float64Array(gCount);
   const gTimeEven = new Float64Array(gCount);
   const gTimeExpr = new Float64Array(gCount);
-  let nat = 0, even = 0, expr = 0, writtenTotal = 0, extraHoldSec = 0, soundingUntilQ = 0;
+  let nat = 0,
+    even = 0,
+    expr = 0,
+    writtenTotal = 0,
+    extraHoldSec = 0,
+    soundingUntilQ = 0;
   for (let g = 0; g < gCount; g++) {
     gTimeNat[g] = nat;
     gTimeEven[g] = even;
     gTimeExpr[g] = expr;
     const [s, e] = spans[g];
-    for (let i = s; i < e; i++) soundingUntilQ = Math.max(soundingUntilQ, notes[i].quarter + notes[i].length);
+    for (let i = s; i < e; i++)
+      soundingUntilQ = Math.max(soundingUntilQ, notes[i].quarter + notes[i].length);
     if (g + 1 >= gCount) break;
     const dq = Math.max(0, gQ[g + 1] - gQ[g]);
     const writtenSpan =
@@ -1198,15 +1346,27 @@ export function decodeOpuslinV9Performance(
     const tailRawExpr = expr - rawLockExpr;
     tailNatScale =
       tailRawNat > 1e-4
-        ? clamp((targetTotal - scaledLockNat) / tailRawNat, prefixNatScale * 0.88, prefixNatScale * 1.12)
+        ? clamp(
+            (targetTotal - scaledLockNat) / tailRawNat,
+            prefixNatScale * 0.88,
+            prefixNatScale * 1.12,
+          )
         : prefixNatScale;
     const tailEvenScale =
       tailRawEven > 1e-4
-        ? clamp((targetTotal - scaledLockEven) / tailRawEven, prefixEvenScale * 0.88, prefixEvenScale * 1.12)
+        ? clamp(
+            (targetTotal - scaledLockEven) / tailRawEven,
+            prefixEvenScale * 0.88,
+            prefixEvenScale * 1.12,
+          )
         : prefixEvenScale;
     const tailExprScale =
       tailRawExpr > 1e-4
-        ? clamp((targetTotal - scaledLockExpr) / tailRawExpr, prefixExprScale * 0.88, prefixExprScale * 1.12)
+        ? clamp(
+            (targetTotal - scaledLockExpr) / tailRawExpr,
+            prefixExprScale * 0.88,
+            prefixExprScale * 1.12,
+          )
         : prefixExprScale;
     for (let g = 0; g < gCount; g++) {
       if (g <= lockGroup) {
@@ -1229,12 +1389,26 @@ export function decodeOpuslinV9Performance(
     }
   }
   const tempoAnchor: StreamingTempoAnchor = streamTempoAnchor ?? {
-    medLt, natScale, evenScale, exprScale, lockEndNote: 0,
+    medLt,
+    natScale,
+    evenScale,
+    exprScale,
+    lockEndNote: 0,
   };
 
   // True 4-stream independent onset gaps (Soprano / Alto / Tenor / Bass)!
-  const prevStream = [new Float64Array(gCount), new Float64Array(gCount), new Float64Array(gCount), new Float64Array(gCount)];
-  const nextStream = [new Float64Array(gCount), new Float64Array(gCount), new Float64Array(gCount), new Float64Array(gCount)];
+  const prevStream = [
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+  ];
+  const nextStream = [
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+    new Float64Array(gCount),
+  ];
   for (let st = 0; st < 4; st++) {
     let lastT = -10.0;
     for (let g = 0; g < gCount; g++) {
@@ -1257,7 +1431,10 @@ export function decodeOpuslinV9Performance(
     let topIdx = s;
     for (let i = s; i < e; i++) {
       if (notes[i].p > notes[topIdx].p) topIdx = i;
-      if ((notes[i].slurBeam?.[0] || notes[i].slurBeam?.[1] || notes[i].slurBeam?.[2]) && !notes[i].notation?.[3]) {
+      if (
+        (notes[i].slurBeam?.[0] || notes[i].slurBeam?.[1] || notes[i].slurBeam?.[2]) &&
+        !notes[i].notation?.[3]
+      ) {
         gInSlur[g] = 1;
       }
       if (notes[i].slurBeam?.[0]) gSlurStart[g] = 1;
@@ -1268,8 +1445,10 @@ export function decodeOpuslinV9Performance(
   for (let g = 0; g < gCount; g++) {
     if (!gInSlur[g]) continue;
     const prevOk = g > 0 && gInSlur[g - 1] && !gSlurStart[g] && gQ[g] - gQ[g - 1] < 1.5;
-    const nextOk = g + 1 < gCount && gInSlur[g + 1] && !gSlurStart[g + 1] && gQ[g + 1] - gQ[g] < 1.5;
-    if (prevOk && nextOk) gVelShift[g] = 0.08 * (gTopVel[g - 1] - gTopVel[g]) + 0.08 * (gTopVel[g + 1] - gTopVel[g]);
+    const nextOk =
+      g + 1 < gCount && gInSlur[g + 1] && !gSlurStart[g + 1] && gQ[g + 1] - gQ[g] < 1.5;
+    if (prevOk && nextOk)
+      gVelShift[g] = 0.08 * (gTopVel[g - 1] - gTopVel[g]) + 0.08 * (gTopVel[g + 1] - gTopVel[g]);
     else if (prevOk) gVelShift[g] = 0.08 * (gTopVel[g - 1] - gTopVel[g]);
     else if (nextOk) gVelShift[g] = 0.08 * (gTopVel[g + 1] - gTopVel[g]);
   }
@@ -1284,12 +1463,16 @@ export function decodeOpuslinV9Performance(
 
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
-    const groupNatScale = lockGroup >= 0 ? (g <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
+    const groupNatScale =
+      lockGroup >= 0 ? (g <= lockGroup ? prefixNatScale : tailNatScale) : natScale;
     const localSpq = gRefSpq[g] * gStretch[g] * groupNatScale;
     const baseT = gTimeNat[g];
     const nextGap = g + 1 < gCount ? Math.max(0.02, gTimeNat[g + 1] - baseT) : 1.0;
-    const isArpChord = e - s >= 2 && (features144[s * F + 80] > 0.5 || Math.abs(features144[s * F + 68]) > 0.5);
-    const maxRoll = isArpChord ? Math.min(0.40, Math.max(0.14, nextGap * 0.85)) : Math.min(0.055, nextGap * 0.35);
+    const isArpChord =
+      e - s >= 2 && (features144[s * F + 80] > 0.5 || Math.abs(features144[s * F + 68]) > 0.5);
+    const maxRoll = isArpChord
+      ? Math.min(0.4, Math.max(0.14, nextGap * 0.85))
+      : Math.min(0.055, nextGap * 0.35);
 
     for (let i = s; i < e; i++) {
       const nt = notes[i];
@@ -1301,7 +1484,8 @@ export function decodeOpuslinV9Performance(
         nextStream[st][g] < 1e8 ? Math.max(0.03, nextStream[st][g] - baseT) : 1.0,
       );
       const cant = features144[fOff + 132];
-      const isOrnHost = (nt.ornamentKind ?? 0) > 0 || (nt.notation?.[0] ?? 0) > 0 || features144[fOff + 59] > 0.5;
+      const isOrnHost =
+        (nt.ornamentKind ?? 0) > 0 || (nt.notation?.[0] ?? 0) > 0 || features144[fOff + 59] > 0.5;
       const isFastOrOrn =
         nt.length <= 0.25 ||
         (nt.notation?.[8] ?? 0) > 0 ||
@@ -1309,23 +1493,24 @@ export function decodeOpuslinV9Performance(
         features144[fOff + 67] > 0.5 ||
         features144[fOff + 60] > 0.5;
 
-      const maxVrub = cant >= 0.55 && !isFastOrOrn ? Math.min(0.14, stGap * 0.44) : Math.min(0.060, stGap * 0.36);
+      const maxVrub =
+        cant >= 0.55 && !isFastOrOrn ? Math.min(0.14, stGap * 0.44) : Math.min(0.06, stGap * 0.36);
       const maxVasy = Math.min(0.11, stGap * 0.42);
-      const vRubSec = !isArpChord ? clamp(pred12[off + 9] * 0.060, -maxVrub, maxVrub) : 0;
-      const vAsySec = !isArpChord ? clamp(pred12[off + 2] * 0.030, -maxVasy, maxVasy) : 0;
-      const rollSec = e - s >= 2 ? clamp(pred12[off + 3] * 0.050, -maxRoll, maxRoll) : 0;
+      const vRubSec = !isArpChord ? clamp(pred12[off + 9] * 0.06, -maxVrub, maxVrub) : 0;
+      const vAsySec = !isArpChord ? clamp(pred12[off + 2] * 0.03, -maxVasy, maxVasy) : 0;
+      const rollSec = e - s >= 2 ? clamp(pred12[off + 3] * 0.05, -maxRoll, maxRoll) : 0;
       const start = Math.max(0, baseT + vRubSec + vAsySec + rollSec);
 
       const writtenDurSec = Math.max(0.025, nt.length * localSpq);
       writtenDurArr[i] = writtenDurSec;
       let artFactor = Math.pow(2, clamp(pred12[off + 4], -2.2, 1.4));
-      if (isOrnHost) artFactor = Math.max(artFactor, 0.90);
+      if (isOrnHost) artFactor = Math.max(artFactor, 0.9);
       const isSlurLegato =
         Boolean((nt.slurBeam?.[0] || nt.slurBeam?.[1]) && !nt.slurBeam?.[2]) &&
         !nt.notation?.[3] &&
         !nt.notation?.[8];
       if (isSlurLegato) artFactor = Math.max(artFactor, 0.92);
-      const dur = clamp(writtenDurSec * artFactor, 0.020, Math.max(0.06, writtenDurSec * 2.4));
+      const dur = clamp(writtenDurSec * artFactor, 0.02, Math.max(0.06, writtenDurSec * 2.4));
 
       const rawVel = pred12[off + 0] * 32 + 64 + gVelShift[g];
       const vel = clamp(Math.round(rawVel), 12, 125);
@@ -1336,12 +1521,22 @@ export function decodeOpuslinV9Performance(
         const bi = noteBarIdx && nBars > 0 ? clamp(noteBarIdx[i], 0, nBars - 1) : 0;
         const mpBase = macroPlan && nBars > 0 ? bi * OPUSLIN_V9_BAR_TARGET_DIM : -1;
         const pVel = mpBase >= 0 ? macroPlan![mpBase + 0] : pred12[off + 0];
-        const pTmp = mpBase >= 0 ? clamp(0.55 * macroPlan![mpBase + 1] + 0.45 * pred12[off + 1], -1.45, 1.45) : clamp(pred12[off + 1], -1.45, 1.45);
-        const pTens = mpBase >= 0 ? clamp(0.55 * macroPlan![mpBase + 7] + 0.45 * pred12[off + 11], -1.0, 1.0) : clamp(pred12[off + 11], -1.0, 1.0);
+        const pTmp =
+          mpBase >= 0
+            ? clamp(0.55 * macroPlan![mpBase + 1] + 0.45 * pred12[off + 1], -1.45, 1.45)
+            : clamp(pred12[off + 1], -1.45, 1.45);
+        const pTens =
+          mpBase >= 0
+            ? clamp(0.55 * macroPlan![mpBase + 7] + 0.45 * pred12[off + 11], -1.0, 1.0)
+            : clamp(pred12[off + 11], -1.0, 1.0);
         const pSep = mpBase >= 0 ? macroPlan![mpBase + 4] : 0.25;
         const pAsy = mpBase >= 0 ? macroPlan![mpBase + 9] : Math.abs(pred12[off + 9]) * 0.5;
-        const pBreath = mpBase >= 0 ? clamp(0.55 * (-macroPlan![mpBase + 8]) - 0.35 * features144[fOff + 99], -1.45, 1.45) : clamp(-0.20 * features144[fOff + 99], -1.45, 1.45);
-        const bClm = barFeatures96 && nBars > 0 ? barFeatures96[bi * B9 + 67] : Math.max(0, pred12[off + 11]);
+        const pBreath =
+          mpBase >= 0
+            ? clamp(0.55 * -macroPlan![mpBase + 8] - 0.35 * features144[fOff + 99], -1.45, 1.45)
+            : clamp(-0.2 * features144[fOff + 99], -1.45, 1.45);
+        const bClm =
+          barFeatures96 && nBars > 0 ? barFeatures96[bi * B9 + 67] : Math.max(0, pred12[off + 11]);
         const bOcc = features144[fOff + 142];
         const bOrnD = barFeatures96 && nBars > 0 ? barFeatures96[bi * B9 + 94] : 0.15;
         ornamentContext[i] = [
@@ -1349,15 +1544,27 @@ export function decodeOpuslinV9Performance(
           clamp(features144[fOff + 96], 0.0, 1.0),
           clamp(features144[fOff + 99], 0.0, 1.0),
           clamp(pred12[off + 1], -1.45, 1.45),
-          pVel, pTmp, pTens, pSep, pAsy, pBreath,
-          bClm, bOcc, cant, features144[fOff + 139], features144[fOff + 137], bOrnD,
+          pVel,
+          pTmp,
+          pTens,
+          pSep,
+          pAsy,
+          pBreath,
+          bClm,
+          bOcc,
+          cant,
+          features144[fOff + 139],
+          features144[fOff + 137],
+          bOrnD,
         ];
       }
     }
 
     if (isArpChord && e - s >= 2) {
       const dir = features144[s * F + 68] < 0 ? -1 : 1;
-      const order = Array.from({ length: e - s }, (_, k) => s + k).sort((a, b) => dir * (notes[a].p - notes[b].p));
+      const order = Array.from({ length: e - s }, (_, k) => s + k).sort(
+        (a, b) => dir * (notes[a].p - notes[b].p),
+      );
       for (let k = 1; k < order.length; k++) {
         if (outNotes[order[k]].s < outNotes[order[k - 1]].s + 0.008) {
           outNotes[order[k]].s = outNotes[order[k - 1]].s + 0.008;
@@ -1382,7 +1589,8 @@ export function decodeOpuslinV9Performance(
   const gAllStacc = new Uint8Array(gCount);
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
-    let allG = 1, allS = 1;
+    let allG = 1,
+      allS = 1;
     for (let i = s; i < e; i++) {
       if (!notes[i].notation?.[8]) allG = 0;
       if (!notes[i].notation?.[3]) allS = 0;
@@ -1398,7 +1606,7 @@ export function decodeOpuslinV9Performance(
     for (let i = s1; i < e1; i++) nextStrike = Math.min(nextStrike, outNotes[i].s);
     for (let i = s0; i < e0; i++) {
       if (outNotes[i].s < nextStrike) {
-        outNotes[i].d = Math.min(outNotes[i].d, Math.max(0.032, nextStrike - outNotes[i].s + 0.010));
+        outNotes[i].d = Math.min(outNotes[i].d, Math.max(0.032, nextStrike - outNotes[i].s + 0.01));
       }
     }
   }
@@ -1406,7 +1614,8 @@ export function decodeOpuslinV9Performance(
   // True-Physics Syncopated Sustain Pedal + Una Corda CC67
   const gScoreRestBeforeQ = new Float64Array(gCount);
   const gPrevWrittenEndT = new Float64Array(gCount);
-  let scoreSoundUntilQ = 0, writtenSoundUntilT = 0;
+  let scoreSoundUntilQ = 0,
+    writtenSoundUntilT = 0;
   for (let g = 0; g < gCount; g++) {
     const [s, e] = spans[g];
     gScoreRestBeforeQ[g] = g > 0 ? Math.max(0, gQ[g] - scoreSoundUntilQ) : 0;
@@ -1414,7 +1623,10 @@ export function decodeOpuslinV9Performance(
     const localSpq = gRefSpq[g] * gStretch[g] * natScale;
     for (let i = s; i < e; i++) {
       scoreSoundUntilQ = Math.max(scoreSoundUntilQ, notes[i].quarter + notes[i].length);
-      writtenSoundUntilT = Math.max(writtenSoundUntilT, outNotes[i].s + Math.max(0.025, notes[i].length * localSpq));
+      writtenSoundUntilT = Math.max(
+        writtenSoundUntilT,
+        outNotes[i].s + Math.max(0.025, notes[i].length * localSpq),
+      );
     }
   }
 
@@ -1423,21 +1635,30 @@ export function decodeOpuslinV9Performance(
   for (let g = 0; g + 1 < gCount; g++) {
     if (gIsGrace[g] && !gIsGrace[g + 1] && !gAllStacc[g + 1] && gQ[g + 1] - gQ[g] <= 0.26) {
       if (pedDepthPlan[g] >= 0.2 && pedDepthPlan[g + 1] < Math.max(0.24, pedDepthPlan[g])) {
-        pedDepthPlan[g + 1] = Math.max(pedDepthPlan[g + 1], Math.max(pedDepthPlan[g], 0.30));
+        pedDepthPlan[g + 1] = Math.max(pedDepthPlan[g + 1], Math.max(pedDepthPlan[g], 0.3));
         pedLiftPlan[g + 1] = Math.max(pedLiftPlan[g + 1], 0.65);
         if (g === 0 || pedDepthPlan[g - 1] < 0.2) pedDepthPlan[g] = Math.min(pedDepthPlan[g], 0.12);
       }
     }
   }
   if (
-    gCount >= 3 && !gIsGrace[0] && !gAllStacc[0] && notes[spans[0][0]].length >= 0.7 &&
-    gIsGrace[1] && !gIsGrace[2] && gScoreRestBeforeQ[1] <= 0.15 && pedDepthPlan[0] < 0.2 && pedDepthPlan[2] >= 0.24
+    gCount >= 3 &&
+    !gIsGrace[0] &&
+    !gAllStacc[0] &&
+    notes[spans[0][0]].length >= 0.7 &&
+    gIsGrace[1] &&
+    !gIsGrace[2] &&
+    gScoreRestBeforeQ[1] <= 0.15 &&
+    pedDepthPlan[0] < 0.2 &&
+    pedDepthPlan[2] >= 0.24
   ) {
     pedDepthPlan[0] = Math.max(pedDepthPlan[0], Math.min(0.36, pedDepthPlan[2]));
   }
 
   const pedals: Pedal[] = [];
-  let curPedal = 0, lastRefreshT = -10, lastEmitT = -1;
+  let curPedal = 0,
+    lastRefreshT = -10,
+    lastEmitT = -1;
   const emitPedal = (time: number, value: number) => {
     const t = Math.max(lastEmitT + 0.002, Math.max(0, time));
     const v = clamp(Math.round(value), 0, 127);
@@ -1446,9 +1667,10 @@ export function decodeOpuslinV9Performance(
     curPedal = v;
     lastEmitT = t;
   };
-  let curUc = 0, lastUcT = -1;
+  let curUc = 0,
+    lastUcT = -1;
   const emitUnaCorda = (time: number, value: number) => {
-    const t = Math.max(lastUcT + 0.010, Math.max(0, time));
+    const t = Math.max(lastUcT + 0.01, Math.max(0, time));
     const v = clamp(Math.round(value), 0, 127);
     if (Math.abs(v - curUc) < 18 && !(v === 0 && curUc > 0)) return;
     pedals.push({ time: t, value: v, number: 67 });
@@ -1460,19 +1682,23 @@ export function decodeOpuslinV9Performance(
     const [s, e] = spans[g];
     const t = gTimeNat[g];
     const nextGap = g + 1 < gCount ? Math.max(0.03, gTimeNat[g + 1] - t) : 1.0;
-    let earliestStrike = t, maxVel = 0, minPitch = 127, anySlurInterior = false;
+    let earliestStrike = t,
+      maxVel = 0,
+      minPitch = 127,
+      anySlurInterior = false;
     for (let i = s; i < e; i++) {
       earliestStrike = Math.min(earliestStrike, outNotes[i].s);
       if (outNotes[i].v > maxVel) maxVel = outNotes[i].v;
       if (notes[i].p < minPitch) minPitch = notes[i].p;
-      if ((notes[i].slurBeam?.[0] || notes[i].slurBeam?.[1]) && !notes[i].slurBeam?.[2]) anySlurInterior = true;
+      if ((notes[i].slurBeam?.[0] || notes[i].slurBeam?.[1]) && !notes[i].slurBeam?.[2])
+        anySlurInterior = true;
     }
 
     const ucPred = gUnaCorda[g];
     if (maxVel >= 84 || ucPred < 0.28) {
       if (curUc > 0) emitUnaCorda(earliestStrike - 0.012, 0);
     } else if (ucPred >= 0.46) {
-      emitUnaCorda(earliestStrike - 0.010, clamp(Math.round(ucPred * 127), 58, 127));
+      emitUnaCorda(earliestStrike - 0.01, clamp(Math.round(ucPred * 127), 58, 127));
     }
 
     const scoreRestQ = gScoreRestBeforeQ[g];
@@ -1500,13 +1726,16 @@ export function decodeOpuslinV9Performance(
     let targetCC = 0;
     if (isBaroque || isClassical) {
       if (effectiveDepth >= 0.62) targetCC = Math.round(88 + ((effectiveDepth - 0.62) / 0.38) * 32);
-      else if (effectiveDepth >= 0.28) targetCC = Math.round(48 + ((effectiveDepth - 0.28) / 0.34) * 32);
+      else if (effectiveDepth >= 0.28)
+        targetCC = Math.round(48 + ((effectiveDepth - 0.28) / 0.34) * 32);
     } else {
-      if (effectiveDepth >= 0.45) targetCC = Math.round(102 + ((effectiveDepth - 0.45) / 0.55) * 25);
-      else if (effectiveDepth >= 0.20) targetCC = Math.round(78 + ((effectiveDepth - 0.20) / 0.25) * 24);
+      if (effectiveDepth >= 0.45)
+        targetCC = Math.round(102 + ((effectiveDepth - 0.45) / 0.55) * 25);
+      else if (effectiveDepth >= 0.2)
+        targetCC = Math.round(78 + ((effectiveDepth - 0.2) / 0.25) * 24);
     }
 
-    const catchDelay = clamp(gPedCatch[g] * 0.140, 0.016, Math.min(0.115, nextGap * 0.58));
+    const catchDelay = clamp(gPedCatch[g] * 0.14, 0.016, Math.min(0.115, nextGap * 0.58));
     const heldTooLong = curPedal > 0 && t - lastRefreshT >= 3.8;
 
     if (isRestBefore && curPedal > 0) {
@@ -1532,7 +1761,7 @@ export function decodeOpuslinV9Performance(
       }
       lastRefreshT = t;
     } else if (Math.abs(targetCC - curPedal) >= 12) {
-      emitPedal(earliestStrike + 0.020, targetCC);
+      emitPedal(earliestStrike + 0.02, targetCC);
     }
   }
 
@@ -1582,10 +1811,10 @@ export function scoreCacheKeyV9(score: ModelScore): string {
     const nt = score.notes[i];
     const tw = nt.tempoWords;
     const twHash = tw
-      ? (Math.round((tw[0] ?? 0) * 10) +
-          (Math.round((tw[1] ?? 0) * 10) << 5) +
-          (Math.round((tw[2] ?? 0) * 10) << 10) +
-          (Math.round((tw[3] ?? 0) * 10) << 15))
+      ? Math.round((tw[0] ?? 0) * 10) +
+        (Math.round((tw[1] ?? 0) * 10) << 5) +
+        (Math.round((tw[2] ?? 0) * 10) << 10) +
+        (Math.round((tw[3] ?? 0) * 10) << 15)
       : 0;
     h =
       (Math.imul(h ^ nt.p, 16777619) ^
@@ -1628,7 +1857,8 @@ export function blendWindowPred12V9(
     const dst = gIdx * OPUSLIN_V9_TARGET_DIM;
     if (singleAccum) {
       const src = i * OPUSLIN_V9_TARGET_DIM;
-      for (let c = 0; c < OPUSLIN_V9_TARGET_DIM; c++) singleAccum[dst + c] += w * winPred12[src + c];
+      for (let c = 0; c < OPUSLIN_V9_TARGET_DIM; c++)
+        singleAccum[dst + c] += w * winPred12[src + c];
     } else {
       const multiAccum = accum as readonly Float32Array[];
       for (let k = 0; k < count; k++) {
@@ -1692,7 +1922,12 @@ interface OpuslinV9Options {
   temperature?: number;
   steps?: 2 | 4;
   zStyle?: Float32Array;
-  onPartial?: (partial: OpuslinV9RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => void;
+  onPartial?: (
+    partial: OpuslinV9RawResult,
+    doneWindows: number,
+    totalWindows: number,
+    readyNotes: number,
+  ) => void;
   helperPorts?: MessagePort[];
 }
 
@@ -1720,7 +1955,9 @@ let sharedGraphEdgeBufV9: Float32Array | null = null;
 function getGraphEdgeScratchV9(L: number): Float32Array {
   const need = OPUSLIN_V9_NUM_EDGES * L * L;
   if (!sharedGraphEdgeBufV9 || sharedGraphEdgeBufV9.length < need) {
-    sharedGraphEdgeBufV9 = new Float32Array(Math.max(need, OPUSLIN_V9_NUM_EDGES * OPUSLIN_V9_WINDOW_LEN * OPUSLIN_V9_WINDOW_LEN));
+    sharedGraphEdgeBufV9 = new Float32Array(
+      Math.max(need, OPUSLIN_V9_NUM_EDGES * OPUSLIN_V9_WINDOW_LEN * OPUSLIN_V9_WINDOW_LEN),
+    );
   }
   return sharedGraphEdgeBufV9;
 }
@@ -1746,18 +1983,40 @@ async function executeOpuslinV9Window(
   runtime: OpuslinV9WindowRuntime,
 ): Promise<Float32Array> {
   const {
-    score, start, end, effCfg, steps,
-    activeBarCtx, activeMacroPlan, uncondBarCtx, uncondMacroPlan,
-    x0Slice, features, noteBarIdx, barFirstOcc, phraseId, gid, nBars,
+    score,
+    start,
+    end,
+    effCfg,
+    steps,
+    activeBarCtx,
+    activeMacroPlan,
+    uncondBarCtx,
+    uncondMacroPlan,
+    x0Slice,
+    features,
+    noteBarIdx,
+    barFirstOcc,
+    phraseId,
+    gid,
+    nBars,
   } = job;
   const { zStyleTensor, zZeroTensor, cfgTensor, run, onStep, encoderCache } = runtime;
   const L = end - start;
-  const useCfg = Math.abs(effCfg - 1.0) > 1e-3 && Boolean(zZeroTensor && uncondBarCtx && uncondMacroPlan);
+  const useCfg =
+    Math.abs(effCfg - 1.0) > 1e-3 && Boolean(zZeroTensor && uncondBarCtx && uncondMacroPlan);
   const ts = steps === 4 ? OPUSLIN_V9_TS4 : OPUSLIN_V9_TS2;
 
   const { winPhraseIdx, phrasePoolW, nPhrases } = buildWindowPhraseInputsV7(phraseId, start, end);
   const { cos, sin } = buildDualBand2DRoPEV9(score.notes, features, start, end);
-  const edges = buildMusicalGraphEdgesV9(gid, features, noteBarIdx, winPhraseIdx, start, end, getGraphEdgeScratchV9(L));
+  const edges = buildMusicalGraphEdgesV9(
+    gid,
+    features,
+    noteBarIdx,
+    winPhraseIdx,
+    start,
+    end,
+    getGraphEdgeScratchV9(L),
+  );
 
   const rcTensor = float(cos, [1, 1, L, 16]);
   const rsTensor = float(sin, [1, 1, L, 16]);
@@ -1786,7 +2045,15 @@ async function executeOpuslinV9Window(
         macroPlan: Float32Array,
         zTensor: Tensor,
       ): Promise<{ flowCtx: Float32Array; mu: Float32Array }> => {
-        const nmArr = gatherWindowNoteMacroV7(barCtx, macroPlan, noteBarIdx, barFirstOcc, start, end, nBars);
+        const nmArr = gatherWindowNoteMacroV7(
+          barCtx,
+          macroPlan,
+          noteBarIdx,
+          barFirstOcc,
+          start,
+          end,
+          nBars,
+        );
         const nmTensor = float(nmArr, [1, L, OPUSLIN_V9_MACRO_COND_DIM]);
         let encOut: Awaited<ReturnType<Run>> | null = null;
         try {
@@ -1847,7 +2114,11 @@ async function executeOpuslinV9Window(
 
     const x = x0Slice.slice();
     const fctxTensor = float(flowCtxArr, [1, L, OPUSLIN_V9_ENC_DIM]);
-    let hPrevTensor: Tensor = float(new Float32Array(L * OPUSLIN_V9_ENC_DIM), [1, L, OPUSLIN_V9_ENC_DIM]);
+    let hPrevTensor: Tensor = float(new Float32Array(L * OPUSLIN_V9_ENC_DIM), [
+      1,
+      L,
+      OPUSLIN_V9_ENC_DIM,
+    ]);
     try {
       for (let sIdx = 0; sIdx < steps; sIdx++) {
         const dt = ts[sIdx + 1] - ts[sIdx];
@@ -1898,9 +2169,12 @@ export async function runOpuslinV9SingleWindow(
   run: Run,
   onStep?: () => void,
 ): Promise<Float32Array> {
-  const useCfg = Math.abs(job.effCfg - 1.0) > 1e-3 && Boolean(job.uncondBarCtx && job.uncondMacroPlan);
+  const useCfg =
+    Math.abs(job.effCfg - 1.0) > 1e-3 && Boolean(job.uncondBarCtx && job.uncondMacroPlan);
   const zStyleTensor = float(job.zStyleArr, [1, OPUSLIN_V9_STYLE_DIM]);
-  const zZeroTensor = useCfg ? float(new Float32Array(OPUSLIN_V9_STYLE_DIM), [1, OPUSLIN_V9_STYLE_DIM]) : null;
+  const zZeroTensor = useCfg
+    ? float(new Float32Array(OPUSLIN_V9_STYLE_DIM), [1, OPUSLIN_V9_STYLE_DIM])
+    : null;
   const cfgTensor = float([job.effCfg], [1]);
 
   try {
@@ -1936,16 +2210,32 @@ export async function opuslinPerformerV9(
   const steps: 2 | 4 = (options.steps ?? 2) >= 4 ? 4 : 2;
   const temp = options.temperature ?? OPUSLIN_V9_DEFAULT_TEMP;
 
-  const styledKey = isStyled ? (options.zStyle ? Array.from(options.zStyle.slice(0, 6)).join(',') : String(styleId)) : '';
+  const styledKey = isStyled
+    ? options.zStyle
+      ? Array.from(options.zStyle.slice(0, 6)).join(',')
+      : String(styleId)
+    : '';
   const cache = getOrBuildScoreV9Cache(score, styledKey);
-  const { features, barFeatures, noteBarIdx, barFirstOcc, barSectionId, phraseId, nBars, gid, spans } = cache.extracted;
+  const {
+    features,
+    barFeatures,
+    noteBarIdx,
+    barFirstOcc,
+    barSectionId,
+    phraseId,
+    nBars,
+    gid,
+    spans,
+  } = cache.extracted;
   const { windows } = cache;
 
   const totalWork = 1 + windows.length * (1 + steps);
   let doneWork = 0;
 
   const zStyleTensor = float(zStyleArr, [1, OPUSLIN_V9_STYLE_DIM]);
-  const zZeroTensor = useCfg ? float(new Float32Array(OPUSLIN_V9_STYLE_DIM), [1, OPUSLIN_V9_STYLE_DIM]) : null;
+  const zZeroTensor = useCfg
+    ? float(new Float32Array(OPUSLIN_V9_STYLE_DIM), [1, OPUSLIN_V9_STYLE_DIM])
+    : null;
   const cfgTensor = float([effCfg], [1]);
 
   const x0Piece = new Float32Array(n * OPUSLIN_V9_TARGET_DIM);
@@ -1966,7 +2256,11 @@ export async function opuslinPerformerV9(
       const bgeArr = buildBarFormEdgesV9(barFirstOcc, barSectionId, nBars);
       const bgeTensor = float(bgeArr, [1, OPUSLIN_V9_NUM_BAR_EDGES, nBars, nBars]);
       if (needActiveMacro) {
-        const mOut = await run('macro', { bar_features: bfTensor, bar_graph_edges: bgeTensor, z_style: zStyleTensor });
+        const mOut = await run('macro', {
+          bar_features: bfTensor,
+          bar_graph_edges: bgeTensor,
+          z_style: zStyleTensor,
+        });
         const bCtx = values(mOut.bar_ctx).slice();
         const mPlan = values(mOut.macro_plan).slice();
         const tb = values(mOut.global_tempo_bias)[0] ?? 0.0;
@@ -1983,7 +2277,11 @@ export async function opuslinPerformerV9(
         }
       }
       if (needUncondMacro && zZeroTensor) {
-        const mOutU = await run('macro', { bar_features: bfTensor, bar_graph_edges: bgeTensor, z_style: zZeroTensor });
+        const mOutU = await run('macro', {
+          bar_features: bfTensor,
+          bar_graph_edges: bgeTensor,
+          z_style: zZeroTensor,
+        });
         cache.uncondBarCtx = values(mOutU.bar_ctx).slice();
         cache.uncondMacroPlan = values(mOutU.macro_plan).slice();
         mOutU.bar_ctx.dispose();
@@ -2001,9 +2299,13 @@ export async function opuslinPerformerV9(
     progress(doneWork, totalWork);
 
     const isStreaming = Boolean(options.onPartial && windows.length > 1);
-    const hasCachedWindows = isStyled ? Boolean(cache.styledFlowCtx[1]) : Boolean(cache.uncondFlowCtx[1]);
+    const hasCachedWindows = isStyled
+      ? Boolean(cache.styledFlowCtx[1])
+      : Boolean(cache.uncondFlowCtx[1]);
     const helperPorts =
-      !hasCachedWindows && windows.length >= 3 && options.helperPorts?.length ? options.helperPorts : [];
+      !hasCachedWindows && windows.length >= 3 && options.helperPorts?.length
+        ? options.helperPorts
+        : [];
 
     const completedWins = new Map<number, Float32Array>();
     let committedCount = 0;
@@ -2034,15 +2336,42 @@ export async function opuslinPerformerV9(
         const shouldEmit = lastWIdx === 0 || lastWIdx === 1 || lastWIdx - lastEmittedWIdx >= 2;
         if (shouldEmit) {
           lastEmittedWIdx = lastWIdx;
-          const partialPred = buildStreamingPartialPred12V7(accum, weightSum, lastEnd, n, activeMacroPlan, noteBarIdx, nBars);
-          const { performance: pPerf, writtenDurArr: pDur, tempoAnchor } = decodeOpuslinV9Performance(
-            score, partialPred, spans, features, activeTempoBias, barFeatures, nBars, styleId, streamTempoAnchor, noteBarIdx, activeMacroPlan,
+          const partialPred = buildStreamingPartialPred12V7(
+            accum,
+            weightSum,
+            lastEnd,
+            n,
+            activeMacroPlan,
+            noteBarIdx,
+            nBars,
+          );
+          const {
+            performance: pPerf,
+            writtenDurArr: pDur,
+            tempoAnchor,
+          } = decodeOpuslinV9Performance(
+            score,
+            partialPred,
+            spans,
+            features,
+            activeTempoBias,
+            barFeatures,
+            nBars,
+            styleId,
+            streamTempoAnchor,
+            noteBarIdx,
+            activeMacroPlan,
           );
           if (!streamTempoAnchor && lastWIdx === 0) {
             streamTempoAnchor = { ...tempoAnchor, lockEndNote: lastEnd };
           }
           const safePrefixNotes = lastWIdx === 0 ? lastEnd : lastStart;
-          options.onPartial(Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }), lastWIdx + 1, windows.length, safePrefixNotes);
+          options.onPartial(
+            Object.assign(pPerf, { _pred12: partialPred, _writtenDurArr: pDur }),
+            lastWIdx + 1,
+            windows.length,
+            safePrefixNotes,
+          );
         }
       }
     };
@@ -2123,11 +2452,20 @@ export async function opuslinPerformerV9(
 
       const setupPayload = {
         type: 'setup',
-        score, zStyleArr, effCfg, steps,
-        activeBarCtx, activeMacroPlan,
+        score,
+        zStyleArr,
+        effCfg,
+        steps,
+        activeBarCtx,
+        activeMacroPlan,
         uncondBarCtx: useCfg ? cache.uncondBarCtx : null,
         uncondMacroPlan: useCfg ? cache.uncondMacroPlan : null,
-        features, noteBarIdx, barFirstOcc, phraseId, gid, nBars,
+        features,
+        noteBarIdx,
+        barFirstOcc,
+        phraseId,
+        gid,
+        nBars,
       };
 
       const helperLoop = (port: MessagePort): Promise<void> =>
@@ -2139,16 +2477,23 @@ export async function opuslinPerformerV9(
             closed = true;
             port.onmessage = null;
             port.onmessageerror = null;
-            try { port.postMessage({ type: 'done' }); } catch {}
+            try {
+              port.postMessage({ type: 'done' });
+            } catch {}
             port.close();
             resolve();
           };
           const dispatchNext = () => {
             const wIdx = takeBack();
-            if (wIdx === null) { finish(); return; }
+            if (wIdx === null) {
+              finish();
+              return;
+            }
             activeWin = wIdx;
             const [start, end] = windows[wIdx];
-            const x0Slice = x0Piece.subarray(start * OPUSLIN_V9_TARGET_DIM, end * OPUSLIN_V9_TARGET_DIM).slice();
+            const x0Slice = x0Piece
+              .subarray(start * OPUSLIN_V9_TARGET_DIM, end * OPUSLIN_V9_TARGET_DIM)
+              .slice();
             port.postMessage({ type: 'win', wIdx, start, end, x0Slice }, [x0Slice.buffer]);
           };
           port.onmessage = ({ data: msg }: MessageEvent) => {
@@ -2163,12 +2508,18 @@ export async function opuslinPerformerV9(
               drainCommitted();
               dispatchNext();
             } else {
-              if (activeWin !== null) { retryQueue.push(activeWin); activeWin = null; }
+              if (activeWin !== null) {
+                retryQueue.push(activeWin);
+                activeWin = null;
+              }
               finish();
             }
           };
           port.onmessageerror = () => {
-            if (activeWin !== null) { retryQueue.push(activeWin); activeWin = null; }
+            if (activeWin !== null) {
+              retryQueue.push(activeWin);
+              activeWin = null;
+            }
             finish();
           };
           port.start();
@@ -2176,7 +2527,9 @@ export async function opuslinPerformerV9(
           if (initW !== null) {
             activeWin = initW;
             const [s0, e0] = windows[initW];
-            const x0Init = x0Piece.subarray(s0 * OPUSLIN_V9_TARGET_DIM, e0 * OPUSLIN_V9_TARGET_DIM).slice();
+            const x0Init = x0Piece
+              .subarray(s0 * OPUSLIN_V9_TARGET_DIM, e0 * OPUSLIN_V9_TARGET_DIM)
+              .slice();
             port.postMessage(
               { ...setupPayload, initialWin: { wIdx: initW, start: s0, end: e0, x0Slice: x0Init } },
               [x0Init.buffer],
@@ -2217,7 +2570,17 @@ export async function opuslinPerformerV9(
   }
 
   const { performance, writtenDurArr } = decodeOpuslinV9Performance(
-    score, accum, spans, features, activeTempoBias, barFeatures, nBars, styleId, streamTempoAnchor, noteBarIdx, activeMacroPlanForDecode,
+    score,
+    accum,
+    spans,
+    features,
+    activeTempoBias,
+    barFeatures,
+    nBars,
+    styleId,
+    streamTempoAnchor,
+    noteBarIdx,
+    activeMacroPlanForDecode,
   );
   return Object.assign(performance, { _pred12: accum, _writtenDurArr: writtenDurArr });
 }

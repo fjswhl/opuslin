@@ -34,10 +34,7 @@ const NO_STORE_HEADERS: Record<string, string> = {
 
 const RECORDING_CACHE_CONTROL = 'public, max-age=31536000, immutable, no-transform';
 
-function rangeOutsideObject(
-  range: RegExpExecArray | null,
-  size: number,
-): boolean {
+function rangeOutsideObject(range: RegExpExecArray | null, size: number): boolean {
   if (!range) return false;
   const [, first, last] = range;
   if (!first) return Number(last) === 0 || size === 0;
@@ -138,11 +135,14 @@ async function recording(request: Request, assets: Env['ASSETS'], ctx: Execution
   }
   // The binding sometimes omits Content-Length, even for a known-length
   // stream. Vite includes the exact byte count in the immutable asset URL.
-  const size = Number(headers.get('content-length') ?? new URL(request.url).pathname.match(/-(\d+)\.mp3$/)?.[1]);
+  const size = Number(
+    headers.get('content-length') ?? new URL(request.url).pathname.match(/-(\d+)\.mp3$/)?.[1],
+  );
   if (size) headers.set('Content-Length', String(size));
   const range = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.get('range') ?? '');
   const validator = request.headers.get('if-range');
-  const ifRangeOk = !validator || matchesIfRange(validator, headers.get('etag'), headers.get('last-modified'));
+  const ifRangeOk =
+    !validator || matchesIfRange(validator, headers.get('etag'), headers.get('last-modified'));
   if (!size || !range || !(range[1] || range[2]) || !ifRangeOk) {
     if (request.method === 'HEAD') {
       void response.body?.cancel();
@@ -165,30 +165,31 @@ async function recording(request: Request, assets: Env['ASSETS'], ctx: Execution
   if (!response.body) {
     return new Response(null, { status: 206, headers });
   }
-  if (start === 0 && end === size - 1)
-    return new Response(response.body, { status: 206, headers });
+  if (start === 0 && end === size - 1) return new Response(response.body, { status: 206, headers });
 
   // A two-byte probe should not buffer an entire recording in the Worker.
   const part = new FixedLengthStream(end - start + 1);
   const reader = response.body.getReader();
   const writer = part.writable.getWriter();
-  ctx.waitUntil((async () => {
-    try {
-      let offset = 0;
-      while (offset <= end) {
-        const { done, value } = await reader.read();
-        if (done) throw Error('Incomplete recording');
-        if (offset + value.length > start)
-          await writer.write(value.subarray(Math.max(0, start - offset), end + 1 - offset));
-        offset += value.length;
+  ctx.waitUntil(
+    (async () => {
+      try {
+        let offset = 0;
+        while (offset <= end) {
+          const { done, value } = await reader.read();
+          if (done) throw Error('Incomplete recording');
+          if (offset + value.length > start)
+            await writer.write(value.subarray(Math.max(0, start - offset), end + 1 - offset));
+          offset += value.length;
+        }
+        await writer.close();
+      } catch (error) {
+        await writer.abort(error);
+      } finally {
+        await reader.cancel();
       }
-      await writer.close();
-    } catch (error) {
-      await writer.abort(error);
-    } finally {
-      await reader.cancel();
-    }
-  })());
+    })(),
+  );
   return new Response(part.readable, { status: 206, headers });
 }
 
@@ -224,10 +225,7 @@ function streamAndCache(
         await Promise.all([clientWriter.write(chunk), cached]);
       },
       async close() {
-        await Promise.all([
-          clientWriter.close(),
-          cacheWriter.close().catch(() => {}),
-        ]);
+        await Promise.all([clientWriter.close(), cacheWriter.close().catch(() => {})]);
       },
     }),
   );
@@ -277,11 +275,7 @@ export default {
   async scheduled(_event: ScheduledController, env: Env) {
     await maintainLibrary(env);
   },
-  async fetch(
-    request: Request,
-    env: Env,
-    ctx: ExecutionContext,
-  ): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const path = new URL(request.url).pathname;
     // Static assets are served first. During a rolling deployment a miss
     // must stay retryable instead of being cached as HTML under a JS hash.
@@ -331,7 +325,10 @@ export default {
         clerkOrigin ?? 'https://*.clerk.accounts.dev',
         'https://challenges.cloudflare.com',
       ].join(' ');
-      headers.set('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+      headers.set(
+        'Content-Security-Policy',
+        "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+      );
       headers.set(
         'Content-Security-Policy-Report-Only',
         `script-src ${reportScriptSrc}; object-src 'none'; base-uri 'self'; frame-ancestors 'self'`,
@@ -378,7 +375,7 @@ export default {
     // rate limiting or R2 lookups so they return 404 without consuming quota.
     if (!WORKER_PREFIXES.some((prefix) => path.startsWith(prefix)))
       return new Response('Not Found', { status: 404, headers: NO_STORE_HEADERS });
-    const blocked = await publicLimit(request,path,env);
+    const blocked = await publicLimit(request, path, env);
     if (blocked) return blocked;
     if (path === '/api/playback') return playbackMetric(request, env.PLAYBACK);
     if (path.startsWith('/api/pulse/')) return pulseProxy(request, env);
@@ -400,8 +397,10 @@ export default {
           'Cross-Origin-Resource-Policy': 'same-origin',
         },
       });
-    if (path.startsWith('/recordings/') && path.endsWith('.mp3')) return recording(request, env.ASSETS, ctx);
-    if (path.startsWith('/api/catalog/') || path.startsWith('/presets/')) return catalogApi(request, env, ctx);
+    if (path.startsWith('/recordings/') && path.endsWith('.mp3'))
+      return recording(request, env.ASSETS, ctx);
+    if (path.startsWith('/api/catalog/') || path.startsWith('/presets/'))
+      return catalogApi(request, env, ctx);
     if (path.startsWith('/p/')) {
       const res = await sharedPerformance(request, env);
       const headers = new Headers(res.headers);
@@ -425,8 +424,11 @@ export default {
     }
 
     let key: string;
-    try { key = decodeURIComponent(url.pathname.slice(1)); }
-    catch { return new Response(null, { status: 400, headers: NO_STORE_HEADERS }); }
+    try {
+      key = decodeURIComponent(url.pathname.slice(1));
+    } catch {
+      return new Response(null, { status: 400, headers: NO_STORE_HEADERS });
+    }
     const ext = key.split('.').pop() ?? '';
     const rawRange = request.headers.get('range');
     const ifRange = request.headers.get('if-range');
@@ -470,8 +472,7 @@ export default {
       const hit = await caches.default.match(lookup);
       if (hit) {
         const size = Number(
-          hit.headers.get('content-range')?.split('/')[1] ??
-            hit.headers.get('content-length'),
+          hit.headers.get('content-range')?.split('/')[1] ?? hit.headers.get('content-length'),
         );
         if (hit.status !== 304 && size > 0 && rangeOutsideObject(range, size)) {
           void hit.body?.cancel();
@@ -544,8 +545,7 @@ export default {
     headers.set('cross-origin-resource-policy', 'same-origin');
     if (!('body' in obj)) {
       const precondition =
-        request.headers.has('if-match') ||
-        request.headers.has('if-unmodified-since');
+        request.headers.has('if-match') || request.headers.has('if-unmodified-since');
       if (precondition) {
         return new Response(null, { status: 412, headers: NO_STORE_HEADERS });
       }

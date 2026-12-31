@@ -39,7 +39,13 @@ function buildSyntheticIndex(count = 40): AlbumIndex {
         {
           name: isNocturne ? `夜曲第 ${i + 1} 号` : `前奏曲第 ${i + 1} 号`,
           en: isNocturne ? `Nocturne No. ${i + 1}` : `Prelude No. ${i + 1}`,
-          scores: [[`score_${i}`, isNocturne ? `夜曲第 ${i + 1} 号` : `前奏曲第 ${i + 1} 号`, isNocturne ? `Nocturne No. ${i + 1}` : `Prelude No. ${i + 1}`]],
+          scores: [
+            [
+              `score_${i}`,
+              isNocturne ? `夜曲第 ${i + 1} 号` : `前奏曲第 ${i + 1} 号`,
+              isNocturne ? `Nocturne No. ${i + 1}` : `Prelude No. ${i + 1}`,
+            ],
+          ],
         },
       ],
     });
@@ -67,13 +73,10 @@ describe('Browse memoization and precomputed counts', () => {
     const inCycleSpy = vi.spyOn(browseIndex, 'inCycleOrder');
     const collatorSpy = vi.spyOn(Intl, 'Collator');
 
-    const { container } = render(
-      <Browse pathname="/browse/all" search="" openScore={vi.fn()} />,
-    );
+    const { container } = render(<Browse pathname="/browse/all" search="" openScore={vi.fn()} />);
 
     expect(container.querySelectorAll('.browse-row[data-piece]').length).toBe(24);
     const initialInCycleCalls = inCycleSpy.mock.calls.length;
-    const initialCollatorCalls = collatorSpy.mock.calls.length;
     expect(initialInCycleCalls).toBeGreaterThan(0);
 
     inCycleSpy.mockClear();
@@ -122,12 +125,12 @@ describe('Browse memoization and precomputed counts', () => {
     const piecesForSpy = vi.spyOn(browseIndex, 'piecesFor').mockReturnValue(realCatalogue);
     mockUseAlbumIndex.mockReturnValue({ index, failed: false, retry: vi.fn() });
 
-    const { rerender } = render(
-      <Browse pathname="/browse/genres" search="" openScore={vi.fn()} />,
-    );
+    const { rerender } = render(<Browse pathname="/browse/genres" search="" openScore={vi.fn()} />);
     // Browser still computes `available` once via pieces.filter, so reset before checking Genres/Eras re-renders
     const nocturneCount = realCatalogue.genreCounts.get('nocturne') ?? 0;
-    expect(document.getElementById('genre-nocturne')?.textContent).toContain(`${nocturneCount} 首可听`);
+    expect(document.getElementById('genre-nocturne')?.textContent).toContain(
+      `${nocturneCount} 首可听`,
+    );
 
     filterSpy.mockClear();
     rerender(<Browse pathname="/browse/periods" search="" openScore={vi.fn()} />);
@@ -136,7 +139,9 @@ describe('Browse memoization and precomputed counts', () => {
     expect(filterSpy).not.toHaveBeenCalled();
 
     const romanticCount = realCatalogue.periodCounts.get('romantic') ?? 0;
-    expect(document.getElementById('period-romantic')?.textContent).toContain(`${romanticCount} 首可听`);
+    expect(document.getElementById('period-romantic')?.textContent).toContain(
+      `${romanticCount} 首可听`,
+    );
 
     const unknownCount = realCatalogue.periodCounts.get('unknown') ?? 0;
     expect(unknownCount).toBeGreaterThan(0);

@@ -2,7 +2,11 @@ import { Midi } from '@tonejs/midi';
 import { describe, expect, it } from 'vitest';
 import { measureGrid, resolveMeasureStartTime } from '@/engine/scoreStructure';
 import { pageTitles, type Page } from '@/navigation';
-import { resolveRouteAudioPolicy, resolveStandAudioPolicy, ROUTE_AUDIO_POLICY } from '@/routeAudioPolicy';
+import {
+  resolveRouteAudioPolicy,
+  resolveStandAudioPolicy,
+  ROUTE_AUDIO_POLICY,
+} from '@/routeAudioPolicy';
 import { useScoreStore } from '@/store/useScoreStore';
 
 describe('ROUTE_AUDIO_POLICY', () => {

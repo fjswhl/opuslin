@@ -1,6 +1,12 @@
 import { Midi } from '@tonejs/midi';
 import { describe, expect, it, vi } from 'vitest';
-import { ensureRowDrawing, followTimeline, registerFollowScore, rowDrawings, type FollowScore } from '@/engine/followScore';
+import {
+  ensureRowDrawing,
+  followTimeline,
+  registerFollowScore,
+  rowDrawings,
+  type FollowScore,
+} from '@/engine/followScore';
 import { animateCursor, cursorPaths } from '@/engine/scoreCursor';
 import { parseMusicXmlFile } from '@/engine/scoreImport';
 import { measureTicksByMidi } from '@/engine/scoreStructure';
@@ -12,12 +18,15 @@ function makeUnSospiroTupletXml(measureCount: number): string {
     `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>1440</duration><voice>${voice}</voice><type>16th</type><time-modification><actual-notes>7</actual-notes><normal-notes>4</normal-notes></time-modification><staff>${staff}</staff></note>`;
   const measures: string[] = [];
   for (let m = 1; m <= measureCount; m++) {
-    const attrs = m === 1
-      ? '<attributes><divisions>10080</divisions><key><fifths>-5</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes><direction><sound tempo="72"/></direction>'
-      : '';
+    const attrs =
+      m === 1
+        ? '<attributes><divisions>10080</divisions><key><fifths>-5</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes><direction><sound tempo="72"/></direction>'
+        : '';
     const v1 = Array.from({ length: 28 }, (_, i) => septNote('CDEFGAB'[i % 7], 5, 1, 1)).join('');
     const v2 = Array.from({ length: 28 }, (_, i) => septNote('CDEFGAB'[i % 7], 3, 2, 2)).join('');
-    measures.push(`<measure number="${m}">${attrs}${v1}<backup><duration>40320</duration></backup>${v2}</measure>`);
+    measures.push(
+      `<measure number="${m}">${attrs}${v1}<backup><duration>40320</duration></backup>${v2}</measure>`,
+    );
   }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <score-partwise version="4.0">
@@ -29,7 +38,9 @@ function makeUnSospiroTupletXml(measureCount: number): string {
 describe('MusicXML exact timing & score cursor alignment', () => {
   it('eliminates cumulative tuplet tick drift and backup voice offset (Un Sospiro 7-tuplets)', async () => {
     const bars = 24;
-    const file = new File([makeUnSospiroTupletXml(bars)], 'un_sospiro_test.musicxml', { type: 'application/xml' });
+    const file = new File([makeUnSospiroTupletXml(bars)], 'un_sospiro_test.musicxml', {
+      type: 'application/xml',
+    });
     const parsed = await parseMusicXmlFile(file);
     const ppq = parsed.midi.header.ppq; // 480
     const barTicks = ppq * 4; // 1920
@@ -94,10 +105,22 @@ describe('MusicXML exact timing & score cursor alignment', () => {
     expect(cues[3].start).toBeCloseTo(0.33, 5);
     // Beat boundaries k = 0, 4, 8, 12 must be tagged beat = true; others false
     expect(cues.map((c) => c.beat)).toEqual([
-      true, false, false, false,
-      true, false, false, false,
-      true, false, false, false,
-      true, false, false, false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
     ]);
 
     const paths = cursorPaths(timeline);
@@ -207,7 +230,9 @@ describe('MusicXML exact timing & score cursor alignment', () => {
     const innerSvg = {
       viewBox: { baseVal: { x: -0.6, y: 0, width: 1.2, height: 10 } },
     };
-    const animateSpy = vi.fn((_frames: Keyframe[], _opts?: KeyframeAnimationOptions) => fakeAnimation);
+    const animateSpy = vi.fn(
+      (_frames: Keyframe[], _opts?: KeyframeAnimationOptions) => fakeAnimation,
+    );
     const lineDiv = {
       style: {} as CSSStyleDeclaration,
       querySelector: vi.fn((sel: string) => (sel === 'svg' ? innerSvg : null)),
@@ -251,7 +276,9 @@ describe('MusicXML exact timing & score cursor alignment', () => {
       const frames = animateSpy.mock.calls[0][0];
       expect(frames[0].transform).toContain('translate3d(');
 
-      observers.forEach((cb) => cb());
+      observers.forEach((cb) => {
+        cb();
+      });
       expect(onResize).toHaveBeenCalledTimes(2);
       ctrl.dispose();
     } finally {
@@ -288,9 +315,13 @@ describe('MusicXML exact timing & score cursor alignment', () => {
             cloneNode: () => {
               let childXml = '';
               return {
-                append: (c: { xml: string }) => { childXml += c.xml; },
+                append: (c: { xml: string }) => {
+                  childXml += c.xml;
+                },
                 querySelector: () => null,
-                get xml() { return `<g class="wrap">${childXml}</g>`; },
+                get xml() {
+                  return `<g class="wrap">${childXml}</g>`;
+                },
               };
             },
           },
@@ -300,8 +331,12 @@ describe('MusicXML exact timing & score cursor alignment', () => {
             cloneNode: () => {
               let childXml = '';
               return {
-                append: (c: { xml: string }) => { childXml += c.xml; },
-                get xml() { return `<svg viewBox="0 0 100 100">${childXml}</svg>`; },
+                append: (c: { xml: string }) => {
+                  childXml += c.xml;
+                },
+                get xml() {
+                  return `<svg viewBox="0 0 100 100">${childXml}</svg>`;
+                },
               };
             },
           },
@@ -316,7 +351,8 @@ describe('MusicXML exact timing & score cursor alignment', () => {
     }
 
     (globalThis as unknown as { DOMParser: typeof MockParser }).DOMParser = MockParser;
-    (globalThis as unknown as { XMLSerializer: typeof MockSerializer }).XMLSerializer = MockSerializer;
+    (globalThis as unknown as { XMLSerializer: typeof MockSerializer }).XMLSerializer =
+      MockSerializer;
 
     try {
       registerFollowScore(pages, score);
@@ -341,7 +377,8 @@ describe('MusicXML exact timing & score cursor alignment', () => {
       expect(parseCount).toBe(2);
     } finally {
       (globalThis as unknown as { DOMParser: typeof prevParser }).DOMParser = prevParser;
-      (globalThis as unknown as { XMLSerializer: typeof prevSerializer }).XMLSerializer = prevSerializer;
+      (globalThis as unknown as { XMLSerializer: typeof prevSerializer }).XMLSerializer =
+        prevSerializer;
     }
   });
 });

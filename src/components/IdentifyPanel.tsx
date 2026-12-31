@@ -18,7 +18,11 @@ import {
 } from 'lucide-react';
 import { composerName } from '../engine/presets';
 import type { ScoreIdentifySession } from '../engine/scoreIdentify/client';
-import type { IdentifyCandidate, IdentifyInputSource, IdentifySnapshot } from '../engine/scoreIdentify/types';
+import type {
+  IdentifyCandidate,
+  IdentifyInputSource,
+  IdentifySnapshot,
+} from '../engine/scoreIdentify/types';
 import { isChineseLocale, showsLocalizedComposer, t, useLocale, type MessageKey } from '../i18n';
 import { localizeCatalogText } from '../../catalog/composerLocales';
 import { isPublicScoreId, navigate, standHref } from '../navigation';
@@ -65,9 +69,11 @@ function ti(key: MessageKey, ...values: (string | number)[]): string {
 }
 
 function resolveIdentifyError(source: IdentifyInputSource, err: unknown): string {
-  const errObj = typeof err === 'object' && err !== null ? (err as { name?: unknown; message?: unknown }) : null;
+  const errObj =
+    typeof err === 'object' && err !== null ? (err as { name?: unknown; message?: unknown }) : null;
   const name = typeof errObj?.name === 'string' ? errObj.name : '';
-  const message = typeof errObj?.message === 'string' ? errObj.message : typeof err === 'string' ? err : '';
+  const message =
+    typeof errObj?.message === 'string' ? errObj.message : typeof err === 'string' ? err : '';
   const detail = `${name} ${message}`;
 
   const isNotAllowed =
@@ -77,9 +83,7 @@ function resolveIdentifyError(source: IdentifyInputSource, err: unknown): string
   const isNotSupported =
     name === 'NotSupportedError' ||
     /NotSupportedError|not supported|unsupported|不支持/i.test(detail);
-  const isNotFound =
-    name === 'NotFoundError' ||
-    /NotFoundError|not found|device/i.test(detail);
+  const isNotFound = name === 'NotFoundError' || /NotFoundError|not found|device/i.test(detail);
   const isSystemNoAudio = source === 'system' && /共享音频|no audio|audio track/i.test(detail);
 
   if (source === 'midi') {
@@ -93,7 +97,8 @@ function resolveIdentifyError(source: IdentifyInputSource, err: unknown): string
     if (isSystemNoAudio) return ti('无法内录标签页/系统声音，请确认已勾选「共享音频」。');
     if (isNotAllowed) return ti('请在浏览器共享弹窗中选择标签页或屏幕并勾选「共享音频」后重试。');
     if (isNotSupported) return ti('当前浏览器或设备不支持采集系统声音，请改用麦克风继续听音识曲。');
-    if (isNotFound) return ti('未检测到可共享的系统声音来源，请打开播放页面并勾选「共享音频」后重试。');
+    if (isNotFound)
+      return ti('未检测到可共享的系统声音来源，请打开播放页面并勾选「共享音频」后重试。');
     return ti('无法采集电脑声音，请确认浏览器支持共享音频后重试，或改用麦克风。');
   }
 
@@ -126,7 +131,9 @@ function midiToStaffPosition(midi: number): { y: number; ledger: 'below' | 'abov
 
 function extractCatalogLabel(c: { titleZh: string; titleEn: string; id: string }): string {
   const hay = `${c.titleEn} ${c.titleZh}`;
-  const m = hay.match(/\b(BWV\s*\d+[a-z]?|K\.?\s*\d+[a-z]?|KV\.?\s*\d+[a-z]?|Op\.?\s*\d+(?:\s*(?:No\.?\s*\d+|-\d+))?|Hob\.?\s*[XVI]+:\d+|D\.?\s*\d+|S\.?\s*\d+|WoO\s*\d+|L\.?\s*\d+)\b/i);
+  const m = hay.match(
+    /\b(BWV\s*\d+[a-z]?|K\.?\s*\d+[a-z]?|KV\.?\s*\d+[a-z]?|Op\.?\s*\d+(?:\s*(?:No\.?\s*\d+|-\d+))?|Hob\.?\s*[XVI]+:\d+|D\.?\s*\d+|S\.?\s*\d+|WoO\s*\d+|L\.?\s*\d+)\b/i,
+  );
   if (m) return m[1].replace(/\s+/g, ' ').toUpperCase();
   return 'OPUSLIN';
 }
@@ -146,7 +153,9 @@ function loadHistory(): HistoryItem[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((x): x is HistoryItem => Boolean(x && typeof x.id === 'string' && typeof x.titleZh === 'string'))
+      .filter((x): x is HistoryItem =>
+        Boolean(x && typeof x.id === 'string' && typeof x.titleZh === 'string'),
+      )
       .slice(0, MAX_HISTORY);
   } catch {
     return [];
@@ -156,7 +165,9 @@ function loadHistory(): HistoryItem[] {
 function saveHistory(items: HistoryItem[]): void {
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, MAX_HISTORY)));
-  } catch { /* Private browsing / quota */ }
+  } catch {
+    /* Private browsing / quota */
+  }
 }
 
 const EMPTY_SNAPSHOT: IdentifySnapshot = {
@@ -192,7 +203,11 @@ const STAFF_SLOTS_X = [108, 178, 286, 356, 426, 816, 882, 948, 1044, 1126] as co
 const KEY_START = 36;
 const KEY_END = 84;
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
-interface KeyGeom { midi: number; x: number; black: boolean }
+interface KeyGeom {
+  midi: number;
+  x: number;
+  black: boolean;
+}
 const { WHITE_KEYS, BLACK_KEYS, KEYBOARD_W } = (() => {
   const whites: KeyGeom[] = [];
   const blacks: KeyGeom[] = [];
@@ -303,35 +318,43 @@ export default function IdentifyPanel({
   const noteSeqRef = useRef(0);
   const prevPitchesRef = useRef<Set<number>>(new Set());
 
-  const [systemAudioSupported] = useState(() =>
-    typeof navigator !== 'undefined' &&
-    !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) &&
-    typeof navigator.mediaDevices?.getDisplayMedia === 'function',
+  const [systemAudioSupported] = useState(
+    () =>
+      typeof navigator !== 'undefined' &&
+      !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) &&
+      typeof navigator.mediaDevices?.getDisplayMedia === 'function',
   );
-  const [midiSupported] = useState(() =>
-    typeof navigator !== 'undefined' &&
-    typeof navigator.requestMIDIAccess === 'function',
+  const [midiSupported] = useState(
+    () => typeof navigator !== 'undefined' && typeof navigator.requestMIDIAccess === 'function',
   );
 
-  const recordHistory = useCallback((cand: Pick<IdentifyCandidate, 'id' | 'titleZh' | 'titleEn' | 'composer' | 'bars' | 'measureNumber' | 'confidence'>) => {
-    setHistory((prev) => {
-      const next: HistoryItem[] = [
-        {
-          id: cand.id,
-          titleZh: cand.titleZh,
-          titleEn: cand.titleEn,
-          composer: cand.composer,
-          bars: cand.bars,
-          measureNumber: cand.measureNumber,
-          confidence: cand.confidence,
-          identifiedAt: Date.now(),
-        },
-        ...prev.filter((item) => item.id !== cand.id),
-      ].slice(0, MAX_HISTORY);
-      saveHistory(next);
-      return next;
-    });
-  }, []);
+  const recordHistory = useCallback(
+    (
+      cand: Pick<
+        IdentifyCandidate,
+        'id' | 'titleZh' | 'titleEn' | 'composer' | 'bars' | 'measureNumber' | 'confidence'
+      >,
+    ) => {
+      setHistory((prev) => {
+        const next: HistoryItem[] = [
+          {
+            id: cand.id,
+            titleZh: cand.titleZh,
+            titleEn: cand.titleEn,
+            composer: cand.composer,
+            bars: cand.bars,
+            measureNumber: cand.measureNumber,
+            confidence: cand.confidence,
+            identifiedAt: Date.now(),
+          },
+          ...prev.filter((item) => item.id !== cand.id),
+        ].slice(0, MAX_HISTORY);
+        saveHistory(next);
+        return next;
+      });
+    },
+    [],
+  );
 
   const stopListening = useCallback(async () => {
     const sess = sessionRef.current;
@@ -349,86 +372,103 @@ export default function IdentifyPanel({
     if (sess) await sess.stop();
   }, []);
 
-  const startListening = useCallback(async (overrideSource?: IdentifyInputSource) => {
-    const chosen = overrideSource ?? source;
-    onDismissPausedAudio?.();
-    trackTranscription('started', { tool: 'identify', inputType: chosen === 'mic' ? 'mic' : 'file' });
-    await stopListening();
-    setRunning(true);
-    setInterrupted(false);
-    lastRecordedSeqRef.current = 0;
-    prevPitchesRef.current = new Set();
-    setStaffNotes([]);
-    setSnapshot((prev) => ({
-      ...EMPTY_SNAPSHOT,
-      catalogCount: prev.catalogCount,
-      phase: 'loading',
-      loadProgress: 0.06,
-    }));
-
-    try {
-      const { ScoreIdentifySession } = await import('../engine/scoreIdentify/client');
-      const sess = new ScoreIdentifySession({
-        source: chosen,
-        onSnapshot: (snap) => {
-          if (sessionRef.current !== sess) return;
-          setSnapshot(snap);
-
-          // Bloom newly heard piano pitches directly along the engraved 5-line staff!
-          const curPitches = snap.activePitches ?? [];
-          if (curPitches.length > 0) {
-            const fresh: StaffNote[] = [];
-            for (const p of curPitches) {
-              if (!prevPitchesRef.current.has(p)) {
-                const pos = midiToStaffPosition(p);
-                noteSeqRef.current++;
-                fresh.push({ seq: noteSeqRef.current, midi: p, y: pos.y, ledger: pos.ledger });
-              }
-            }
-            if (fresh.length > 0) {
-              setStaffNotes((prev) => [...prev, ...fresh.slice(0, 2)].slice(-STAFF_SLOTS_X.length));
-            }
-          }
-          prevPitchesRef.current = new Set(curPitches);
-
-          const seq = snap.matchSeq ?? 0;
-          if (snap.locked && snap.candidates.length > 0 && seq > lastRecordedSeqRef.current) {
-            lastRecordedSeqRef.current = seq;
-            trackTranscription('completed', {
-              tool: 'identify',
-              inputType: chosen === 'mic' ? 'mic' : 'file',
-              outcome: 'success',
-            });
-            recordHistory(snap.candidates[0]);
-          }
-        },
-        onAudioState: (st) => {
-          if (sessionRef.current !== sess) return;
-          setInterrupted(st === 'interrupted');
-        },
-        onExternalStop: () => {
-          if (sessionRef.current === sess) void stopListening();
-        },
-        onError: (msg) => {
-          if (sessionRef.current !== sess) return;
-          setSnapshot((prev) => ({ ...prev, phase: 'error', error: resolveIdentifyError(chosen, msg) }));
-          setRunning(false);
-        },
-      });
-      sessionRef.current = sess;
-      await sess.start();
-    } catch (err) {
-      trackTranscription('completed', {
+  const startListening = useCallback(
+    async (overrideSource?: IdentifyInputSource) => {
+      const chosen = overrideSource ?? source;
+      onDismissPausedAudio?.();
+      trackTranscription('started', {
         tool: 'identify',
         inputType: chosen === 'mic' ? 'mic' : 'file',
-        outcome: 'error',
       });
-      const friendly = resolveIdentifyError(chosen, err);
-      setSnapshot((prev) => ({ ...EMPTY_SNAPSHOT, catalogCount: prev.catalogCount, phase: 'error', error: friendly }));
-      setRunning(false);
-      sessionRef.current = null;
-    }
-  }, [onDismissPausedAudio, recordHistory, source, stopListening]);
+      await stopListening();
+      setRunning(true);
+      setInterrupted(false);
+      lastRecordedSeqRef.current = 0;
+      prevPitchesRef.current = new Set();
+      setStaffNotes([]);
+      setSnapshot((prev) => ({
+        ...EMPTY_SNAPSHOT,
+        catalogCount: prev.catalogCount,
+        phase: 'loading',
+        loadProgress: 0.06,
+      }));
+
+      try {
+        const { ScoreIdentifySession } = await import('../engine/scoreIdentify/client');
+        const sess = new ScoreIdentifySession({
+          source: chosen,
+          onSnapshot: (snap) => {
+            if (sessionRef.current !== sess) return;
+            setSnapshot(snap);
+
+            // Bloom newly heard piano pitches directly along the engraved 5-line staff!
+            const curPitches = snap.activePitches ?? [];
+            if (curPitches.length > 0) {
+              const fresh: StaffNote[] = [];
+              for (const p of curPitches) {
+                if (!prevPitchesRef.current.has(p)) {
+                  const pos = midiToStaffPosition(p);
+                  noteSeqRef.current++;
+                  fresh.push({ seq: noteSeqRef.current, midi: p, y: pos.y, ledger: pos.ledger });
+                }
+              }
+              if (fresh.length > 0) {
+                setStaffNotes((prev) =>
+                  [...prev, ...fresh.slice(0, 2)].slice(-STAFF_SLOTS_X.length),
+                );
+              }
+            }
+            prevPitchesRef.current = new Set(curPitches);
+
+            const seq = snap.matchSeq ?? 0;
+            if (snap.locked && snap.candidates.length > 0 && seq > lastRecordedSeqRef.current) {
+              lastRecordedSeqRef.current = seq;
+              trackTranscription('completed', {
+                tool: 'identify',
+                inputType: chosen === 'mic' ? 'mic' : 'file',
+                outcome: 'success',
+              });
+              recordHistory(snap.candidates[0]);
+            }
+          },
+          onAudioState: (st) => {
+            if (sessionRef.current !== sess) return;
+            setInterrupted(st === 'interrupted');
+          },
+          onExternalStop: () => {
+            if (sessionRef.current === sess) void stopListening();
+          },
+          onError: (msg) => {
+            if (sessionRef.current !== sess) return;
+            setSnapshot((prev) => ({
+              ...prev,
+              phase: 'error',
+              error: resolveIdentifyError(chosen, msg),
+            }));
+            setRunning(false);
+          },
+        });
+        sessionRef.current = sess;
+        await sess.start();
+      } catch (err) {
+        trackTranscription('completed', {
+          tool: 'identify',
+          inputType: chosen === 'mic' ? 'mic' : 'file',
+          outcome: 'error',
+        });
+        const friendly = resolveIdentifyError(chosen, err);
+        setSnapshot((prev) => ({
+          ...EMPTY_SNAPSHOT,
+          catalogCount: prev.catalogCount,
+          phase: 'error',
+          error: friendly,
+        }));
+        setRunning(false);
+        sessionRef.current = null;
+      }
+    },
+    [onDismissPausedAudio, recordHistory, source, stopListening],
+  );
 
   // Ergonomic Spacebar shortcut at the piano bench
   useSpaceShortcut(() => {
@@ -444,37 +484,56 @@ export default function IdentifyPanel({
     };
   }, []);
 
-  const openOnStand = useCallback((cand: Pick<IdentifyCandidate, 'id' | 'titleZh' | 'titleEn' | 'composer' | 'bars' | 'measureNumber' | 'confidence'>) => {
-    void stopListening();
-    recordHistory(cand);
-    try {
-      if (cand.measureNumber > 1) {
-        localStorage.setItem(positionKey(cand.id), String(cand.measureNumber));
-      } else {
-        localStorage.removeItem(positionKey(cand.id));
+  const openOnStand = useCallback(
+    (
+      cand: Pick<
+        IdentifyCandidate,
+        'id' | 'titleZh' | 'titleEn' | 'composer' | 'bars' | 'measureNumber' | 'confidence'
+      >,
+    ) => {
+      void stopListening();
+      recordHistory(cand);
+      try {
+        if (cand.measureNumber > 1) {
+          localStorage.setItem(positionKey(cand.id), String(cand.measureNumber));
+        } else {
+          localStorage.removeItem(positionKey(cand.id));
+        }
+      } catch {
+        /* Private browsing */
       }
-    } catch { /* Private browsing */ }
-    navigate(standHref(cand.id, 'score'));
-  }, [recordHistory, stopListening]);
+      navigate(standHref(cand.id, 'score'));
+    },
+    [recordHistory, stopListening],
+  );
 
-  const openInStudio = useCallback((cand: Pick<IdentifyCandidate, 'id' | 'titleZh' | 'titleEn' | 'composer' | 'bars' | 'measureNumber' | 'confidence'>) => {
-    void stopListening();
-    recordHistory(cand);
-    if (openInStudioProp) {
-      openInStudioProp(cand.id, cand.measureNumber);
-    } else {
-      openScore(cand.id, {
-        play: true,
-        startAtMeasure: cand.measureNumber > 0 ? cand.measureNumber : 1,
-      });
-    }
-  }, [openInStudioProp, openScore, recordHistory, stopListening]);
+  const openInStudio = useCallback(
+    (
+      cand: Pick<
+        IdentifyCandidate,
+        'id' | 'titleZh' | 'titleEn' | 'composer' | 'bars' | 'measureNumber' | 'confidence'
+      >,
+    ) => {
+      void stopListening();
+      recordHistory(cand);
+      if (openInStudioProp) {
+        openInStudioProp(cand.id, cand.measureNumber);
+      } else {
+        openScore(cand.id, {
+          play: true,
+          startAtMeasure: cand.measureNumber > 0 ? cand.measureNumber : 1,
+        });
+      }
+    },
+    [openInStudioProp, openScore, recordHistory, stopListening],
+  );
 
   const primary = snapshot.candidates[0] ?? null;
   const others = snapshot.candidates.slice(1, 4);
   const catalogTotal = (snapshot.catalogCount ?? 3118).toLocaleString(locale);
   const activePitches = snapshot.activePitches ?? [];
-  const haloScale = running && snapshot.listeningActive ? 1 + Math.min(0.28, snapshot.level * 0.36) : 1;
+  const haloScale =
+    running && snapshot.listeningActive ? 1 + Math.min(0.28, snapshot.level * 0.36) : 1;
 
   const chinese = isChineseLocale(locale);
   const primaryTitle = (c: { titleZh: string; titleEn: string }) =>
@@ -484,9 +543,10 @@ export default function IdentifyPanel({
     return c.titleEn && c.titleEn !== c.titleZh ? c.titleEn : '';
   };
 
-  const progressPct = primary && primary.bars > 0
-    ? Math.max(2, Math.min(100, Math.round((primary.measureNumber / primary.bars) * 100)))
-    : 0;
+  const progressPct =
+    primary && primary.bars > 0
+      ? Math.max(2, Math.min(100, Math.round((primary.measureNumber / primary.bars) * 100)))
+      : 0;
 
   const staffStatusText = interrupted
     ? ti('暂停中')
@@ -504,17 +564,19 @@ export default function IdentifyPanel({
           ? ti('已识别曲目 · 轻点印盘可继续连续听音')
           : ti('轻点中央印盘开始听音');
 
-  const livePitchText = running && activePitches.length > 0
-    ? activePitches.slice(0, 6).map(formatPitch).join(' · ')
-    : running && snapshot.phase !== 'loading'
-      ? `${ti('已听取 {0} 秒', snapshot.activeSec.toFixed(1))} · ${ti('{0} 个音符', snapshot.detectedNotes)}`
-      : `${catalogTotal} SCORES · ON-DEVICE`;
+  const livePitchText =
+    running && activePitches.length > 0
+      ? activePitches.slice(0, 6).map(formatPitch).join(' · ')
+      : running && snapshot.phase !== 'loading'
+        ? `${ti('已听取 {0} 秒', snapshot.activeSec.toFixed(1))} · ${ti('{0} 个音符', snapshot.detectedNotes)}`
+        : `${catalogTotal} SCORES · ON-DEVICE`;
 
   const catCode = primary ? extractCatalogLabel(primary) : 'OPUSLIN';
   const matchMilestone = primary && snapshot.locked ? primary.id : '';
-  const matchAnnouncement = primary && snapshot.locked
-    ? `${ti('已识别')}：${primaryTitle(primary)}${composerName(primary.composer) ? ` — ${composerName(primary.composer)}` : ''}`
-    : '';
+  const matchAnnouncement =
+    primary && snapshot.locked
+      ? `${ti('已识别')}：${primaryTitle(primary)}${composerName(primary.composer) ? ` — ${composerName(primary.composer)}` : ''}`
+      : '';
 
   const pausedNotice = useMemo(() => {
     if (!pausedAudio) return null;
@@ -549,7 +611,10 @@ export default function IdentifyPanel({
       return;
     }
     if (pausedNotice.recordIndex !== undefined && albums[pausedNotice.recordIndex]) {
-      openScore(albums[pausedNotice.recordIndex].score, { play: true, startAtPlaybackTime: pausedNotice.time });
+      openScore(albums[pausedNotice.recordIndex].score, {
+        play: true,
+        startAtPlaybackTime: pausedNotice.time,
+      });
       return;
     }
     navigate(pausedNotice.href);
@@ -568,7 +633,7 @@ export default function IdentifyPanel({
         </div>
 
         {(systemAudioSupported || midiSupported) && (
-          <div className="id-source-rail" role="group" aria-label={ti('声音来源')}>
+          <fieldset className="id-source-rail" aria-label={ti('声音来源')}>
             <Button
               type="button"
               size="sm"
@@ -612,7 +677,7 @@ export default function IdentifyPanel({
                 {ti('MIDI 电钢')}
               </Button>
             )}
-          </div>
+          </fieldset>
         )}
       </header>
 
@@ -622,7 +687,11 @@ export default function IdentifyPanel({
             <Pause className="size-3.5 shrink-0" aria-hidden />
             <p>
               {pausedNotice.time !== undefined && pausedNotice.time > 0
-                ? ti('已暂停 {0}（{1}）以便拾音', pausedNotice.title, formatNoticeTime(pausedNotice.time))
+                ? ti(
+                    '已暂停 {0}（{1}）以便拾音',
+                    pausedNotice.title,
+                    formatNoticeTime(pausedNotice.time),
+                  )
                 : ti('已暂停 {0} 以便拾音', pausedNotice.title)}
             </p>
           </div>
@@ -654,7 +723,9 @@ export default function IdentifyPanel({
       {/* UPPER GALLERY: Full-Width Living Engraved 5-Line Musical Staff + Seal Orb + Live Piano Ear */}
       <div
         className="id-staff-gallery"
-        data-phase={running ? (snapshot.phase === 'loading' ? 'loading' : 'listening') : snapshot.phase}
+        data-phase={
+          running ? (snapshot.phase === 'loading' ? 'loading' : 'listening') : snapshot.phase
+        }
       >
         {snapshot.phase === 'loading' && (
           <div
@@ -665,12 +736,19 @@ export default function IdentifyPanel({
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <span style={{ width: `${Math.max(8, Math.round((snapshot.loadProgress ?? 0.1) * 100))}%` }} />
+            <span
+              style={{ width: `${Math.max(8, Math.round((snapshot.loadProgress ?? 0.1) * 100))}%` }}
+            />
           </div>
         )}
 
         {/* Engraved 5-line musical staff + blooming live noteheads (preserveAspectRatio slice keeps true oval geometry on mobile!) */}
-        <svg className="id-staff-svg" viewBox="0 0 1250 264" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg
+          className="id-staff-svg"
+          viewBox="0 0 1250 264"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
           <g stroke="#dfd3c2" strokeWidth="1">
             <line x1="0" y1="86" x2="1250" y2="86" />
             <line x1="0" y1="102" x2="1250" y2="102" />
@@ -693,11 +771,28 @@ export default function IdentifyPanel({
                 const ageFromNewest = staffNotes.length - 1 - idx;
                 const isRecent = ageFromNewest <= 3;
                 const fill = isRecent ? '#ab3018' : '#211f1c';
-                const op = ageFromNewest === 0 ? 0.96 : ageFromNewest === 1 ? 0.78 : ageFromNewest === 2 ? 0.56 : isRecent ? 0.40 : 0.22;
+                const op =
+                  ageFromNewest === 0
+                    ? 0.96
+                    : ageFromNewest === 1
+                      ? 0.78
+                      : ageFromNewest === 2
+                        ? 0.56
+                        : isRecent
+                          ? 0.4
+                          : 0.22;
                 return (
                   <g key={n.seq} opacity={op}>
                     {n.ledger && (
-                      <line x1={x - 14} y1={n.y} x2={x + 14} y2={n.y} stroke={fill} strokeWidth="1.1" opacity="0.65" />
+                      <line
+                        x1={x - 14}
+                        y1={n.y}
+                        x2={x + 14}
+                        y2={n.y}
+                        stroke={fill}
+                        strokeWidth="1.1"
+                        opacity="0.65"
+                      />
                     )}
                     <ellipse
                       cx={x}
@@ -708,7 +803,15 @@ export default function IdentifyPanel({
                       transform={`rotate(-18 ${x} ${n.y})`}
                     />
                     {ageFromNewest === 0 && running && (
-                      <circle cx={x} cy={n.y} r="17" fill="none" stroke="#ab3018" strokeWidth="1" opacity="0.34" />
+                      <circle
+                        cx={x}
+                        cy={n.y}
+                        r="17"
+                        fill="none"
+                        stroke="#ab3018"
+                        strokeWidth="1"
+                        opacity="0.34"
+                      />
                     )}
                   </g>
                 );
@@ -716,10 +819,25 @@ export default function IdentifyPanel({
             </g>
           ) : (
             <g fill="#211f1c" opacity="0.14">
-              {IDLE_MOTIF.map((m, idx) => (
-                <g key={idx}>
-                  {m.ledger && <line x1={m.x - 13} y1={m.y} x2={m.x + 13} y2={m.y} stroke="#211f1c" strokeWidth="1" />}
-                  <ellipse cx={m.x} cy={m.y} rx="7.8" ry="5.4" transform={`rotate(-18 ${m.x} ${m.y})`} />
+              {IDLE_MOTIF.map((m) => (
+                <g key={`${m.x}-${m.y}`}>
+                  {m.ledger && (
+                    <line
+                      x1={m.x - 13}
+                      y1={m.y}
+                      x2={m.x + 13}
+                      y2={m.y}
+                      stroke="#211f1c"
+                      strokeWidth="1"
+                    />
+                  )}
+                  <ellipse
+                    cx={m.x}
+                    cy={m.y}
+                    rx="7.8"
+                    ry="5.4"
+                    transform={`rotate(-18 ${m.x} ${m.y})`}
+                  />
                 </g>
               ))}
             </g>
@@ -729,7 +847,13 @@ export default function IdentifyPanel({
         {/* Quiet Archival Status Margin */}
         <div className="id-staff-bar">
           <div className="id-live-stats" role="status">
-            <span className="id-stat-dot" data-active={running && (snapshot.listeningActive || snapshot.locked) ? 'true' : 'false'} aria-hidden="true" />
+            <span
+              className="id-stat-dot"
+              data-active={
+                running && (snapshot.listeningActive || snapshot.locked) ? 'true' : 'false'
+              }
+              aria-hidden="true"
+            />
             <span>{staffStatusText}</span>
           </div>
           <div className="id-staff-pitches whitespace-nowrap" aria-hidden="true">
@@ -759,14 +883,19 @@ export default function IdentifyPanel({
             }}
           >
             <span className="id-seal-ring" aria-hidden="true" />
-            {running
-              ? <Square className="relative z-10 size-6" aria-hidden />
-              : <Mic className="relative z-10 size-8" aria-hidden />}
+            {running ? (
+              <Square className="relative z-10 size-6" aria-hidden />
+            ) : (
+              <Mic className="relative z-10 size-8" aria-hidden />
+            )}
           </Button>
         </div>
 
         {/* Live 4-Octave Piano Ear Ribbon */}
-        <PianoEarStrip pitches={activePitches} listening={running && snapshot.phase !== 'loading'} />
+        <PianoEarStrip
+          pitches={activePitches}
+          listening={running && snapshot.phase !== 'loading'}
+        />
       </div>
 
       {/* Dedicated match-transition live region: announces only initial lock & piece switches, silent on bar ticks */}
@@ -898,7 +1027,9 @@ export default function IdentifyPanel({
                 </div>
 
                 <h2 className="id-hero-title">{primaryTitle(primary)}</h2>
-                {secondaryTitle(primary) && <p className="id-hero-orig">{secondaryTitle(primary)}</p>}
+                {secondaryTitle(primary) && (
+                  <p className="id-hero-orig">{secondaryTitle(primary)}</p>
+                )}
                 <div className="id-meta-line">{composerName(primary.composer)}</div>
               </div>
 
@@ -920,12 +1051,12 @@ export default function IdentifyPanel({
                   <Button type="button" variant="outline" onClick={() => openInStudio(primary)}>
                     <Disc3 aria-hidden />
                     {openInStudioProp
-                      ? (primary.measureNumber > 1
+                      ? primary.measureNumber > 1
                         ? ti('在演奏室试听 · 第 {0} 小节', primary.measureNumber)
-                        : ti('在演奏室试听'))
-                      : (primary.measureNumber > 0
+                        : ti('在演奏室试听')
+                      : primary.measureNumber > 0
                         ? ti('从第 {0} 小节播放', primary.measureNumber)
-                        : ti('在演奏室试听'))}
+                        : ti('在演奏室试听')}
                   </Button>
                 </div>
               </div>
@@ -937,7 +1068,9 @@ export default function IdentifyPanel({
                   {running ? ti('正在全库比对旋律与和声…') : ti('等待钢琴声响起')}
                 </h2>
                 <p className="id-ledger-copy">
-                  {ti('弹奏或播放 5–8 秒任意古典钢琴段落，识别结果、唱片版画与对应小节将实时呈现在此处。')}
+                  {ti(
+                    '弹奏或播放 5–8 秒任意古典钢琴段落，识别结果、唱片版画与对应小节将实时呈现在此处。',
+                  )}
                 </p>
               </div>
               <p className="id-ledger-footnote">
@@ -970,11 +1103,18 @@ export default function IdentifyPanel({
                         <div className="id-alt-sub">
                           <span>{composerName(cand.composer)}</span>
                           <span> · </span>
-                          <span className="whitespace-nowrap">{ti('第 {0} 小节', cand.measureNumber)}</span>
+                          <span className="whitespace-nowrap">
+                            {ti('第 {0} 小节', cand.measureNumber)}
+                          </span>
                         </div>
                       </div>
                     </div>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => openOnStand(cand)}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => openOnStand(cand)}
+                    >
                       {ti('谱架')}
                       <ArrowUpRight className="size-3.5" aria-hidden />
                     </Button>
@@ -1043,30 +1183,46 @@ export default function IdentifyPanel({
                     <div className="id-history-info">
                       <div className="id-history-title-row">
                         <div className="id-history-title">{primaryTitle(item)}</div>
-                        {isCurrent && <span className="id-now-chip whitespace-nowrap">{ti('当前')}</span>}
+                        {isCurrent && (
+                          <span className="id-now-chip whitespace-nowrap">{ti('当前')}</span>
+                        )}
                       </div>
                       <div className="id-history-meta">
                         <span>{composerName(item.composer)}</span>
                         <span>·</span>
-                        <span className="whitespace-nowrap">{ti('第 {0} 小节', item.measureNumber)}</span>
+                        <span className="whitespace-nowrap">
+                          {ti('第 {0} 小节', item.measureNumber)}
+                        </span>
                         <span>·</span>
-                        <span className="whitespace-nowrap">{formatRelativeTime(item.identifiedAt)}</span>
+                        <span className="whitespace-nowrap">
+                          {formatRelativeTime(item.identifiedAt)}
+                        </span>
                       </div>
                     </div>
                   </div>
                   <div className="id-history-actions">
-                    <Button type="button" size="xs" variant="outline" onClick={() => openOnStand(item)}>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => openOnStand(item)}
+                    >
                       <BookOpenText aria-hidden />
                       {ti('谱架')}
                     </Button>
-                    <Button type="button" size="xs" variant="ghost" onClick={() => openInStudio(item)}>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => openInStudio(item)}
+                    >
                       {openInStudioProp
-                        ? (item.measureNumber > 1
+                        ? item.measureNumber > 1
                           ? ti('演奏室 · 第 {0} 小节', item.measureNumber)
-                          : ti('演奏室'))
-                        : (item.measureNumber > 0
+                          : ti('演奏室')
+                        : item.measureNumber > 0
                           ? ti('从第 {0} 小节播放', item.measureNumber)
-                          : ti('演奏室'))}
+                          : ti('演奏室')}
                     </Button>
                   </div>
                 </div>

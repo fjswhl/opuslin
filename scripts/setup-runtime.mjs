@@ -28,7 +28,10 @@ copyIfExists(
 const ortDir = path.join(root, 'node_modules/onnxruntime-web/dist');
 if (fs.existsSync(ortDir)) {
   for (const name of fs.readdirSync(ortDir)) {
-    if (name.startsWith('ort-wasm-simd-threaded') && (name.endsWith('.wasm') || name.endsWith('.mjs'))) {
+    if (
+      name.startsWith('ort-wasm-simd-threaded') &&
+      (name.endsWith('.wasm') || name.endsWith('.mjs'))
+    ) {
       copyIfExists(path.join(ortDir, name), path.join(root, 'public/ort', name));
     }
   }

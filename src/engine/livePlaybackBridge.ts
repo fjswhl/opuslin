@@ -46,9 +46,7 @@ function activeAnalyticsMode(): AnalyticsMode {
 
 function prewarmRubatoIfDefault(): void {
   if (defaultModel === 'rubato') {
-    void import('./performance/client')
-      .then((m) => m.prewarmRubatoWorker())
-      .catch(() => {});
+    void import('./performance/client').then((m) => m.prewarmRubatoWorker()).catch(() => {});
   }
 }
 
@@ -89,7 +87,9 @@ async function ensureTimbreReady(signal?: AbortSignal): Promise<boolean> {
  */
 export function hasActiveLiveSessionFor(scoreId: string): boolean {
   const studio = useStudioStore.getState();
-  return Boolean(scoreId && studio.pieceId === scoreId && studio.takes.length > 0 && studio.scoreMidi);
+  return Boolean(
+    scoreId && studio.pieceId === scoreId && studio.takes.length > 0 && studio.scoreMidi,
+  );
 }
 
 async function loadAndPlayLivePiece(
@@ -212,7 +212,10 @@ async function loadAndPlayLivePiece(
       const activeDuration = performance ? take.restoredDuration : studio().scoreDuration;
       let startSec = 0;
       if (opts?.startAtPlaybackTime !== undefined) {
-        startSec = Math.max(0, Math.min(opts.startAtPlaybackTime, Math.max(0, activeDuration - 0.1)));
+        startSec = Math.max(
+          0,
+          Math.min(opts.startAtPlaybackTime, Math.max(0, activeDuration - 0.1)),
+        );
       } else if (opts?.startAtMeasure !== undefined) {
         const at = resolveMeasureStartTime(
           opts.startAtMeasure,
@@ -405,7 +408,11 @@ export function ensureLivePlaybackBridge(): void {
         if (snap.duration > 0) {
           mediaSession.setPositionState(
             MEDIA_OWNER,
-            { duration: snap.duration, position: snap.currentTime, playbackRate: pianoPlayer.playbackRate },
+            {
+              duration: snap.duration,
+              position: snap.currentTime,
+              playbackRate: pianoPlayer.playbackRate,
+            },
             { force: true },
           );
         }
@@ -420,7 +427,11 @@ export function ensureLivePlaybackBridge(): void {
         if (snap.duration > 0) {
           mediaSession.setPositionState(
             MEDIA_OWNER,
-            { duration: snap.duration, position: snap.currentTime, playbackRate: pianoPlayer.playbackRate },
+            {
+              duration: snap.duration,
+              position: snap.currentTime,
+              playbackRate: pianoPlayer.playbackRate,
+            },
             { force: true },
           );
         }
@@ -430,7 +441,11 @@ export function ensureLivePlaybackBridge(): void {
         if (snap.duration > 0) {
           mediaSession.setPositionState(
             MEDIA_OWNER,
-            { duration: snap.duration, position: snap.currentTime, playbackRate: pianoPlayer.playbackRate },
+            {
+              duration: snap.duration,
+              position: snap.currentTime,
+              playbackRate: pianoPlayer.playbackRate,
+            },
             { force: true },
           );
         }
@@ -441,7 +456,11 @@ export function ensureLivePlaybackBridge(): void {
         if (snap.duration > 0) {
           mediaSession.setPositionState(
             MEDIA_OWNER,
-            { duration: snap.duration, position: snap.currentTime, playbackRate: pianoPlayer.playbackRate },
+            {
+              duration: snap.duration,
+              position: snap.currentTime,
+              playbackRate: pianoPlayer.playbackRate,
+            },
             { force: true },
           );
         }
@@ -510,7 +529,11 @@ export function ensureLivePlaybackBridge(): void {
         usePlaybackStore.setState({ waiting });
       }
       const nextTitle = display(next.performanceTitle);
-      if (next.performanceTitle !== prev.performanceTitle && nextTitle && pb.activePiece?.source === 'studio') {
+      if (
+        next.performanceTitle !== prev.performanceTitle &&
+        nextTitle &&
+        pb.activePiece?.source === 'studio'
+      ) {
         pb.updateActivePieceMeta({ title: nextTitle });
       }
     }

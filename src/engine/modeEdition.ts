@@ -18,18 +18,23 @@ function signatures(plan: ModePlan) {
   }));
 }
 
-function reEngrave(original: Edition, plan: ModePlan, fileName: string, indices: number[]): ImportedScoreData {
+function reEngrave(
+  original: Edition,
+  plan: ModePlan,
+  fileName: string,
+  indices: number[],
+): ImportedScoreData {
   const { piece, importedScore, lyCode } = original;
   const midi = piece.scoreMidi.clone();
   const performanceMarks: PerformanceMarks = new Map();
-  midi.tracks.forEach((track, i) =>
+  midi.tracks.forEach((track, i) => {
     track.notes.forEach((note, j) => {
       const n = piece.scoreMidi.tracks[i].notes[j];
       note.midi = plan.pitches.get(n)!;
       const mark = piece.performanceMarks?.get(n);
       if (mark) performanceMarks.set(note, mark);
-    }),
-  );
+    });
+  });
   midi.header.keySignatures = signatures(plan);
   indexHolds(midi, performanceMarks);
   const composer = importedScore?.composer ?? lyCode.match(/\bcomposer\s*=\s*"([^"]+)"/)?.[1] ?? '';
@@ -37,10 +42,11 @@ function reEngrave(original: Edition, plan: ModePlan, fileName: string, indices:
     importedScore?.title ??
     lyCode.match(/\btitle\s*=\s*"([^"]+)"/)?.[1] ??
     original.source.name.replace(/\.[^.]+$/, '');
-  const xml = convertMidiToMusicXml(scoreMidiBytes(midi), { title, creator: composer, divisions: 12 }).replace(
-    /<mode>(major|minor)<\/mode>/g,
-    '<mode>' + xmlMode(plan.mode) + '</mode>',
-  );
+  const xml = convertMidiToMusicXml(scoreMidiBytes(midi), {
+    title,
+    creator: composer,
+    divisions: 12,
+  }).replace(/<mode>(major|minor)<\/mode>/g, '<mode>' + xmlMode(plan.mode) + '</mode>');
   const ornaments = piece.ornaments.map((mark) => {
     const note = plan.notes[mark.index];
     const pitch = plan.pitches.get(note)!;
@@ -52,7 +58,10 @@ function reEngrave(original: Edition, plan: ModePlan, fileName: string, indices:
         const tonic = plan.at(note.ticks).tonic + plan.semitones;
         do {
           to += Math.sign(p - note.midi);
-        } while (modes[plan.mode].scale.length === 5 && !modes[plan.mode].scale.includes(mod(to - tonic)));
+        } while (
+          modes[plan.mode].scale.length === 5 &&
+          !modes[plan.mode].scale.includes(mod(to - tonic))
+        );
       }
       return Math.max(21, Math.min(108, to));
     };
@@ -67,7 +76,11 @@ function reEngrave(original: Edition, plan: ModePlan, fileName: string, indices:
       lower: map(mark.lower),
       approach: mark.approach === undefined ? undefined : map(mark.approach),
       departure: mark.departure === undefined ? undefined : map(mark.departure),
-      tailTurn: mark.tailTurn && { ...mark.tailTurn, upper: map(mark.tailTurn.upper), lower: map(mark.tailTurn.lower) },
+      tailTurn: mark.tailTurn && {
+        ...mark.tailTurn,
+        upper: map(mark.tailTurn.upper),
+        lower: map(mark.tailTurn.lower),
+      },
     };
   });
   return {
@@ -92,14 +105,17 @@ export async function arrangeEdition(
 ): Promise<Edition> {
   const plan = planMode(original, semitones, arrangement);
   const { importedScore: input } = original;
-  const name = original.source.name.replace(/\.[^.]+$/, '') + '-' + semitones + '-' + plan.mode + '.musicxml';
+  const name =
+    original.source.name.replace(/\.[^.]+$/, '') + '-' + semitones + '-' + plan.mode + '.musicxml';
   // Preserve the model's original rhythm and touch even when two voices
   // exchange pitch order or a pentatonic reduction produces a unison.
   const order = plan.notes
     .map((n, i) => ({ i, p: plan.pitches.get(n)!, ticks: n.ticks, duration: n.durationTicks }))
     .sort((a, b) => a.ticks - b.ticks || a.p - b.p);
   const indices: number[] = [];
-  order.forEach(({ i }, j) => (indices[i] = j));
+  order.forEach(({ i }, j) => {
+    indices[i] = j;
+  });
   let importedScore: ImportedScoreData;
   let source: File;
   if (input?.musicXmlText && input.xmlPositions) {
@@ -114,7 +130,10 @@ export async function arrangeEdition(
     if (
       attacks.length !== order.length ||
       attacks.some(
-        (n, i) => n.ticks !== order[i].ticks || n.midi !== order[i].p || n.durationTicks !== order[i].duration,
+        (n, i) =>
+          n.ticks !== order[i].ticks ||
+          n.midi !== order[i].p ||
+          n.durationTicks !== order[i].duration,
       )
     )
       throw Error('Written attacks diverged from performance');
@@ -143,7 +162,8 @@ export async function arrangeEdition(
   const performance = original.performance;
   if (
     performance &&
-    (performance.notes.length !== order.length || performance.notes.some((n, i) => n.p !== plan.notes[i].midi))
+    (performance.notes.length !== order.length ||
+      performance.notes.some((n, i) => n.p !== plan.notes[i].midi))
   )
     throw Error('Unmatched interpretation');
   return {

@@ -31,7 +31,10 @@ export function splitSingleTrackPianoMidi(midi: Midi): boolean {
   for (let i = 0; i < count; i++) {
     const n = sorted[i];
     const t0 = Number.isFinite(n.time) ? n.time : (n.ticks / ppq) * 0.5;
-    const dur = Number.isFinite(n.duration) && n.duration > 0 ? n.duration : Math.max(0.015, (n.durationTicks / ppq) * 0.5);
+    const dur =
+      Number.isFinite(n.duration) && n.duration > 0
+        ? n.duration
+        : Math.max(0.015, (n.durationTicks / ppq) * 0.5);
     onsetSec[i] = t0;
     offsetSec[i] = t0 + dur;
     pitch[i] = n.midi;
@@ -54,14 +57,24 @@ export function splitSingleTrackPianoMidi(midi: Midi): boolean {
   rhTrack.name = 'Right Hand';
   rhTrack.instrument.number = 0;
   for (const n of rhNotes) {
-    rhTrack.addNote({ midi: n.midi, ticks: n.ticks, durationTicks: n.durationTicks, velocity: n.velocity });
+    rhTrack.addNote({
+      midi: n.midi,
+      ticks: n.ticks,
+      durationTicks: n.durationTicks,
+      velocity: n.velocity,
+    });
   }
   const lhTrack = midi.addTrack();
   lhTrack.name = 'Left Hand';
   lhTrack.instrument.number = 0;
   for (const cc of pedals) lhTrack.addCC({ number: 64, ticks: cc.ticks, value: cc.value });
   for (const n of lhNotes) {
-    lhTrack.addNote({ midi: n.midi, ticks: n.ticks, durationTicks: n.durationTicks, velocity: n.velocity });
+    lhTrack.addNote({
+      midi: n.midi,
+      ticks: n.ticks,
+      durationTicks: n.durationTicks,
+      velocity: n.velocity,
+    });
   }
   return true;
 }

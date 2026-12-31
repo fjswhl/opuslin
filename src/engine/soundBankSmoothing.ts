@@ -82,7 +82,7 @@ const AB5_RANGE_REPAIR: ReadonlyArray<readonly [number, number, number]> = [
   [-2.7, 0.26, 1.6], // AB5range8  (E5..A#5) - natural upper-mid taper (restores warm bass balance)
   [1.8, 3.77, 2.2], // AB5range9  (B5..F6)
   [-0.5, 1.97, 2.7], // AB5range10 (F#6..C7)
-  [4.5, -0.70, 3.2], // AB5range11 (C#7..C8)
+  [4.5, -0.7, 3.2], // AB5range11 (C#7..C8)
 ];
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -206,7 +206,11 @@ export function attachLazySampleDeclick(bank: BasicSoundBank): void {
   }
 }
 
-function setOrReplaceGenerator(generators: Generator[], type: (typeof GeneratorTypes)[keyof typeof GeneratorTypes], value: number) {
+function setOrReplaceGenerator(
+  generators: Generator[],
+  type: (typeof GeneratorTypes)[keyof typeof GeneratorTypes],
+  value: number,
+) {
   const existing = generators.find((g) => g.type === type);
   if (existing) existing.value = value;
   else generators.push(new Generator(type, value));
@@ -461,7 +465,12 @@ function raw7ToUnit(v: number): number {
   return c <= 64 ? c / 128 : 0.5 + (0.5 * (c - 64)) / 63;
 }
 
-function evalSf2ModCurve(u: number, curveType: number, isBipolar: boolean, isNegative: boolean): number {
+function evalSf2ModCurve(
+  u: number,
+  curveType: number,
+  isBipolar: boolean,
+  isNegative: boolean,
+): number {
   const val = isNegative ? 1 - u : u;
   const evalUni = (x: number): number => {
     if (curveType === ModulatorCurveTypes.concave) {
@@ -579,8 +588,10 @@ function computeZoneMinAttackFc(
 
   const usesKeyNum = activeMods.some(
     (m) =>
-      (!m.primarySource.isCC && m.primarySource.index === ModulatorControllerSources.noteOnKeyNum) ||
-      (!m.secondarySource.isCC && m.secondarySource.index === ModulatorControllerSources.noteOnKeyNum),
+      (!m.primarySource.isCC &&
+        m.primarySource.index === ModulatorControllerSources.noteOnKeyNum) ||
+      (!m.secondarySource.isCC &&
+        m.secondarySource.index === ModulatorControllerSources.noteOnKeyNum),
   );
   const keySamples = usesKeyNum ? [kMin, Math.round(0.5 * (kMin + kMax)), kMax] : [kMax];
 
@@ -661,10 +672,14 @@ function applyPerVoiceNonlinearPhysics(
     const hasPitchEnv =
       Boolean(globalModEnvPitch && globalModEnvPitch !== 0) ||
       iz.generators.some(
-        (g) => (g.type === GeneratorTypes.modEnvToPitch || g.type === GeneratorTypes.modEnv2ToPitch) && g.value !== 0,
+        (g) =>
+          (g.type === GeneratorTypes.modEnvToPitch || g.type === GeneratorTypes.modEnv2ToPitch) &&
+          g.value !== 0,
       ) ||
       iz.modulators.some(
-        (m) => m.destination === GeneratorTypes.modEnvToPitch || m.destination === GeneratorTypes.modEnv2ToPitch,
+        (m) =>
+          m.destination === GeneratorTypes.modEnvToPitch ||
+          m.destination === GeneratorTypes.modEnv2ToPitch,
       );
     if (!hasPitchEnv) {
       const uPitch = clamp((kMid - 21) / (96 - 21), 0, 1);
@@ -753,7 +768,7 @@ function applyPerVoiceNonlinearPhysics(
             maxSustainFrac = 840;
           } else {
             // Wide/single-zone fallback (e.g., synthetic full-compass zone 21..88): preserve >= 1860c release headroom
-            const maxDropForRelease = dFc > 2460 ? dFc - 1860 : Math.round(dFc * 0.40);
+            const maxDropForRelease = dFc > 2460 ? dFc - 1860 : Math.round(dFc * 0.4);
             targetSustainDrop = Math.min(1150, Math.max(850, maxDropForRelease));
             maxSustainFrac = 650;
           }
@@ -762,7 +777,7 @@ function applyPerVoiceNonlinearPhysics(
           decayModEnvTc = Math.min(7200, secToTimecents(1.65 / (sustainModEnv / 1000)));
           keyToDecay = 34;
           const uDamp = clamp((kMid - 21) / (88 - 21), 0, 1);
-          const relModSec = 0.260 * Math.pow(0.58, uDamp); // 260 ms bass -> 189 ms C4 -> 151 ms E6
+          const relModSec = 0.26 * Math.pow(0.58, uDamp); // 260 ms bass -> 189 ms C4 -> 151 ms E6
           releaseModEnvTc = secToTimecents(relModSec);
         }
       }
@@ -799,12 +814,20 @@ function applyPerVoiceNonlinearPhysics(
       const effRel = existingRel?.value ?? globalRel;
       if (effRel !== undefined) {
         const uTreb = clamp((kMid - 76) / 12, 0, 1);
-        if (effRel > secToTimecents(1.22) && effRel <= secToTimecents(1.90)) {
-          const targetRelSec = 1.20 - 0.16 * uTreb; // ~1.16 s @ AB5range8 (E5..A#5), ~1.07 s @ AB5range9 (B5..F6)
-          setOrReplaceGenerator(iz.generators, GeneratorTypes.releaseVolEnv, secToTimecents(targetRelSec));
+        if (effRel > secToTimecents(1.22) && effRel <= secToTimecents(1.9)) {
+          const targetRelSec = 1.2 - 0.16 * uTreb; // ~1.16 s @ AB5range8 (E5..A#5), ~1.07 s @ AB5range9 (B5..F6)
+          setOrReplaceGenerator(
+            iz.generators,
+            GeneratorTypes.releaseVolEnv,
+            secToTimecents(targetRelSec),
+          );
         } else if (effRel < secToTimecents(0.92) && effRel > secToTimecents(0.15)) {
           const targetFloorSec = 1.14 - 0.16 * uTreb; // ~1.11 s @ F5..G5 -> ~0.99 s @ D6..E6
-          setOrReplaceGenerator(iz.generators, GeneratorTypes.releaseVolEnv, secToTimecents(targetFloorSec));
+          setOrReplaceGenerator(
+            iz.generators,
+            GeneratorTypes.releaseVolEnv,
+            secToTimecents(targetFloorSec),
+          );
         }
       }
     }
@@ -871,7 +894,12 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
         list.push(iz);
       }
 
-      const steppedEntries: Array<{ key: string; zones: typeof inst.zones; minV: number; maxV: number }> = [];
+      const steppedEntries: Array<{
+        key: string;
+        zones: typeof inst.zones;
+        minV: number;
+        maxV: number;
+      }> = [];
       for (const [key, list] of groups.entries()) {
         if (list.length < 2) continue;
         list.sort((a, b) => a.velRange.min - b.velRange.min);
@@ -886,7 +914,8 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
       if (steppedEntries.length) {
         const abbeyCal = getAbbeyCal(inst.name);
         const globalAtten =
-          inst.globalZone.generators.find((g) => g.type === GeneratorTypes.initialAttenuation)?.value ?? 0;
+          inst.globalZone.generators.find((g) => g.type === GeneratorTypes.initialAttenuation)
+            ?.value ?? 0;
         const keepZones: typeof inst.zones = [];
         const handled = new Set<object>();
 
@@ -916,12 +945,21 @@ export function smoothPianoSoundBank(bank: BasicSoundBank): number {
           // Collapse staircase into a single continuous zone spanning [minV..maxV]
           const baseZone = grp[grp.length - 1];
           baseZone.velRange = { min: minV, max: maxV };
-          baseZone.generators = baseZone.generators.filter((g) => g.type !== GeneratorTypes.initialFilterFc);
+          baseZone.generators = baseZone.generators.filter(
+            (g) => g.type !== GeneratorTypes.initialFilterFc,
+          );
           // Avoid double-adding if called more than once on the same bank instance
-          baseZone.setModulators(baseZone.modulators.filter((m) => m.destination !== GeneratorTypes.initialFilterFc));
+          baseZone.setModulators(
+            baseZone.modulators.filter((m) => m.destination !== GeneratorTypes.initialFilterFc),
+          );
 
           // Key-tracked minimum cutoff (at least +1400 cents above top key fundamental so high treble never muffles)
-          const topKey = pz.keyRange.max >= 0 ? pz.keyRange.max : baseZone.keyRange.max >= 0 ? baseZone.keyRange.max : 72;
+          const topKey =
+            pz.keyRange.max >= 0
+              ? pz.keyRange.max
+              : baseZone.keyRange.max >= 0
+                ? baseZone.keyRange.max
+                : 72;
           const safeMinFc = Math.min(13000, Math.max(6400, topKey * 100 + 1400));
 
           const isUpperLayer = minV >= 70 && maxV >= 120;

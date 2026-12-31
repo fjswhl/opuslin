@@ -9,7 +9,7 @@ export default defineMessages({
     de: 'Opuslin · Musik sehen',
     fr: 'Opuslin · Voir la musique',
   },
-  '个人中心': {
+  个人中心: {
     en: 'My profile',
     'zh-TW': '個人檔案',
     ja: 'マイページ',
@@ -17,7 +17,7 @@ export default defineMessages({
     de: 'Mein Profil',
     fr: 'Mon profil',
   },
-  '作品': {
+  作品: {
     en: 'Piece',
     'zh-TW': '作品',
     ja: '作品',
@@ -25,7 +25,7 @@ export default defineMessages({
     de: 'Werk',
     fr: 'Œuvre',
   },
-  '作品目录': {
+  作品目录: {
     en: 'Work catalogue',
     'zh-TW': '作品目錄',
     ja: '作品目録',
@@ -33,7 +33,7 @@ export default defineMessages({
     de: 'Werkverzeichnis',
     fr: 'Catalogue des œuvres',
   },
-  '作品集': {
+  作品集: {
     en: 'Collection',
     'zh-TW': '作品集',
     ja: '作品集',
@@ -41,7 +41,7 @@ export default defineMessages({
     de: 'Sammlung',
     fr: 'Recueil',
   },
-  '作曲家': {
+  作曲家: {
     en: 'Composer',
     'zh-TW': '作曲家',
     ja: '作曲家',
@@ -49,7 +49,7 @@ export default defineMessages({
     de: 'Komponist',
     fr: 'Compositeur',
   },
-  '使用条款': {
+  使用条款: {
     en: 'Terms of use',
     'zh-TW': '使用條款',
     ja: '利用規約',
@@ -57,7 +57,7 @@ export default defineMessages({
     de: 'Nutzungsbedingungen',
     fr: 'Conditions d’utilisation',
   },
-  '免费乐谱与完整演奏': {
+  免费乐谱与完整演奏: {
     en: 'Free Scores & Performances',
     'zh-TW': '免費樂譜與完整演奏',
     ja: '無料楽譜と完全演奏',
@@ -65,7 +65,7 @@ export default defineMessages({
     de: 'Kostenlose Noten & Einspielungen',
     fr: 'Partitions gratuites et interprétations',
   },
-  '全部作品集': {
+  全部作品集: {
     en: 'All collections',
     'zh-TW': '全部作品集',
     ja: 'すべての作品集',
@@ -81,7 +81,7 @@ export default defineMessages({
     de: 'Sechs Stücke, sechs Arten zu hören',
     fr: 'Six façons d’écouter',
   },
-  '关于谱林': {
+  关于谱林: {
     en: 'About Opuslin',
     'zh-TW': '關於譜林',
     ja: 'Opuslin について',
@@ -89,7 +89,7 @@ export default defineMessages({
     de: 'Über Opuslin',
     fr: 'À propos d’Opuslin',
   },
-  '写给谱林': {
+  写给谱林: {
     en: 'Write to us',
     'zh-TW': '寫信給譜林',
     ja: 'お問い合わせ',
@@ -105,7 +105,7 @@ export default defineMessages({
     de: 'Einzeltasten-Kürzel (Leertaste)',
     fr: 'Raccourcis à touche unique (Espace)',
   },
-  '发现': {
+  发现: {
     en: 'Discover',
     'zh-TW': '發現',
     ja: '見つける',
@@ -113,7 +113,7 @@ export default defineMessages({
     de: 'Entdecken',
     fr: 'Découvrir',
   },
-  '听音扒谱': {
+  听音扒谱: {
     en: 'Audio Transcriber',
     'zh-TW': '聽音採譜',
     ja: '耳コピ採譜',
@@ -121,7 +121,7 @@ export default defineMessages({
     de: 'Audio-Transkription',
     fr: 'Transcrire',
   },
-  '听音识曲': {
+  听音识曲: {
     en: 'Identify',
     'zh-TW': '聽音識曲',
     ja: '曲認識',
@@ -129,7 +129,7 @@ export default defineMessages({
     de: 'Erkennen',
     fr: 'Reconnaître',
   },
-  '唱片播放器': {
+  唱片播放器: {
     en: 'Record player',
     'zh-TW': '唱片播放器',
     ja: 'レコードプレーヤー',
@@ -137,15 +137,17 @@ export default defineMessages({
     de: 'Aufnahmen-Player',
     fr: 'Lecteur de disques',
   },
-  '如果听到一个错音，或发现谱面上有疏漏，欢迎告诉我们曲名和小节号。也欢迎写下你想在这里听到的作品。': {
-    en: 'Heard a wrong note or spotted a mistake in a score? Send us the title and bar number. We’d also love to know what you’d like to hear next.',
-    'zh-TW': '如果聽到錯音，或發現譜面有疏漏，歡迎告訴我們曲名與小節編號；也歡迎寫下你想在這裡聽到的作品。',
-    ja: '音の誤りや楽譜の不備にお気づきの際は、曲名と小節番号をお知らせください。聴いてみたい作品のリクエストも歓迎しています。',
-    ko: '잘못된 음을 들었거나 악보의 오류를 발견했다면 곡명과 마디 번호를 알려주세요. 앞으로 추가되었으면 하는 작품 제안도 환영해요.',
-    de: 'Einen falschen Ton gehört oder einen Fehler in den Noten entdeckt? Nenne uns Titel und Taktzahl – oder schlag uns Werke vor, die du hier gern hören möchtest.',
-    fr: 'Vous avez repéré une fausse note ou une erreur dans une partition ? Indiquez-nous le titre et le numéro de mesure. Dites-nous aussi quelles œuvres vous aimeriez entendre ici.',
-  },
-  '导入': {
+  '如果听到一个错音，或发现谱面上有疏漏，欢迎告诉我们曲名和小节号。也欢迎写下你想在这里听到的作品。':
+    {
+      en: 'Heard a wrong note or spotted a mistake in a score? Send us the title and bar number. We’d also love to know what you’d like to hear next.',
+      'zh-TW':
+        '如果聽到錯音，或發現譜面有疏漏，歡迎告訴我們曲名與小節編號；也歡迎寫下你想在這裡聽到的作品。',
+      ja: '音の誤りや楽譜の不備にお気づきの際は、曲名と小節番号をお知らせください。聴いてみたい作品のリクエストも歓迎しています。',
+      ko: '잘못된 음을 들었거나 악보의 오류를 발견했다면 곡명과 마디 번호를 알려주세요. 앞으로 추가되었으면 하는 작품 제안도 환영해요.',
+      de: 'Einen falschen Ton gehört oder einen Fehler in den Noten entdeckt? Nenne uns Titel und Taktzahl – oder schlag uns Werke vor, die du hier gern hören möchtest.',
+      fr: 'Vous avez repéré une fausse note ou une erreur dans une partition ? Indiquez-nous le titre et le numéro de mesure. Dites-nous aussi quelles œuvres vous aimeriez entendre ici.',
+    },
+  导入: {
     en: 'Import',
     'zh-TW': '匯入',
     ja: '読込',
@@ -161,7 +163,7 @@ export default defineMessages({
     de: 'Noten importieren (.ly / .mid / MusicXML)',
     fr: 'Importer une partition (.ly / .mid / MusicXML)',
   },
-  '已关闭': {
+  已关闭: {
     en: 'Off',
     'zh-TW': '已關閉',
     ja: 'オフ',
@@ -169,7 +171,7 @@ export default defineMessages({
     de: 'Aus',
     fr: 'Désactivé',
   },
-  '已开启': {
+  已开启: {
     en: 'On',
     'zh-TW': '已開啟',
     ja: 'オン',
@@ -177,7 +179,7 @@ export default defineMessages({
     de: 'Ein',
     fr: 'Activé',
   },
-  '帮助与反馈': {
+  帮助与反馈: {
     en: 'Help & feedback',
     'zh-TW': '協助與回饋',
     ja: 'ヘルプとフィードバック',
@@ -185,7 +187,7 @@ export default defineMessages({
     de: 'Hilfe & Feedback',
     fr: 'Aide et retours',
   },
-  '开放的代码': {
+  开放的代码: {
     en: 'Open source',
     'zh-TW': '開放原始碼',
     ja: 'オープンソース',
@@ -193,7 +195,7 @@ export default defineMessages({
     de: 'Open Source',
     fr: 'Logiciel libre',
   },
-  '开源许可': {
+  开源许可: {
     en: 'Licenses',
     'zh-TW': '開源授權',
     ja: 'ライセンス',
@@ -201,7 +203,7 @@ export default defineMessages({
     de: 'Lizenzen',
     fr: 'Licences',
   },
-  '我的音乐': {
+  我的音乐: {
     en: 'My music',
     'zh-TW': '我的音樂',
     ja: 'マイ音楽',
@@ -209,7 +211,7 @@ export default defineMessages({
     de: 'Meine Musik',
     fr: 'Ma musique',
   },
-  '找不到此页面': {
+  找不到此页面: {
     en: 'Page not found',
     'zh-TW': '找不到此頁面',
     ja: 'ページが見つかりません',
@@ -217,7 +219,7 @@ export default defineMessages({
     de: 'Seite nicht gefunden',
     fr: 'Page introuvable',
   },
-  '播放列表': {
+  播放列表: {
     en: 'Playlists',
     'zh-TW': '播放清單',
     ja: 'プレイリスト',
@@ -225,7 +227,7 @@ export default defineMessages({
     de: 'Playlists',
     fr: 'Playlists',
   },
-  '曲库': {
+  曲库: {
     en: 'Library',
     'zh-TW': '曲庫',
     ja: 'ライブラリ',
@@ -233,7 +235,7 @@ export default defineMessages({
     de: 'Katalog',
     fr: 'Catalogue',
   },
-  '查看许可说明': {
+  查看许可说明: {
     en: 'View licenses',
     'zh-TW': '檢視授權說明',
     ja: 'ライセンスを見る',
@@ -313,7 +315,7 @@ export default defineMessages({
     de: 'Notenpult wird geöffnet…',
     fr: 'Ouverture du pupitre…',
   },
-  '浏览曲库': {
+  浏览曲库: {
     en: 'Browse library',
     'zh-TW': '瀏覽曲庫',
     ja: 'ライブラリを見る',
@@ -321,7 +323,7 @@ export default defineMessages({
     de: 'Katalog durchsuchen',
     fr: 'Parcourir le catalogue',
   },
-  '源代码与许可证': {
+  源代码与许可证: {
     en: 'Source & licenses',
     'zh-TW': '原始碼與授權條款',
     ja: 'ソースコードとライセンス',
@@ -329,7 +331,7 @@ export default defineMessages({
     de: 'Quellcode & Lizenzen',
     fr: 'Code source et licences',
   },
-  '演奏室': {
+  演奏室: {
     en: 'Studio',
     'zh-TW': '演奏室',
     ja: 'スタジオ',
@@ -337,7 +339,7 @@ export default defineMessages({
     de: 'Studio',
     fr: 'Studio',
   },
-  '界面语言': {
+  界面语言: {
     en: 'Interface language',
     'zh-TW': '介面語言',
     ja: '表示言語',
@@ -345,7 +347,7 @@ export default defineMessages({
     de: 'Sprache',
     fr: 'Langue de l’interface',
   },
-  '看见音乐': {
+  看见音乐: {
     en: 'See the music',
     'zh-TW': '看見音樂',
     ja: '音楽を見る',
@@ -353,7 +355,7 @@ export default defineMessages({
     de: 'Musik sehen',
     fr: 'Voir la musique',
   },
-  '站点导航': {
+  站点导航: {
     en: 'Site navigation',
     'zh-TW': '網站導覽',
     ja: 'サイトナビゲーション',
@@ -361,7 +363,7 @@ export default defineMessages({
     de: 'Navigation',
     fr: 'Navigation',
   },
-  '精选演奏': {
+  精选演奏: {
     en: 'Featured performances',
     'zh-TW': '精選演奏',
     ja: '注目の演奏',
@@ -369,7 +371,7 @@ export default defineMessages({
     de: 'Ausgewählte Einspielungen',
     fr: 'Interprétations choisies',
   },
-  '联系与反馈': {
+  联系与反馈: {
     en: 'Contact & feedback',
     'zh-TW': '聯絡與回饋',
     ja: 'お問い合わせとフィードバック',
@@ -377,7 +379,7 @@ export default defineMessages({
     de: 'Kontakt & Feedback',
     fr: 'Contact et retours',
   },
-  '联系与帮助': {
+  联系与帮助: {
     en: 'Help & contact',
     'zh-TW': '聯絡與協助',
     ja: 'ヘルプとお問い合わせ',
@@ -385,7 +387,7 @@ export default defineMessages({
     de: 'Hilfe & Kontakt',
     fr: 'Aide et contact',
   },
-  '谱林': {
+  谱林: {
     en: 'Opuslin',
     'zh-TW': '譜林',
     ja: 'Opuslin',
@@ -393,23 +395,27 @@ export default defineMessages({
     de: 'Opuslin',
     fr: 'Opuslin',
   },
-  '谱林是一座开放、交互式、可听可翻页的公共古典钢琴数字图书馆。在这里免费听全曲、跟谱看和声、用谱架自动翻页，也可以带上自己的谱子或录音。': {
-    en: 'Opuslin is an open, interactive public digital library for classical piano. Listen to complete performances for free, follow the score and harmony, turn pages hands-free on the Stand, or bring your own scores and recordings.',
-    'zh-TW': '譜林是一座開放、互動式、可聽可翻頁的公共古典鋼琴數位圖書館。在這裡免費聽全曲、跟譜看和聲、用譜架自動翻頁，也可以帶上自己的譜子或錄音。',
-    ja: 'Opuslinは、誰でも無料で聴けて楽譜をめくれるオープンなクラシックピアノ電子図書館です。全曲の鑑賞、楽譜と和声の追跡、譜面台での自動めくり、手持ちの楽譜や録音の活用までブラウザで完結します。',
-    ko: 'Opuslin은 누구나 무료로 듣고 악보를 넘길 수 있는 열린 인터랙티브 클래식 피아노 디지털 도서관입니다. 전곡 감상, 악보 및 화성 추적, 악보대 자동 넘김은 물론 개인 악보와 녹음도 바로 활용할 수 있습니다.',
-    de: 'Opuslin ist eine offene, interaktive digitale Bibliothek für klassische Klaviermusik. Hören Sie ganze Werke kostenlos, verfolgen Sie Noten und Harmonien, nutzen Sie automatisches Umblättern auf dem Notenpult oder bringen Sie eigene Noten und Aufnahmen mit.',
-    fr: 'Opuslin est une bibliothèque numérique publique, ouverte et interactive dédiée au piano classique. Écoutez gratuitement des œuvres complètes, suivez la partition et l’harmonie, tournez les pages sans les mains ou importez vos propres fichiers.',
-  },
-  '谱林的代码以 AGPLv3 开源。你可以查看演奏是怎样生成的，也可以参与开发。乐谱、音色和模型有各自的许可。': {
-    en: 'Opuslin is open source under the AGPLv3. Explore how a score becomes a performance or contribute to the project. Scores, sound libraries and models have their own licenses.',
-    'zh-TW': '譜林的程式碼以 AGPLv3 授權條款開源。你可以檢視演奏是如何生成的，也能參與開發；樂譜、音色與模型則各自適用相應的授權條款。',
-    ja: 'Opuslin は AGPLv3 のもとでオープンソース公開されています。楽譜から演奏が生まれる仕組みを確認したり、開発に参加したりできます。楽譜・音源・モデルにはそれぞれのライセンスが適用されます。',
-    ko: 'Opuslin의 코드는 AGPLv3 라이선스로 공개되어 있어요. 악보가 연주로 만들어지는 과정을 살펴보거나 개발에 참여할 수 있어요. 악보, 음색, AI 모델은 각자의 라이선스를 따라요.',
-    de: 'Opuslin steht unter der AGPLv3 als Open Source bereit. Entdecke, wie aus Noten eine Einspielung entsteht, oder wirke am Projekt mit. Partituren, Klangbibliotheken und Modelle unterliegen eigenen Lizenzen.',
-    fr: 'Opuslin est open source sous licence AGPLv3. Découvrez comment une partition devient interprétation ou contribuez au projet. Les partitions, banques sonores et modèles disposent de leurs propres licences.',
-  },
-  '谱架': {
+  '谱林是一座开放、交互式、可听可翻页的公共古典钢琴数字图书馆。在这里免费听全曲、跟谱看和声、用谱架自动翻页，也可以带上自己的谱子或录音。':
+    {
+      en: 'Opuslin is an open, interactive public digital library for classical piano. Listen to complete performances for free, follow the score and harmony, turn pages hands-free on the Stand, or bring your own scores and recordings.',
+      'zh-TW':
+        '譜林是一座開放、互動式、可聽可翻頁的公共古典鋼琴數位圖書館。在這裡免費聽全曲、跟譜看和聲、用譜架自動翻頁，也可以帶上自己的譜子或錄音。',
+      ja: 'Opuslinは、誰でも無料で聴けて楽譜をめくれるオープンなクラシックピアノ電子図書館です。全曲の鑑賞、楽譜と和声の追跡、譜面台での自動めくり、手持ちの楽譜や録音の活用までブラウザで完結します。',
+      ko: 'Opuslin은 누구나 무료로 듣고 악보를 넘길 수 있는 열린 인터랙티브 클래식 피아노 디지털 도서관입니다. 전곡 감상, 악보 및 화성 추적, 악보대 자동 넘김은 물론 개인 악보와 녹음도 바로 활용할 수 있습니다.',
+      de: 'Opuslin ist eine offene, interaktive digitale Bibliothek für klassische Klaviermusik. Hören Sie ganze Werke kostenlos, verfolgen Sie Noten und Harmonien, nutzen Sie automatisches Umblättern auf dem Notenpult oder bringen Sie eigene Noten und Aufnahmen mit.',
+      fr: 'Opuslin est une bibliothèque numérique publique, ouverte et interactive dédiée au piano classique. Écoutez gratuitement des œuvres complètes, suivez la partition et l’harmonie, tournez les pages sans les mains ou importez vos propres fichiers.',
+    },
+  '谱林的代码以 AGPLv3 开源。你可以查看演奏是怎样生成的，也可以参与开发。乐谱、音色和模型有各自的许可。':
+    {
+      en: 'Opuslin is open source under the AGPLv3. Explore how a score becomes a performance or contribute to the project. Scores, sound libraries and models have their own licenses.',
+      'zh-TW':
+        '譜林的程式碼以 AGPLv3 授權條款開源。你可以檢視演奏是如何生成的，也能參與開發；樂譜、音色與模型則各自適用相應的授權條款。',
+      ja: 'Opuslin は AGPLv3 のもとでオープンソース公開されています。楽譜から演奏が生まれる仕組みを確認したり、開発に参加したりできます。楽譜・音源・モデルにはそれぞれのライセンスが適用されます。',
+      ko: 'Opuslin의 코드는 AGPLv3 라이선스로 공개되어 있어요. 악보가 연주로 만들어지는 과정을 살펴보거나 개발에 참여할 수 있어요. 악보, 음색, AI 모델은 각자의 라이선스를 따라요.',
+      de: 'Opuslin steht unter der AGPLv3 als Open Source bereit. Entdecke, wie aus Noten eine Einspielung entsteht, oder wirke am Projekt mit. Partituren, Klangbibliotheken und Modelle unterliegen eigenen Lizenzen.',
+      fr: 'Opuslin est open source sous licence AGPLv3. Découvrez comment une partition devient interprétation ou contribuez au projet. Les partitions, banques sonores et modèles disposent de leurs propres licences.',
+    },
+  谱架: {
     en: 'Music stand',
     'zh-TW': '譜架',
     ja: '譜面台',
@@ -417,7 +423,7 @@ export default defineMessages({
     de: 'Notenpult',
     fr: 'Pupitre',
   },
-  '跳至主内容': {
+  跳至主内容: {
     en: 'Skip to main content',
     'zh-TW': '跳至主內容',
     ja: 'メインコンテンツへ移動',
@@ -425,7 +431,7 @@ export default defineMessages({
     de: 'Zum Hauptinhalt springen',
     fr: 'Aller au contenu principal',
   },
-  '返回发现': {
+  返回发现: {
     en: 'Back to Discover',
     'zh-TW': '返回發現',
     ja: '見つけるに戻る',
@@ -433,7 +439,7 @@ export default defineMessages({
     de: 'Zurück zu Entdecken',
     fr: 'Retour à Découvrir',
   },
-  '隐私政策': {
+  隐私政策: {
     en: 'Privacy policy',
     'zh-TW': '隱私權政策',
     ja: 'プライバシーポリシー',
@@ -441,7 +447,7 @@ export default defineMessages({
     de: 'Datenschutz',
     fr: 'Politique de confidentialité',
   },
-  '音乐工具': {
+  音乐工具: {
     en: 'Music tools',
     'zh-TW': '音樂工具',
     ja: '音楽ツール',

@@ -1,6 +1,11 @@
 export type RouteSkeletonVariant = 'catalog' | 'detail' | 'workspace' | 'stand';
 
-const COUNTS = { catalog: 6, detail: 4, workspace: 2, stand: 1 } as const;
+const SLOTS = {
+  catalog: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'],
+  detail: ['d1', 'd2', 'd3', 'd4'],
+  workspace: ['w1', 'w2'],
+  stand: ['s1'],
+} as const;
 
 export function RouteSkeleton({
   variant,
@@ -21,7 +26,9 @@ export function RouteSkeleton({
       <span className="sr-only">{label}</span>
       <i className="rsk-t" aria-hidden="true" />
       <div className="rsk-g" aria-hidden="true">
-        {Array.from({ length: COUNTS[variant] }, (_, i) => <i key={i} />)}
+        {SLOTS[variant].map((slot) => (
+          <i key={slot} />
+        ))}
       </div>
     </div>
   );

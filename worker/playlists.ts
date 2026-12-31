@@ -158,7 +158,9 @@ function orderCategoryCounts(counts: Map<string, number>): { id: string; count: 
   return ordered;
 }
 
-function buildCategoryCounts(items: readonly { category: string }[]): { id: string; count: number }[] {
+function buildCategoryCounts(
+  items: readonly { category: string }[],
+): { id: string; count: number }[] {
   const counts = new Map<string, number>();
   for (const item of items) {
     counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
@@ -166,9 +168,10 @@ function buildCategoryCounts(items: readonly { category: string }[]): { id: stri
   return orderCategoryCounts(counts);
 }
 
-function buildCategoryCountsFromRows(
-  rows: readonly { category: string; count: number }[],
-): { categories: { id: string; count: number }[]; total: number } {
+function buildCategoryCountsFromRows(rows: readonly { category: string; count: number }[]): {
+  categories: { id: string; count: number }[];
+  total: number;
+} {
   const counts = new Map<string, number>();
   let total = 0;
   for (const row of rows) {
@@ -393,7 +396,9 @@ export async function listPlaylistsFromD1(
       ),
     ]);
 
-    const statsRow = statsResult.results[0] as { unique_tracks?: number; seeded?: number } | undefined;
+    const statsRow = statsResult.results[0] as
+      | { unique_tracks?: number; seeded?: number }
+      | undefined;
     if (!statsRow?.seeded) {
       return querySeedPlaylistsList(query);
     }

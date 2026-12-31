@@ -290,12 +290,8 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
       await fetchPrecompiledSheetEarly(`/api/catalog/files/${HASH_404}.mxl`, false),
     ).toBeUndefined();
 
-    expect(
-      fetchMock.mock.calls.filter(([u]) => String(u).includes(HASH_404)),
-    ).toHaveLength(1);
-    expect(
-      fetchMock.mock.calls.filter(([u]) => String(u).includes(HASH_XML)),
-    ).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([u]) => String(u).includes(HASH_404))).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([u]) => String(u).includes(HASH_XML))).toHaveLength(1);
   });
 
   it('renders InstantSheetPreview with accessible status pill, Pianora pager buttons, and zero axe violations', async () => {
@@ -497,7 +493,7 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
       loading: false,
       selectedPresetId: 'custom',
       selectedPreset: null,
-      lyCode: '\\score { { c\'4 d\' e\' f\' } \\midi {} }',
+      lyCode: "\\score { { c'4 d' e' f' } \\midi {} }",
       importedScore: null,
       originalFile: null,
     });
@@ -667,12 +663,7 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
     }) as typeof fetch;
 
     const controller = new AbortController();
-    const bookPromise = openBook(
-      { mode: 'score', id: preset.id },
-      true,
-      false,
-      controller.signal,
-    );
+    const bookPromise = openBook({ mode: 'score', id: preset.id }, true, false, controller.signal);
 
     // Precompiled sheet fetch must start BEFORE loadPresetSource resolves!
     await waitFor(() => {
@@ -702,7 +693,7 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
     };
     getPresetMock.mockResolvedValue(preset);
     vi.spyOn(scoreStoreMod, 'loadPresetSource').mockResolvedValue({
-      lyCode: '\\score { { c\'4 } \\midi {} }',
+      lyCode: "\\score { { c'4 } \\midi {} }",
       importedScore: null,
       originalFile: null,
     });
@@ -715,7 +706,9 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
       writtenChords: [],
       loadPages: pieceLoadPagesSpy,
     });
-    globalThis.fetch = vi.fn(async () => new Response('Not found', { status: 404 })) as typeof fetch;
+    globalThis.fetch = vi.fn(
+      async () => new Response('Not found', { status: 404 }),
+    ) as typeof fetch;
 
     const controller = new AbortController();
     const book = await openBook({ mode: 'score', id: preset.id }, true, false, controller.signal);
@@ -757,7 +750,9 @@ describe('Instant sheet rendering & precompiled early sheet loader', () => {
     performForListeningMock.mockImplementation(
       (_midi: unknown, _src: unknown, _imp: unknown, _prog: unknown, signal?: AbortSignal) =>
         new Promise((_resolve, reject) => {
-          signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+          signal?.addEventListener('abort', () =>
+            reject(new DOMException('Aborted', 'AbortError')),
+          );
         }),
     );
 

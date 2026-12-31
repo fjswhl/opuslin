@@ -106,7 +106,9 @@ function tempoTerm(words: string): [number, number] | undefined {
   const danceKey = tokens.find((k) => Object.hasOwn(danceTempoTerms, k));
   if (
     danceKey &&
-    !/\b(lente|triste|sostenuto|melancol\w*|funebr\w*|da\s+capo|dal\s+segno|al\s+fine)\b/.test(lower)
+    !/\b(lente|triste|sostenuto|melancol\w*|funebr\w*|da\s+capo|dal\s+segno|al\s+fine)\b/.test(
+      lower,
+    )
   ) {
     return danceTempoTerms[danceKey];
   }
@@ -156,14 +158,25 @@ export function addTempoChanges(
 
 // Tempo text applies to the ensemble. Text dynamics stay with their
 // written staff or voice, including directions combining the two.
-export function addWords(events: Direction[], at: number, words: string, staff?: string, voice?: string) {
+export function addWords(
+  events: Direction[],
+  at: number,
+  words: string,
+  staff?: string,
+  voice?: string,
+) {
   const text = words.toLowerCase().trim().replaceAll('.', '');
-  const clean = text.replace(/[()[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  const clean = text
+    .replace(/[()[\]]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const spelledDyn = clean.match(/\b(pianissimo|fortissimo)\b/)?.[1];
   const dynamic =
     clean.match(/^(?:p{1,4}|f{1,4}|m[pf]|sfz?|sffz|sfp{1,2}|fzp|fp|rfz?|fz)\b/)?.[0] ??
     (clean === 'r f' ? 'rf' : undefined) ??
-    clean.match(/\b(?:sempre|subito|sub|molto|poco|pi[uù]|meno|quasi|ma|ben|assai)\s+(p{1,4}|f{1,4}|m[pf]|sfz?|sffz|sfp{1,2}|fzp|fp|rfz?|fz)\b/)?.[1] ??
+    clean.match(
+      /\b(?:sempre|subito|sub|molto|poco|pi[uù]|meno|quasi|ma|ben|assai)\s+(p{1,4}|f{1,4}|m[pf]|sfz?|sffz|sfp{1,2}|fzp|fp|rfz?|fz)\b/,
+    )?.[1] ??
     (spelledDyn === 'pianissimo' ? 'pp' : spelledDyn === 'fortissimo' ? 'ff' : undefined);
   const wedge = /\b(cresc|crescendo|augmentant)\b/.test(clean)
     ? 1
@@ -176,7 +189,10 @@ export function addWords(events: Direction[], at: number, words: string, staff?:
 
 function readDirection(s: State, d: Direction) {
   const { at } = d;
-  const words = (d.words?.trim().toLowerCase().replaceAll('.', '') ?? '').replace(/[()[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  const words = (d.words?.trim().toLowerCase().replaceAll('.', '') ?? '')
+    .replace(/[()[\]]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const label = d.dynamic?.toLowerCase() ?? '';
   const attack = Object.hasOwn(emphasis, label) ? emphasis[label] : 0;
   if (attack) s.accent = { at, value: attack };
@@ -194,9 +210,12 @@ function readDirection(s: State, d: Direction) {
   if (wedge != null) s.shape = { at, value: wedge * 0.7 };
   if (d.tempoChange && s.tempo) {
     const v = s.tempo.vector;
-    const clearSlowHold = d.tempoChange > 0 && v[3] < 0 && s.tempo.holdAt != null && at > s.tempo.holdAt + 1e-6;
-    const clearSlowRamp = d.tempoChange > 0 && v[2] < 0 && s.tempo.rampAt != null && at > s.tempo.rampAt + 1e-6;
-    const clearFastRamp = d.tempoChange < 0 && v[2] > 0 && s.tempo.rampAt != null && at > s.tempo.rampAt + 1e-6;
+    const clearSlowHold =
+      d.tempoChange > 0 && v[3] < 0 && s.tempo.holdAt != null && at > s.tempo.holdAt + 1e-6;
+    const clearSlowRamp =
+      d.tempoChange > 0 && v[2] < 0 && s.tempo.rampAt != null && at > s.tempo.rampAt + 1e-6;
+    const clearFastRamp =
+      d.tempoChange < 0 && v[2] > 0 && s.tempo.rampAt != null && at > s.tempo.rampAt + 1e-6;
     if (clearSlowHold || clearSlowRamp || clearFastRamp) {
       const nextVec = v.slice();
       if (clearSlowHold) nextVec[3] = 0;
@@ -214,30 +233,54 @@ function readDirection(s: State, d: Direction) {
   if (!words) return;
   const term = tempoTerm(words);
   const absolute = term ? term[0] : (s.tempo?.vector[0] ?? 0);
-  const explicitReset = /\ba tempo\b|\btempo\s+(?:primo|i|1º|1°|1)\b|\bau\s+mouvement\b/.test(words);
-  const relative = /pi[uù]\s+(mosso|vivo|vivace|allegro|presto|animato|agitato)|(?:un\s+)?poco\s+mosso|\bmosso\b|\bplus\s+(?:vite|animé)|\bdoppio\s+movimento\b/.test(words)
-    ? 0.6
-    : /meno\s+(mosso|vivo|vivace|allegro|presto|animato)|calmato|pi[uù]\s+(lento|adagio|andante|calmo|tranquillo)|moins\s+vite|plus\s+lent/.test(words)
-      ? -0.6
-      : /agitato/.test(words)
-        ? 0.4
-        : /\banimato\b/.test(words)
-          ? 0.35
-          : 0;
-  const ramp = /\b(rit|ritard\w*|rall\w*|allarg\w*|slarg\w*|slent\w*|smorz\w*|calando|mancando|perdend\w*|morendo|céd\w*|cedez)\b/.test(words)
-    ? -0.5
-    : /\b(acc|accel\w*|stringendo|stretto|animant)\b|animé/.test(words)
-      ? 0.5
-      : 0;
+  const explicitReset = /\ba tempo\b|\btempo\s+(?:primo|i|1º|1°|1)\b|\bau\s+mouvement\b/.test(
+    words,
+  );
+  const relative =
+    /pi[uù]\s+(mosso|vivo|vivace|allegro|presto|animato|agitato)|(?:un\s+)?poco\s+mosso|\bmosso\b|\bplus\s+(?:vite|animé)|\bdoppio\s+movimento\b/.test(
+      words,
+    )
+      ? 0.6
+      : /meno\s+(mosso|vivo|vivace|allegro|presto|animato)|calmato|pi[uù]\s+(lento|adagio|andante|calmo|tranquillo)|moins\s+vite|plus\s+lent/.test(
+            words,
+          )
+        ? -0.6
+        : /agitato/.test(words)
+          ? 0.4
+          : /\banimato\b/.test(words)
+            ? 0.35
+            : 0;
+  const ramp =
+    /\b(rit|ritard\w*|rall\w*|allarg\w*|slarg\w*|slent\w*|smorz\w*|calando|mancando|perdend\w*|morendo|céd\w*|cedez)\b/.test(
+      words,
+    )
+      ? -0.5
+      : /\b(acc|accel\w*|stringendo|stretto|animant)\b|animé/.test(words)
+        ? 0.5
+        : 0;
   const hold = /\b(riten\w*|retenu)\b/.test(words) ? -0.5 : 0;
-  if (/\b(rubato|espress\w*|expressi[fv]\w*|espr|cantabile|cantando|dolce|dolciss\w*|sotto\s+voce|con\s+espressione|parlando|a\s+piacere|ad\s+lib\w*|liberamente|appassionato|affettuoso)\b/.test(words)) {
+  if (
+    /\b(rubato|espress\w*|expressi[fv]\w*|espr|cantabile|cantando|dolce|dolciss\w*|sotto\s+voce|con\s+espressione|parlando|a\s+piacere|ad\s+lib\w*|liberamente|appassionato|affettuoso)\b/.test(
+      words,
+    )
+  ) {
     s.rubato = 1;
   }
-  if (/\b(a\s+tempo|tempo\s+(?:primo|i|1º|1°|1)|au\s+mouvement|senza\s+rubato|rigoroso|strict|in\s+tempo)\b/.test(words)) {
+  if (
+    /\b(a\s+tempo|tempo\s+(?:primo|i|1º|1°|1)|au\s+mouvement|senza\s+rubato|rigoroso|strict|in\s+tempo)\b/.test(
+      words,
+    )
+  ) {
     s.rubato = 0;
   }
   if (term || relative || ramp || hold || explicitReset) {
-    const nextRel = explicitReset ? 0 : relative !== 0 ? relative : term ? 0 : (s.tempo?.vector[1] ?? 0);
+    const nextRel = explicitReset
+      ? 0
+      : relative !== 0
+        ? relative
+        : term
+          ? 0
+          : (s.tempo?.vector[1] ?? 0);
     s.tempo = {
       at,
       estimate: term ? term[1] : s.tempo?.estimate,
@@ -256,17 +299,28 @@ export function velocityFeature(velocity: number) {
 // Resolve by musical time after backup/forward, not by document order.
 // Traverse each distinct scope once so a staff-specific piano cannot leak
 // into another stave. Save a snapshot immediately before each repeat entry.
-export function applyDirections(attacks: MarkedAttack[], events: Direction[], opening?: string, estimateTempo = false) {
+export function applyDirections(
+  attacks: MarkedAttack[],
+  events: Direction[],
+  opening?: string,
+  estimateTempo = false,
+) {
   const initial: State = {};
   if (opening) readDirection(initial, { at: 0, words: opening });
-  const order = (a: Direction, b: Direction) => a.at - b.at || Number(b.entry != null) - Number(a.entry != null);
+  const order = (a: Direction, b: Direction) =>
+    a.at - b.at || Number(b.entry != null) - Number(a.entry != null);
   events.sort(order);
-  const scopes = new Map<string, { state: State; next: number; entries: Map<number, State>; events: Direction[] }>();
+  const scopes = new Map<
+    string,
+    { state: State; next: number; entries: Map<number, State>; events: Direction[] }
+  >();
   for (const n of attacks) {
     const id = n.staff + '/' + n.voice;
     let scope = scopes.get(id);
     if (!scope) {
-      const relevant = events.filter((e) => (!e.staff || e.staff === n.staff) && (!e.voice || e.voice === n.voice));
+      const relevant = events.filter(
+        (e) => (!e.staff || e.staff === n.staff) && (!e.voice || e.voice === n.voice),
+      );
       scope = { state: { ...initial }, next: 0, entries: new Map(), events: relevant };
       scopes.set(id, scope);
     }
@@ -314,7 +368,8 @@ export function applyDirections(attacks: MarkedAttack[], events: Direction[], op
             mark.measure != null &&
             mark.measure > tempo.holdBar &&
             at - tempo.holdAt >= RITENUTO_BAR_CROSS_MIN_QUARTERS - 1e-6));
-      const rampExpired = tempo.rampAt != null && at - tempo.rampAt >= TEMPO_RAMP_MAX_QUARTERS - 1e-6;
+      const rampExpired =
+        tempo.rampAt != null && at - tempo.rampAt >= TEMPO_RAMP_MAX_QUARTERS - 1e-6;
       if (holdExpired || rampExpired) {
         const nextVec = tempo.vector.slice();
         if (holdExpired) nextVec[3] = 0;

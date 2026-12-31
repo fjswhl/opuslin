@@ -2,10 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { getRadix2FftPlan } from '@/engine/fft';
 import { buildMT3Vocab, FRAME_RATE, OpenNoteTracker } from '@/engine/transcription/mt3';
-import {
-  createCollector,
-  type CollectorNoteEvent,
-} from '@/engine/transcription/transcribe.worker';
+import { createCollector, type CollectorNoteEvent } from '@/engine/transcription/transcribe.worker';
 import {
   buildTranskunDspTables,
   computeTranskunMelChunk,
@@ -91,9 +88,12 @@ describe('transkunViterbi', () => {
     it('packs [ctx_a, ctx_b, ctx_a * ctx_b] features accurately for decoded intervals', () => {
       // 1 symbol, T = 3, D = 2
       const ctx = new Float32Array([
-        1, 2, // t=0
-        3, 4, // t=1
-        5, 6, // t=2
+        1,
+        2, // t=0
+        3,
+        4, // t=1
+        5,
+        6, // t=2
       ]);
       const { attrInput, count } = buildAttributeInputs(ctx, 3, 2, [[[0, 2]]]);
       expect(count).toBe(1);
@@ -248,7 +248,13 @@ describe('transcribe.worker createCollector chunk batching', () => {
 
     // Chunk 2 (10..15s): opens pitch 67 and leaves it open until finish()
     collector.emitActions(tracker.feedBoundary({ seekTime: 10, nextSeekTime: null }));
-    for (const tokenId of [vocab.tieId, tok('shift', 20), tok('program', 40), tok('velocity', 1), tok('pitch', 67)]) {
+    for (const tokenId of [
+      vocab.tieId,
+      tok('shift', 20),
+      tok('program', 40),
+      tok('velocity', 1),
+      tok('pitch', 67),
+    ]) {
       collector.emitActions(tracker.feedToken(tokenId));
     }
     expect(postSpy).toHaveBeenCalledTimes(2);

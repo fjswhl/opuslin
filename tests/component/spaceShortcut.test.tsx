@@ -211,13 +211,54 @@ describe('useSpaceShortcut', () => {
     render(<ShortcutHarness onTrigger={onTrigger} />);
 
     const ignoredEvents: KeyboardEvent[] = [
-      new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true, cancelable: true }),
-      new KeyboardEvent('keydown', { code: 'Space', key: ' ', ctrlKey: true, bubbles: true, cancelable: true }),
-      new KeyboardEvent('keydown', { code: 'Space', key: ' ', altKey: true, bubbles: true, cancelable: true }),
-      new KeyboardEvent('keydown', { code: 'Space', key: ' ', metaKey: true, bubbles: true, cancelable: true }),
-      new KeyboardEvent('keydown', { code: 'Space', key: ' ', shiftKey: true, bubbles: true, cancelable: true }),
-      new KeyboardEvent('keydown', { code: 'Space', key: ' ', repeat: true, bubbles: true, cancelable: true }),
-      new KeyboardEvent('keydown', { code: 'Space', key: ' ', isComposing: true, bubbles: true, cancelable: true }),
+      new KeyboardEvent('keydown', {
+        code: 'Enter',
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      }),
+      new KeyboardEvent('keydown', {
+        code: 'Space',
+        key: ' ',
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+      new KeyboardEvent('keydown', {
+        code: 'Space',
+        key: ' ',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+      new KeyboardEvent('keydown', {
+        code: 'Space',
+        key: ' ',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+      new KeyboardEvent('keydown', {
+        code: 'Space',
+        key: ' ',
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+      new KeyboardEvent('keydown', {
+        code: 'Space',
+        key: ' ',
+        repeat: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+      new KeyboardEvent('keydown', {
+        code: 'Space',
+        key: ' ',
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
     ];
 
     for (const ev of ignoredEvents) {
@@ -244,7 +285,7 @@ describe('useSpaceShortcut', () => {
       <div>
         <ShortcutHarness onTrigger={onTrigger} />
         <button type="button">Btn</button>
-        <a href="/browse">Link</a>
+        <a href="/browse">Browse catalog</a>
         <input aria-label="Text" />
         <textarea aria-label="Area" />
         <select aria-label="Select">

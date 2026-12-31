@@ -88,15 +88,18 @@ function remember(item: ScorePreset) {
   return score;
 }
 const editionUrls = import.meta.glob<string>('../../catalog/works/editions/*.ly', {
-  query: '?url&no-inline', import: 'default', eager: true,
+  query: '?url&no-inline',
+  import: 'default',
+  eager: true,
 });
 
-export const bundledScores: ScorePreset[] = editions.scores.map(edition => ({
-  ...edition, url: editionUrls['../../catalog/works/editions/' + edition.file],
+export const bundledScores: ScorePreset[] = editions.scores.map((edition) => ({
+  ...edition,
+  url: editionUrls['../../catalog/works/editions/' + edition.file],
 }));
 
 export async function getPreset(id: string, signal?: AbortSignal): Promise<ScorePreset> {
-  const edition = bundledScores.find(score => score.id === id);
+  const edition = bundledScores.find((score) => score.id === id);
   if (edition) return edition;
   const cached = known.get(id);
   const path = '/api/catalog/scores/' + encodeURIComponent(id);
@@ -137,7 +140,12 @@ interface Page<T> {
   total?: number;
   pages?: number;
 }
-function usePages<T>(path: string | null, mapItem?: (item: T) => T, allPages = false, initialPages = 1) {
+function usePages<T>(
+  path: string | null,
+  mapItem?: (item: T) => T,
+  allPages = false,
+  initialPages = 1,
+) {
   const [page, setPage] = useState<Page<T>>({ items: [], next: null, pages: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -173,7 +181,7 @@ function usePages<T>(path: string | null, mapItem?: (item: T) => T, allPages = f
           if (controller.signal.aborted) return;
           if (mapItem) result.items = result.items.map(mapItem);
           fetched++;
-          setPage(old => ({
+          setPage((old) => ({
             ...result,
             items: append ? [...old.items, ...result.items] : result.items,
             pages: append ? (old.pages ?? 0) + 1 : 1,
@@ -194,11 +202,18 @@ function usePages<T>(path: string | null, mapItem?: (item: T) => T, allPages = f
   }, [load]);
   return { ...page, error, loading, more: () => load(page.next) };
 }
-export const useScores = (composer = '', collection = '', selections: Selections = {}, search = '', initialPages = 1) => {
+export const useScores = (
+  composer = '',
+  collection = '',
+  selections: Selections = {},
+  search = '',
+  initialPages = 1,
+) => {
   const query = new URLSearchParams();
   if (composer) query.set('composer', composer);
   if (composer && collection) query.set('collection', collection);
-  for (const [dimension, value] of Object.entries(selections)) if (value) query.set(dimension, value);
+  for (const [dimension, value] of Object.entries(selections))
+    if (value) query.set(dimension, value);
   if (search) {
     query.set('q', search);
     query.set('titles', scoreTitleRevision);
@@ -212,11 +227,14 @@ export const useScores = (composer = '', collection = '', selections: Selections
 };
 export const useCollections = (composer: string) =>
   usePages<{ collection: string; pieces: number }>(
-    composer
-      ? '/api/catalog/collections?composer=' + encodeURIComponent(composer)
-      : null,
-    undefined, true,
+    composer ? '/api/catalog/collections?composer=' + encodeURIComponent(composer) : null,
+    undefined,
+    true,
   );
 export const useComposers = (enabled = true) =>
-  usePages<{ composer: string; pieces: number }>(enabled ? '/api/catalog/composers' : null, undefined, true);
+  usePages<{ composer: string; pieces: number }>(
+    enabled ? '/api/catalog/composers' : null,
+    undefined,
+    true,
+  );
 export type ComposerCatalogue = ReturnType<typeof useComposers>;

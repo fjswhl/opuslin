@@ -56,7 +56,11 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     const { env } = await makeEnv();
     const ctx = createExecutionContext();
 
-    const home = await worker.fetch(new Request('https://opuslin.uk/browse/genre/nocturne'), env, ctx);
+    const home = await worker.fetch(
+      new Request('https://opuslin.uk/browse/genre/nocturne'),
+      env,
+      ctx,
+    );
     expect(home.status).toBe(200);
     expect(home.headers.get('Strict-Transport-Security')).toContain('max-age=31536000');
     expect(home.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
@@ -82,7 +86,11 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     expect(sharedStudio.headers.get('Cache-Control')).toBe('private, no-store');
 
     // Non-GET/HEAD on app routes -> 405
-    const postApp = await worker.fetch(new Request('https://opuslin.uk/editor', { method: 'POST' }), env, ctx);
+    const postApp = await worker.fetch(
+      new Request('https://opuslin.uk/editor', { method: 'POST' }),
+      env,
+      ctx,
+    );
     expect(postApp.status).toBe(405);
   });
 
@@ -99,14 +107,20 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     expect(workEnHtml).toContain('<link rel="canonical" href="https://opuslin.uk/works/1458" />');
     expect(workEnHtml).toContain('Piano Sonata No.14');
     expect(workEnHtml).toContain('Beethoven');
-    const workLd = workEnHtml.match(/<script type="application\/ld\+json" id="opuslin-ld-json">([\s\S]*?)<\/script>/);
+    const workLd = workEnHtml.match(
+      /<script type="application\/ld\+json" id="opuslin-ld-json">([\s\S]*?)<\/script>/,
+    );
     expect(workLd).toBeTruthy();
     const workGraph = JSON.parse(workLd![1])['@graph'];
-    expect(workGraph.some((n: { '@type': string }) => n['@type'] === 'MusicComposition')).toBe(true);
+    expect(workGraph.some((n: { '@type': string }) => n['@type'] === 'MusicComposition')).toBe(
+      true,
+    );
 
     // Localized Chinese crawler / WeChat unfurler gets Chinese title + canonical preserved
     const workZh = await worker.fetch(
-      new Request('https://opuslin.uk/works/1458', { headers: { 'Accept-Language': 'zh-CN,zh;q=0.9' } }),
+      new Request('https://opuslin.uk/works/1458', {
+        headers: { 'Accept-Language': 'zh-CN,zh;q=0.9' },
+      }),
       env,
       ctx,
     );
@@ -125,36 +139,66 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     expect(stubHtml).toContain('<meta name="robots" content="noindex, follow" />');
 
     // Album cycle (/albums/chopin-nocturnes)
-    const cycleRes = await worker.fetch(new Request('https://opuslin.uk/albums/chopin-nocturnes'), env, ctx);
+    const cycleRes = await worker.fetch(
+      new Request('https://opuslin.uk/albums/chopin-nocturnes'),
+      env,
+      ctx,
+    );
     const cycleHtml = await cycleRes.text();
-    expect(cycleHtml).toContain('<link rel="canonical" href="https://opuslin.uk/albums/chopin-nocturnes" />');
+    expect(cycleHtml).toContain(
+      '<link rel="canonical" href="https://opuslin.uk/albums/chopin-nocturnes" />',
+    );
     expect(cycleHtml).toContain('21 Nocturnes');
     expect(cycleHtml).toContain('<meta property="og:type" content="music.album" />');
     expect(cycleHtml).toContain('"MusicAlbum"');
 
     // Composer (/composers/C.%20P.%20E.%20Bach)
-    const compRes = await worker.fetch(new Request('https://opuslin.uk/composers/C.%20P.%20E.%20Bach'), env, ctx);
+    const compRes = await worker.fetch(
+      new Request('https://opuslin.uk/composers/C.%20P.%20E.%20Bach'),
+      env,
+      ctx,
+    );
     const compHtml = await compRes.text();
-    expect(compHtml).toContain('<link rel="canonical" href="https://opuslin.uk/composers/C.%20P.%20E.%20Bach" />');
+    expect(compHtml).toContain(
+      '<link rel="canonical" href="https://opuslin.uk/composers/C.%20P.%20E.%20Bach" />',
+    );
     expect(compHtml).toContain('Carl Philipp Emanuel Bach');
     expect(compHtml).toContain('"ProfilePage"');
 
     // Playlist (/playlists/classical-essentials)
-    const plRes = await worker.fetch(new Request('https://opuslin.uk/playlists/classical-essentials'), env, ctx);
+    const plRes = await worker.fetch(
+      new Request('https://opuslin.uk/playlists/classical-essentials'),
+      env,
+      ctx,
+    );
     const plHtml = await plRes.text();
-    expect(plHtml).toContain('<link rel="canonical" href="https://opuslin.uk/playlists/classical-essentials" />');
+    expect(plHtml).toContain(
+      '<link rel="canonical" href="https://opuslin.uk/playlists/classical-essentials" />',
+    );
     expect(plHtml).toContain('<meta property="og:type" content="music.playlist" />');
     expect(plHtml).toContain('"MusicPlaylist"');
 
     // Featured editor route (/editor/bach_wtc1_prelude1)
-    const edRes = await worker.fetch(new Request('https://opuslin.uk/editor/bach_wtc1_prelude1'), env, ctx);
+    const edRes = await worker.fetch(
+      new Request('https://opuslin.uk/editor/bach_wtc1_prelude1'),
+      env,
+      ctx,
+    );
     const edHtml = await edRes.text();
-    expect(edHtml).toContain('<link rel="canonical" href="https://opuslin.uk/editor/bach_wtc1_prelude1" />');
+    expect(edHtml).toContain(
+      '<link rel="canonical" href="https://opuslin.uk/editor/bach_wtc1_prelude1" />',
+    );
     expect(edHtml).toContain('Prelude in C Major');
     expect(edHtml).toContain('/social/bach_wtc1_prelude1.jpg');
 
     // Utility / personal routes emit noindex
-    for (const noindexPath of ['/records', '/profile', '/studio', '/stand/score/bach_wtc1_prelude1', '/key/chopin_op9_2/-2']) {
+    for (const noindexPath of [
+      '/records',
+      '/profile',
+      '/studio',
+      '/stand/score/bach_wtc1_prelude1',
+      '/key/chopin_op9_2/-2',
+    ]) {
       const res = await worker.fetch(new Request(`https://opuslin.uk${noindexPath}`), env, ctx);
       expect(res.status, noindexPath).toBe(200);
       expect(res.headers.get('X-Robots-Tag'), noindexPath).toBe('noindex');
@@ -163,7 +207,11 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     }
 
     // Internal curation era /browse/period/unknown gets noindex, follow
-    const unknownEra = await worker.fetch(new Request('https://opuslin.uk/browse/period/unknown'), env, ctx);
+    const unknownEra = await worker.fetch(
+      new Request('https://opuslin.uk/browse/period/unknown'),
+      env,
+      ctx,
+    );
     expect(unknownEra.headers.get('X-Robots-Tag')).toBe('noindex, follow');
     expect(await unknownEra.text()).toContain('<meta name="robots" content="noindex, follow" />');
   });
@@ -172,7 +220,11 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     const { env, publicReads } = await makeEnv();
     const ctx = createExecutionContext();
 
-    const missingChunk = await worker.fetch(new Request('https://opuslin.uk/assets/chunk-deadbeef.js'), env, ctx);
+    const missingChunk = await worker.fetch(
+      new Request('https://opuslin.uk/assets/chunk-deadbeef.js'),
+      env,
+      ctx,
+    );
     expect(missingChunk.status).toBe(404);
     expect(missingChunk.headers.get('Cache-Control')).toBe('no-store');
 
@@ -199,7 +251,9 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
 
     // Unsatisfiable range -> 416
     const oob = await worker.fetch(
-      new Request('https://opuslin.uk/recordings/demo-20.mp3', { headers: { Range: 'bytes=50-60' } }),
+      new Request('https://opuslin.uk/recordings/demo-20.mp3', {
+        headers: { Range: 'bytes=50-60' },
+      }),
       env,
       ctx,
     );
@@ -217,7 +271,13 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
 
     // Malformed rev -> 400
     expect(
-      (await worker.fetch(new Request('https://opuslin.uk/ort/runtime.wasm?rev=not-valid'), env, ctx)).status,
+      (
+        await worker.fetch(
+          new Request('https://opuslin.uk/ort/runtime.wasm?rev=not-valid'),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(400);
 
     // Mismatched rev -> 404 no-store
@@ -230,16 +290,26 @@ describe('worker/index (routing, security headers, range streaming & R2 caching)
     expect(wrongRev.headers.get('cache-control')).toBe('no-store');
 
     // First fetch -> MISS + streams and fills edge cache
-    const miss = await worker.fetch(new Request(`https://opuslin.uk/ort/runtime.wasm?rev=${rev}`), env, ctx);
+    const miss = await worker.fetch(
+      new Request(`https://opuslin.uk/ort/runtime.wasm?rev=${rev}`),
+      env,
+      ctx,
+    );
     expect(miss.status).toBe(200);
     expect(miss.headers.get('x-pianora-cache')).toBe('MISS');
     expect(miss.headers.get('content-type')).toBe('application/wasm');
-    expect(miss.headers.get('cache-control')).toBe('public, max-age=31536000, immutable, no-transform');
+    expect(miss.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, immutable, no-transform',
+    );
     expect(new Uint8Array(await miss.arrayBuffer())).toEqual(wasmBytes);
     await ctx.flush();
 
     // Second fetch -> HIT from caches.default
-    const hit = await worker.fetch(new Request(`https://opuslin.uk/ort/runtime.wasm?rev=${rev}`), env, ctx);
+    const hit = await worker.fetch(
+      new Request(`https://opuslin.uk/ort/runtime.wasm?rev=${rev}`),
+      env,
+      ctx,
+    );
     expect(hit.status).toBe(200);
     expect(hit.headers.get('x-pianora-cache')).toBe('HIT');
     expect(new Uint8Array(await hit.arrayBuffer())).toEqual(wasmBytes);

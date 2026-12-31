@@ -12,11 +12,7 @@
  * and direct local/R2 fetch in development).
  */
 
-import {
-  transcriberReleases,
-  releaseUrl,
-  type TranscriberVariant,
-} from '../assetRelease';
+import { transcriberReleases, releaseUrl, type TranscriberVariant } from '../assetRelease';
 import { downloadBytes } from '../download';
 import { buildMidiBytes, type TranscribedNote } from './midiWriter';
 import {
@@ -31,11 +27,7 @@ import {
   type MT3Vocab,
   type NoteAction,
 } from './mt3';
-import {
-  MAX_SEQ,
-  MuScriptorWebGPU,
-  type WgpuQ4Meta,
-} from './webgpuEngine';
+import { MAX_SEQ, MuScriptorWebGPU, type WgpuQ4Meta } from './webgpuEngine';
 
 const SEGMENT_SAMPLES = 16000 * 5; // 80,000 samples (5.0s @ 16kHz)
 const MAX_GEN_LEN = 960;
@@ -55,9 +47,10 @@ function computeRms(samples: Float32Array): number {
 }
 
 function buildSafeTieTokens(openKeys: Array<[number, number]>): number[] {
-  const capped = openKeys.length > MAX_TIE_OPEN_KEYS
-    ? openKeys.slice(openKeys.length - MAX_TIE_OPEN_KEYS)
-    : openKeys;
+  const capped =
+    openKeys.length > MAX_TIE_OPEN_KEYS
+      ? openKeys.slice(openKeys.length - MAX_TIE_OPEN_KEYS)
+      : openKeys;
   return tieSectionTokenIds(vocab, capped);
 }
 
@@ -159,7 +152,10 @@ async function decodeSingleChunkTokens(
           noShiftStreak = 0;
         } else {
           noShiftStreak++;
-          if (noShiftStreak > MAX_NO_SHIFT_STREAK || (noShiftStreak >= 24 && isRepetitiveLoop(generatedTokens))) {
+          if (
+            noShiftStreak > MAX_NO_SHIFT_STREAK ||
+            (noShiftStreak >= 24 && isRepetitiveLoop(generatedTokens))
+          ) {
             hitEos = true;
             break;
           }
@@ -321,18 +317,21 @@ async function ensureLoaded(variant: TranscriberVariant): Promise<MuScriptorWebG
       const meta = (metaMod.default ?? metaMod) as WgpuQ4Meta;
 
       const url = releaseUrl(release.model);
-      let weightsBytes: Uint8Array<ArrayBuffer> | null = await downloadBytes(url, (loaded, total) => {
-        const frac = total > 0 ? loaded / total : 0;
-        post({
-          type: 'model_status',
-          variant,
-          phase: 'loading',
-          progress: 0.05 + frac * 0.85,
-          loadedMb: Number((loaded / 1048576).toFixed(1)),
-          totalMb: Number((total / 1048576).toFixed(1)),
-          message: `正在加载 ${label} (${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB)…`,
-        });
-      });
+      let weightsBytes: Uint8Array<ArrayBuffer> | null = await downloadBytes(
+        url,
+        (loaded, total) => {
+          const frac = total > 0 ? loaded / total : 0;
+          post({
+            type: 'model_status',
+            variant,
+            phase: 'loading',
+            progress: 0.05 + frac * 0.85,
+            loadedMb: Number((loaded / 1048576).toFixed(1)),
+            totalMb: Number((total / 1048576).toFixed(1)),
+            message: `正在加载 ${label} (${(loaded / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB)…`,
+          });
+        },
+      );
 
       post({
         type: 'model_status',
@@ -407,9 +406,16 @@ export interface NoteCollector {
 
 export function createCollector(
   jobId: number,
-  postMessageFn: (msg: { type: 'notes'; jobId: number; events: CollectorNoteEvent[] }) => void = post,
+  postMessageFn: (msg: {
+    type: 'notes';
+    jobId: number;
+    events: CollectorNoteEvent[];
+  }) => void = post,
 ): NoteCollector {
-  const openStartMap = new Map<string, { index: number; pitch: number; start: number; instrument: string }>();
+  const openStartMap = new Map<
+    string,
+    { index: number; pitch: number; start: number; instrument: string }
+  >();
   const finishedNotes: TranscribedNote[] = [];
   let pendingEvents: CollectorNoteEvent[] = [];
   let nextIndex = 0;
@@ -418,21 +424,48 @@ export function createCollector(
     for (const act of actions) {
       if (act.kind === 'drum') {
         const idx = nextIndex++;
-        pendingEvents.push({ type: 'start', pitch: act.pitch, start: act.time, index: idx, instrument: 'drums' });
+        pendingEvents.push({
+          type: 'start',
+          pitch: act.pitch,
+          start: act.time,
+          index: idx,
+          instrument: 'drums',
+        });
         pendingEvents.push({ type: 'end', end: act.time + 0.01, index: idx });
-        finishedNotes.push({ instrument: 'drums', pitch: act.pitch, start: act.time, end: act.time + 0.01 });
+        finishedNotes.push({
+          instrument: 'drums',
+          pitch: act.pitch,
+          start: act.time,
+          end: act.time + 0.01,
+        });
       } else if (act.kind === 'start') {
         const idx = nextIndex++;
         const inst = instrumentForProgram(act.program);
-        openStartMap.set(`${act.program}:${act.pitch}`, { index: idx, pitch: act.pitch, start: act.time, instrument: inst });
-        pendingEvents.push({ type: 'start', pitch: act.pitch, start: act.time, index: idx, instrument: inst });
+        openStartMap.set(`${act.program}:${act.pitch}`, {
+          index: idx,
+          pitch: act.pitch,
+          start: act.time,
+          instrument: inst,
+        });
+        pendingEvents.push({
+          type: 'start',
+          pitch: act.pitch,
+          start: act.time,
+          index: idx,
+          instrument: inst,
+        });
       } else if (act.kind === 'end') {
         const k = `${act.program}:${act.pitch}`;
         const st = openStartMap.get(k);
         if (!st) continue;
         openStartMap.delete(k);
         pendingEvents.push({ type: 'end', end: act.time, index: st.index });
-        finishedNotes.push({ instrument: st.instrument, pitch: st.pitch, start: st.start, end: act.time });
+        finishedNotes.push({
+          instrument: st.instrument,
+          pitch: st.pitch,
+          start: st.start,
+          end: act.time,
+        });
       }
     }
   };
@@ -538,7 +571,11 @@ async function runFileTranscription(
   flush();
 
   const elapsedSec = (performance.now() - t0) / 1000;
-  const { bytes, bpm: resolvedBpm, noteCount } = buildMidiBytes(finishedNotes, {
+  const {
+    bytes,
+    bpm: resolvedBpm,
+    noteCount,
+  } = buildMidiBytes(finishedNotes, {
     bpm,
     timeSigNum,
     timeSigDen,
@@ -653,7 +690,11 @@ async function drainLiveQueue(): Promise<void> {
       s.collector.emitActions(s.decodeTracker.finish());
       s.collector.flush();
       const elapsedSec = (performance.now() - s.startedAt) / 1000;
-      const { bytes, bpm: resolvedBpm, noteCount } = buildMidiBytes(s.collector.finishedNotes, {
+      const {
+        bytes,
+        bpm: resolvedBpm,
+        noteCount,
+      } = buildMidiBytes(s.collector.finishedNotes, {
         bpm: s.bpm,
         timeSigNum: s.timeSigNum,
         timeSigDen: s.timeSigDen,
@@ -695,85 +736,85 @@ async function drainLiveQueue(): Promise<void> {
 
 if (typeof self !== 'undefined') {
   self.onmessage = async (e: MessageEvent) => {
-  const msg = e.data;
-  if (msg.type === 'preload') {
-    await ensureLoaded(normalizeVariant(msg.variant)).catch(() => {});
-  } else if (msg.type === 'abort') {
-    activeJobId++;
-    liveSession = null;
-  } else if (msg.type === 'transcribe_file') {
-    liveSession = null;
-    const jobId = ++activeJobId;
-    const variant = normalizeVariant(msg.variant);
-    post({ type: 'accepted', jobId });
-    try {
-      await runFileTranscription(
-        jobId,
-        variant,
-        msg.pcm16k as Float32Array,
-        (msg.instruments as string[]) ?? ['acoustic_piano'],
-        (msg.bpm as number | null) ?? null,
-        (msg.timeSigNum as number) ?? 4,
-        (msg.timeSigDen as number) ?? 4,
-        Boolean(msg.pianoOnly ?? true),
-      );
-    } catch (err) {
-      if (jobId === activeJobId) {
+    const msg = e.data;
+    if (msg.type === 'preload') {
+      await ensureLoaded(normalizeVariant(msg.variant)).catch(() => {});
+    } else if (msg.type === 'abort') {
+      activeJobId++;
+      liveSession = null;
+    } else if (msg.type === 'transcribe_file') {
+      liveSession = null;
+      const jobId = ++activeJobId;
+      const variant = normalizeVariant(msg.variant);
+      post({ type: 'accepted', jobId });
+      try {
+        await runFileTranscription(
+          jobId,
+          variant,
+          msg.pcm16k as Float32Array,
+          (msg.instruments as string[]) ?? ['acoustic_piano'],
+          (msg.bpm as number | null) ?? null,
+          (msg.timeSigNum as number) ?? 4,
+          (msg.timeSigDen as number) ?? 4,
+          Boolean(msg.pianoOnly ?? true),
+        );
+      } catch (err) {
+        if (jobId === activeJobId) {
+          post({ type: 'error', jobId, message: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    } else if (msg.type === 'live_start') {
+      const jobId = ++activeJobId;
+      const variant = normalizeVariant(msg.variant);
+      const instruments = (msg.instruments as string[]) ?? ['acoustic_piano'];
+      const instGroupIds = instruments
+        .map((n) => MT3_FULL_PLUS_GROUP_NAMES[n])
+        .filter((id) => id !== undefined);
+      try {
+        const gpu = await ensureLoaded(variant);
+        const forbidden = forbiddenTokenIds(vocab, instruments);
+        gpu.setForbiddenMask(forbidden);
+        const defaultProgram = singleInstrumentProgram(instruments);
+        liveSession = {
+          jobId,
+          variant,
+          instGroupIds,
+          forbidden,
+          bpm: (msg.bpm as number | null) ?? null,
+          timeSigNum: (msg.timeSigNum as number) ?? 4,
+          timeSigDen: (msg.timeSigDen as number) ?? 4,
+          pianoOnly: Boolean(msg.pianoOnly ?? true),
+          decodeTracker: new OpenNoteTracker(vocab, FRAME_RATE, defaultProgram),
+          collector: createCollector(jobId),
+          queue: [],
+          finishing: false,
+          processing: false,
+          processedChunks: 0,
+          startedAt: performance.now(),
+          totalTokens: 0,
+        };
+        post({ type: 'live_ready', jobId });
+      } catch (err) {
         post({ type: 'error', jobId, message: err instanceof Error ? err.message : String(err) });
       }
+    } else if (msg.type === 'live_chunk') {
+      if (!liveSession) return;
+      liveSession.queue.push({
+        pcm16k: msg.pcm16k as Float32Array,
+        chunkIndex: msg.chunkIndex as number,
+        rms: msg.rms as number,
+      });
+      post({
+        type: 'live_progress',
+        jobId: liveSession.jobId,
+        processed: liveSession.processedChunks,
+        queued: liveSession.queue.length,
+      });
+      void drainLiveQueue();
+    } else if (msg.type === 'live_finish') {
+      if (!liveSession) return;
+      liveSession.finishing = true;
+      void drainLiveQueue();
     }
-  } else if (msg.type === 'live_start') {
-    const jobId = ++activeJobId;
-    const variant = normalizeVariant(msg.variant);
-    const instruments = (msg.instruments as string[]) ?? ['acoustic_piano'];
-    const instGroupIds = instruments
-      .map((n) => MT3_FULL_PLUS_GROUP_NAMES[n])
-      .filter((id) => id !== undefined);
-    try {
-      const gpu = await ensureLoaded(variant);
-      const forbidden = forbiddenTokenIds(vocab, instruments);
-      gpu.setForbiddenMask(forbidden);
-      const defaultProgram = singleInstrumentProgram(instruments);
-      liveSession = {
-        jobId,
-        variant,
-        instGroupIds,
-        forbidden,
-        bpm: (msg.bpm as number | null) ?? null,
-        timeSigNum: (msg.timeSigNum as number) ?? 4,
-        timeSigDen: (msg.timeSigDen as number) ?? 4,
-        pianoOnly: Boolean(msg.pianoOnly ?? true),
-        decodeTracker: new OpenNoteTracker(vocab, FRAME_RATE, defaultProgram),
-        collector: createCollector(jobId),
-        queue: [],
-        finishing: false,
-        processing: false,
-        processedChunks: 0,
-        startedAt: performance.now(),
-        totalTokens: 0,
-      };
-      post({ type: 'live_ready', jobId });
-    } catch (err) {
-      post({ type: 'error', jobId, message: err instanceof Error ? err.message : String(err) });
-    }
-  } else if (msg.type === 'live_chunk') {
-    if (!liveSession) return;
-    liveSession.queue.push({
-      pcm16k: msg.pcm16k as Float32Array,
-      chunkIndex: msg.chunkIndex as number,
-      rms: msg.rms as number,
-    });
-    post({
-      type: 'live_progress',
-      jobId: liveSession.jobId,
-      processed: liveSession.processedChunks,
-      queued: liveSession.queue.length,
-    });
-    void drainLiveQueue();
-  } else if (msg.type === 'live_finish') {
-    if (!liveSession) return;
-    liveSession.finishing = true;
-    void drainLiveQueue();
-  }
   };
 }

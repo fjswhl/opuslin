@@ -3,7 +3,12 @@
  * Resamples online to 22,050 Hz and emits 512-sample frames with iOS interruption recovery.
  */
 
-import { LinearResampler, LiveAudioCapture, supportsSystemAudio, type AudioStreamState } from '../liveAudioCapture';
+import {
+  LinearResampler,
+  LiveAudioCapture,
+  supportsSystemAudio,
+  type AudioStreamState,
+} from '../liveAudioCapture';
 import { FOLLOW_HOP_SIZE, FOLLOW_SAMPLE_RATE } from './dspFrontend';
 
 export type { AudioStreamState };
@@ -52,7 +57,9 @@ export class LiveFollowAudioStream {
     await this.capture.start();
   }
 
-  async resume(): Promise<boolean> { return this.capture.resume(); }
+  async resume(): Promise<boolean> {
+    return this.capture.resume();
+  }
 
   private ingest(block: Float32Array, srcRate: number): void {
     this.resampler.process(block, srcRate, (sample) => {
@@ -68,5 +75,7 @@ export class LiveFollowAudioStream {
     });
   }
 
-  async stop(): Promise<void> { await this.capture.stop(); }
+  async stop(): Promise<void> {
+    await this.capture.stop();
+  }
 }

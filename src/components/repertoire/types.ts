@@ -1,6 +1,11 @@
 import type { AlbumPlayback } from '../../store/useScoreStore';
 
-export type OpenScore = (id: string, play: boolean, queue?: AlbumPlayback, startAtScoreTime?: number) => void;
+export type OpenScore = (
+  id: string,
+  play: boolean,
+  queue?: AlbumPlayback,
+  startAtScoreTime?: number,
+) => void;
 
 export interface Work {
   id: number;
@@ -46,5 +51,5 @@ export interface Result {
 export function availability(work: Work) {
   if (!work.scores.length) return 'missing';
   if (!work.links.length) return 'linked';
-  return work.links.every(ids => ids.length) ? 'complete' : 'partial';
+  return work.links.every((ids) => ids.length) ? 'complete' : 'partial';
 }

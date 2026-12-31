@@ -20,10 +20,18 @@ const MAX_WORK_OFFSET = 100_000;
 const DEFAULT_COMPOSER_COUNT = 24;
 const MAX_COMPOSER_COUNT = 2000;
 
+function hasControlChar(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 function cleanText(raw: string | null, maxLen: number): string {
   if (!raw) return '';
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > maxLen || /[\x00-\x1f\x7f]/.test(trimmed)) return '';
+  if (!trimmed || trimmed.length > maxLen || hasControlChar(trimmed)) return '';
   return trimmed;
 }
 
@@ -163,6 +171,9 @@ export function formatComposersUrl(state: ComposersQueryState): string {
   return buildQueryUrl('/composers', [
     ['order', state.order === 'name' ? 'name' : ''],
     ['q', term ? term.slice(0, MAX_QUERY_LEN) : ''],
-    ['count', state.count > DEFAULT_COMPOSER_COUNT ? String(Math.min(state.count, MAX_COMPOSER_COUNT)) : ''],
+    [
+      'count',
+      state.count > DEFAULT_COMPOSER_COUNT ? String(Math.min(state.count, MAX_COMPOSER_COUNT)) : '',
+    ],
   ]);
 }

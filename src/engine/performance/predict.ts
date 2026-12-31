@@ -8,10 +8,18 @@ export async function predictOrv12(
   { score, seed, styleId, cfgScale, arcMode, background }: RenderRequest,
   engineOrBlob: RubatoCpuEngineV12 | Uint8Array,
   progress: Progress,
-  onPartial?: (output: Performance, doneWindows: number, totalWindows: number, readyNotes: number) => void,
+  onPartial?: (
+    output: Performance,
+    doneWindows: number,
+    totalWindows: number,
+    readyNotes: number,
+  ) => void,
   shouldAbort?: () => boolean,
 ) {
-  const engine = engineOrBlob instanceof RubatoCpuEngineV12 ? engineOrBlob : new RubatoCpuEngineV12(engineOrBlob);
+  const engine =
+    engineOrBlob instanceof RubatoCpuEngineV12
+      ? engineOrBlob
+      : new RubatoCpuEngineV12(engineOrBlob);
   const rng = generator(seed);
   const output = await engine.predict(score, rng.normal, progress, {
     styleId,
@@ -37,7 +45,12 @@ export async function predict(
   { score, seed, styleId, cfgScale }: RenderRequest,
   run: Run,
   progress: Progress,
-  onPartial?: (output: Performance, doneWindows: number, totalWindows: number, readyNotes: number) => void,
+  onPartial?: (
+    output: Performance,
+    doneWindows: number,
+    totalWindows: number,
+    readyNotes: number,
+  ) => void,
   helperPorts?: MessagePort[],
 ) {
   const rng = generator(seed);

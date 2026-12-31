@@ -31,10 +31,12 @@ export class ScoreIdentifySession {
       onExternalStop: opts.onExternalStop,
     });
     worker.onmessage = (e: MessageEvent<IdentifyWorkerOutMessage>) => {
-      if (!this.bridge.isDisposed && e.data.type === 'snapshot') this.opts.onSnapshot(e.data.snapshot);
+      if (!this.bridge.isDisposed && e.data.type === 'snapshot')
+        this.opts.onSnapshot(e.data.snapshot);
     };
     worker.onerror = (err) => {
-      if (!this.bridge.isDisposed) this.opts.onError?.(err.message || '听音识曲引擎异常退出，请重试。');
+      if (!this.bridge.isDisposed)
+        this.opts.onError?.(err.message || '听音识曲引擎异常退出，请重试。');
     };
   }
 
@@ -44,6 +46,10 @@ export class ScoreIdentifySession {
     await this.bridge.start();
   }
 
-  reset(): void { this.bridge.postMessage({ type: 'reset' }); }
-  async stop(): Promise<void> { await this.bridge.stop(); }
+  reset(): void {
+    this.bridge.postMessage({ type: 'reset' });
+  }
+  async stop(): Promise<void> {
+    await this.bridge.stop();
+  }
 }

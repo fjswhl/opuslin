@@ -165,7 +165,9 @@ export function injectSchemeHook(lyCode: string): string {
 }
 
 export function withPerformanceAnnotations(safeLy: string): string {
-  const hiddenBars = /\\(?:hide|omit)\s+(?:\w+\.)?BarLine\b|\bBarLine\.stencil\s*=\s*##f/.test(safeLy);
+  const hiddenBars = /\\(?:hide|omit)\s+(?:\w+\.)?BarLine\b|\bBarLine\.stencil\s*=\s*##f/.test(
+    safeLy,
+  );
   const hook = hiddenBars ? annotationHook(measureAttribute) : SCHEME_ARP_HOOK;
   const m = safeLy.match(/\\version\s+"[^"]+"\s*/);
   if (m && m.index !== undefined) {

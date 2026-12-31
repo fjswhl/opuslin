@@ -25,7 +25,7 @@ const GLB_KEY_GLOW_CONFIG: KeyGlowConfig = {
   blackLerp: 0.92,
   whiteLerp: 0.94,
   maxEmissive: 1.18,
-  blackEmissiveScale: 1.10,
+  blackEmissiveScale: 1.1,
   whiteEmissiveScale: 0.78,
 };
 
@@ -33,11 +33,7 @@ export const STAGE_LAYER_MAIN = 0;
 export const STAGE_LAYER_LID_REFLECTION = 1;
 export const STAGE_LAYER_FALLBOARD_REFLECTION = 2;
 
-const FALLBOARD_REFLECTION_STATIC_NAMES = new Set([
-  'Cheek_Left',
-  'Cheek_Right',
-  'Keybed_Felt',
-]);
+const FALLBOARD_REFLECTION_STATIC_NAMES = new Set(['Cheek_Left', 'Cheek_Right', 'Keybed_Felt']);
 
 const LID_REFLECTION_STATIC_NAMES = new Set([
   'Steinway_Gold_Harp',
@@ -198,12 +194,9 @@ function buildLidMirrorGeometry(): THREE.ShapeGeometry {
  * mirror Reflectors on both the open Concert Lid and concave Fallboard, and
  * binds all 88 notched keys, 68 dampers, 88 hammers, 3 pedals & 243 GLSL strings.
  */
-export async function loadSteinwayGlbModel(options: {
-  glbUrl?: string;
-  dracoPath?: string;
-  mobile?: boolean;
-  signal?: AbortSignal;
-} = {}): Promise<SteinwayModelController> {
+export async function loadSteinwayGlbModel(
+  options: { glbUrl?: string; dracoPath?: string; mobile?: boolean; signal?: AbortSignal } = {},
+): Promise<SteinwayModelController> {
   const glbUrl = options.glbUrl ?? '/grand/steinway-d274.glb';
   const dracoPath = options.dracoPath ?? '/draco/';
   const mobile = Boolean(options.mobile);
@@ -213,31 +206,33 @@ export async function loadSteinwayGlbModel(options: {
   const gltfLoader = new GLTFLoader();
   gltfLoader.setDRACOLoader(dracoLoader);
 
-  const gltf = await new Promise<Awaited<ReturnType<GLTFLoader['loadAsync']>>>((resolve, reject) => {
-    if (options.signal?.aborted) {
-      dracoLoader.dispose();
-      reject(new DOMException('Aborted', 'AbortError'));
-      return;
-    }
-    const onAbort = () => {
-      dracoLoader.dispose();
-      reject(new DOMException('Aborted', 'AbortError'));
-    };
-    options.signal?.addEventListener('abort', onAbort, { once: true });
+  const gltf = await new Promise<Awaited<ReturnType<GLTFLoader['loadAsync']>>>(
+    (resolve, reject) => {
+      if (options.signal?.aborted) {
+        dracoLoader.dispose();
+        reject(new DOMException('Aborted', 'AbortError'));
+        return;
+      }
+      const onAbort = () => {
+        dracoLoader.dispose();
+        reject(new DOMException('Aborted', 'AbortError'));
+      };
+      options.signal?.addEventListener('abort', onAbort, { once: true });
 
-    gltfLoader
-      .loadAsync(glbUrl)
-      .then((res) => {
-        options.signal?.removeEventListener('abort', onAbort);
-        dracoLoader.dispose();
-        resolve(res);
-      })
-      .catch((err) => {
-        options.signal?.removeEventListener('abort', onAbort);
-        dracoLoader.dispose();
-        reject(err);
-      });
-  });
+      gltfLoader
+        .loadAsync(glbUrl)
+        .then((res) => {
+          options.signal?.removeEventListener('abort', onAbort);
+          dracoLoader.dispose();
+          resolve(res);
+        })
+        .catch((err) => {
+          options.signal?.removeEventListener('abort', onAbort);
+          dracoLoader.dispose();
+          reject(err);
+        });
+    },
+  );
 
   return buildSteinwayGlbController(gltf.scene, { mobile });
 }
@@ -267,7 +262,14 @@ export function buildSteinwayGlbController(
     seenMaterials.add(mat);
     disposables.push(mat);
     const anyMat = mat as unknown as Record<string, unknown>;
-    for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
+    for (const key of [
+      'map',
+      'normalMap',
+      'roughnessMap',
+      'metalnessMap',
+      'aoMap',
+      'emissiveMap',
+    ]) {
       const tex = anyMat[key];
       if (tex instanceof THREE.Texture && !seenTextures.has(tex)) {
         seenTextures.add(tex);
@@ -301,9 +303,9 @@ export function buildSteinwayGlbController(
       // Rich warm burnished Steinway bronze-gold sand-cast iron (never sun-bleached beige!)
       mat.color.set('#d2a44a');
       mat.metalness = 0.78;
-      mat.roughness = mat.roughnessMap ? 1.0 : 0.30;
+      mat.roughness = mat.roughnessMap ? 1.0 : 0.3;
       mat.envMapIntensity = 1.18;
-      if (mat.aoMap) mat.aoMapIntensity = 0.90;
+      if (mat.aoMap) mat.aoMapIntensity = 0.9;
       if (phys) {
         phys.clearcoat = 0.24;
         phys.clearcoatRoughness = 0.22;
@@ -311,7 +313,7 @@ export function buildSteinwayGlbController(
     } else if (name.startsWith('Sitka_Spruce_Soundboard')) {
       // Warm hand-varnished honey-amber Sitka spruce soundboard (rich depth under indoor recital light)
       mat.color.set('#e0b97a');
-      mat.roughness = 0.30;
+      mat.roughness = 0.3;
       mat.envMapIntensity = 0.95;
       if (mat.aoMap) mat.aoMapIntensity = 0.92;
       if (phys) {
@@ -334,8 +336,8 @@ export function buildSteinwayGlbController(
       mat.roughness = 0.16;
       mat.envMapIntensity = 1.25;
       if (phys) {
-        phys.clearcoat = 0.30;
-        phys.clearcoatRoughness = 0.10;
+        phys.clearcoat = 0.3;
+        phys.clearcoatRoughness = 0.1;
       }
     } else if (name.startsWith('Blued_Steel_Pin') || name.startsWith('Steel_Wire_Coil')) {
       mat.envMapIntensity = 1.12;
@@ -356,7 +358,7 @@ export function buildSteinwayGlbController(
     } else if (name.startsWith('Dark_Interior_Cavity')) {
       mat.color.setRGB(0.002, 0.002, 0.002);
       mat.roughness = 0.98;
-      mat.envMapIntensity = 0.10;
+      mat.envMapIntensity = 0.1;
     }
   };
 
@@ -493,7 +495,9 @@ export function buildSteinwayGlbController(
           const isBlack = info.black;
           keyIsBlack[idx] = isBlack;
 
-          const baseMat = (Array.isArray(obj.material) ? obj.material[0] : obj.material) as THREE.MeshStandardMaterial;
+          const baseMat = (
+            Array.isArray(obj.material) ? obj.material[0] : obj.material
+          ) as THREE.MeshStandardMaterial;
           const cloned = baseMat.clone();
           // Subtle authentic ivory micro-variation across the 52 natural keys & rich jet-black ebony sharps
           if (!isBlack) {
@@ -510,7 +514,7 @@ export function buildSteinwayGlbController(
                 // darken smoothly like real ray-traced inter-key ambient occlusion!
                 let ao = 1.0;
                 if (ny < 0.65) {
-                  const depthT = Math.min(1, Math.max(0, -vy / 0.020));
+                  const depthT = Math.min(1, Math.max(0, -vy / 0.02));
                   ao = nx > 0.55 ? 0.58 - depthT * 0.28 : 0.86 - depthT * 0.22;
                 }
                 colors[v * 3] = ao;
@@ -526,12 +530,12 @@ export function buildSteinwayGlbController(
             cloned.metalness = 0.0;
             cloned.envMapIntensity = 0.84;
             if (cloned instanceof THREE.MeshPhysicalMaterial) {
-              cloned.clearcoat = 0.70;
+              cloned.clearcoat = 0.7;
               cloned.clearcoatRoughness = 0.12;
             }
           } else {
             cloned.color.set('#0b0c0f');
-            cloned.roughness = 0.30;
+            cloned.roughness = 0.3;
             cloned.metalness = 0.02;
             cloned.envMapIntensity = 0.82;
             if (cloned instanceof THREE.MeshPhysicalMaterial) {
@@ -597,8 +601,18 @@ export function buildSteinwayGlbController(
 
   const firstHammerTemplate = hammerSourceMeshes.find((m) => m !== null) ?? null;
   const firstHammerCoreTemplate = hammerCoreSourceMeshes.find((m) => m !== null) ?? null;
-  const hammerHeadInst = createActionInstancedMesh('Hammer_Instanced', firstHammerTemplate, NOTE_COUNT, true);
-  const hammerCoreInst = createActionInstancedMesh('HammerCore_Instanced', firstHammerCoreTemplate, NOTE_COUNT, true);
+  const hammerHeadInst = createActionInstancedMesh(
+    'Hammer_Instanced',
+    firstHammerTemplate,
+    NOTE_COUNT,
+    true,
+  );
+  const hammerCoreInst = createActionInstancedMesh(
+    'HammerCore_Instanced',
+    firstHammerCoreTemplate,
+    NOTE_COUNT,
+    true,
+  );
 
   for (let i = 0; i < NOTE_COUNT; i++) {
     const hMesh = hammerSourceMeshes[i];
@@ -635,10 +649,30 @@ export function buildSteinwayGlbController(
   };
 
   const refDamperLenZ = firstDamperTemplate ? getGeometryLengthZ(firstDamperTemplate.geometry) : 1;
-  const damperBodyInst = createActionInstancedMesh('Damper_Instanced', firstDamperTemplate, DAMPER_COUNT, true);
-  const damperAccentInst = createActionInstancedMesh('DamperAccent_Instanced', firstDamperAccentTemplate, DAMPER_COUNT, true);
-  const damperFeltInst = createActionInstancedMesh('DamperFelt_Instanced', firstDamperFeltTemplate, DAMPER_COUNT, true);
-  const damperWireInst = createActionInstancedMesh('DamperWire_Instanced', firstDamperWireTemplate, DAMPER_COUNT, false);
+  const damperBodyInst = createActionInstancedMesh(
+    'Damper_Instanced',
+    firstDamperTemplate,
+    DAMPER_COUNT,
+    true,
+  );
+  const damperAccentInst = createActionInstancedMesh(
+    'DamperAccent_Instanced',
+    firstDamperAccentTemplate,
+    DAMPER_COUNT,
+    true,
+  );
+  const damperFeltInst = createActionInstancedMesh(
+    'DamperFelt_Instanced',
+    firstDamperFeltTemplate,
+    DAMPER_COUNT,
+    true,
+  );
+  const damperWireInst = createActionInstancedMesh(
+    'DamperWire_Instanced',
+    firstDamperWireTemplate,
+    DAMPER_COUNT,
+    false,
+  );
 
   for (let i = 0; i < DAMPER_COUNT; i++) {
     const dMesh = damperSourceMeshes[i];
@@ -820,7 +854,7 @@ export function buildSteinwayGlbController(
     legDiscScale: 0.25,
     planeSize: 7.2,
     shadowColor: '#2b1e11',
-    shadowOpacity: 0.20,
+    shadowOpacity: 0.2,
   });
 
   // =========================================================================
@@ -898,7 +932,12 @@ export function buildSteinwayGlbController(
       const dRest = damperRestPos[i];
       const dQuat = damperRestQuat[i];
       const dScale = damperBaseScale[i];
-      if (dRest && dQuat && dScale && (damperBodyInst || damperAccentInst || damperFeltInst || damperWireInst)) {
+      if (
+        dRest &&
+        dQuat &&
+        dScale &&
+        (damperBodyInst || damperAccentInst || damperFeltInst || damperWireInst)
+      ) {
         const dl = physics.damperLift[i];
         if (Math.abs(dl - prevDamperLift[i]) > 1e-5) {
           tmpPos.set(dRest.x, dRest.y + dl * 0.017, dRest.z);

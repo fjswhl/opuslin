@@ -21,7 +21,8 @@ export function takeCharacter(notes: SimpleNote[]): TakeCharacter {
   const tags: MessageKey[] = [];
   let curve: number[] = [];
   if (timed.length >= 8) {
-    const first = timed[0], last = timed[timed.length - 1];
+    const first = timed[0],
+      last = timed[timed.length - 1];
     const span = last.scoreTime - first.scoreTime;
     const played = last.s - first.s;
     if (span > 0 && played > 0) {
@@ -30,9 +31,9 @@ export function takeCharacter(notes: SimpleNote[]): TakeCharacter {
       else if (pace < 0.96) tags.push('偏慢');
       // Each segment compares written and played time between its first and last onset.
       for (let i = 0; i < SEGMENTS; i++) {
-        const from = first.scoreTime + span * i / SEGMENTS;
-        const to = first.scoreTime + span * (i + 1) / SEGMENTS;
-        const inside = timed.filter(n => n.scoreTime >= from && n.scoreTime <= to);
+        const from = first.scoreTime + (span * i) / SEGMENTS;
+        const to = first.scoreTime + (span * (i + 1)) / SEGMENTS;
+        const inside = timed.filter((n) => n.scoreTime >= from && n.scoreTime <= to);
         if (inside.length < 2) continue;
         const written = inside[inside.length - 1].scoreTime - inside[0].scoreTime;
         const actual = inside[inside.length - 1].s - inside[0].s;
@@ -56,11 +57,16 @@ export function takeCharacter(notes: SimpleNote[]): TakeCharacter {
 /** Smooth SVG path for a small tempo sparkline. */
 export function curvePath(values: number[], width: number, height: number) {
   if (values.length < 2) return `M0,${height / 2} L${width},${height / 2}`;
-  const lo = Math.min(...values, 0.9), hi = Math.max(...values, 1.1);
-  const points = values.map((v, i) => [i / (values.length - 1) * width, height - 2 - (v - lo) / (hi - lo) * (height - 4)]);
+  const lo = Math.min(...values, 0.9),
+    hi = Math.max(...values, 1.1);
+  const points = values.map((v, i) => [
+    (i / (values.length - 1)) * width,
+    height - 2 - ((v - lo) / (hi - lo)) * (height - 4),
+  ]);
   let path = `M${points[0][0].toFixed(1)},${points[0][1].toFixed(1)}`;
   for (let i = 1; i < points.length; i++) {
-    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    const [x0, y0] = points[i - 1],
+      [x1, y1] = points[i];
     const mid = ((x0 + x1) / 2).toFixed(1);
     path += ` C${mid},${y0.toFixed(1)} ${mid},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
   }

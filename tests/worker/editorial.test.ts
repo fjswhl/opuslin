@@ -155,7 +155,11 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     }
 
     // Repeat GET hits per-D1 isolate memory cache with identical payload
-    const cachedResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/sets'), env, ctx);
+    const cachedResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/sets'),
+      env,
+      ctx,
+    );
     expect(cachedResp.status).toBe(200);
     expect(await cachedResp.json()).toEqual(listBody);
 
@@ -238,9 +242,9 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       env,
       ctx,
     );
-    expect(((await burgmullerResp.json()) as CuratedSetListResponse).items.map((s) => s.id)).toEqual([
-      'burgmuller-etudes',
-    ]);
+    expect(
+      ((await burgmullerResp.json()) as CuratedSetListResponse).items.map((s) => s.id),
+    ).toEqual(['burgmuller-etudes']);
 
     // 4. Multilingual search (Chinese composer alias, English title, Russian/i18n terms)
     const searchZhResp = await catalogApi(
@@ -296,25 +300,47 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
 
     // 6. Query validation (400), unknown/malformed slug (404), and method guard (405)
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets?featured=9'), env, ctx)).status,
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets?featured=9'), env, ctx))
+        .status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets?genre=BAD_GENRE'), env, ctx)).status,
+      (
+        await catalogApi(
+          new Request('https://opuslin.uk/api/catalog/sets?genre=BAD_GENRE'),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets?kind=boxset'), env, ctx)).status,
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets?kind=boxset'), env, ctx))
+        .status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets?composer='), env, ctx)).status,
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets?composer='), env, ctx))
+        .status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets?q=' + 'a'.repeat(101)), env, ctx)).status,
+      (
+        await catalogApi(
+          new Request('https://opuslin.uk/api/catalog/sets?q=' + 'a'.repeat(101)),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets/does-not-exist'), env, ctx)).status,
+      (
+        await catalogApi(
+          new Request('https://opuslin.uk/api/catalog/sets/does-not-exist'),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(404);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets/BAD_SLUG!'), env, ctx)).status,
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/sets/BAD_SLUG!'), env, ctx))
+        .status,
     ).toBe(404);
     const postSetsResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/sets', { method: 'POST' }),
@@ -332,7 +358,11 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     const ctx = createExecutionContext();
 
     // 1. Full list returns 20 published guides including all 6 original guides intact
-    const listResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/guides'), env, ctx);
+    const listResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/guides'),
+      env,
+      ctx,
+    );
     expect(listResp.status).toBe(200);
     expect(listResp.headers.get('cache-control')).toContain('max-age=0');
     expect(listResp.headers.get('cache-control')).toContain('s-maxage=60');
@@ -394,16 +424,18 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       env,
       ctx,
     );
-    expect(((await searchTripletsResp.json()) as CuratedGuideListResponse).items.map((g) => g.id)).toEqual([
-      'beethoven-moonlight-triplets',
-    ]);
+    expect(
+      ((await searchTripletsResp.json()) as CuratedGuideListResponse).items.map((g) => g.id),
+    ).toEqual(['beethoven-moonlight-triplets']);
 
     const searchArpeggiosResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/guides?q=arpeggios'),
       env,
       ctx,
     );
-    const arpeggioIds = ((await searchArpeggiosResp.json()) as CuratedGuideListResponse).items.map((g) => g.id);
+    const arpeggioIds = ((await searchArpeggiosResp.json()) as CuratedGuideListResponse).items.map(
+      (g) => g.id,
+    );
     expect(arpeggioIds).toContain('debussy-clair-de-lune-arpeggios');
     expect(arpeggioIds).toContain('chopin-harp-hidden-voice');
 
@@ -417,16 +449,30 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     expect(await headResp.text()).toBe('');
 
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/guides?featured=2'), env, ctx)).status,
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/guides?featured=2'), env, ctx))
+        .status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/guides?composer='), env, ctx)).status,
+      (await catalogApi(new Request('https://opuslin.uk/api/catalog/guides?composer='), env, ctx))
+        .status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/guides?q=' + 'x'.repeat(101)), env, ctx)).status,
+      (
+        await catalogApi(
+          new Request('https://opuslin.uk/api/catalog/guides?q=' + 'x'.repeat(101)),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(400);
     expect(
-      (await catalogApi(new Request('https://opuslin.uk/api/catalog/guides', { method: 'POST' }), env, ctx)).status,
+      (
+        await catalogApi(
+          new Request('https://opuslin.uk/api/catalog/guides', { method: 'POST' }),
+          env,
+          ctx,
+        )
+      ).status,
     ).toBe(405);
 
     await ctx.flush();
@@ -463,12 +509,14 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       { CATALOG: adminDb, BIG_FILES: bigFiles },
       ctx,
     );
-    expect(((await guidesBeforeResp.json()) as CuratedGuideListResponse).items.map((g) => g.id)).toEqual([
-      'scarlatti-k27-hand-crossing',
-    ]);
+    expect(
+      ((await guidesBeforeResp.json()) as CuratedGuideListResponse).items.map((g) => g.id),
+    ).toEqual(['scarlatti-k27-hand-crossing']);
 
     // Publishing makes set immediately visible on detail
-    adminDb.rawDb.prepare("UPDATE catalog_sets SET published=1 WHERE id='scarlatti-sonatas-draft'").run();
+    adminDb.rawDb
+      .prepare("UPDATE catalog_sets SET published=1 WHERE id='scarlatti-sonatas-draft'")
+      .run();
     const publishedSetResp = await catalogApi(
       new Request('https://opuslin.uk/api/catalog/sets/scarlatti-sonatas-draft'),
       { CATALOG: adminDb, BIG_FILES: bigFiles },
@@ -488,8 +536,12 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     );
     expect(() => adminDb.rawDb.exec(migrationSql)).not.toThrow();
 
-    const setCount = adminDb.rawDb.prepare('SELECT COUNT(*) AS n FROM catalog_sets').get() as { n: number };
-    const guideCount = adminDb.rawDb.prepare('SELECT COUNT(*) AS n FROM catalog_guides').get() as { n: number };
+    const setCount = adminDb.rawDb.prepare('SELECT COUNT(*) AS n FROM catalog_sets').get() as {
+      n: number;
+    };
+    const guideCount = adminDb.rawDb.prepare('SELECT COUNT(*) AS n FROM catalog_guides').get() as {
+      n: number;
+    };
     const kuhlauPub = adminDb.rawDb
       .prepare("SELECT published FROM catalog_sets WHERE id='kuhlau-op20'")
       .get() as { published: number };
@@ -730,9 +782,15 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     ];
 
     for (const query of playlistQueries) {
-      const [d1Res, seedRes] = [await listPlaylistsFromD1(catalogDb, query), querySeedPlaylistsList(query)];
+      const [d1Res, seedRes] = [
+        await listPlaylistsFromD1(catalogDb, query),
+        querySeedPlaylistsList(query),
+      ];
       expect(d1Res.source).toBe('d1');
-      expect(d1Res.items.map((p) => p.id), JSON.stringify(query)).toEqual(seedRes.items.map((p) => p.id));
+      expect(
+        d1Res.items.map((p) => p.id),
+        JSON.stringify(query),
+      ).toEqual(seedRes.items.map((p) => p.id));
       expect(d1Res.total, JSON.stringify(query)).toBe(seedRes.total);
       expect(d1Res.filteredTotal, JSON.stringify(query)).toBe(seedRes.filteredTotal);
       expect(d1Res.categories, JSON.stringify(query)).toEqual(seedRes.categories);
@@ -769,7 +827,10 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     for (const query of setQueries) {
       const [d1Res, seedRes] = [await listSetsFromD1(catalogDb, query), querySeedSetsList(query)];
       expect(d1Res.source).toBe('d1');
-      expect(d1Res.items.map((s) => s.id), JSON.stringify(query)).toEqual(seedRes.items.map((s) => s.id));
+      expect(
+        d1Res.items.map((s) => s.id),
+        JSON.stringify(query),
+      ).toEqual(seedRes.items.map((s) => s.id));
       expect(d1Res.total, JSON.stringify(query)).toBe(seedRes.total);
       expect(d1Res.filteredTotal, JSON.stringify(query)).toBe(seedRes.filteredTotal);
     }
@@ -794,9 +855,15 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     ];
 
     for (const query of guideQueries) {
-      const [d1Res, seedRes] = [await listGuidesFromD1(catalogDb, query), querySeedGuidesList(query)];
+      const [d1Res, seedRes] = [
+        await listGuidesFromD1(catalogDb, query),
+        querySeedGuidesList(query),
+      ];
       expect(d1Res.source).toBe('d1');
-      expect(d1Res.items.map((g) => g.id), JSON.stringify(query)).toEqual(seedRes.items.map((g) => g.id));
+      expect(
+        d1Res.items.map((g) => g.id),
+        JSON.stringify(query),
+      ).toEqual(seedRes.items.map((g) => g.id));
       expect(d1Res.total, JSON.stringify(query)).toBe(seedRes.total);
       expect(d1Res.filteredTotal, JSON.stringify(query)).toBe(seedRes.filteredTotal);
     }
@@ -804,9 +871,13 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
 
   it('preserves published=0 flags and search indexes when re-applying sync scripts', () => {
     const syncDb = createCatalogD1();
-    syncDb.rawDb.prepare("UPDATE catalog_playlists SET published=0 WHERE id='midnight-sleep'").run();
+    syncDb.rawDb
+      .prepare("UPDATE catalog_playlists SET published=0 WHERE id='midnight-sleep'")
+      .run();
     syncDb.rawDb.prepare("UPDATE catalog_sets SET published=0 WHERE id='kuhlau-op20'").run();
-    syncDb.rawDb.prepare("UPDATE catalog_guides SET published=0 WHERE id='bach-invention-dialogue'").run();
+    syncDb.rawDb
+      .prepare("UPDATE catalog_guides SET published=0 WHERE id='bach-invention-dialogue'")
+      .run();
 
     const playlistsSqlPath = join(tmpdir(), `opuslin-sync-playlists-${Date.now()}.sql`);
     const editorialSqlPath = join(tmpdir(), `opuslin-sync-editorial-${Date.now()}.sql`);
@@ -825,22 +896,34 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     expect(() => syncDb.rawDb.exec(readFileSync(editorialSqlPath, 'utf8'))).not.toThrow();
 
     expect(
-      (syncDb.rawDb.prepare("SELECT published FROM catalog_playlists WHERE id='midnight-sleep'").get() as { published: number })
-        .published,
+      (
+        syncDb.rawDb
+          .prepare("SELECT published FROM catalog_playlists WHERE id='midnight-sleep'")
+          .get() as { published: number }
+      ).published,
     ).toBe(0);
     expect(
-      (syncDb.rawDb.prepare("SELECT published FROM catalog_sets WHERE id='kuhlau-op20'").get() as { published: number })
-        .published,
+      (
+        syncDb.rawDb.prepare("SELECT published FROM catalog_sets WHERE id='kuhlau-op20'").get() as {
+          published: number;
+        }
+      ).published,
     ).toBe(0);
     expect(
-      (syncDb.rawDb.prepare("SELECT published FROM catalog_guides WHERE id='bach-invention-dialogue'").get() as { published: number })
-        .published,
+      (
+        syncDb.rawDb
+          .prepare("SELECT published FROM catalog_guides WHERE id='bach-invention-dialogue'")
+          .get() as { published: number }
+      ).published,
     ).toBe(0);
   });
 
   it('records before-and-after D1 row reads, query count, and p95 latency across editorial endpoints', async () => {
     // Legacy baseline helpers mirroring pre-index sequential COUNT(*) + full-table scan + JS filtering
-    const runLegacyPlaylists = async (d1: D1Database, opts: { featured?: boolean; category?: string; q?: string }) => {
+    const runLegacyPlaylists = async (
+      d1: D1Database,
+      opts: { featured?: boolean; category?: string; q?: string },
+    ) => {
       await d1.prepare('SELECT COUNT(*) AS n FROM catalog_playlists').first<number>('n');
       const [{ results: rows }, uniqueCount] = await Promise.all([
         d1
@@ -973,7 +1056,11 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
         const postMeter = instrumentEditorialD1(catalogDb);
         const ctx = createExecutionContext();
         const t1 = performance.now();
-        const resp = await catalogApi(new Request(sc.url), { CATALOG: postMeter.db, BIG_FILES: bigFiles }, ctx);
+        const resp = await catalogApi(
+          new Request(sc.url),
+          { CATALOG: postMeter.db, BIG_FILES: bigFiles },
+          ctx,
+        );
         expect(resp.status).toBe(200);
         await resp.json();
         postFixLatencies.push(performance.now() - t1);
@@ -983,7 +1070,9 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
       }
 
       expect(postFixBatchCalls, `${sc.name} should execute in 1 db.batch call`).toBe(1);
-      expect(postFixRowsRead, `${sc.name} should reduce D1 rows_read`).toBeLessThan(baselineRowsRead);
+      expect(postFixRowsRead, `${sc.name} should reduce D1 rows_read`).toBeLessThan(
+        baselineRowsRead,
+      );
 
       summary.push({
         scenario: sc.name,

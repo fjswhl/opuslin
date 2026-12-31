@@ -16,7 +16,7 @@ const mockState = {
     url: '/scores/chopin_op9_1.ly',
   }),
   loadPresetSourceImpl: async () => ({
-    lyCode: '\\relative c\' { c4 d e f }',
+    lyCode: "\\relative c' { c4 d e f }",
     importedScore: null,
     originalFile: null,
   }),
@@ -92,9 +92,8 @@ vi.mock('@/engine/audioCacheSync', () => ({
 }));
 
 vi.mock('@/store/useScoreStore', async () => {
-  const actual = await vi.importActual<typeof import('@/store/useScoreStore')>(
-    '@/store/useScoreStore',
-  );
+  const actual =
+    await vi.importActual<typeof import('@/store/useScoreStore')>('@/store/useScoreStore');
   return {
     ...actual,
     loadPresetSource: () => loadPresetSourceMock(),
@@ -281,7 +280,7 @@ describe('live playback Rubato worker prewarming', () => {
       url: `/scores/${id}.ly`,
     });
     mockState.loadPresetSourceImpl = async () => ({
-      lyCode: '\\relative c\' { c4 d e f }',
+      lyCode: "\\relative c' { c4 d e f }",
       importedScore: null,
       originalFile: null,
     });
@@ -317,13 +316,17 @@ describe('live playback Rubato worker prewarming', () => {
               model: 'rubato',
               restoredDuration: 120,
               restoredNotes: [],
-            } as unknown as (typeof useStudioStore.getState extends () => { takes: infer T } ? T : never)[number],
+            } as unknown as (typeof useStudioStore.getState extends () => { takes: infer T }
+              ? T
+              : never)[number],
           ],
         });
       }) as unknown as ReturnType<typeof useStudioStore.getState>['openPerformanceMidi'],
-      getActiveTrackData: vi.fn(() => ({ duration: 120, notes: [], pedals: [] })) as unknown as ReturnType<
-        typeof useStudioStore.getState
-      >['getActiveTrackData'],
+      getActiveTrackData: vi.fn(() => ({
+        duration: 120,
+        notes: [],
+        pedals: [],
+      })) as unknown as ReturnType<typeof useStudioStore.getState>['getActiveTrackData'],
       seekTo: vi.fn(),
       playFrom: vi.fn(),
       patchActivePerformance: vi.fn(),
@@ -414,7 +417,11 @@ describe('live playback Rubato worker prewarming', () => {
       expect(loadPresetSourceMock).toHaveBeenCalledTimes(1);
       expect(preparePieceMock).not.toHaveBeenCalled();
 
-      sourceGate.resolve({ lyCode: '\\relative c\' { c4 d e f }', importedScore: null, originalFile: null });
+      sourceGate.resolve({
+        lyCode: "\\relative c' { c4 d e f }",
+        importedScore: null,
+        originalFile: null,
+      });
       await flushAsync();
       expect(preparePieceMock).toHaveBeenCalledTimes(1);
       expect(performForListeningMock).not.toHaveBeenCalled();
@@ -494,7 +501,9 @@ describe('live playback Rubato worker prewarming', () => {
         },
       });
 
-      await expect(bridgeAdapter.loadAndPlayPiece('chopin_op9_1', { autoPlay: true })).resolves.toBeUndefined();
+      await expect(
+        bridgeAdapter.loadAndPlayPiece('chopin_op9_1', { autoPlay: true }),
+      ).resolves.toBeUndefined();
       await flushAsync();
 
       expect(prewarmMock).toHaveBeenCalledTimes(1);
@@ -525,19 +534,30 @@ describe('live playback Rubato worker prewarming', () => {
         mark('getPreset:start');
         await new Promise((r) => setTimeout(r, STAGE_MS));
         mark('getPreset:end');
-        return { id, name: 'Nocturne', nameEn: 'Nocturne', composer: 'Chopin', url: '/scores/n.ly' };
+        return {
+          id,
+          name: 'Nocturne',
+          nameEn: 'Nocturne',
+          composer: 'Chopin',
+          url: '/scores/n.ly',
+        };
       };
       mockState.loadPresetSourceImpl = async () => {
         mark('loadPresetSource:start');
         await new Promise((r) => setTimeout(r, STAGE_MS));
         mark('loadPresetSource:end');
-        return { lyCode: '\\relative c\' { c4 }', importedScore: null, originalFile: null };
+        return { lyCode: "\\relative c' { c4 }", importedScore: null, originalFile: null };
       };
       mockState.preparePieceImpl = async () => {
         mark('preparePiece:start');
         await new Promise((r) => setTimeout(r, STAGE_MS));
         mark('preparePiece:end');
-        return { scoreMidi: makeKeyboardMidi(), performanceMarks: new Map(), svgs: [], notePositions: [] };
+        return {
+          scoreMidi: makeKeyboardMidi(),
+          performanceMarks: new Map(),
+          svgs: [],
+          notePositions: [],
+        };
       };
       mockState.performForListeningImpl = async () => {
         mark('performForListening:start');

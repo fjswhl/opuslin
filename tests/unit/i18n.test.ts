@@ -264,9 +264,7 @@ describe('i18n domain-split Route A architecture contracts', () => {
         expect(freshCatalog.formatMessage(locale, '体裁：夜曲')).toBe(
           virtualLocaleDicts[locale]['体裁：夜曲'],
         );
-        expect(freshCatalog.formatMessage(locale, '夜曲')).toBe(
-          virtualLocaleDicts[locale]['夜曲'],
-        );
+        expect(freshCatalog.formatMessage(locale, '夜曲')).toBe(virtualLocaleDicts[locale]['夜曲']);
       }
     } finally {
       freshI18n.setLocale('zh-CN');

@@ -2,9 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SimpleNote } from '@/engine/arpeggio';
 
 // Controllable module mocks for download, keyBank, playbackContext, and offline synth deps
-const downloadBytesMock = vi.fn<
-  (url: string, onProgress?: (loaded: number, total: number) => void) => Promise<Uint8Array<ArrayBuffer>>
->();
+const downloadBytesMock =
+  vi.fn<
+    (
+      url: string,
+      onProgress?: (loaded: number, total: number) => void,
+    ) => Promise<Uint8Array<ArrayBuffer>>
+  >();
 const loadKeyBankMock = vi.fn();
 const playbackContextMock = vi.fn();
 const startOfflineRenderMock = vi.fn();
@@ -12,8 +16,7 @@ const basicMidiFromArrayBufferMock = vi.fn((_ab: ArrayBuffer) => ({ mockMidi: tr
 
 vi.mock('@/engine/download', () => ({
   downloadBytes: (...args: Parameters<typeof downloadBytesMock>) => downloadBytesMock(...args),
-  assetLoadMessage: (_name: unknown, loaded: number, total: number) =>
-    `loading ${loaded}/${total}`,
+  assetLoadMessage: (_name: unknown, loaded: number, total: number) => `loading ${loaded}/${total}`,
 }));
 
 vi.mock('@/engine/keyBank', () => ({
@@ -197,9 +200,7 @@ class ControllableMockWorker {
       queueMicrotask(() => this.emit({ type: 'ready' }));
     }
     if (msg.type === 'loadBank' && ControllableMockWorker.autoBankReady) {
-      queueMicrotask(() =>
-        this.emit({ type: 'bankReady', reqId: msg.reqId, id: msg.id }),
-      );
+      queueMicrotask(() => this.emit({ type: 'bankReady', reqId: msg.reqId, id: msg.id }));
     }
   });
 
@@ -424,9 +425,7 @@ describe('StudioGrandPianoPlayer startup optimization (parallel worker, zero-cop
   it('reconstructs SoundFont bytes on demand in renderOfflineAudio for built-in presets and custom files', async () => {
     const builtInBytes1 = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4]);
     const builtInBytes2 = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4]);
-    downloadBytesMock
-      .mockResolvedValueOnce(builtInBytes1)
-      .mockResolvedValueOnce(builtInBytes2);
+    downloadBytesMock.mockResolvedValueOnce(builtInBytes1).mockResolvedValueOnce(builtInBytes2);
 
     const player = new StudioGrandPianoPlayer();
     await player.loadPreset('abbey_steinway_d');
@@ -466,9 +465,7 @@ describe('StudioGrandPianoPlayer startup optimization (parallel worker, zero-cop
   it('guards stale loadGeneration races and recovers cleanly from ensureSynthWorker failures', async () => {
     const dl1 = deferred<Uint8Array<ArrayBuffer>>();
     const dl2 = deferred<Uint8Array<ArrayBuffer>>();
-    downloadBytesMock
-      .mockReturnValueOnce(dl1.promise)
-      .mockReturnValueOnce(dl2.promise);
+    downloadBytesMock.mockReturnValueOnce(dl1.promise).mockReturnValueOnce(dl2.promise);
 
     const player = new StudioGrandPianoPlayer();
     const p1 = player.loadPreset('abbey_steinway_d');
@@ -485,9 +482,7 @@ describe('StudioGrandPianoPlayer startup optimization (parallel worker, zero-cop
     expect(player.activePresetId).toBe('fazioli_f308');
     expect(internal.workerBankId).toBe('fazioli_f308');
     const worker = ControllableMockWorker.instances[0];
-    const loadBankIds = worker.posted
-      .filter((p) => p.msg.type === 'loadBank')
-      .map((p) => p.msg.id);
+    const loadBankIds = worker.posted.filter((p) => p.msg.type === 'loadBank').map((p) => p.msg.id);
     expect(loadBankIds).toEqual(['fazioli_f308']);
 
     // Worker spawn failure clears workerInitPromise and rolls back state so retry succeeds
@@ -566,7 +561,7 @@ describe('pianoSynthWorker deferred prewarm & play preemption', () => {
       },
       SpessaSynthProcessor: class {
         constructor() {
-          return fakeSynth;
+          Object.assign(this, fakeSynth);
         }
       },
     }));

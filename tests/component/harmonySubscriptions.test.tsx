@@ -55,7 +55,12 @@ vi.mock('@/components/music/PlaybackKeyboard', async (importOriginal) => {
 });
 
 import { FollowScorePanel } from '@/components/FollowScorePanel';
-import { HarmonyLabels, HarmonyReadout, useHarmony, useHarmonyLayout } from '@/components/HarmonyAnalysis';
+import {
+  HarmonyLabels,
+  HarmonyReadout,
+  useHarmony,
+  useHarmonyLayout,
+} from '@/components/HarmonyAnalysis';
 import { SheetMusicPanel } from '@/components/SheetMusicPanel';
 import { StudioPanel } from '@/components/StudioPanel';
 import { PlaybackKeyboard } from '@/components/music/PlaybackKeyboard';
@@ -153,6 +158,72 @@ function setupStudioState(midi: Midi, writtenChords: WrittenChord[], pages: stri
   });
 }
 
+interface HarmonyHarnessProps {
+  score: ReturnType<typeof createTwoRowScore>['score'];
+  midi: Midi;
+  strikes: Array<{ p: number; s: number; d: number; v: number }>;
+  counts: { host: number; readout: number; row0: number; row1: number };
+}
+
+function HarmonyHarness({ score, midi, strikes, counts }: HarmonyHarnessProps) {
+  counts.host++;
+  const harmony = useHarmony(true);
+  const labels = useHarmonyLayout(score, harmony);
+  return (
+    <TooltipProvider>
+      <FollowScorePanel harmony={harmony} degrees={false} />
+      <SheetMusicPanel harmony={harmony} degrees={false} />
+      <PlaybackKeyboard midi={midi} notes={strikes} />
+      <Profiler
+        id="HarmonyReadout"
+        onRender={() => {
+          counts.readout++;
+        }}
+      >
+        <HarmonyReadout harmony={harmony} degrees={false} />
+      </Profiler>
+      <svg aria-hidden="true">
+        <Profiler
+          id="Row0"
+          onRender={() => {
+            counts.row0++;
+          }}
+        >
+          <HarmonyLabels labels={labels[0]} y={8} harmony={harmony} degrees={false} />
+        </Profiler>
+        <Profiler
+          id="Row1"
+          onRender={() => {
+            counts.row1++;
+          }}
+        >
+          <HarmonyLabels labels={labels[1]} y={43} harmony={harmony} degrees={false} />
+        </Profiler>
+      </svg>
+    </TooltipProvider>
+  );
+}
+
+function HarmonyToggleHarness({
+  enabled,
+  score,
+}: {
+  enabled: boolean;
+  score: ReturnType<typeof createTwoRowScore>['score'];
+}) {
+  const harmony = useHarmony(enabled);
+  const labels = useHarmonyLayout(score, harmony);
+  return (
+    <>
+      <HarmonyReadout harmony={harmony} degrees={false} />
+      <svg aria-hidden="true">
+        <HarmonyLabels labels={labels[0]} y={8} harmony={harmony} degrees={false} />
+        <HarmonyLabels labels={labels[1]} y={43} harmony={harmony} degrees={false} />
+      </svg>
+    </>
+  );
+}
+
 describe('Leaf harmony subscriptions', () => {
   let mockTime = 0;
   let clockListeners = new Set<() => void>();
@@ -222,7 +293,9 @@ describe('Leaf harmony subscriptions', () => {
     // Wait for async harmony analyzer and sheet pages to finish loading
     await waitFor(() => {
       expect(container.querySelector('[data-current-chord="C"]')).toBeInTheDocument();
-      expect(container.querySelector('.harmony-labels g.current[data-symbol="C"]')).toBeInTheDocument();
+      expect(
+        container.querySelector('.harmony-labels g.current[data-symbol="C"]'),
+      ).toBeInTheDocument();
     });
 
     // Reset render counters after initial load settles
@@ -236,8 +309,12 @@ describe('Leaf harmony subscriptions', () => {
     });
 
     expect(container.querySelector('[data-current-chord="G"]')).toBeInTheDocument();
-    expect(container.querySelector('.harmony-labels g.current[data-symbol="G"]')).toBeInTheDocument();
-    expect(container.querySelector('.harmony-labels g.current[data-symbol="C"]')).not.toBeInTheDocument();
+    expect(
+      container.querySelector('.harmony-labels g.current[data-symbol="G"]'),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('.harmony-labels g.current[data-symbol="C"]'),
+    ).not.toBeInTheDocument();
     expect(renderCounts.StudioPanel).toBe(0);
     expect(renderCounts.FollowScorePanel).toBe(0);
     expect(renderCounts.PlaybackKeyboard).toBe(0);
@@ -277,35 +354,15 @@ describe('Leaf harmony subscriptions', () => {
       v: n.velocity,
     }));
 
-    function Harness() {
-      counts.host++;
-      const harmony = useHarmony(true);
-      const labels = useHarmonyLayout(score, harmony);
-      return (
-        <TooltipProvider>
-          <FollowScorePanel harmony={harmony} degrees={false} />
-          <SheetMusicPanel harmony={harmony} degrees={false} />
-          <PlaybackKeyboard midi={midi} notes={strikes} />
-          <Profiler id="HarmonyReadout" onRender={() => { counts.readout++; }}>
-            <HarmonyReadout harmony={harmony} degrees={false} />
-          </Profiler>
-          <svg>
-            <Profiler id="Row0" onRender={() => { counts.row0++; }}>
-              <HarmonyLabels labels={labels[0]} y={8} harmony={harmony} degrees={false} />
-            </Profiler>
-            <Profiler id="Row1" onRender={() => { counts.row1++; }}>
-              <HarmonyLabels labels={labels[1]} y={43} harmony={harmony} degrees={false} />
-            </Profiler>
-          </svg>
-        </TooltipProvider>
-      );
-    }
-
-    const { container } = render(<Harness />);
+    const { container } = render(
+      <HarmonyHarness score={score} midi={midi} strikes={strikes} counts={counts} />,
+    );
 
     await waitFor(() => {
       expect(container.querySelector('[data-current-chord="C"]')).toBeInTheDocument();
-      expect(container.querySelectorAll('.harmony-labels g.current[data-symbol="C"]').length).toBeGreaterThanOrEqual(2);
+      expect(
+        container.querySelectorAll('.harmony-labels g.current[data-symbol="C"]').length,
+      ).toBeGreaterThanOrEqual(2);
     });
 
     // Reset all counters after initial mount and async layout load
@@ -377,21 +434,9 @@ describe('Leaf harmony subscriptions', () => {
     const setTimeoutSpy = vi.spyOn(window, 'setTimeout');
     const clearTimeoutSpy = vi.spyOn(window, 'clearTimeout');
 
-    function ToggleHarness({ enabled }: { enabled: boolean }) {
-      const harmony = useHarmony(enabled);
-      const labels = useHarmonyLayout(score, harmony);
-      return (
-        <>
-          <HarmonyReadout harmony={harmony} degrees={false} />
-          <svg>
-            <HarmonyLabels labels={labels[0]} y={8} harmony={harmony} degrees={false} />
-            <HarmonyLabels labels={labels[1]} y={43} harmony={harmony} degrees={false} />
-          </svg>
-        </>
-      );
-    }
-
-    const { rerender, unmount, container } = render(<ToggleHarness enabled={true} />);
+    const { rerender, unmount, container } = render(
+      <HarmonyToggleHarness enabled={true} score={score} />,
+    );
 
     await waitFor(() => {
       expect(container.querySelector('[data-current-chord="C"]')).toBeInTheDocument();
@@ -410,11 +455,11 @@ describe('Leaf harmony subscriptions', () => {
     expect(setTimeoutSpy).not.toHaveBeenCalled();
 
     // Disabling harmony immediately unsubscribes from pianoPlayer.subscribeClock
-    rerender(<ToggleHarness enabled={false} />);
+    rerender(<HarmonyToggleHarness enabled={false} score={score} />);
     expect(clockListeners.size).toBe(0);
 
     // Re-enabling harmony re-subscribes with a single listener
-    rerender(<ToggleHarness enabled={true} />);
+    rerender(<HarmonyToggleHarness enabled={true} score={score} />);
     await waitFor(() => {
       expect(clockListeners.size).toBe(1);
     });

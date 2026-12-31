@@ -18,13 +18,55 @@ import { lilyEditions } from './lily-editions.mjs';
 globalThis.DOMParser = DOMParser;
 
 const GOLDEN_SCORES = [
-  { id: 'chopin_op9_2', label: 'Chopin Nocturne Op.9 No.2', era: 'romantic', expectPedal: [40, 99], expectRhLh: [8, 36] },
-  { id: 'clair_de_lune', label: 'Debussy Clair de lune', era: 'impressionist', expectPedal: [45, 99], expectRhLh: [4, 34] },
-  { id: 'mozart_sonata_k545_1', label: 'Mozart Sonata K.545 (1st)', era: 'classical', expectPedal: [0, 48], expectRhLh: [4, 34] },
-  { id: 'bach_wtc1_prelude1', label: 'Bach WTC1 Prelude No.1', era: 'baroque', expectPedal: [0, 65], expectRhLh: [-5, 28] },
-  { id: 'beethoven_pathetique_2', label: 'Beethoven Pathetique (2nd)', era: 'classical', expectPedal: [30, 98], expectRhLh: [6, 36] },
-  { id: 'ks_chopin_etude_op25_no1', label: 'Chopin Etude Op.25 No.1', era: 'romantic', expectPedal: [55, 100], expectRhLh: [4, 36] },
-  { id: 'satie_gymnopedie_1', label: 'Satie Gymnopedie No.1', era: 'impressionist', expectPedal: [45, 100], expectRhLh: [4, 36] },
+  {
+    id: 'chopin_op9_2',
+    label: 'Chopin Nocturne Op.9 No.2',
+    era: 'romantic',
+    expectPedal: [40, 99],
+    expectRhLh: [8, 36],
+  },
+  {
+    id: 'clair_de_lune',
+    label: 'Debussy Clair de lune',
+    era: 'impressionist',
+    expectPedal: [45, 99],
+    expectRhLh: [4, 34],
+  },
+  {
+    id: 'mozart_sonata_k545_1',
+    label: 'Mozart Sonata K.545 (1st)',
+    era: 'classical',
+    expectPedal: [0, 48],
+    expectRhLh: [4, 34],
+  },
+  {
+    id: 'bach_wtc1_prelude1',
+    label: 'Bach WTC1 Prelude No.1',
+    era: 'baroque',
+    expectPedal: [0, 65],
+    expectRhLh: [-5, 28],
+  },
+  {
+    id: 'beethoven_pathetique_2',
+    label: 'Beethoven Pathetique (2nd)',
+    era: 'classical',
+    expectPedal: [30, 98],
+    expectRhLh: [6, 36],
+  },
+  {
+    id: 'ks_chopin_etude_op25_no1',
+    label: 'Chopin Etude Op.25 No.1',
+    era: 'romantic',
+    expectPedal: [55, 100],
+    expectRhLh: [4, 36],
+  },
+  {
+    id: 'satie_gymnopedie_1',
+    label: 'Satie Gymnopedie No.1',
+    era: 'impressionist',
+    expectPedal: [45, 100],
+    expectRhLh: [4, 36],
+  },
 ];
 
 const { values: cli } = parseArgs({
@@ -67,7 +109,8 @@ function analyzePerformance(score, perf, ornamented, sustained) {
   // Map scoreIndex -> sustained note (first occurrence if expanded by ornament)
   const sustByScoreIdx = new Map();
   for (const n of sustained) {
-    if (n.scoreIndex !== undefined && !sustByScoreIdx.has(n.scoreIndex)) sustByScoreIdx.set(n.scoreIndex, n);
+    if (n.scoreIndex !== undefined && !sustByScoreIdx.has(n.scoreIndex))
+      sustByScoreIdx.set(n.scoreIndex, n);
   }
 
   for (let i = 0; i < notes.length; i++) {
@@ -125,7 +168,10 @@ function analyzePerformance(score, perf, ornamented, sustained) {
 
   // Pedal duty cycle (CC64 >= 64)
   const cc64 = perf.pedals.filter((c) => c.number === 64).sort((a, b) => a.time - b.time);
-  const totalDur = Math.max(1, sustained.reduce((m, n) => Math.max(m, n.s + n.d), 0));
+  const totalDur = Math.max(
+    1,
+    sustained.reduce((m, n) => Math.max(m, n.s + n.d), 0),
+  );
   let pedalSec = 0;
   let downAt = null;
   for (const c of cc64) {
@@ -143,7 +189,9 @@ function analyzePerformance(score, perf, ornamented, sustained) {
     performed: ornamented.length,
     durationSec: Number(totalDur.toFixed(1)),
     rhLhGap: Number((median(rhVels) - median(lhVels)).toFixed(1)),
-    disconnectPct: continuousLongTotal ? Number(((100 * continuousLongBroken) / continuousLongTotal).toFixed(1)) : 0,
+    disconnectPct: continuousLongTotal
+      ? Number(((100 * continuousLongBroken) / continuousLongTotal).toFixed(1))
+      : 0,
     graceBlurPct: graceTotal ? Number(((100 * graceBlur) / graceTotal).toFixed(1)) : 0,
     pedalDutyPct: Number(((100 * pedalSec) / totalDur).toFixed(1)),
     melodyVelJumpP95: Number(percentile(velJumps, 0.95).toFixed(1)),
@@ -153,7 +201,9 @@ function analyzePerformance(score, perf, ornamented, sustained) {
 
 async function measureSoundBankCliffs(smoothFn) {
   const buf = await readFile('public/soundfonts/abbey_steinway_d_v3.sf3');
-  const bank = SoundBankLoader.fromArrayBuffer(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  const bank = SoundBankLoader.fromArrayBuffer(
+    buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+  );
   if (smoothFn) smoothFn(bank);
   const rate = 44100;
   const vels = [54, 58, 59, 64, 68, 69, 76, 85, 86, 92, 93, 100, 101, 108];
@@ -234,7 +284,10 @@ try {
   const { withSustain } = await engine('performance/playback');
 
   const readPack = (a, r) => unpackAsset(a, r, undefined, localPart);
-  const [run] = await Promise.all([loadGraphs(defaultModel, 'WASM', () => {}, readPack), ensureOrnamentNetV6(readPack)]);
+  const [run] = await Promise.all([
+    loadGraphs(defaultModel, 'WASM', () => {}, readPack),
+    ensureOrnamentNetV6(readPack),
+  ]);
 
   const playback = 'src/assets/score-playback';
   const signs = JSON.parse(await readFile(playback + '/ornaments.json', 'utf8'));
@@ -250,8 +303,18 @@ try {
     const expression = JSON.parse(await readFile(`${playback}/${item.id}.expression.json`, 'utf8'));
     const composer = source.match(/composer\s*=\s*"([^"]+)"/)?.[1] ?? '';
     const ornaments = readLilyOrnaments(midi, signs[item.id] ?? '', composer);
-    const score = modelScore(midi, composer, lilyExpression(midi, source, expression), ornaments, rolls[item.id] ?? []);
-    const perf = await predict({ model: defaultModel, score, seed: listeningSeed, styleId: 0 }, run, () => {});
+    const score = modelScore(
+      midi,
+      composer,
+      lilyExpression(midi, source, expression),
+      ornaments,
+      rolls[item.id] ?? [],
+    );
+    const perf = await predict(
+      { model: defaultModel, score, seed: listeningSeed, styleId: 0 },
+      run,
+      () => {},
+    );
     perf.pedals = applyWrittenPedals(score, perf);
     const held = holdWrittenNotes(midi, perf.notes).map((n, scoreIndex) => ({ ...n, scoreIndex }));
     const ornamented = playOrnaments(held, ornaments, listeningSeed, 0, undefined, 0);
@@ -262,12 +325,21 @@ try {
     if (metrics.disconnectPct > maxDisc) warnings.push(`disconnect=${metrics.disconnectPct}%`);
     if (metrics.graceBlurPct > 15) warnings.push(`graceBlur=${metrics.graceBlurPct}%`);
     if (metrics.pedalDutyPct < item.expectPedal[0] || metrics.pedalDutyPct > item.expectPedal[1]) {
-      warnings.push(`pedal=${metrics.pedalDutyPct}% (expect ${item.expectPedal[0]}..${item.expectPedal[1]}%)`);
+      warnings.push(
+        `pedal=${metrics.pedalDutyPct}% (expect ${item.expectPedal[0]}..${item.expectPedal[1]}%)`,
+      );
     }
     if (metrics.rhLhGap < item.expectRhLh[0] || metrics.rhLhGap > item.expectRhLh[1]) {
-      warnings.push(`rhLh=${metrics.rhLhGap} (expect ${item.expectRhLh[0]}..${item.expectRhLh[1]})`);
+      warnings.push(
+        `rhLh=${metrics.rhLhGap} (expect ${item.expectRhLh[0]}..${item.expectRhLh[1]})`,
+      );
     }
-    report.push({ id: item.id, label: item.label, ...metrics, status: warnings.length ? 'WARN: ' + warnings.join('; ') : 'PASS' });
+    report.push({
+      id: item.id,
+      label: item.label,
+      ...metrics,
+      status: warnings.length ? 'WARN: ' + warnings.join('; ') : 'PASS',
+    });
   }
 
   let acoustic = null;

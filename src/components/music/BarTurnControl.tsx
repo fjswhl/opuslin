@@ -56,7 +56,9 @@ export const BarTurnControl = memo(function BarTurnControl({
         if (barTextRef.current) barTextRef.current.textContent = String(next + 1);
         const atStart = next <= 0;
         const atEnd = next >= count - 1;
-        setEdges((prev) => (prev.atStart === atStart && prev.atEnd === atEnd ? prev : { atStart, atEnd }));
+        setEdges((prev) =>
+          prev.atStart === atStart && prev.atEnd === atEnd ? prev : { atStart, atEnd },
+        );
       }
       if (!playing) return;
       const nextBar = bars[next + 1];
@@ -99,7 +101,9 @@ export const BarTurnControl = memo(function BarTurnControl({
     if (barTextRef.current) barTextRef.current.textContent = String(target + 1);
     const atStart = target <= 0;
     const atEnd = target >= count - 1;
-    setEdges((prev) => (prev.atStart === atStart && prev.atEnd === atEnd ? prev : { atStart, atEnd }));
+    setEdges((prev) =>
+      prev.atStart === atStart && prev.atEnd === atEnd ? prev : { atStart, atEnd },
+    );
   }
 
   function startEditing() {
@@ -124,7 +128,9 @@ export const BarTurnControl = memo(function BarTurnControl({
           onSeek(bar.start);
           const atStart = targetIndex <= 0;
           const atEnd = targetIndex >= count - 1;
-          setEdges((prev) => (prev.atStart === atStart && prev.atEnd === atEnd ? prev : { atStart, atEnd }));
+          setEdges((prev) =>
+            prev.atStart === atStart && prev.atEnd === atEnd ? prev : { atStart, atEnd },
+          );
         }
       }
     }

@@ -109,9 +109,7 @@ describe('SoundFields recovery, preset metadata, progress bar, and hall rollback
 
   it('displays sizeLabel and cached tag, inline retry + lightweight fallback, and passes a11y', async () => {
     const user = userEvent.setup();
-    const { container } = render(
-      <SoundFields pianoStatus="音色加载失败，请重试" compact />,
-    );
+    const { container } = render(<SoundFields pianoStatus="音色加载失败，请重试" compact />);
 
     await waitFor(() => {
       const trigger = document.getElementById('timbreSelect');
@@ -169,7 +167,9 @@ describe('SoundFields recovery, preset metadata, progress bar, and hall rollback
       />,
     );
 
-    expect(screen.getByRole('alert')).toHaveTextContent('无法加载「FinalEncore G275 大三角」，已回退到「Abbey 施坦威 D」');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '无法加载「FinalEncore G275 大三角」，已回退到「Abbey 施坦威 D」',
+    );
     const retryBtn = screen.getByRole('button', { name: '重试' });
     await user.click(retryBtn);
     expect(retryTimbreMock).toHaveBeenCalledTimes(1);

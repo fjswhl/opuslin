@@ -25,21 +25,35 @@ import { useScoreStore } from '@/store/useScoreStore';
 function installBrowserEnv() {
   const map = new Map<string, string>();
   const storage: Storage = {
-    get length() { return map.size; },
-    clear() { map.clear(); },
-    getItem(k: string) { return map.has(k) ? map.get(k)! : null; },
-    key(i: number) { return [...map.keys()][i] ?? null; },
-    removeItem(k: string) { map.delete(k); },
-    setItem(k: string, v: string) { map.set(k, v); },
+    get length() {
+      return map.size;
+    },
+    clear() {
+      map.clear();
+    },
+    getItem(k: string) {
+      return map.has(k) ? map.get(k)! : null;
+    },
+    key(i: number) {
+      return [...map.keys()][i] ?? null;
+    },
+    removeItem(k: string) {
+      map.delete(k);
+    },
+    setItem(k: string, v: string) {
+      map.set(k, v);
+    },
   };
   const actionHandlers = new Map<MediaSessionAction, MediaSessionActionHandler | null>();
   const positionCalls: Array<MediaPositionState | undefined> = [];
   const fakeMediaSession = {
     metadata: null as MediaMetadata | null,
     playbackState: 'none' as MediaSessionPlaybackState,
-    setActionHandler: vi.fn((action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
-      actionHandlers.set(action, handler);
-    }),
+    setActionHandler: vi.fn(
+      (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+        actionHandlers.set(action, handler);
+      },
+    ),
     setPositionState: vi.fn((state?: MediaPositionState) => {
       positionCalls.push(state);
     }),
@@ -57,7 +71,13 @@ function installBrowserEnv() {
     }
   }
   vi.stubGlobal('localStorage', storage);
-  vi.stubGlobal('location', { origin: 'https://opuslin.uk', href: 'https://opuslin.uk/', pathname: '/', search: '', hash: '' });
+  vi.stubGlobal('location', {
+    origin: 'https://opuslin.uk',
+    href: 'https://opuslin.uk/',
+    pathname: '/',
+    search: '',
+    hash: '',
+  });
   vi.stubGlobal('navigator', { mediaSession: fakeMediaSession, onLine: true });
   vi.stubGlobal('MediaMetadata', FakeMediaMetadata);
   return { map, fakeMediaSession, actionHandlers, positionCalls };
@@ -79,8 +99,12 @@ class MockHtmlAudio implements CachedAudioElementLike {
   dataset: DOMStringMap = {} as DOMStringMap;
   private listeners = new Map<string, Set<EventListener>>();
 
-  hasAttribute(name: string): boolean { return name === 'src' ? Boolean(this.src) : false; }
-  removeAttribute(name: string): void { if (name === 'src') this.src = ''; }
+  hasAttribute(name: string): boolean {
+    return name === 'src' ? Boolean(this.src) : false;
+  }
+  removeAttribute(name: string): void {
+    if (name === 'src') this.src = '';
+  }
   load(): void {}
   play(): Promise<void> {
     this.paused = false;
@@ -96,7 +120,10 @@ class MockHtmlAudio implements CachedAudioElementLike {
   }
   addEventListener(type: string, listener: EventListener): void {
     let set = this.listeners.get(type);
-    if (!set) { set = new Set(); this.listeners.set(type, set); }
+    if (!set) {
+      set = new Set();
+      this.listeners.set(type, set);
+    }
     set.add(listener);
   }
   removeEventListener(type: string, listener: EventListener): void {
@@ -115,9 +142,15 @@ function createMockLiveAdapter() {
   const clockListeners = new Set<() => void>();
   const play = vi.fn<(fromSec?: number) => void | Promise<void>>();
   const pause = vi.fn<() => void>();
-  const stop = vi.fn<(resetZero?: boolean) => void>((resetZero) => { if (resetZero) time = 0; });
-  const seek = vi.fn<(sec: number) => void>((sec) => { time = sec; });
-  const retryTimbre = vi.fn<() => Promise<void>>(async () => { ready = true; });
+  const stop = vi.fn<(resetZero?: boolean) => void>((resetZero) => {
+    if (resetZero) time = 0;
+  });
+  const seek = vi.fn<(sec: number) => void>((sec) => {
+    time = sec;
+  });
+  const retryTimbre = vi.fn<() => Promise<void>>(async () => {
+    ready = true;
+  });
   const loadAndPlayPiece = vi.fn<LivePlaybackAdapter['loadAndPlayPiece']>(async () => {});
   const cancelPendingLoad = vi.fn<() => void>();
   const adapter: LivePlaybackAdapter & {
@@ -146,7 +179,9 @@ function createMockLiveAdapter() {
     retryTimbre,
     loadAndPlayPiece,
     cancelPendingLoad,
-    setTime: (t: number) => { time = t; },
+    setTime: (t: number) => {
+      time = t;
+    },
   };
   return adapter;
 }
@@ -210,7 +245,9 @@ describe('usePlaybackStore unified cache & live playback', () => {
     // Verify OS MediaSession metadata & single-piece action handlers (no prev/next)
     expect(env.fakeMediaSession.metadata?.title).toBe('降 E 大调夜曲');
     expect(env.fakeMediaSession.metadata?.artist).toBe('肖邦');
-    expect(env.fakeMediaSession.metadata?.artwork?.[0]?.src).toBe('https://opuslin.uk/social/chopin_op9_2.jpg');
+    expect(env.fakeMediaSession.metadata?.artwork?.[0]?.src).toBe(
+      'https://opuslin.uk/social/chopin_op9_2.jpg',
+    );
     expect(env.actionHandlers.get('play')).toBeTypeOf('function');
     expect(env.actionHandlers.get('pause')).toBeTypeOf('function');
     expect(env.actionHandlers.get('previoustrack')).toBeNull();
@@ -232,7 +269,9 @@ describe('usePlaybackStore unified cache & live playback', () => {
     expect(ms.transport).toBe('webaudio');
     expect(ms.playbackState).toBe('playing');
     expect(env.fakeMediaSession.metadata?.title).toBe('降 B 小调夜曲');
-    expect(env.fakeMediaSession.metadata?.artwork?.[0]?.src).toBe('https://opuslin.uk/icons/opuslin-192.png');
+    expect(env.fakeMediaSession.metadata?.artwork?.[0]?.src).toBe(
+      'https://opuslin.uk/icons/opuslin-192.png',
+    );
 
     await Promise.resolve();
     expect(live.loadAndPlayPiece).toHaveBeenCalledWith(
@@ -242,10 +281,7 @@ describe('usePlaybackStore unified cache & live playback', () => {
   });
 
   it('bypasses cache for featured pieces when persisted audioPrefs diverge from defaults', async () => {
-    localStorage.setItem(
-      AUDIO_PREFS_KEY,
-      JSON.stringify({ activeTimbreId: 'fazioli_f308' }),
-    );
+    localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify({ activeTimbreId: 'fazioli_f308' }));
 
     usePlaybackStore.getState().playPiece('clair_de_lune');
 

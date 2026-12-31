@@ -8,7 +8,11 @@ import type {
   PlaylistSummary as CuratedPlaylistSummary,
   PlaylistTrack as CuratedPlaylistTrack,
 } from '../../../catalog/playlistTypes';
-import { buildOrderedPlaylist, buildShuffledPlaylist, type PlaylistCandidate } from '../../engine/playlist';
+import {
+  buildOrderedPlaylist,
+  buildShuffledPlaylist,
+  type PlaylistCandidate,
+} from '../../engine/playlist';
 import { composerName } from '../../engine/presets';
 import { isChineseLocale, t, type Locale, type MessageKey } from '../../i18n';
 import { playlistHref } from '../../navigation';
@@ -62,11 +66,15 @@ export function localizePlaylistText(
 
 export function localizePlaylistTrack(track: CuratedPlaylistTrack, locale: Locale) {
   const chinese = isChineseLocale(locale);
-  const title = chinese ? localizeCatalogText(track.titleZh, locale) : track.titleEn || track.titleZh;
+  const title = chinese
+    ? localizeCatalogText(track.titleZh, locale)
+    : track.titleEn || track.titleZh;
   const secondaryTitle = chinese && track.titleEn && track.titleEn !== title ? track.titleEn : '';
   const subtitle = chinese
-    ? (track.subtitleZh ? localizeCatalogText(track.subtitleZh, locale) : '')
-    : (track.subtitleEn || track.subtitleZh || '');
+    ? track.subtitleZh
+      ? localizeCatalogText(track.subtitleZh, locale)
+      : ''
+    : track.subtitleEn || track.subtitleZh || '';
   return {
     title,
     secondaryTitle,

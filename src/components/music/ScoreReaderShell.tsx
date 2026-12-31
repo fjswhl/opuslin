@@ -86,8 +86,12 @@ export function ScoreReaderShell({
           subscribe={subscribe}
         />
         <div className="desk-tools">
-          <div className="seg seg-sm desk-view-switch" role="group" aria-label={t('视图切换')}>
-            <button type="button" aria-pressed={stageView === 'score'} onClick={() => setStageView('score')}>
+          <fieldset className="seg seg-sm desk-view-switch" aria-label={t('视图切换')}>
+            <button
+              type="button"
+              aria-pressed={stageView === 'score'}
+              onClick={() => setStageView('score')}
+            >
               {t('曲谱')}
             </button>
             <button
@@ -114,9 +118,9 @@ export function ScoreReaderShell({
             >
               {t('钢琴')}
             </button>
-          </div>
+          </fieldset>
           {harmony && (stageView === 'score' || stageView === 'split') && (
-            <div className="desk-harmony-tools" role="group" aria-label={t('和声分析')}>
+            <fieldset className="desk-harmony-tools" aria-label={t('和声分析')}>
               <Button
                 type="button"
                 variant="ghost"
@@ -141,7 +145,7 @@ export function ScoreReaderShell({
                   {t('级数')}
                 </Button>
               )}
-            </div>
+            </fieldset>
           )}
           <Button
             className="desk-expand"
@@ -159,7 +163,13 @@ export function ScoreReaderShell({
       <div className="score-stage">
         {stageView === 'waterfall' ? (
           midi && notes ? (
-            <Suspense fallback={<div className="desk-roll-wait" role="status">{t('正在准备钢琴瀑布…')}</div>}>
+            <Suspense
+              fallback={
+                <div className="desk-roll-wait" role="status">
+                  {t('正在准备钢琴瀑布…')}
+                </div>
+              }
+            >
               <PianoRoll
                 midi={midi}
                 notes={notes}
@@ -171,11 +181,21 @@ export function ScoreReaderShell({
               />
             </Suspense>
           ) : (
-            waterfallFallback ?? <div className="desk-roll-wait" role="status">{t('正在准备钢琴瀑布…')}</div>
+            (waterfallFallback ?? (
+              <div className="desk-roll-wait" role="status">
+                {t('正在准备钢琴瀑布…')}
+              </div>
+            ))
           )
         ) : stageView === 'grand' ? (
           midi && notes ? (
-            <Suspense fallback={<div className="desk-roll-wait" role="status">{t('正在准备 3D 施坦威钢琴…')}</div>}>
+            <Suspense
+              fallback={
+                <div className="desk-roll-wait" role="status">
+                  {t('正在准备 3D 施坦威钢琴…')}
+                </div>
+              }
+            >
               <GrandPianoStage
                 midi={midi}
                 notes={notes}
@@ -187,13 +207,23 @@ export function ScoreReaderShell({
               />
             </Suspense>
           ) : (
-            grandFallback ?? <div className="desk-roll-wait" role="status">{t('正在准备 3D 施坦威钢琴…')}</div>
+            (grandFallback ?? (
+              <div className="desk-roll-wait" role="status">
+                {t('正在准备 3D 施坦威钢琴…')}
+              </div>
+            ))
           )
         ) : (
           <>
-            {stageView === 'split' && (
-              midi && notes ? (
-                <Suspense fallback={<div className="desk-roll-wait desk-roll-wait-split" role="status">{t('正在准备钢琴瀑布…')}</div>}>
+            {stageView === 'split' &&
+              (midi && notes ? (
+                <Suspense
+                  fallback={
+                    <div className="desk-roll-wait desk-roll-wait-split" role="status">
+                      {t('正在准备钢琴瀑布…')}
+                    </div>
+                  }
+                >
                   <PianoRoll
                     midi={midi}
                     notes={notes}
@@ -205,23 +235,22 @@ export function ScoreReaderShell({
                   />
                 </Suspense>
               ) : (
-                waterfallFallback ?? <div className="desk-roll-wait desk-roll-wait-split" role="status">{t('正在准备钢琴瀑布…')}</div>
-              )
-            )}
+                (waterfallFallback ?? (
+                  <div className="desk-roll-wait desk-roll-wait-split" role="status">
+                    {t('正在准备钢琴瀑布…')}
+                  </div>
+                ))
+              ))}
             <div className="score-book">
               <div className="score-binding" aria-hidden="true" />
               <div className="score-ribbon" aria-hidden="true" />
               <div className="score-book-heading" aria-hidden="true">
                 <span className="score-book-caption">
                   <span className="score-book-title">{bookTitle}</span>
-                  {bookKey && (
-                    <span className="score-book-key">{bookKey}</span>
-                  )}
+                  {bookKey && <span className="score-book-key">{bookKey}</span>}
                 </span>
               </div>
-              <div>
-                {scorePanel ?? scoreFallback}
-              </div>
+              <div>{scorePanel ?? scoreFallback}</div>
               {harmony?.enabled && scorePanel && (
                 <div className="score-book-harmony-foot">
                   <HarmonyReadout harmony={harmony.data} degrees={harmony.degrees} />

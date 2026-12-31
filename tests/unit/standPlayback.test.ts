@@ -45,9 +45,13 @@ describe('resolvePlaybackPageAction', () => {
       pass: 0,
     }));
     // Group 1 has bars 3 (6..9s) and 4 (9..12s). At t=6.5s (5.5s remaining, 1 bar left): no pre-turn yet.
-    expect(resolvePlaybackPageAction(layoutStart, multiBarTimeline, 2, 6.5)).toEqual({ action: 'none' });
+    expect(resolvePlaybackPageAction(layoutStart, multiBarTimeline, 2, 6.5)).toEqual({
+      action: 'none',
+    });
     // At bar 4, t=10.2s (1.8s remaining <= 2.2s): pre-turn!
-    expect(resolvePlaybackPageAction(layoutStart, multiBarTimeline, 3, 10.2)).toEqual({ action: 'turn_next' });
+    expect(resolvePlaybackPageAction(layoutStart, multiBarTimeline, 3, 10.2)).toEqual({
+      action: 'turn_next',
+    });
   });
 
   it('pre-turns the next half when crossing onto the previewed leading page', () => {
@@ -69,11 +73,17 @@ describe('resolvePlaybackPageAction', () => {
     };
 
     // Still finishing group 1: no turn
-    expect(resolvePlaybackPageAction(layoutPreview, multiBarTimeline, 3, 11.5)).toEqual({ action: 'none' });
+    expect(resolvePlaybackPageAction(layoutPreview, multiBarTimeline, 3, 11.5)).toEqual({
+      action: 'none',
+    });
     // Just crossed onto group 2 (bar 5, t=12.5s, 5.5s left): no turn yet
-    expect(resolvePlaybackPageAction(layoutPreview, multiBarTimeline, 4, 12.5)).toEqual({ action: 'none' });
+    expect(resolvePlaybackPageAction(layoutPreview, multiBarTimeline, 4, 12.5)).toEqual({
+      action: 'none',
+    });
     // Approaching end of group 2 (bar 6, t=16.5s, 1.5s left): pre-turn second to group 3!
-    expect(resolvePlaybackPageAction(layoutPreview, multiBarTimeline, 5, 16.5)).toEqual({ action: 'turn_next' });
+    expect(resolvePlaybackPageAction(layoutPreview, multiBarTimeline, 5, 16.5)).toEqual({
+      action: 'turn_next',
+    });
   });
 
   it('turns pages on spread boundary in full-page mode and jumps on non-adjacent bars', () => {
@@ -91,7 +101,9 @@ describe('resolvePlaybackPageAction', () => {
     // In full-page mode, never pre-turn while still on group 1
     expect(resolvePlaybackPageAction(fullSpread, timeline, 1, 7.5)).toEqual({ action: 'none' });
     // Crossing into group 2 triggers turn_next
-    expect(resolvePlaybackPageAction(fullSpread, timeline, 2, 8.1)).toEqual({ action: 'turn_next' });
+    expect(resolvePlaybackPageAction(fullSpread, timeline, 2, 8.1)).toEqual({
+      action: 'turn_next',
+    });
     // Jumping far ahead (group 5) triggers jump
     expect(resolvePlaybackPageAction(fullSpread, timeline, 5, 20.1)).toEqual({
       action: 'jump',
@@ -133,9 +145,11 @@ describe('StandPlaybackController implementations', () => {
 
     pianoPlayer.ready = false;
     pianoPlayer.isPlaying = false;
-    const switchTimbreSpy = vi.spyOn(useStudioStore.getState(), 'switchTimbre').mockImplementation(async () => {
-      pianoPlayer.ready = true;
-    });
+    const switchTimbreSpy = vi
+      .spyOn(useStudioStore.getState(), 'switchTimbre')
+      .mockImplementation(async () => {
+        pianoPlayer.ready = true;
+      });
     const setTrackSpy = vi.spyOn(pianoPlayer, 'setTrack').mockImplementation(() => {});
     const playSpy = vi.spyOn(pianoPlayer, 'play').mockImplementation(async () => {
       pianoPlayer.isPlaying = true;
@@ -215,11 +229,13 @@ describe('StandPlaybackController implementations', () => {
       pianoPlayer.isPlaying = true;
       useStudioStore.setState({ isPlaying: true });
     });
-    const togglePlaySpy = vi.spyOn(useStudioStore.getState(), 'togglePlay').mockImplementation(() => {
-      const next = !useStudioStore.getState().isPlaying;
-      pianoPlayer.isPlaying = next;
-      useStudioStore.setState({ isPlaying: next });
-    });
+    const togglePlaySpy = vi
+      .spyOn(useStudioStore.getState(), 'togglePlay')
+      .mockImplementation(() => {
+        const next = !useStudioStore.getState().isPlaying;
+        pianoPlayer.isPlaying = next;
+        useStudioStore.setState({ isPlaying: next });
+      });
     const stopSpy = vi.spyOn(pianoPlayer, 'stop');
 
     const controller = createTrackPlaybackController(90);

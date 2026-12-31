@@ -44,53 +44,197 @@ function makeWaltzScore(opts: {
       // Satie Gymnopedie-like sparse 3/4: 1 bass quarter + 1 RH chord quarter + 1 melody half (<= 5 notes/bar, 0 fast subdivs)
       notes.push(
         {
-          p: 45, s: barQ * spb, d: spb, v: 54, quarter: barQ, length: 1,
-          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
-          bpm: barBpm, tempoStart: 0, dynamic: -0.4, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+          p: 45,
+          s: barQ * spb,
+          d: spb,
+          v: 54,
+          quarter: barQ,
+          length: 1,
+          voice: 2,
+          divisions: 480,
+          bar: b,
+          barStart: barQ,
+          numerator: 3,
+          denominator: 4,
+          bpm: barBpm,
+          tempoStart: 0,
+          dynamic: -0.4,
+          dynamicStart: 0,
+          tempoWords,
+          slurBeam: [],
+          notation: [],
         },
         {
-          p: 57, s: (barQ + 1) * spb, d: spb, v: 50, quarter: barQ + 1, length: 1,
-          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
-          bpm: barBpm, tempoStart: 0, dynamic: -0.4, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+          p: 57,
+          s: (barQ + 1) * spb,
+          d: spb,
+          v: 50,
+          quarter: barQ + 1,
+          length: 1,
+          voice: 2,
+          divisions: 480,
+          bar: b,
+          barStart: barQ,
+          numerator: 3,
+          denominator: 4,
+          bpm: barBpm,
+          tempoStart: 0,
+          dynamic: -0.4,
+          dynamicStart: 0,
+          tempoWords,
+          slurBeam: [],
+          notation: [],
         },
         {
-          p: 61, s: (barQ + 1) * spb, d: spb, v: 50, quarter: barQ + 1, length: 1,
-          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
-          bpm: barBpm, tempoStart: 0, dynamic: -0.4, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+          p: 61,
+          s: (barQ + 1) * spb,
+          d: spb,
+          v: 50,
+          quarter: barQ + 1,
+          length: 1,
+          voice: 2,
+          divisions: 480,
+          bar: b,
+          barStart: barQ,
+          numerator: 3,
+          denominator: 4,
+          bpm: barBpm,
+          tempoStart: 0,
+          dynamic: -0.4,
+          dynamicStart: 0,
+          tempoWords,
+          slurBeam: [],
+          notation: [],
         },
         {
-          p: 73 + (b % 4), s: (barQ + 1) * spb, d: 2 * spb, v: 64, quarter: barQ + 1, length: 2,
-          voice: 1, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
-          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+          p: 73 + (b % 4),
+          s: (barQ + 1) * spb,
+          d: 2 * spb,
+          v: 64,
+          quarter: barQ + 1,
+          length: 2,
+          voice: 1,
+          divisions: 480,
+          bar: b,
+          barStart: barQ,
+          numerator: 3,
+          denominator: 4,
+          bpm: barBpm,
+          tempoStart: 0,
+          dynamic: -0.2,
+          dynamicStart: 0,
+          tempoWords,
+          slurBeam: [],
+          notation: [],
         },
       );
     } else {
       // Chopin-like oom-pah-pah 3/4 waltz with flowing eighth-note RH melody (~11 notes/bar)
       notes.push(
         {
-          p: 44, s: barQ * spb, d: spb, v: 64, quarter: barQ, length: 1,
-          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
-          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+          p: 44,
+          s: barQ * spb,
+          d: spb,
+          v: 64,
+          quarter: barQ,
+          length: 1,
+          voice: 2,
+          divisions: 480,
+          bar: b,
+          barStart: barQ,
+          numerator: 3,
+          denominator: 4,
+          bpm: barBpm,
+          tempoStart: 0,
+          dynamic: -0.2,
+          dynamicStart: 0,
+          tempoWords,
+          slurBeam: [],
+          notation: [],
         },
         {
-          p: 56, s: (barQ + 1) * spb, d: spb, v: 54, quarter: barQ + 1, length: 1,
-          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
-          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+          p: 56,
+          s: (barQ + 1) * spb,
+          d: spb,
+          v: 54,
+          quarter: barQ + 1,
+          length: 1,
+          voice: 2,
+          divisions: 480,
+          bar: b,
+          barStart: barQ,
+          numerator: 3,
+          denominator: 4,
+          bpm: barBpm,
+          tempoStart: 0,
+          dynamic: -0.2,
+          dynamicStart: 0,
+          tempoWords,
+          slurBeam: [],
+          notation: [],
         },
         {
-          p: 61, s: (barQ + 1) * spb, d: spb, v: 54, quarter: barQ + 1, length: 1,
-          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
-          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+          p: 61,
+          s: (barQ + 1) * spb,
+          d: spb,
+          v: 54,
+          quarter: barQ + 1,
+          length: 1,
+          voice: 2,
+          divisions: 480,
+          bar: b,
+          barStart: barQ,
+          numerator: 3,
+          denominator: 4,
+          bpm: barBpm,
+          tempoStart: 0,
+          dynamic: -0.2,
+          dynamicStart: 0,
+          tempoWords,
+          slurBeam: [],
+          notation: [],
         },
         {
-          p: 56, s: (barQ + 2) * spb, d: spb, v: 52, quarter: barQ + 2, length: 1,
-          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
-          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+          p: 56,
+          s: (barQ + 2) * spb,
+          d: spb,
+          v: 52,
+          quarter: barQ + 2,
+          length: 1,
+          voice: 2,
+          divisions: 480,
+          bar: b,
+          barStart: barQ,
+          numerator: 3,
+          denominator: 4,
+          bpm: barBpm,
+          tempoStart: 0,
+          dynamic: -0.2,
+          dynamicStart: 0,
+          tempoWords,
+          slurBeam: [],
+          notation: [],
         },
         {
-          p: 61, s: (barQ + 2) * spb, d: spb, v: 52, quarter: barQ + 2, length: 1,
-          voice: 2, divisions: 480, bar: b, barStart: barQ, numerator: 3, denominator: 4,
-          bpm: barBpm, tempoStart: 0, dynamic: -0.2, dynamicStart: 0, tempoWords, slurBeam: [], notation: [],
+          p: 61,
+          s: (barQ + 2) * spb,
+          d: spb,
+          v: 52,
+          quarter: barQ + 2,
+          length: 1,
+          voice: 2,
+          divisions: 480,
+          bar: b,
+          barStart: barQ,
+          numerator: 3,
+          denominator: 4,
+          bpm: barBpm,
+          tempoStart: 0,
+          dynamic: -0.2,
+          dynamicStart: 0,
+          tempoWords,
+          slurBeam: [],
+          notation: [],
         },
       );
       for (let e = 0; e < 6; e++) {
@@ -284,11 +428,15 @@ describe('hasMetronome detection hygiene (LilyPond & MusicXML)', () => {
     };
 
     const mPrinted = makeMidi();
-    lilyExpression(mPrinted, '\\score { \\relative c\' { \\tempo "Andante" 4 = 72 c4 d e f } }', '');
+    lilyExpression(
+      mPrinted,
+      '\\score { \\relative c\' { \\tempo "Andante" 4 = 72 c4 d e f } }',
+      '',
+    );
     expect(metronomeMidi.has(mPrinted)).toBe(true);
 
     const mHide = makeMidi();
-    lilyExpression(mHide, '\\score { \\relative c\' { \\hideTempo \\tempo 4 = 120 c4 d e f } }', '');
+    lilyExpression(mHide, "\\score { \\relative c' { \\hideTempo \\tempo 4 = 120 c4 d e f } }", '');
     expect(metronomeMidi.has(mHide)).toBe(false);
 
     const mHideProp = makeMidi();
@@ -310,18 +458,18 @@ describe('hasMetronome detection hygiene (LilyPond & MusicXML)', () => {
     const mWholes = makeMidi();
     lilyExpression(
       mWholes,
-      '\\score { \\relative c\' { c4 d e f } \\midi { \\context { \\Score tempoWholesPerMinute = #(ly:make-moment 120/4) } } }',
+      "\\score { \\relative c' { c4 d e f } \\midi { \\context { \\Score tempoWholesPerMinute = #(ly:make-moment 120/4) } } }",
       '',
     );
     expect(metronomeMidi.has(mWholes)).toBe(false);
 
     // Hidden LilyPond MetronomeMark overrides (e.g. Träumerei transparent rit hacks, \omit, \hide, stencil = ##f)
     for (const hiddenSnippet of [
-      '\\score { \\relative c\' { \\override Score.MetronomeMark.transparent = ##t \\tempo 4 = 56 c4 d e f } }',
+      "\\score { \\relative c' { \\override Score.MetronomeMark.transparent = ##t \\tempo 4 = 56 c4 d e f } }",
       "\\score { \\relative c' { \\override Score.MetronomeMark #'transparent = ##t \\tempo 4 = 64 c4 d e f } }",
-      '\\score { \\relative c\' { \\omit Score.MetronomeMark \\tempo 4 = 72 c4 d e f } }',
-      '\\score { \\relative c\' { \\hide MetronomeMark \\tempo 4 = 80 c4 d e f } }',
-      '\\score { \\relative c\' { \\override Score.MetronomeMark.stencil = ##f \\tempo 4 = 90 c4 d e f } }',
+      "\\score { \\relative c' { \\omit Score.MetronomeMark \\tempo 4 = 72 c4 d e f } }",
+      "\\score { \\relative c' { \\hide MetronomeMark \\tempo 4 = 80 c4 d e f } }",
+      "\\score { \\relative c' { \\override Score.MetronomeMark.stencil = ##f \\tempo 4 = 90 c4 d e f } }",
     ]) {
       const mHidden = makeMidi();
       lilyExpression(mHidden, hiddenSnippet, '');
@@ -332,7 +480,7 @@ describe('hasMetronome detection hygiene (LilyPond & MusicXML)', () => {
     const mStyledMetro = makeMidi();
     lilyExpression(
       mStyledMetro,
-      '\\score { \\relative c\' { \\override Score.MetronomeMark.font-size = 1 \\tempo 4 = 84 c4 d e f } }',
+      "\\score { \\relative c' { \\override Score.MetronomeMark.font-size = 1 \\tempo 4 = 84 c4 d e f } }",
       '',
     );
     expect(metronomeMidi.has(mStyledMetro)).toBe(true);
@@ -386,8 +534,18 @@ describe('OpuslinTempoCalibrator', () => {
     const sFast = makeWaltzScore({ bpm: 185 });
     const fSlow = extractOpuslinV4Features(sSlow);
     const fFast = extractOpuslinV4Features(sFast);
-    const fpSlow = extractTempoFingerprint(fSlow.features, sSlow.notes.length, fSlow.barFeatures, fSlow.nBars);
-    const fpFast = extractTempoFingerprint(fFast.features, sFast.notes.length, fFast.barFeatures, fFast.nBars);
+    const fpSlow = extractTempoFingerprint(
+      fSlow.features,
+      sSlow.notes.length,
+      fSlow.barFeatures,
+      fSlow.nBars,
+    );
+    const fpFast = extractTempoFingerprint(
+      fFast.features,
+      sFast.notes.length,
+      fFast.barFeatures,
+      fFast.nBars,
+    );
 
     expect(fpSlow.length).toBe(128);
     let maxDiff = 0;
@@ -412,7 +570,9 @@ describe('OpuslinTempoCalibrator', () => {
     // 2. Printed metronome lock -> never touched
     const locked = makeWaltzScore({ bpm: 50, hasMetronome: true });
     const f2 = extractOpuslinV4Features(locked);
-    expect(calibrateConcertTempo(locked, f2.features, f2.barFeatures, f2.nBars).applied).toBe(false);
+    expect(calibrateConcertTempo(locked, f2.features, f2.barFeatures, f2.nBars).applied).toBe(
+      false,
+    );
 
     // 3. Multi-tempo movement -> never touched
     const multi = makeWaltzScore({ bpm: 50, multiTempo: true });
@@ -422,12 +582,16 @@ describe('OpuslinTempoCalibrator', () => {
     // 4. Explicit slow tempo word (Lento/Adagio) -> never sped up
     const slowWord = makeWaltzScore({ bpm: 50, tempoAbs: -0.6 });
     const f4 = extractOpuslinV4Features(slowWord);
-    expect(calibrateConcertTempo(slowWord, f4.features, f4.barFeatures, f4.nBars).applied).toBe(false);
+    expect(calibrateConcertTempo(slowWord, f4.features, f4.barFeatures, f4.nBars).applied).toBe(
+      false,
+    );
 
     // 5. Sparse contemplative slow 3/4 (Gymnopedie texture) -> never sped up
     const sparse = makeWaltzScore({ bpm: 60, sparseSlow: true });
     const f5 = extractOpuslinV4Features(sparse);
-    expect(calibrateConcertTempo(sparse, f5.features, f5.barFeatures, f5.nBars).applied).toBe(false);
+    expect(calibrateConcertTempo(sparse, f5.features, f5.barFeatures, f5.nBars).applied).toBe(
+      false,
+    );
 
     // 6. Brief 2-bar Adagio coda (<10% of notes) does NOT trigger p90/p10 multi-tempo guard
     const withBriefCoda = makeWaltzScore({ bpm: 50, bars: 26 });
@@ -435,7 +599,9 @@ describe('OpuslinTempoCalibrator', () => {
       if (nt.bar >= 24) nt.bpm = 24; // 2/26 bars = 7.7% -> p10 still 50, p90/p10 = 1.0!
     }
     const f6 = extractOpuslinV4Features(withBriefCoda);
-    expect(calibrateConcertTempo(withBriefCoda, f6.features, f6.barFeatures, f6.nBars).applied).toBe(true);
+    expect(
+      calibrateConcertTempo(withBriefCoda, f6.features, f6.barFeatures, f6.nBars).applied,
+    ).toBe(true);
 
     // 7. Subdivision-density anti-half-tempo floor (Op.25/1 sextuplet texture: fp[120] > 0.55 & notesPerBar >= 16)
     //    Never slashes a dense rapid-subdivision etude below 0.80x even if the BPM-blind MLP predicts half-tempo!
@@ -470,7 +636,7 @@ describe('OpuslinTempoCalibrator', () => {
     const denseEtude: ModelScore = { notes: sextupletNotes, pedals: [], composer: '' };
     const f7 = extractOpuslinV4Features(denseEtude);
     const r7 = calibrateConcertTempo(denseEtude, f7.features, f7.barFeatures, f7.nBars);
-    expect(r7.scale).toBeGreaterThanOrEqual(0.80);
+    expect(r7.scale).toBeGreaterThanOrEqual(0.8);
   });
 
   it('asymmetric clampStyledTempoBias preserves full ±0.24 below 130 BPM and bounds fast Prestos cleanly', () => {
@@ -484,7 +650,7 @@ describe('OpuslinTempoCalibrator', () => {
 
     // Score already faster than confident neural prediction (eff=165 > pred=145, sig=0.26): extra upward damping!
     const damped = clampStyledTempoBias(0.14, 0.24, 165, 145, 0.26);
-    expect(damped).toBeLessThan(0.10);
+    expect(damped).toBeLessThan(0.1);
     expect(damped).toBeGreaterThan(0.05);
   });
 });
@@ -500,42 +666,45 @@ describe('NY Steinway Model B Mellow SF3 soundbank', () => {
     expect(PIANO_PRESETS.find((p) => p.id === 'nice_steinway_v38')).toBeUndefined();
   });
 
-  it.skipIf(!existsSync(sfPath))('promotes S&S Mellow Model B to program 0 with even 7-velocity-layer response across D5..G5', async () => {
-    const raw = readFileSync(sfPath);
-    const bank = SoundBankLoader.fromArrayBuffer(Uint8Array.from(raw).buffer);
-    const p0 = bank.presets.find((p) => p.program === 0);
-    expect(p0?.name).toContain('Mellow');
+  it.skipIf(!existsSync(sfPath))(
+    'promotes S&S Mellow Model B to program 0 with even 7-velocity-layer response across D5..G5',
+    async () => {
+      const raw = readFileSync(sfPath);
+      const bank = SoundBankLoader.fromArrayBuffer(Uint8Array.from(raw).buffer);
+      const p0 = bank.presets.find((p) => p.program === 0);
+      expect(p0?.name).toContain('Mellow');
 
-    const measureLevel = async (pitch: number, vel = 62) => {
-      const rate = 44100;
-      const len = Math.round(rate * 0.15);
-      const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
-      synth.soundBankManager.addSoundBank(bank, 'grand');
-      await synth.ready;
-      synth.controllerChange(0, 91, 0);
-      synth.noteOn(0, pitch, vel);
-      const L = new Float32Array(len);
-      const R = new Float32Array(len);
-      for (let i = 0; i < len; i += 128) synth.process(L, R, i, Math.min(128, len - i));
-      let pk = 0;
-      let energy = 0;
-      for (let i = 0; i < len; i++) {
-        pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
-        energy += L[i] * L[i] + R[i] * R[i];
-      }
-      return {
-        rmsDb: 10 * Math.log10(energy / (2 * len) + 1e-12),
-        peakDb: 20 * Math.log10(pk + 1e-9),
+      const measureLevel = async (pitch: number, vel = 62) => {
+        const rate = 44100;
+        const len = Math.round(rate * 0.15);
+        const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
+        synth.soundBankManager.addSoundBank(bank, 'grand');
+        await synth.ready;
+        synth.controllerChange(0, 91, 0);
+        synth.noteOn(0, pitch, vel);
+        const L = new Float32Array(len);
+        const R = new Float32Array(len);
+        for (let i = 0; i < len; i += 128) synth.process(L, R, i, Math.min(128, len - i));
+        let pk = 0;
+        let energy = 0;
+        for (let i = 0; i < len; i++) {
+          pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+          energy += L[i] * L[i] + R[i] * R[i];
+        }
+        return {
+          rmsDb: 10 * Math.log10(energy / (2 * len) + 1e-12),
+          peakDb: 20 * Math.log10(pk + 1e-9),
+        };
       };
-    };
 
-    const levels = await Promise.all([74, 75, 76, 77, 79].map((p) => measureLevel(p)));
-    const rmsVals = levels.map((m) => m.rmsDb);
-    const peakVals = levels.map((m) => m.peakDb);
-    // v2 is stereo phase-aligned & RMS-leveled (0.83 dB RMS spread vs v1's peak-only leveling)
-    expect(Math.max(...rmsVals) - Math.min(...rmsVals)).toBeLessThan(1.2);
-    expect(Math.max(...peakVals) - Math.min(...peakVals)).toBeLessThan(2.5);
-  });
+      const levels = await Promise.all([74, 75, 76, 77, 79].map((p) => measureLevel(p)));
+      const rmsVals = levels.map((m) => m.rmsDb);
+      const peakVals = levels.map((m) => m.peakDb);
+      // v2 is stereo phase-aligned & RMS-leveled (0.83 dB RMS spread vs v1's peak-only leveling)
+      expect(Math.max(...rmsVals) - Math.min(...rmsVals)).toBeLessThan(1.2);
+      expect(Math.max(...peakVals) - Math.min(...peakVals)).toBeLessThan(2.5);
+    },
+  );
 });
 
 describe('FinalEncore G275 30x8 SF3 soundbank', () => {
@@ -549,37 +718,40 @@ describe('FinalEncore G275 30x8 SF3 soundbank', () => {
     expect(g275?.sizeLabel).toBe('18 MB');
   });
 
-  it.skipIf(!existsSync(sfPath))('ships 30-zone x 8-velocity stereo SF3 with zero runtime smoothing merges and monotonic velocity seams', async () => {
-    const raw = readFileSync(sfPath);
-    const bank = SoundBankLoader.fromArrayBuffer(Uint8Array.from(raw).buffer);
-    const p0 = bank.presets.find((p) => p.program === 0);
-    expect(p0?.name).toContain('G275');
-    expect(bank.samples.length).toBe(480);
-    expect(smoothPianoSoundBank(bank)).toBe(0);
+  it.skipIf(!existsSync(sfPath))(
+    'ships 30-zone x 8-velocity stereo SF3 with zero runtime smoothing merges and monotonic velocity seams',
+    async () => {
+      const raw = readFileSync(sfPath);
+      const bank = SoundBankLoader.fromArrayBuffer(Uint8Array.from(raw).buffer);
+      const p0 = bank.presets.find((p) => p.program === 0);
+      expect(p0?.name).toContain('G275');
+      expect(bank.samples.length).toBe(480);
+      expect(smoothPianoSoundBank(bank)).toBe(0);
 
-    const measureRmsDb = async (pitch: number, vel: number) => {
-      const rate = 44100;
-      const len = Math.round(rate * 0.2);
-      const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
-      synth.soundBankManager.addSoundBank(bank, 'grand');
-      await synth.ready;
-      synth.controllerChange(0, 91, 0);
-      synth.noteOn(0, pitch, vel);
-      const L = new Float32Array(len);
-      const R = new Float32Array(len);
-      for (let i = 0; i < len; i += 128) synth.process(L, R, i, Math.min(128, len - i));
-      let e = 0;
-      for (let i = 0; i < len; i++) e += L[i] * L[i] + R[i] * R[i];
-      return 10 * Math.log10(e / (2 * len) + 1e-12);
-    };
+      const measureRmsDb = async (pitch: number, vel: number) => {
+        const rate = 44100;
+        const len = Math.round(rate * 0.2);
+        const synth = new SpessaSynthProcessor(rate, { eventsEnabled: false });
+        synth.soundBankManager.addSoundBank(bank, 'grand');
+        await synth.ready;
+        synth.controllerChange(0, 91, 0);
+        synth.noteOn(0, pitch, vel);
+        const L = new Float32Array(len);
+        const R = new Float32Array(len);
+        for (let i = 0; i < len; i += 128) synth.process(L, R, i, Math.min(128, len - i));
+        let e = 0;
+        for (let i = 0; i < len; i++) e += L[i] * L[i] + R[i] * R[i];
+        return 10 * Math.log10(e / (2 * len) + 1e-12);
+      };
 
-    const contour = await Promise.all([74, 75, 76, 77, 79].map((p) => measureRmsDb(p, 72)));
-    expect(Math.max(...contour) - Math.min(...contour)).toBeLessThan(2.0);
+      const contour = await Promise.all([74, 75, 76, 77, 79].map((p) => measureRmsDb(p, 72)));
+      expect(Math.max(...contour) - Math.min(...contour)).toBeLessThan(2.0);
 
-    const vels = [16, 30, 46, 62, 78, 94, 109, 124];
-    const ladder = await Promise.all(vels.map((v) => measureRmsDb(60, v)));
-    for (let i = 1; i < ladder.length; i++) {
-      expect(ladder[i]).toBeGreaterThan(ladder[i - 1] + 0.5);
-    }
-  });
+      const vels = [16, 30, 46, 62, 78, 94, 109, 124];
+      const ladder = await Promise.all(vels.map((v) => measureRmsDb(60, v)));
+      for (let i = 1; i < ladder.length; i++) {
+        expect(ladder[i]).toBeGreaterThan(ladder[i - 1] + 0.5);
+      }
+    },
+  );
 });

@@ -194,7 +194,13 @@ describe('StudioGrandPianoPlayer playback speed and pitch preservation', () => {
       dryBus: object;
       activeEngine: 'sf2' | 'preview';
       ready: boolean;
-      preview: Array<{ min: number; max: number; root: number; offset: number; buffer: { duration: number } }>;
+      preview: Array<{
+        min: number;
+        max: number;
+        root: number;
+        offset: number;
+        buffer: { duration: number };
+      }>;
       ensurePreviewChain: () => Promise<typeof fakeCtx>;
     };
     internal.ctx = fakeCtx;
@@ -218,9 +224,15 @@ describe('StudioGrandPianoPlayer playback speed and pitch preservation', () => {
 
     const prevWindow = globalThis.window;
     if (typeof prevWindow === 'undefined') {
-      (globalThis as unknown as { window: Pick<Window, 'setInterval' | 'clearInterval' | 'setTimeout' | 'clearTimeout'> }).window = {
+      (
+        globalThis as unknown as {
+          window: Pick<Window, 'setInterval' | 'clearInterval' | 'setTimeout' | 'clearTimeout'>;
+        }
+      ).window = {
         setInterval: globalThis.setInterval.bind(globalThis) as unknown as Window['setInterval'],
-        clearInterval: globalThis.clearInterval.bind(globalThis) as unknown as Window['clearInterval'],
+        clearInterval: globalThis.clearInterval.bind(
+          globalThis,
+        ) as unknown as Window['clearInterval'],
         setTimeout: globalThis.setTimeout.bind(globalThis) as unknown as Window['setTimeout'],
         clearTimeout: globalThis.clearTimeout.bind(globalThis) as unknown as Window['clearTimeout'],
       };

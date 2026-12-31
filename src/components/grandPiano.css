@@ -11,8 +11,7 @@
     width: 100%;
     min-width: 0;
     border-radius: 10px;
-    background:
-      radial-gradient(ellipse 92% 76% at 52% 38%, #fcf8f0 0%, #f2eadb 58%, #e4d8c3 100%);
+    background: radial-gradient(ellipse 92% 76% at 52% 38%, #fcf8f0 0%, #f2eadb 58%, #e4d8c3 100%);
     box-shadow:
       0 0 0 1px rgba(68, 51, 39, 0.14),
       inset 0 1px 0 rgba(255, 255, 255, 0.72),
@@ -35,7 +34,7 @@
     outline-offset: 2px;
   }
 
-  .grand-canvas-wrap[data-dragging='true'] {
+  .grand-canvas-wrap[data-dragging="true"] {
     cursor: grabbing;
   }
 
@@ -61,7 +60,9 @@
     padding: 8px 14px;
     border-radius: 999px;
     background: rgba(250, 246, 238, 0.88);
-    box-shadow: 0 0 0 1px rgba(68, 51, 39, 0.14), 0 8px 18px -10px rgba(59, 38, 22, 0.24);
+    box-shadow:
+      0 0 0 1px rgba(68, 51, 39, 0.14),
+      0 8px 18px -10px rgba(59, 38, 22, 0.24);
     color: var(--ink-2);
     font-size: 12.5px;
     backdrop-filter: blur(8px);
@@ -86,11 +87,11 @@
     height: clamp(320px, 58cqw, 530px);
   }
 
-  .desk-reader[data-expanded='false'] .desk-grand .grand-canvas-wrap {
+  .desk-reader[data-expanded="false"] .desk-grand .grand-canvas-wrap {
     height: min(clamp(220px, 58cqw, 530px), max(160px, calc(var(--available) - 108px)));
   }
 
-  .desk-reader[data-expanded='true'] .desk-grand .grand-canvas-wrap {
+  .desk-reader[data-expanded="true"] .desk-grand .grand-canvas-wrap {
     height: clamp(340px, calc(100dvh - var(--player-h) - 168px), 800px);
   }
 
@@ -115,14 +116,18 @@
     display: inline-flex;
     align-items: center;
     gap: 2px;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
   }
 
-  .grand-bar-actions [data-slot='button'] {
+  .grand-bar-actions [data-slot="button"] {
     color: var(--ink-3);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .grand-bar-actions [data-slot='button']:hover {
+    .grand-bar-actions [data-slot="button"]:hover {
       color: var(--ink);
     }
   }
@@ -151,7 +156,7 @@
     gap: 8px;
   }
 
-  .desk-reader[data-expanded='false'] .grand-fallback {
+  .desk-reader[data-expanded="false"] .grand-fallback {
     min-height: min(290px, max(120px, calc(var(--available) - 140px)));
   }
 
@@ -160,7 +165,7 @@
     .desk-grand .grand-canvas-wrap {
       height: clamp(270px, 74cqw, 390px);
     }
-    .desk-reader[data-expanded='false'] .desk-grand .grand-canvas-wrap {
+    .desk-reader[data-expanded="false"] .desk-grand .grand-canvas-wrap {
       height: min(clamp(160px, 74cqw, 390px), max(120px, calc(var(--available) - 176px)));
     }
     .grand-bar {

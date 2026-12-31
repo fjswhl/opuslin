@@ -3,10 +3,7 @@ import source from '../../../catalog/works/albums.json?url&no-inline';
 import { allComposerSearchAliases } from '../../../catalog/composerLocales';
 import { editionSearchNames, ensureScoreTitles, matchSong } from '../../../catalog/search';
 import type { EditionArt } from '../records/coverDesign';
-import {
-  setLoadedAlbumMaps,
-  type Album,
-} from './albumLookup';
+import { setLoadedAlbumMaps, type Album } from './albumLookup';
 
 export {
   albumArt,
@@ -62,14 +59,16 @@ const CHINESE_DIGITS = '零一二三四五六七八九';
 function parseChineseNumber(value: string) {
   const [tens, units] = value.split('十');
   if (units === undefined) return CHINESE_DIGITS.indexOf(value);
-  return (tens ? CHINESE_DIGITS.indexOf(tens) : 1) * 10 + (units ? CHINESE_DIGITS.indexOf(units) : 0);
+  return (
+    (tens ? CHINESE_DIGITS.indexOf(tens) : 1) * 10 + (units ? CHINESE_DIGITS.indexOf(units) : 0)
+  );
 }
 
 // Legacy redirect IDs (e.g. "bach-1af892317972") contain hex digits that must not match numeric searches.
 const LEGACY_ALBUM_ID = /^[a-z0-9-]+-[0-9a-f]{12}$/;
 function albumSearchAliases(album: Album) {
   return [
-    ...(album.aliases ?? []).filter(alias => !LEGACY_ALBUM_ID.test(alias)),
+    ...(album.aliases ?? []).filter((alias) => !LEGACY_ALBUM_ID.test(alias)),
     ...(album.searchAliases ?? []),
   ];
 }
@@ -81,13 +80,19 @@ export function searchTerms(text: string) {
   let norm = text.normalize('NFC').toLowerCase();
   for (const [pattern, replacement] of SEARCH_SYNONYMS) norm = norm.replace(pattern, replacement);
   norm = norm
-    .replace(/第\s*([一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])/g,
-      (_, numeral: string) => ` 第 ${parseChineseNumber(numeral)} `)
+    .replace(
+      /第\s*([一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])/g,
+      (_, numeral: string) => ` 第 ${parseChineseNumber(numeral)} `,
+    )
     .replace(/\p{Script=Latin}+/gu, (word) => word.normalize('NFKD').replace(/\p{M}/gu, ''))
     .replaceAll('ł', 'l')
     .replace(/opus/g, 'op')
     .replace(/\bkv(?=\W*\d)/g, 'k');
-  return norm.match(/\d+|[\p{Script=Han}]|[\p{Script=Hiragana}\p{Script=Katakana}ー]+|[\p{Script=Hangul}]+|[\p{Script=Latin}]+/gu) ?? [];
+  return (
+    norm.match(
+      /\d+|[\p{Script=Han}]|[\p{Script=Hiragana}\p{Script=Katakana}ー]+|[\p{Script=Hangul}]+|[\p{Script=Latin}]+/gu,
+    ) ?? []
+  );
 }
 
 export function searchable(values: (string | undefined)[]) {
@@ -103,16 +108,23 @@ export interface AlbumEntry {
 function buildAlbumHead(album: Album) {
   const extras = [...(album.whole ?? []), ...(album.excerpt ?? [])];
   return searchable([
-    album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
-    ...albumSearchAliases(album), ...(album.collections ?? []), ...extras.flatMap(editionSearchNames),
+    album.composer,
+    ...allComposerSearchAliases(album.composer),
+    album.name,
+    album.en,
+    ...albumSearchAliases(album),
+    ...(album.collections ?? []),
+    ...extras.flatMap(editionSearchNames),
     album.id.startsWith('bach-wtc-') ? album.id : '',
   ]);
 }
 
 function buildAlbumTracks(album: Album) {
-  return album.tracks.map(track =>
+  return album.tracks.map((track) =>
     searchable([
-      track.name, track.en, ...track.scores.flatMap(editionSearchNames),
+      track.name,
+      track.en,
+      ...track.scores.flatMap(editionSearchNames),
       ...Object.values(track.notices ?? {}).flat(),
     ]),
   );
@@ -120,7 +132,10 @@ function buildAlbumTracks(album: Album) {
 
 function buildCycleHead(album: Album) {
   return searchable([
-    album.composer, ...allComposerSearchAliases(album.composer), album.name, album.en,
+    album.composer,
+    ...allComposerSearchAliases(album.composer),
+    album.name,
+    album.en,
     ...albumSearchAliases(album),
   ]);
 }
@@ -130,7 +145,7 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
   const byId = new Map<string, Album>();
   const composers = new Map<string, number>();
   const entryByAlbum = new Map<Album, AlbumEntry>();
-  const entries: AlbumEntry[] = albums.map(album => {
+  const entries: AlbumEntry[] = albums.map((album) => {
     album.art = covers[album.id];
     byId.set(album.id, album);
     for (const alias of album.aliases ?? []) byId.set(alias, album);
@@ -145,10 +160,12 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
     const entry: AlbumEntry = {
       album,
       get head() {
-        return cachedHead ??= buildAlbumHead(album);
+        if (cachedHead === undefined) cachedHead = buildAlbumHead(album);
+        return cachedHead;
       },
       get tracks() {
-        return cachedTracks ??= buildAlbumTracks(album);
+        if (cachedTracks === undefined) cachedTracks = buildAlbumTracks(album);
+        return cachedTracks;
       },
     };
     entryByAlbum.set(album, entry);
@@ -157,7 +174,7 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
   // A cycle reuses the source editions and notices. Keep its extra play queue
   // out of byScore and the composer shelves so each piece is counted once.
   const cycles = new Map<string, Album>();
-  const sources = albums.flatMap(album => album.cycle ? [{ album, ...album.cycle }] : []);
+  const sources = albums.flatMap((album) => (album.cycle ? [{ album, ...album.cycle }] : []));
   for (const { album, id, name, en, members } of sources.sort((a, b) => a.order - b.order)) {
     let cycle = cycles.get(id);
     if (!cycle) {
@@ -170,12 +187,13 @@ export function indexAlbums(albums: Album[], covers: Record<string, EditionArt>)
       cycle.tracks.push({ ...track, source: album, label });
     }
   }
-  const cycleEntries = [...cycles.values()].map(album => {
+  const cycleEntries = [...cycles.values()].map((album) => {
     let cachedHead: string | undefined;
     return {
       album,
       get head() {
-        return cachedHead ??= buildCycleHead(album);
+        if (cachedHead === undefined) cachedHead = buildCycleHead(album);
+        return cachedHead;
       },
     };
   });
@@ -189,10 +207,10 @@ export function albumSearchTerms(term: string) {
   for (let i = 0; i < terms.length; i++) {
     const word = terms[i];
     // Keep identifiers and Chinese ordinals together (Op. 10 != Op. 9, 第 1 != bare "1").
-    if (/^(op|bwv|k|d|s|woo|hwv|第)$/.test(word) && /^\d+$/.test(terms[i+1])) {
+    if (/^(op|bwv|k|d|s|woo|hwv|第)$/.test(word) && /^\d+$/.test(terms[i + 1])) {
       words.push(` ${word} ${terms[++i]} `);
     } else {
-      words.push(/^\d+$|^i{1,2}$/.test(word) ? ' '+word+' ' : word);
+      words.push(/^\d+$|^i{1,2}$/.test(word) ? ' ' + word + ' ' : word);
     }
   }
   return words;
@@ -201,7 +219,7 @@ export function albumSearchTerms(term: string) {
 export function songTracks(album: Album, term: string) {
   if (album.cycle?.id !== 'mendelssohn-songs-without-words') return;
   const song = matchSong(term);
-  if (song) return album.tracks.filter(track => track.scores.some(([id]) => song(id)));
+  if (song) return album.tracks.filter((track) => track.scores.some(([id]) => song(id)));
 }
 
 export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
@@ -218,7 +236,7 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
   for (const entry of index.cycleEntries) {
     const { album } = entry;
     if (composer && album.composer !== composer) continue;
-    if (words.every(word => entry.head.includes(word))) direct.push(album);
+    if (words.every((word) => entry.head.includes(word))) direct.push(album);
   }
   for (const entry of index.entries) {
     const { album } = entry;
@@ -229,9 +247,10 @@ export function matchAlbums(index: AlbumIndex, term: string, composer: string) {
       continue;
     }
     const head = entry.head;
-    const rest = words.filter(word => !head.includes(word));
+    const rest = words.filter((word) => !head.includes(word));
     if (!rest.length) direct.push(album);
-    else if (entry.tracks.some(track => rest.every(word => track.includes(word)))) related.push(album);
+    else if (entry.tracks.some((track) => rest.every((word) => track.includes(word))))
+      related.push(album);
   }
   return direct.concat(related);
 }
@@ -242,21 +261,27 @@ let ready: AlbumIndex | undefined;
 let loading: Promise<AlbumIndex> | undefined;
 export function loadAlbumIndex() {
   if (ready) return Promise.resolve(ready);
-  return loading ??= Promise.all([
-    fetch(source).then(response => {
-      if (!response.ok) throw Error('Album index HTTP ' + response.status);
-      return response.json();
-    }),
-    import('../../../catalog/works/openings.json')
-      .then(data => data.default as Record<string, EditionArt>)
-      .catch(() => ({})),
-    ensureScoreTitles().catch(() => undefined),
-  ]).then(([albums, covers]) => {
-    ready = indexAlbums(albums, covers);
-    setLoadedAlbumMaps(ready);
-    return ready;
-  })
-    .finally(() => { loading = undefined; });
+  if (!loading) {
+    loading = Promise.all([
+      fetch(source).then((response) => {
+        if (!response.ok) throw Error('Album index HTTP ' + response.status);
+        return response.json();
+      }),
+      import('../../../catalog/works/openings.json')
+        .then((data) => data.default as Record<string, EditionArt>)
+        .catch(() => ({})),
+      ensureScoreTitles().catch(() => undefined),
+    ])
+      .then(([albums, covers]) => {
+        ready = indexAlbums(albums, covers);
+        setLoadedAlbumMaps(ready);
+        return ready;
+      })
+      .finally(() => {
+        loading = undefined;
+      });
+  }
+  return loading;
 }
 
 export function useAlbumIndex(enabled = true) {
@@ -264,11 +289,31 @@ export function useAlbumIndex(enabled = true) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    void attempt;
     if (!enabled || index) return;
-    if (ready) { setIndex(ready); return; }
+    if (ready) {
+      setIndex(ready);
+      return;
+    }
     let active = true;
-    loadAlbumIndex().then(data => { if (active) setIndex(data); }, () => { if (active) setFailed(true); });
-    return () => { active = false; };
+    loadAlbumIndex().then(
+      (data) => {
+        if (active) setIndex(data);
+      },
+      () => {
+        if (active) setFailed(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
   }, [enabled, index, attempt]);
-  return {index, failed, retry() { setFailed(false); setAttempt(n => n+1); }};
+  return {
+    index,
+    failed,
+    retry() {
+      setFailed(false);
+      setAttempt((n) => n + 1);
+    },
+  };
 }

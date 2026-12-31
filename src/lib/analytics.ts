@@ -13,10 +13,7 @@ export type PieceSource =
   | 'local_import'
   | 'direct_url';
 
-export type PlaybackMode =
-  | 'recording'
-  | 'rubato'
-  | 'original';
+export type PlaybackMode = 'recording' | 'rubato' | 'original';
 
 export type StartupBucket = 'fast' | 'normal' | 'delayed' | 'slow';
 
@@ -30,7 +27,10 @@ function enabled(): boolean {
   const key = import.meta.env.VITE_POSTHOG_KEY;
   if (!key || !key.startsWith('phc_') || typeof window === 'undefined') return false;
   const host = window.location.hostname;
-  if (import.meta.env.VITE_POSTHOG_DEV !== '1' && (host === 'localhost' || host === '127.0.0.1' || host === '[::1]')) {
+  if (
+    import.meta.env.VITE_POSTHOG_DEV !== '1' &&
+    (host === 'localhost' || host === '127.0.0.1' || host === '[::1]')
+  ) {
     return false;
   }
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
@@ -62,7 +62,8 @@ export function initAnalytics(locale: string) {
   if (booted || !enabled()) return;
   booted = true;
   const schedule = () => {
-    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(loadRuntime, { timeout: 2500 });
+    if (typeof window.requestIdleCallback === 'function')
+      window.requestIdleCallback(loadRuntime, { timeout: 2500 });
     else window.setTimeout(loadRuntime, 1500);
   };
   if (navigator.onLine === false) window.addEventListener('online', schedule, { once: true });
@@ -75,7 +76,11 @@ export const setAnalyticsLocale = (locale: string) => {
 };
 
 export const trackPageview = (pathname: string) =>
-  send({ type: 'pageview', pathname, href: typeof window !== 'undefined' ? window.location.href : pathname });
+  send({
+    type: 'pageview',
+    pathname,
+    href: typeof window !== 'undefined' ? window.location.href : pathname,
+  });
 
 export const trackPieceOpened = (p: {
   source: PieceSource;
@@ -152,11 +157,18 @@ export const trackMissingScoreClicked = (p: { workId?: string | number; composer
   send({
     type: 'capture',
     event: 'missing_score_clicked',
-    properties: { work_id: p.workId !== undefined ? String(p.workId) : undefined, composer: p.composer },
+    properties: {
+      work_id: p.workId !== undefined ? String(p.workId) : undefined,
+      composer: p.composer,
+    },
   });
 
 export const trackStandOpened = (p: { entry: 'player' | 'direct_url'; isPublic: boolean }) =>
-  send({ type: 'capture', event: 'stand_opened', properties: { entry: p.entry, is_public: p.isPublic } });
+  send({
+    type: 'capture',
+    event: 'stand_opened',
+    properties: { entry: p.entry, is_public: p.isPublic },
+  });
 
 export const trackKeyTransformed = (p: {
   type: 'transpose' | 'mode_change';
@@ -167,7 +179,12 @@ export const trackKeyTransformed = (p: {
   send({
     type: 'capture',
     event: 'key_transformed',
-    properties: { type: p.type, semitones: p.semitones, target_mode: p.targetMode, method: p.method },
+    properties: {
+      type: p.type,
+      semitones: p.semitones,
+      target_mode: p.targetMode,
+      method: p.method,
+    },
   });
 
 export const trackPerformanceGenerated = (p: {
@@ -191,7 +208,12 @@ export const trackPerformanceGenerated = (p: {
 
 export const trackTranscription = (
   stage: 'started' | 'completed',
-  p: { tool: 'transcribe' | 'identify'; inputType: 'file' | 'mic'; model?: string; outcome?: 'success' | 'error' },
+  p: {
+    tool: 'transcribe' | 'identify';
+    inputType: 'file' | 'mic';
+    model?: string;
+    outcome?: 'success' | 'error';
+  },
 ) =>
   send({
     type: 'capture',
@@ -209,8 +231,9 @@ export const trackLocalFileImported = (p: { format: string; bytes: number }) =>
 export const trackScoreExported = (format: 'midi' | 'wav' | 'pdf' | 'musicxml' | 'original') =>
   send({ type: 'capture', event: 'score_exported', properties: { format } });
 
-export const trackShareCreated = (shareType: 'public_timestamp' | 'public_key' | 'private_performance') =>
-  send({ type: 'capture', event: 'share_created', properties: { share_type: shareType } });
+export const trackShareCreated = (
+  shareType: 'public_timestamp' | 'public_key' | 'private_performance',
+) => send({ type: 'capture', event: 'share_created', properties: { share_type: shareType } });
 
 export const trackGuestGateShown = (action: 'render' | 'transcribe') =>
   send({ type: 'capture', event: 'guest_gate_shown', properties: { action } });
@@ -222,7 +245,11 @@ export const trackCloudItemSaved = (p: {
   itemType: 'score' | 'performance' | 'key_version';
   outcome: 'success' | 'quota_limit' | 'error';
 }) =>
-  send({ type: 'capture', event: 'cloud_item_saved', properties: { item_type: p.itemType, outcome: p.outcome } });
+  send({
+    type: 'capture',
+    event: 'cloud_item_saved',
+    properties: { item_type: p.itemType, outcome: p.outcome },
+  });
 
 export const trackAccountClosure = (action: 'requested' | 'withdrawn') =>
   send({ type: 'capture', event: 'account_closure_requested', properties: { action } });

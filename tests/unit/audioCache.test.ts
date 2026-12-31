@@ -24,12 +24,24 @@ import {
 function installMemoryStorage() {
   const map = new Map<string, string>();
   const storage: Storage = {
-    get length() { return map.size; },
-    clear() { map.clear(); },
-    getItem(k: string) { return map.has(k) ? map.get(k)! : null; },
-    key(i: number) { return [...map.keys()][i] ?? null; },
-    removeItem(k: string) { map.delete(k); },
-    setItem(k: string, v: string) { map.set(k, v); },
+    get length() {
+      return map.size;
+    },
+    clear() {
+      map.clear();
+    },
+    getItem(k: string) {
+      return map.has(k) ? map.get(k)! : null;
+    },
+    key(i: number) {
+      return [...map.keys()][i] ?? null;
+    },
+    removeItem(k: string) {
+      map.delete(k);
+    },
+    setItem(k: string, v: string) {
+      map.set(k, v);
+    },
   };
   vi.stubGlobal('localStorage', storage);
   return map;
@@ -160,10 +172,7 @@ describe('audioCache registry & eligibility predicate', () => {
   it('checks persisted localStorage audioPrefs in isCacheEligibleWithStoredPrefs', () => {
     expect(isCacheEligibleWithStoredPrefs('clair_de_lune')).toBe(true);
 
-    localStorage.setItem(
-      AUDIO_PREFS_KEY,
-      JSON.stringify({ activeTimbreId: 'fazioli_f308' }),
-    );
+    localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify({ activeTimbreId: 'fazioli_f308' }));
     expect(isCacheEligibleWithStoredPrefs('clair_de_lune')).toBe(false);
 
     localStorage.setItem(
@@ -173,9 +182,7 @@ describe('audioCache registry & eligibility predicate', () => {
     expect(isCacheEligibleWithStoredPrefs('clair_de_lune')).toBe(false);
 
     // Explicit overrides can supersede stored prefs (e.g. testing style 0 explicitly)
-    expect(
-      isCacheEligibleWithStoredPrefs('clair_de_lune', { rubatoStyleId: 0 }),
-    ).toBe(true);
+    expect(isCacheEligibleWithStoredPrefs('clair_de_lune', { rubatoStyleId: 0 })).toBe(true);
   });
 });
 

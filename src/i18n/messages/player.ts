@@ -145,7 +145,7 @@ export default defineMessages({
     de: '{0} Takes',
     fr: '{0} prises',
   },
-  '上一首': {
+  上一首: {
     en: 'Previous record',
     'zh-TW': '上一首',
     ja: '前の曲',
@@ -153,7 +153,7 @@ export default defineMessages({
     de: 'Vorherige Aufnahme',
     fr: 'Disque précédent',
   },
-  '下一首': {
+  下一首: {
     en: 'Next record',
     'zh-TW': '下一首',
     ja: '次の曲',
@@ -161,7 +161,7 @@ export default defineMessages({
     de: 'Nächste Aufnahme',
     fr: 'Disque suivant',
   },
-  '云端曲库': {
+  云端曲库: {
     en: 'Cloud library',
     'zh-TW': '雲端曲庫',
     ja: 'クラウドライブラリ',
@@ -177,7 +177,7 @@ export default defineMessages({
     de: 'Nur diese MIDI-Einspielung wird im Browser gespeichert. Die Originalaufnahme wird nicht gespeichert und nichts wird hochgeladen.',
     fr: 'Seule cette interprétation MIDI est conservée dans ce navigateur. L’enregistrement d’origine n’est pas stocké et rien n’est envoyé en ligne.',
   },
-  '今日选曲': {
+  今日选曲: {
     en: 'Featured',
     'zh-TW': '今日選曲',
     ja: '本日の選曲',
@@ -193,15 +193,17 @@ export default defineMessages({
     de: 'Kompakte Samples desselben Steinway-Flügels. Lange Töne verklingen etwas früher.',
     fr: 'Échantillons allégés du même Steinway. Les notes tenues s’estompent plus tôt.',
   },
-  '使用方向键旋转视角，加号和减号缩放，0 或 Home 重置视角，1 至 3 切换视角预设，Enter 或空格试听中央 C；如需完整 88 键键盘演奏，请使用曲谱视图中的平面键盘。': {
-    en: 'Use arrow keys to orbit the camera, plus and minus to zoom, 0 or Home to reset the view, 1 to 3 to switch camera presets, and Enter or Space to audition middle C. For full 88-key keyboard play, use the 2D keyboard in the score view.',
-    'zh-TW': '使用方向鍵旋轉視角，加號與減號縮放，0 或 Home 重設視角，1 至 3 切換視角預設，Enter 或空白鍵試聽中央 C；如需完整 88 鍵鍵盤演奏，請使用樂譜檢視中的平面鍵盤。',
-    ja: '矢印キーで視点を回転、プラス・マイナスでズーム、0 または Home でリセット、1〜3 で視点プリセット切替、Enter またはスペースで中央ドを試聴できます。88 鍵のキーボード演奏は楽譜ビューの 2D 鍵盤をご利用ください。',
-    ko: '방향키로 카메라를 회전하고, 더하기와 빼기로 확대/축소, 0 또는 Home으로 시점 초기화, 1~3으로 프리셋 전환, Enter 또는 스페이스로 가온 다 음을 미리 들을 수 있습니다. 전체 88건반 키보드 연주는 악보 보기의 2D 건반을 사용하세요.',
-    de: 'Mit den Pfeiltasten die Kamera drehen, mit Plus und Minus zoomen, mit 0 oder Pos1 zurücksetzen, mit 1 bis 3 Perspektiven wechseln und mit Eingabe oder Leertaste das mittlere C anspielen. Für vollständiges 88-Tasten-Spiel die 2D-Klaviatur in der Partituransicht verwenden.',
-    fr: 'Utilisez les flèches pour faire pivoter la caméra, plus et moins pour zoomer, 0 ou Origine pour réinitialiser la vue, 1 à 3 pour changer d’angle et Entrée ou Espace pour écouter le do central. Pour jouer sur les 88 touches au clavier, utilisez le clavier 2D dans la vue partition.',
-  },
-  '使用轻量钢琴': {
+  '使用方向键旋转视角，加号和减号缩放，0 或 Home 重置视角，1 至 3 切换视角预设，Enter 或空格试听中央 C；如需完整 88 键键盘演奏，请使用曲谱视图中的平面键盘。':
+    {
+      en: 'Use arrow keys to orbit the camera, plus and minus to zoom, 0 or Home to reset the view, 1 to 3 to switch camera presets, and Enter or Space to audition middle C. For full 88-key keyboard play, use the 2D keyboard in the score view.',
+      'zh-TW':
+        '使用方向鍵旋轉視角，加號與減號縮放，0 或 Home 重設視角，1 至 3 切換視角預設，Enter 或空白鍵試聽中央 C；如需完整 88 鍵鍵盤演奏，請使用樂譜檢視中的平面鍵盤。',
+      ja: '矢印キーで視点を回転、プラス・マイナスでズーム、0 または Home でリセット、1〜3 で視点プリセット切替、Enter またはスペースで中央ドを試聴できます。88 鍵のキーボード演奏は楽譜ビューの 2D 鍵盤をご利用ください。',
+      ko: '방향키로 카메라를 회전하고, 더하기와 빼기로 확대/축소, 0 또는 Home으로 시점 초기화, 1~3으로 프리셋 전환, Enter 또는 스페이스로 가온 다 음을 미리 들을 수 있습니다. 전체 88건반 키보드 연주는 악보 보기의 2D 건반을 사용하세요.',
+      de: 'Mit den Pfeiltasten die Kamera drehen, mit Plus und Minus zoomen, mit 0 oder Pos1 zurücksetzen, mit 1 bis 3 Perspektiven wechseln und mit Eingabe oder Leertaste das mittlere C anspielen. Für vollständiges 88-Tasten-Spiel die 2D-Klaviatur in der Partituransicht verwenden.',
+      fr: 'Utilisez les flèches pour faire pivoter la caméra, plus et moins pour zoomer, 0 ou Origine pour réinitialiser la vue, 1 à 3 pour changer d’angle et Entrée ou Espace pour écouter le do central. Pour jouer sur les 88 touches au clavier, utilisez le clavier 2D dans la vue partition.',
+    },
+  使用轻量钢琴: {
     en: 'Use lightweight piano',
     'zh-TW': '使用輕量鋼琴',
     ja: '軽量ピアノを使う',
@@ -209,7 +211,7 @@ export default defineMessages({
     de: 'Leichtes Klavier nutzen',
     fr: 'Utiliser le piano léger',
   },
-  '保存到本机': {
+  保存到本机: {
     en: 'Save on this device',
     'zh-TW': '儲存至本機',
     ja: 'この端末に保存',
@@ -225,7 +227,7 @@ export default defineMessages({
     de: 'Speichert diese Einspielung und – sofern vorhanden – die Noten nur auf diesem Gerät.',
     fr: 'Conserve cette interprétation et sa partition (si disponible) sur cet appareil uniquement.',
   },
-  '光泽越亮力度越强': {
+  光泽越亮力度越强: {
     en: 'Brighter glow indicates stronger dynamics',
     'zh-TW': '光澤越亮力度越強',
     ja: '光沢が強いほど打鍵が強い',
@@ -233,7 +235,7 @@ export default defineMessages({
     de: 'Helleres Leuchten zeigt stärkere Dynamik',
     fr: 'Plus la lueur est vive, plus la nuance est forte',
   },
-  '全乐器合奏': {
+  全乐器合奏: {
     en: 'Full Ensemble',
     'zh-TW': '全樂器合奏',
     ja: 'フルアンサンブル',
@@ -247,9 +249,9 @@ export default defineMessages({
     ja: '管弦・鍵盤・打楽器を含む 128 音色セット、複数楽器の採譜再生に最適',
     ko: '관현악·건반·타악기 128종 전체 음색, 다중 악기 채보 원음 재생에 적합',
     de: 'Vollständige Sammlung aus 128 Orchester-, Tasten- und Schlaginstrumenten für mehrstimmige Wiedergabe',
-    fr: 'Collection complète de 128 instruments d\'orchestre, claviers et percussions pour la lecture multi-instruments',
+    fr: "Collection complète de 128 instruments d'orchestre, claviers et percussions pour la lecture multi-instruments",
   },
-  '全库随心听': {
+  全库随心听: {
     en: 'Library radio',
     'zh-TW': '全庫隨心聽',
     ja: '全曲シャッフル',
@@ -265,7 +267,7 @@ export default defineMessages({
     de: 'Zufallswiedergabe · Kostenlos hören, Noten & Harmonien verfolgen',
     fr: 'Écoute aléatoire · Œuvres complètes, partition et harmonie',
   },
-  '全景': {
+  全景: {
     en: 'Overview',
     'zh-TW': '全景',
     ja: '全体',
@@ -273,7 +275,7 @@ export default defineMessages({
     de: 'Übersicht',
     fr: 'Vue globale',
   },
-  '全部节目单': {
+  全部节目单: {
     en: 'Full programme',
     'zh-TW': '全部節目單',
     ja: '全プログラム',
@@ -313,7 +315,7 @@ export default defineMessages({
     de: '„{0}“ löschen',
     fr: 'Supprimer « {0} »',
   },
-  '删除本机唱片': {
+  删除本机唱片: {
     en: 'Delete local record',
     'zh-TW': '刪除本機唱片',
     ja: 'ローカルレコードを削除',
@@ -337,7 +339,7 @@ export default defineMessages({
     de: '{0} wird geladen…',
     fr: 'Chargement de {0}…',
   },
-  '包含音色与厅堂混响': {
+  包含音色与厅堂混响: {
     en: 'With the piano and hall you chose',
     'zh-TW': '包含音色與廳堂殘響',
     ja: '選択したピアノ音色とホール残響を含む',
@@ -345,7 +347,7 @@ export default defineMessages({
     de: 'Mit gewähltem Flügel und Saalhall',
     fr: 'Avec le piano et la salle choisis',
   },
-  '单曲循环': {
+  单曲循环: {
     en: 'Repeat one',
     'zh-TW': '單曲循環',
     ja: '1曲リピート',
@@ -353,7 +355,7 @@ export default defineMessages({
     de: 'Titel wiederholen',
     fr: 'Répéter le titre',
   },
-  '即时': {
+  即时: {
     en: 'Instant',
     'zh-TW': '即時',
     ja: '即時',
@@ -361,7 +363,7 @@ export default defineMessages({
     de: 'Sofort',
     fr: 'Instantané',
   },
-  '厅堂混响': {
+  厅堂混响: {
     en: 'Hall reverb',
     'zh-TW': '廳堂殘響',
     ja: 'ホール残響',
@@ -377,7 +379,7 @@ export default defineMessages({
     de: '„{0}“ aus Favoriten entfernen',
     fr: 'Retirer « {0} » des favoris',
   },
-  '右手': {
+  右手: {
     en: 'Right hand',
     'zh-TW': '右手',
     ja: '右手',
@@ -385,7 +387,7 @@ export default defineMessages({
     de: 'Rechte Hand',
     fr: 'Main droite',
   },
-  '向上旋转视角': {
+  向上旋转视角: {
     en: 'Orbit up',
     'zh-TW': '向上旋轉視角',
     ja: '上に回転',
@@ -393,7 +395,7 @@ export default defineMessages({
     de: 'Nach oben drehen',
     fr: 'Pivoter vers le haut',
   },
-  '向下旋转视角': {
+  向下旋转视角: {
     en: 'Orbit down',
     'zh-TW': '向下旋轉視角',
     ja: '下に回転',
@@ -401,7 +403,7 @@ export default defineMessages({
     de: 'Nach unten drehen',
     fr: 'Pivoter vers le bas',
   },
-  '向右旋转视角': {
+  向右旋转视角: {
     en: 'Orbit right',
     'zh-TW': '向右旋轉視角',
     ja: '右に回転',
@@ -409,7 +411,7 @@ export default defineMessages({
     de: 'Nach rechts drehen',
     fr: 'Pivoter à droite',
   },
-  '向左旋转视角': {
+  向左旋转视角: {
     en: 'Orbit left',
     'zh-TW': '向左旋轉視角',
     ja: '左に回転',
@@ -417,7 +419,7 @@ export default defineMessages({
     de: 'Nach links drehen',
     fr: 'Pivoter à gauche',
   },
-  '含踏板控制': {
+  含踏板控制: {
     en: 'Includes sustain pedal',
     'zh-TW': '含延音踏板',
     ja: 'ペダル情報を含む',
@@ -425,7 +427,7 @@ export default defineMessages({
     de: 'Mit Haltepedal-Daten',
     fr: 'Avec pédale forte',
   },
-  '唱片名称': {
+  唱片名称: {
     en: 'Record title',
     'zh-TW': '唱片名稱',
     ja: 'レコード名',
@@ -433,7 +435,7 @@ export default defineMessages({
     de: 'Titel der Aufnahme',
     fr: 'Titre du disque',
   },
-  '圣尼古拉大教堂': {
+  圣尼古拉大教堂: {
     en: 'St. Nicholas Church',
     'zh-TW': '聖尼古拉大教堂',
     ja: '聖ニコラウス聖堂',
@@ -449,7 +451,7 @@ export default defineMessages({
     de: 'St.-Nikolaus-Kirche (langer Nachhall)',
     fr: 'Église Saint-Nicolas (réverbération longue)',
   },
-  '圣诞彩蛋': {
+  圣诞彩蛋: {
     en: 'Christmas Special',
     'zh-TW': '聖誕彩蛋',
     ja: 'クリスマス特別版',
@@ -457,7 +459,7 @@ export default defineMessages({
     de: 'Weihnachts-Special',
     fr: 'Surprise de Noël',
   },
-  '均衡音乐厅': {
+  均衡音乐厅: {
     en: 'Concert Balanced',
     'zh-TW': '均衡音樂廳',
     ja: 'バランス・ホール',
@@ -465,7 +467,7 @@ export default defineMessages({
     de: 'Konzertsaal-Balance',
     fr: 'Équilibre concert',
   },
-  '声音': {
+  声音: {
     en: 'Sound',
     'zh-TW': '聲音',
     ja: 'サウンド',
@@ -473,7 +475,7 @@ export default defineMessages({
     de: 'Klang',
     fr: 'Son',
   },
-  '声音与声场': {
+  声音与声场: {
     en: 'Sound & hall',
     'zh-TW': '聲音與聲場',
     ja: '音色とホール',
@@ -481,7 +483,7 @@ export default defineMessages({
     de: 'Klang & Raum',
     fr: 'Son et salle',
   },
-  '声音设置': {
+  声音设置: {
     en: 'Sound settings',
     'zh-TW': '聲音設定',
     ja: 'サウンド設定',
@@ -497,7 +499,7 @@ export default defineMessages({
     de: 'Live-Pianorolle und Klaviatur: Breitere, wärmere Balken zeigen stärkere Dynamik; die Fallgeschwindigkeit folgt dem Spieltempo.',
     fr: 'Rouleau de piano et clavier en direct : plus une note est large et chaude, plus la nuance est forte ; sa vitesse suit le tempo.',
   },
-  '导入本地音色': {
+  导入本地音色: {
     en: 'Import a soundfont',
     'zh-TW': '匯入本機音色',
     ja: 'ローカル音源を読み込む',
@@ -505,7 +507,7 @@ export default defineMessages({
     de: 'Soundfont importieren',
     fr: 'Importer un soundfont',
   },
-  '展开播放器': {
+  展开播放器: {
     en: 'Expand player',
     'zh-TW': '展開播放器',
     ja: 'プレーヤーを展開',
@@ -513,7 +515,7 @@ export default defineMessages({
     de: 'Player ausklappen',
     fr: 'Agrandir le lecteur',
   },
-  '工作空间': {
+  工作空间: {
     en: 'Workspace',
     'zh-TW': '工作空間',
     ja: 'ワークスペース',
@@ -521,7 +523,7 @@ export default defineMessages({
     de: 'Arbeitsbereich',
     fr: 'Espace de travail',
   },
-  '工具': {
+  工具: {
     en: 'Tools',
     'zh-TW': '工具',
     ja: 'ツール',
@@ -529,7 +531,7 @@ export default defineMessages({
     de: 'Werkzeuge',
     fr: 'Outils',
   },
-  '左手': {
+  左手: {
     en: 'Left hand',
     'zh-TW': '左手',
     ja: '左手',
@@ -537,7 +539,7 @@ export default defineMessages({
     de: 'Linke Hand',
     fr: 'Main gauche',
   },
-  '已保存到这台设备': {
+  已保存到这台设备: {
     en: 'Saved on this device',
     'zh-TW': '已儲存至這台裝置',
     ja: 'この端末に保存しました',
@@ -545,7 +547,7 @@ export default defineMessages({
     de: 'Auf diesem Gerät gespeichert',
     fr: 'Enregistré sur cet appareil',
   },
-  '已保存的演奏': {
+  已保存的演奏: {
     en: 'Saved takes',
     'zh-TW': '已儲存的演奏',
     ja: '保存した演奏',
@@ -561,7 +563,7 @@ export default defineMessages({
     de: 'Bei {0}',
     fr: 'À {0}',
   },
-  '已缓存': {
+  已缓存: {
     en: 'Saved',
     'zh-TW': '已快取',
     ja: 'キャッシュ済み',
@@ -569,7 +571,7 @@ export default defineMessages({
     de: 'Zwischengespeichert',
     fr: 'En cache',
   },
-  '带走这一版': {
+  带走这一版: {
     en: 'Take this version with you',
     'zh-TW': '帶走這一版',
     ja: 'このテイクを持ち出す',
@@ -577,7 +579,7 @@ export default defineMessages({
     de: 'Diese Version mitnehmen',
     fr: 'Emporter cette version',
   },
-  '开放的古典钢琴数字图书馆': {
+  开放的古典钢琴数字图书馆: {
     en: 'Open classical piano digital library',
     'zh-TW': '開放的古典鋼琴數位圖書館',
     ja: 'オープンなクラシックピアノ電子図書館',
@@ -601,7 +603,7 @@ export default defineMessages({
     de: 'Italienischer 3,08-m-Konzertflügel Fazioli F308 mit weiter, transparenter Dynamik',
     fr: 'Grand piano de concert italien Fazioli F308 (3,08 m) à large dynamique',
   },
-  '打开今日唱片': {
+  打开今日唱片: {
     en: 'Open the featured record',
     'zh-TW': '開啟今日唱片',
     ja: '本日のレコードを開く',
@@ -609,7 +611,7 @@ export default defineMessages({
     de: 'Empfohlene Aufnahme öffnen',
     fr: 'Ouvrir le disque du jour',
   },
-  '打开演奏室': {
+  打开演奏室: {
     en: 'Open Studio',
     'zh-TW': '開啟演奏室',
     ja: 'スタジオを開く',
@@ -625,7 +627,7 @@ export default defineMessages({
     de: 'Alben, Komponisten oder Stücke suchen',
     fr: 'Rechercher un recueil, compositeur ou titre',
   },
-  '搜索作曲家': {
+  搜索作曲家: {
     en: 'Search composers',
     'zh-TW': '搜尋作曲家',
     ja: '作曲家を検索',
@@ -665,7 +667,7 @@ export default defineMessages({
     de: 'Wiedergabe unterbrochen – bitte prüfe deine Verbindung. Bei häufigem Titelwechsel kurz warten und erneut versuchen.',
     fr: 'Vérifiez votre connexion. Si vous avez changé de piste rapidement, patientez une minute avant de réessayer.',
   },
-  '播放位置': {
+  播放位置: {
     en: 'Playback position',
     'zh-TW': '播放位置',
     ja: '再生位置',
@@ -673,7 +675,7 @@ export default defineMessages({
     de: 'Wiedergabeposition',
     fr: 'Position de lecture',
   },
-  '播放全曲': {
+  播放全曲: {
     en: 'Play piece',
     'zh-TW': '播放全曲',
     ja: '全曲を再生',
@@ -689,7 +691,7 @@ export default defineMessages({
     de: 'Wiedergabemodus: {0} (zum Wechseln klicken)',
     fr: 'Mode de lecture : {0} (cliquer pour changer)',
   },
-  '播放速度': {
+  播放速度: {
     en: 'Playback speed',
     'zh-TW': '播放速度',
     ja: '再生速度',
@@ -713,7 +715,7 @@ export default defineMessages({
     de: '„{0}“ zu Favoriten hinzufügen',
     fr: 'Ajouter « {0} » aux favoris',
   },
-  '收起播放器': {
+  收起播放器: {
     en: 'Collapse player',
     'zh-TW': '收起播放器',
     ja: 'プレーヤーを折りたたむ',
@@ -721,7 +723,7 @@ export default defineMessages({
     de: 'Player einklappen',
     fr: 'Réduire le lecteur',
   },
-  '收进唱片架': {
+  收进唱片架: {
     en: 'Save record',
     'zh-TW': '收進唱片架',
     ja: 'レコード棚に保存',
@@ -729,7 +731,7 @@ export default defineMessages({
     de: 'Aufnahme speichern',
     fr: 'Enregistrer le disque',
   },
-  '放大视角': {
+  放大视角: {
     en: 'Zoom in',
     'zh-TW': '放大視角',
     ja: '拡大',
@@ -737,7 +739,7 @@ export default defineMessages({
     de: 'Heranzoomen',
     fr: 'Zoom avant',
   },
-  '斯卡拉歌剧院': {
+  斯卡拉歌剧院: {
     en: 'La Scala',
     'zh-TW': '史卡拉歌劇院',
     ja: 'スカラ座',
@@ -745,7 +747,7 @@ export default defineMessages({
     de: 'Mailänder Scala',
     fr: 'La Scala',
   },
-  '旋转视角': {
+  旋转视角: {
     en: 'Orbit camera',
     'zh-TW': '旋轉視角',
     ja: 'カメラを回転',
@@ -769,7 +771,7 @@ export default defineMessages({
     de: 'Kein Zugriff auf lokale Aufnahmen. Bitte prüfe die Browsereinstellungen für den Speicher.',
     fr: 'Impossible d’accéder aux disques locaux. Vérifiez les réglages de stockage du navigateur.',
   },
-  '本机保存': {
+  本机保存: {
     en: 'Saved on this device',
     'zh-TW': '本機儲存',
     ja: 'この端末に保存',
@@ -785,7 +787,7 @@ export default defineMessages({
     de: 'Speichern auf diesem Gerät fehlgeschlagen. Prüfe den Speicherplatz oder lade das MIDI herunter.',
     fr: 'Échec de l’enregistrement local. Vérifiez l’espace disponible ou téléchargez le fichier MIDI.',
   },
-  '本机唱片': {
+  本机唱片: {
     en: 'Local records',
     'zh-TW': '本機唱片',
     ja: 'ローカルレコード',
@@ -793,7 +795,7 @@ export default defineMessages({
     de: 'Lokale Aufnahmen',
     fr: 'Disques locaux',
   },
-  '本机收藏': {
+  本机收藏: {
     en: 'On this device',
     'zh-TW': '本機最愛',
     ja: 'この端末のお気に入り',
@@ -801,7 +803,7 @@ export default defineMessages({
     de: 'Auf diesem Gerät',
     fr: 'Sur cet appareil',
   },
-  '查看曲谱': {
+  查看曲谱: {
     en: 'View score',
     'zh-TW': '檢視曲譜',
     ja: '楽譜を見る',
@@ -833,7 +835,7 @@ export default defineMessages({
     de: 'Dieser Browser behält deine 10 neuesten Einspielungen.',
     fr: 'Ce navigateur conserve vos 10 prises les plus récentes.',
   },
-  '每日一曲': {
+  每日一曲: {
     en: 'THE DAILY SPIN',
     'zh-TW': '每日一曲',
     ja: '今日のレコード',
@@ -841,7 +843,7 @@ export default defineMessages({
     de: 'PLATTE DES TAGES',
     fr: 'LE DISQUE DU JOUR',
   },
-  '法式沙龙': {
+  法式沙龙: {
     en: 'French salon',
     'zh-TW': '法式沙龍',
     ja: 'フレンチサロン',
@@ -857,7 +859,7 @@ export default defineMessages({
     de: 'Romantisches Klavierarrangement · Ausdrucksvolle Einspielung',
     fr: 'Arrangement romantique pour piano · Interprétation expressive',
   },
-  '清除唱片播放记录': {
+  清除唱片播放记录: {
     en: 'Clear listening history',
     'zh-TW': '清除唱片播放紀錄',
     ja: 'レコード再生履歴を消去',
@@ -865,7 +867,7 @@ export default defineMessages({
     de: 'Hörverlauf löschen',
     fr: 'Effacer l’historique d’écoute',
   },
-  '演奏空间': {
+  演奏空间: {
     en: 'Performance space',
     'zh-TW': '演奏空間',
     ja: '音響空間',
@@ -873,7 +875,7 @@ export default defineMessages({
     de: 'Klangraum',
     fr: 'Salle de concert',
   },
-  '演奏音色': {
+  演奏音色: {
     en: 'Soundbank',
     'zh-TW': '演奏音色',
     ja: '音源',
@@ -913,7 +915,7 @@ export default defineMessages({
     de: 'Physikalisch modellierter 275-cm-Konzertflügel mit 30 Zonen & 8 Dynamikstufen, warme Holzresonanz und fließende Dynamik',
     fr: 'Piano à queue de concert 275 cm à modélisation physique (30 zones, 8 couches), résonance boisée riche et nuances fluides',
   },
-  '琴弦': {
+  琴弦: {
     en: 'Strings',
     'zh-TW': '琴弦',
     ja: '弦',
@@ -921,7 +923,7 @@ export default defineMessages({
     de: 'Saiten',
     fr: 'Cordes',
   },
-  '琴弦共鸣': {
+  琴弦共鸣: {
     en: 'String resonance',
     'zh-TW': '琴弦共鳴',
     ja: '弦の共鳴',
@@ -929,7 +931,7 @@ export default defineMessages({
     de: 'Saitenresonanz',
     fr: 'Résonance des cordes',
   },
-  '琴手': {
+  琴手: {
     en: 'Pianist',
     'zh-TW': '琴手',
     ja: '奏者',
@@ -945,7 +947,7 @@ export default defineMessages({
     de: 'Arpeggio-Spanne {0} → {1} ms',
     fr: 'Déploiement d’arpège {0} → {1} ms',
   },
-  '立即聆听': {
+  立即聆听: {
     en: 'Listen now',
     'zh-TW': '立即聆聽',
     ja: '今すぐ聴く',
@@ -977,7 +979,7 @@ export default defineMessages({
     de: 'NY Steinway Model B Warm (20 MB)',
     fr: 'NY Steinway Model B Velouté (20 Mo)',
   },
-  '继续听': {
+  继续听: {
     en: 'Resume',
     'zh-TW': '繼續聽',
     ja: '再開',
@@ -985,7 +987,7 @@ export default defineMessages({
     de: 'Weiterhören',
     fr: 'Reprendre',
   },
-  '维也纳金色大厅': {
+  维也纳金色大厅: {
     en: 'Vienna Musikverein',
     'zh-TW': '維也納金色大廳',
     ja: 'ウィーン 黄金のホール',
@@ -1001,7 +1003,7 @@ export default defineMessages({
     de: 'Wiener Musikverein (Goldener Saal)',
     fr: 'Salle dorée du Musikverein',
   },
-  '缩小视角': {
+  缩小视角: {
     en: 'Zoom out',
     'zh-TW': '縮小視角',
     ja: '縮小',
@@ -1009,7 +1011,7 @@ export default defineMessages({
     de: 'Herauszoomen',
     fr: 'Zoom arrière',
   },
-  '缩放视角': {
+  缩放视角: {
     en: 'Zoom camera',
     'zh-TW': '縮放視角',
     ja: 'カメラをズーム',
@@ -1017,7 +1019,7 @@ export default defineMessages({
     de: 'Kamera zoomen',
     fr: 'Zoomer la caméra',
   },
-  '聆听导赏': {
+  聆听导赏: {
     en: 'Listening note',
     'zh-TW': '聆聽導賞',
     ja: '聴きどころ',
@@ -1025,7 +1027,7 @@ export default defineMessages({
     de: 'Hörhinweis',
     fr: 'Note d’écoute',
   },
-  '视角预设': {
+  视角预设: {
     en: 'Camera angle',
     'zh-TW': '視角預設',
     ja: 'カメラ視点',
@@ -1033,7 +1035,7 @@ export default defineMessages({
     de: 'Kameraperspektive',
     fr: 'Angle de caméra',
   },
-  '试听琶音片段': {
+  试听琶音片段: {
     en: 'Preview arpeggio',
     'zh-TW': '試聽琶音片段',
     ja: 'アルペジオを試聴',
@@ -1049,7 +1051,7 @@ export default defineMessages({
     de: 'Lokaler Soundfont {0} wird gelesen…',
     fr: 'Lecture du soundfont local {0}…',
   },
-  '资源分块长度不匹配': {
+  资源分块长度不匹配: {
     en: 'Asset chunk length mismatch.',
     'zh-TW': '資源區塊長度不符',
     ja: 'アセットのデータ長が一致しません。',
@@ -1057,7 +1059,7 @@ export default defineMessages({
     de: 'Länge des Datenblocks stimmt nicht überein.',
     fr: 'Taille incohérente d’un bloc de ressource.',
   },
-  '跟谱听': {
+  跟谱听: {
     en: 'Follow score',
     'zh-TW': '跟譜聽',
     ja: '楽譜と聴く',
@@ -1065,7 +1067,7 @@ export default defineMessages({
     de: 'Mitlesen',
     fr: 'Suivre la partition',
   },
-  '轻量试听钢琴': {
+  轻量试听钢琴: {
     en: 'Steinway preview',
     'zh-TW': '輕量試聽鋼琴',
     ja: '軽量スタインウェイ音源',
@@ -1073,7 +1075,7 @@ export default defineMessages({
     de: 'Steinway-Vorschau',
     fr: 'Aperçu Steinway',
   },
-  '返回唱片馆': {
+  返回唱片馆: {
     en: 'Back to Discover',
     'zh-TW': '返回唱片館',
     ja: '見つけるに戻る',
@@ -1081,7 +1083,7 @@ export default defineMessages({
     de: 'Zurück zu Entdecken',
     fr: 'Retour à Découvrir',
   },
-  '返回曲谱视图': {
+  返回曲谱视图: {
     en: 'Back to score',
     'zh-TW': '返回曲譜檢視',
     ja: '楽譜に戻る',
@@ -1089,7 +1091,7 @@ export default defineMessages({
     de: 'Zurück zu den Noten',
     fr: 'Retour à la partition',
   },
-  '重置视角': {
+  重置视角: {
     en: 'Reset view',
     'zh-TW': '重設視角',
     ja: '視点をリセット',
@@ -1097,7 +1099,7 @@ export default defineMessages({
     de: 'Ansicht zurücksetzen',
     fr: 'Réinitialiser la vue',
   },
-  '重试音色': {
+  重试音色: {
     en: 'Retry sound',
     'zh-TW': '重試音色',
     ja: '音源を再試行',
@@ -1105,7 +1107,7 @@ export default defineMessages({
     de: 'Klang erneut laden',
     fr: 'Réessayer le son',
   },
-  '钢琴键盘': {
+  钢琴键盘: {
     en: 'Piano keyboard',
     'zh-TW': '鋼琴鍵盤',
     ja: 'ピアノ鍵盤',
@@ -1113,7 +1115,7 @@ export default defineMessages({
     de: 'Klaviatur',
     fr: 'Clavier du piano',
   },
-  '钢琴音色': {
+  钢琴音色: {
     en: 'Piano sound',
     'zh-TW': '鋼琴音色',
     ja: 'ピアノ音源',
@@ -1121,7 +1123,7 @@ export default defineMessages({
     de: 'Klavierklang',
     fr: 'Son du piano',
   },
-  '随心漫游': {
+  随心漫游: {
     en: 'Shuffle library',
     'zh-TW': '隨心漫遊',
     ja: 'おまかせ再生',
@@ -1129,7 +1131,7 @@ export default defineMessages({
     de: 'Zufallswiedergabe',
     fr: 'Écoute aléatoire',
   },
-  '随机播放': {
+  随机播放: {
     en: 'Shuffle',
     'zh-TW': '隨機播放',
     ja: 'シャッフル',
@@ -1145,7 +1147,7 @@ export default defineMessages({
     de: 'Yamaha C5 Flügel (Salamander · 23 MB)',
     fr: 'Yamaha C5 de concert (Salamander · 23 Mo)',
   },
-  '需下载': {
+  需下载: {
     en: 'Download',
     'zh-TW': '需下載',
     ja: 'ダウンロード',
@@ -1161,7 +1163,7 @@ export default defineMessages({
     de: 'Keine Sample-URL für {0}',
     fr: 'Aucune adresse d’échantillons pour {0}',
   },
-  '顺序播放': {
+  顺序播放: {
     en: 'Play in order',
     'zh-TW': '順序播放',
     ja: '順番に再生',
@@ -1169,7 +1171,7 @@ export default defineMessages({
     de: 'In Reihenfolge abspielen',
     fr: 'Lire dans l’ordre',
   },
-  '顺序连播': {
+  顺序连播: {
     en: 'Play in order',
     'zh-TW': '順序連播',
     ja: '連続再生',

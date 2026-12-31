@@ -1,6 +1,12 @@
 import { Midi } from '@tonejs/midi';
 import { describe, expect, it } from 'vitest';
-import { describeKey, formatTonic, modeScaleTag, modeSummary, offset } from '@/components/music/keyLabels';
+import {
+  describeKey,
+  formatTonic,
+  modeScaleTag,
+  modeSummary,
+  offset,
+} from '@/components/music/keyLabels';
 import { handsFor, measureGrid, pitchName, staffByMidi } from '@/engine/scoreStructure';
 import { loadLocale, setLocale } from '@/i18n';
 
@@ -134,8 +140,24 @@ describe('keyLabels multilingual music nomenclature', () => {
     expect(formatTonic('Eb', 'fr')).toBe('Mi♭');
     expect(formatTonic('C#', 'en')).toBe('C♯');
 
-    const cMinor = { delta: -3, steps: 0, semitones: 0, key: -3, minor: true, tonic: 'C', known: true };
-    const bFlatMajor = { delta: -2, steps: 0, semitones: 0, key: -2, minor: false, tonic: 'Bb', known: true };
+    const cMinor = {
+      delta: -3,
+      steps: 0,
+      semitones: 0,
+      key: -3,
+      minor: true,
+      tonic: 'C',
+      known: true,
+    };
+    const bFlatMajor = {
+      delta: -2,
+      steps: 0,
+      semitones: 0,
+      key: -2,
+      minor: false,
+      tonic: 'Bb',
+      known: true,
+    };
 
     await loadLocale('de');
     setLocale('de');

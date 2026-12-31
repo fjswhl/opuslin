@@ -1,12 +1,23 @@
-import { expect, expectDesignSystemControlsOnly, expectNoHorizontalOverflow, test } from './fixtures';
+import {
+  expect,
+  expectDesignSystemControlsOnly,
+  expectNoHorizontalOverflow,
+  test,
+} from './fixtures';
 
 test.describe('URL-synced header search & unified composer filter', () => {
-  test('Detail pages keep route while typing and navigate only on submit', async ({ page, pageErrors }) => {
+  test('Detail pages keep route while typing and navigate only on submit', async ({
+    page,
+    pageErrors,
+  }) => {
     void pageErrors;
 
     // 1. Album detail: typing 'n' stays on /albums/chopin-nocturnes until Enter
     await page.goto('/albums/chopin-nocturnes');
-    await expect(page.locator('header.record-header')).toHaveAttribute('data-compact-search', 'true');
+    await expect(page.locator('header.record-header')).toHaveAttribute(
+      'data-compact-search',
+      'true',
+    );
     const toggle = page.locator('header.record-header button.search-toggle');
     await expect(toggle).toBeVisible();
     await expect(page.locator('header.record-header form.record-search')).toBeHidden();
@@ -23,7 +34,10 @@ test.describe('URL-synced header search & unified composer filter', () => {
 
     // 2. Composer detail: single in-page .composer-search + collapsed header icon; typing 'b' stays on /composers/Chopin
     await page.goto('/composers/Chopin');
-    await expect(page.locator('header.record-header')).toHaveAttribute('data-compact-search', 'true');
+    await expect(page.locator('header.record-header')).toHaveAttribute(
+      'data-compact-search',
+      'true',
+    );
     await expect(page.locator('header.record-header button.search-toggle')).toBeVisible();
     await expect(page.locator('header.record-header form.record-search')).toBeHidden();
     await expect(page.locator('.composer-search input')).toBeVisible();
@@ -78,7 +92,9 @@ test.describe('URL-synced header search & unified composer filter', () => {
     // Reloading /browse?q=chopin restores the same query and results
     await page.reload();
     await expect(page).toHaveURL(/\/browse\?q=chopin$/);
-    await expect(page.locator('header.record-header form.record-search input')).toHaveValue('chopin');
+    await expect(page.locator('header.record-header form.record-search input')).toHaveValue(
+      'chopin',
+    );
     await expect(page.locator('main h1')).toContainText('chopin');
 
     // Going back returns to Discover with the featured hero restored

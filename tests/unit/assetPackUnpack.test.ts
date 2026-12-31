@@ -104,7 +104,13 @@ function interleaveByStride(src: Uint8Array, stride: number): Uint8Array<ArrayBu
   return out;
 }
 
-function referenceDeinterleave(raw: Uint8Array, output: Uint8Array, offset: number, length: number, stride: number): void {
+function referenceDeinterleave(
+  raw: Uint8Array,
+  output: Uint8Array,
+  offset: number,
+  length: number,
+  stride: number,
+): void {
   let src = 0;
   for (let lane = 0; lane < stride; lane++) {
     for (let i = lane; i < length; i += stride) {
@@ -183,13 +189,18 @@ describe('assetPacks unpackAsset optimizations', () => {
     const { digests, gzipped } = await buildPackedParts(original, chunkSize, 4);
 
     const byUrl = new Map<string, Uint8Array<ArrayBuffer>>();
-    digests.forEach((d, i) => byUrl.set(partUrl(path, d), gzipped[i]));
+    digests.forEach((d, i) => {
+      byUrl.set(partUrl(path, d), gzipped[i]);
+    });
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       const body = byUrl.get(url);
       if (!body) return new Response(null, { status: 404 });
-      return new Response(body, { status: 200, headers: { 'Content-Type': 'application/octet-stream' } });
+      return new Response(body, {
+        status: 200,
+        headers: { 'Content-Type': 'application/octet-stream' },
+      });
     });
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
@@ -246,8 +257,12 @@ describe('assetPacks unpackAsset optimizations', () => {
       }),
     );
 
-    const fetchMock = vi.fn(async () =>
-      new Response(gzipped[0], { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }),
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(gzipped[0], {
+          status: 200,
+          headers: { 'Content-Type': 'application/octet-stream' },
+        }),
     );
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     const digestSpy = vi.spyOn(crypto.subtle, 'digest');
@@ -265,8 +280,12 @@ describe('assetPacks unpackAsset optimizations', () => {
     await cache.delete(url);
     const tampered = new Uint8Array(gzipped[0]);
     tampered[tampered.length - 1] ^= 0xff;
-    globalThis.fetch = vi.fn(async () =>
-      new Response(tampered, { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }),
+    globalThis.fetch = vi.fn(
+      async () =>
+        new Response(tampered, {
+          status: 200,
+          headers: { 'Content-Type': 'application/octet-stream' },
+        }),
     ) as unknown as typeof fetch;
 
     await expect(
@@ -293,8 +312,12 @@ describe('assetPacks unpackAsset optimizations', () => {
       }),
     );
 
-    const fetchMock = vi.fn(async () =>
-      new Response(gzipped[0], { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }),
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(gzipped[0], {
+          status: 200,
+          headers: { 'Content-Type': 'application/octet-stream' },
+        }),
     );
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     const digestSpy = vi.spyOn(crypto.subtle, 'digest');
@@ -339,11 +362,18 @@ describe('assetPacks unpackAsset optimizations', () => {
     const wrongLenGz = await gzipBytes(makePatternBytes(128));
     await cache.put(
       url,
-      new Response(wrongLenGz, { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }),
+      new Response(wrongLenGz, {
+        status: 200,
+        headers: { 'Content-Type': 'application/octet-stream' },
+      }),
     );
 
-    const fetchMock = vi.fn(async () =>
-      new Response(gzipped[0], { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }),
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(gzipped[0], {
+          status: 200,
+          headers: { 'Content-Type': 'application/octet-stream' },
+        }),
     );
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
@@ -358,9 +388,14 @@ describe('assetPacks unpackAsset optimizations', () => {
     // Preserve HTTP 429 AssetDownloadError during cache-healing retry
     await cache.put(
       url,
-      new Response(wrongLenGz, { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }),
+      new Response(wrongLenGz, {
+        status: 200,
+        headers: { 'Content-Type': 'application/octet-stream' },
+      }),
     );
-    globalThis.fetch = vi.fn(async () => new Response('rate limited', { status: 429 })) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn(
+      async () => new Response('rate limited', { status: 429 }),
+    ) as unknown as typeof fetch;
     await expect(
       unpackAsset({
         path,
@@ -371,7 +406,10 @@ describe('assetPacks unpackAsset optimizations', () => {
     // Preserve offline AssetDownloadError during cache-healing retry
     await cache.put(
       url,
-      new Response(wrongLenGz, { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }),
+      new Response(wrongLenGz, {
+        status: 200,
+        headers: { 'Content-Type': 'application/octet-stream' },
+      }),
     );
     Object.defineProperty(globalThis, 'navigator', {
       configurable: true,
@@ -411,7 +449,11 @@ describe('assetPacks unpackAsset optimizations', () => {
 
     for (const { size, chunkSize, stride } of cases) {
       const original = makePatternBytes(size, 0x9e3779b9 ^ size ^ chunkSize ^ stride);
-      const { digests, gzipped, rawInterleaved } = await buildPackedParts(original, chunkSize, stride);
+      const { digests, gzipped, rawInterleaved } = await buildPackedParts(
+        original,
+        chunkSize,
+        stride,
+      );
 
       // Verify our reference de-interleaver reproduces `original`
       const reference = new Uint8Array(size);
@@ -438,7 +480,10 @@ describe('assetPacks unpackAsset optimizations', () => {
   });
 
   it('scales chunk worker concurrency above 2 when hardwareConcurrency allows, and caps at 6', async () => {
-    async function measurePeakConcurrency(partCount: number, hwConcurrency: number | undefined): Promise<number> {
+    async function measurePeakConcurrency(
+      partCount: number,
+      hwConcurrency: number | undefined,
+    ): Promise<number> {
       Object.defineProperty(globalThis, 'navigator', {
         configurable: true,
         value: { onLine: true, hardwareConcurrency: hwConcurrency },
@@ -494,7 +539,13 @@ describe('assetPacks unpackAsset optimizations', () => {
       unpackAsset(
         {
           path: '/performance-packs/rubato_wg',
-          pack: { revision: 'r1', size: original.length, chunkSize: 256, stride: 4, parts: digests },
+          pack: {
+            revision: 'r1',
+            size: original.length,
+            chunkSize: 256,
+            stride: 4,
+            parts: digests,
+          },
         },
         undefined,
         controller.signal,

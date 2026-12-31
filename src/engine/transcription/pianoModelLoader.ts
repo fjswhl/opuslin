@@ -42,15 +42,8 @@ export interface PianoModelLoaderDeps {
     preferWebGpu: boolean,
   ) => Promise<{ session: Ort.InferenceSession; ep: 'WebGPU' | 'WASM' }>;
   postStatus: PostStatusFn;
-  transkunAssets: readonly [
-    StageAssetSpec<'bb'>,
-    StageAssetSpec<'sc'>,
-    StageAssetSpec<'at'>,
-  ];
-  m2stAssets: readonly [
-    StageAssetSpec<'me'>,
-    StageAssetSpec<'ms'>,
-  ];
+  transkunAssets: readonly [StageAssetSpec<'bb'>, StageAssetSpec<'sc'>, StageAssetSpec<'at'>];
+  m2stAssets: readonly [StageAssetSpec<'me'>, StageAssetSpec<'ms'>];
   onBackgroundM2stError?: (err: unknown) => void;
 }
 
@@ -110,7 +103,13 @@ export function createPianoModelLoader(deps: PianoModelLoaderDeps): PianoModelLo
   const retainedBuffers = new Map<string, Uint8Array>();
 
   const isTranskunReady = () =>
-    Boolean(state.transkunBackbone && state.transkunScorer && state.transkunAttrs && state.dspTables && state.ortMod);
+    Boolean(
+      state.transkunBackbone &&
+        state.transkunScorer &&
+        state.transkunAttrs &&
+        state.dspTables &&
+        state.ortMod,
+    );
 
   const isM2stReady = () =>
     Boolean(state.m2stEncoder && state.m2stStep && state.m2stMeta && state.ortMod);
@@ -218,10 +217,7 @@ export function createPianoModelLoader(deps: PianoModelLoaderDeps): PianoModelLo
         if (reportProgress) {
           deps.postStatus('loading', initProgress, '正在初始化纯钢琴推理运行时…');
         }
-        const [ort, dspTables] = await Promise.all([
-          deps.initOrtRuntime(),
-          deps.loadTranskunDsp(),
-        ]);
+        const [ort, dspTables] = await Promise.all([deps.initOrtRuntime(), deps.loadTranskunDsp()]);
         state.ortMod = ort;
         state.dspTables = dspTables;
 
@@ -247,7 +243,11 @@ export function createPianoModelLoader(deps: PianoModelLoaderDeps): PianoModelLo
           buffers.bb = undefined;
           retainedBuffers.delete('bb');
 
-          const scRes = await deps.createSessionWithFallback(ort, buffers.sc!, bbRes.ep === 'WebGPU');
+          const scRes = await deps.createSessionWithFallback(
+            ort,
+            buffers.sc!,
+            bbRes.ep === 'WebGPU',
+          );
           state.transkunScorer = scRes.session;
           buffers.sc = undefined;
           retainedBuffers.delete('sc');
@@ -320,10 +320,7 @@ export function createPianoModelLoader(deps: PianoModelLoaderDeps): PianoModelLo
     m2stLoadReportsProgress = reportProgress;
     m2stLoadPromise = (async () => {
       try {
-        const [ort, m2stMeta] = await Promise.all([
-          deps.initOrtRuntime(),
-          deps.loadM2stMeta(),
-        ]);
+        const [ort, m2stMeta] = await Promise.all([deps.initOrtRuntime(), deps.loadM2stMeta()]);
         state.ortMod = ort;
         state.m2stMeta = m2stMeta;
 

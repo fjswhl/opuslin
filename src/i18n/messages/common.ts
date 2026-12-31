@@ -33,7 +33,7 @@ export default defineMessages({
     de: '{0} Werke',
     fr: '{0} œuvres',
   },
-  '下一页': {
+  下一页: {
     en: 'Next',
     'zh-TW': '下一頁',
     ja: '次へ',
@@ -49,7 +49,7 @@ export default defineMessages({
     de: 'MIDI herunterladen',
     fr: 'Télécharger le MIDI',
   },
-  '停止': {
+  停止: {
     en: 'Stop',
     'zh-TW': '停止',
     ja: '停止',
@@ -57,7 +57,7 @@ export default defineMessages({
     de: 'Stopp',
     fr: 'Arrêter',
   },
-  '全部': {
+  全部: {
     en: 'All',
     'zh-TW': '全部',
     ja: 'すべて',
@@ -65,7 +65,7 @@ export default defineMessages({
     de: 'Alle',
     fr: 'Tout',
   },
-  '关闭': {
+  关闭: {
     en: 'Close',
     'zh-TW': '關閉',
     ja: '閉じる',
@@ -73,7 +73,7 @@ export default defineMessages({
     de: 'Schließen',
     fr: 'Fermer',
   },
-  '原谱演奏': {
+  原谱演奏: {
     en: 'Original score',
     'zh-TW': '原譜演奏',
     ja: '原譜そのまま',
@@ -81,7 +81,7 @@ export default defineMessages({
     de: 'Originalpartitur',
     fr: 'Partition d’origine',
   },
-  '取消': {
+  取消: {
     en: 'Cancel',
     'zh-TW': '取消',
     ja: 'キャンセル',
@@ -89,7 +89,7 @@ export default defineMessages({
     de: 'Abbrechen',
     fr: 'Annuler',
   },
-  '取消加载': {
+  取消加载: {
     en: 'Cancel loading',
     'zh-TW': '取消載入',
     ja: '読み込みを中止',
@@ -97,7 +97,7 @@ export default defineMessages({
     de: 'Laden abbrechen',
     fr: 'Annuler le chargement',
   },
-  '复制链接': {
+  复制链接: {
     en: 'Copy link',
     'zh-TW': '複製連結',
     ja: 'リンクをコピー',
@@ -105,7 +105,7 @@ export default defineMessages({
     de: 'Link kopieren',
     fr: 'Copier le lien',
   },
-  '导出': {
+  导出: {
     en: 'Export',
     'zh-TW': '匯出',
     ja: '書き出し',
@@ -113,7 +113,7 @@ export default defineMessages({
     de: 'Exportieren',
     fr: 'Exporter',
   },
-  '小节': {
+  小节: {
     en: 'bars',
     'zh-TW': '小節',
     ja: '小節',
@@ -121,7 +121,7 @@ export default defineMessages({
     de: 'Takte',
     fr: 'mesures',
   },
-  '已复制': {
+  已复制: {
     en: 'Copied',
     'zh-TW': '已複製',
     ja: 'コピーしました',
@@ -129,7 +129,7 @@ export default defineMessages({
     de: 'Kopiert',
     fr: 'Copié',
   },
-  '打印': {
+  打印: {
     en: 'Print',
     'zh-TW': '列印',
     ja: '印刷',
@@ -137,7 +137,7 @@ export default defineMessages({
     de: 'Drucken',
     fr: 'Imprimer',
   },
-  '打开乐谱': {
+  打开乐谱: {
     en: 'Open score',
     'zh-TW': '開啟樂譜',
     ja: '楽譜を開く',
@@ -145,7 +145,7 @@ export default defineMessages({
     de: 'Noten öffnen',
     fr: 'Ouvrir la partition',
   },
-  '打开作品': {
+  打开作品: {
     en: 'Open piece',
     'zh-TW': '開啟作品',
     ja: '作品を開く',
@@ -153,7 +153,7 @@ export default defineMessages({
     de: 'Werk öffnen',
     fr: 'Ouvrir l’œuvre',
   },
-  '搜索': {
+  搜索: {
     en: 'Search',
     'zh-TW': '搜尋',
     ja: '検索',
@@ -161,7 +161,7 @@ export default defineMessages({
     de: 'Suchen',
     fr: 'Rechercher',
   },
-  '播放': {
+  播放: {
     en: 'Play',
     'zh-TW': '播放',
     ja: '再生',
@@ -177,7 +177,7 @@ export default defineMessages({
     de: '„{0}“ abspielen',
     fr: 'Lire « {0} »',
   },
-  '暂停': {
+  暂停: {
     en: 'Pause',
     'zh-TW': '暫停',
     ja: '一時停止',
@@ -185,7 +185,7 @@ export default defineMessages({
     de: 'Pause',
     fr: 'Pause',
   },
-  '更多操作': {
+  更多操作: {
     en: 'More actions',
     'zh-TW': '更多操作',
     ja: 'その他の操作',
@@ -193,7 +193,7 @@ export default defineMessages({
     de: 'Weitere Aktionen',
     fr: 'Plus d’actions',
   },
-  '查看全部': {
+  查看全部: {
     en: 'View all',
     'zh-TW': '檢視全部',
     ja: 'すべて見る',
@@ -217,7 +217,7 @@ export default defineMessages({
     de: 'Wird geladen…',
     fr: 'Chargement…',
   },
-  '清除搜索': {
+  清除搜索: {
     en: 'Clear search',
     'zh-TW': '清除搜尋',
     ja: '検索をクリア',
@@ -241,7 +241,7 @@ export default defineMessages({
     de: 'Bitte kopiere den markierten Link manuell.',
     fr: 'Copiez manuellement le lien sélectionné.',
   },
-  '返回': {
+  返回: {
     en: 'Back',
     'zh-TW': '返回',
     ja: '戻る',
@@ -249,7 +249,7 @@ export default defineMessages({
     de: 'Zurück',
     fr: 'Retour',
   },
-  '重试': {
+  重试: {
     en: 'Retry',
     'zh-TW': '重試',
     ja: '再試行',
@@ -257,7 +257,7 @@ export default defineMessages({
     de: 'Erneut versuchen',
     fr: 'Réessayer',
   },
-  '钢琴': {
+  钢琴: {
     en: 'Piano',
     'zh-TW': '鋼琴',
     ja: 'ピアノ',
@@ -265,7 +265,7 @@ export default defineMessages({
     de: 'Klavier',
     fr: 'Piano',
   },
-  '音': {
+  音: {
     en: 'notes',
     'zh-TW': '音',
     ja: '音',
@@ -273,7 +273,7 @@ export default defineMessages({
     de: 'Noten',
     fr: 'notes',
   },
-  '麦克风': {
+  麦克风: {
     en: 'Microphone',
     'zh-TW': '麥克風',
     ja: 'マイク',

@@ -6,9 +6,9 @@ import { useListReturn } from '@/components/repertoire/useListReturn';
 function BrowseOriginHarness() {
   const { remember } = useBrowseReturn(0, '曲库', true, '');
   return (
-    <div onClick={remember}>
-      <a href="/browse/scores">筛选曲谱</a>
-    </div>
+    <a href="/browse/scores" onClick={remember}>
+      筛选曲谱
+    </a>
   );
 }
 

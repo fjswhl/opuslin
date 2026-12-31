@@ -22,10 +22,7 @@ export function PlaylistStarterAlert({
 }: PlaylistStarterAlertProps) {
   if (!error) return null;
 
-  const message =
-    error.kind === 'not_found'
-      ? t('该播放列表已不可用。')
-      : t('播放列表加载失败。');
+  const message = error.kind === 'not_found' ? t('该播放列表已不可用。') : t('播放列表加载失败。');
 
   return (
     <Alert
@@ -51,12 +48,7 @@ export function PlaylistStarterAlert({
             {t('重试')}
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="rounded-full"
-          onClick={onDismiss}
-        >
+        <Button variant="ghost" size="sm" className="rounded-full" onClick={onDismiss}>
           {t('忽略')}
         </Button>
       </AlertActions>

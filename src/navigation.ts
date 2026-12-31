@@ -47,7 +47,17 @@ export const pageTitles = {
   notFound: '找不到此页面',
 } as const;
 export type Page = keyof typeof pageTitles;
-export type ReturnPage = 'browse' | 'picks' | 'records' | 'library' | 'editor' | 'works' | 'albums' | 'composers' | 'playlists' | 'about';
+export type ReturnPage =
+  | 'browse'
+  | 'picks'
+  | 'records'
+  | 'library'
+  | 'editor'
+  | 'works'
+  | 'albums'
+  | 'composers'
+  | 'playlists'
+  | 'about';
 export type StandMode = 'score' | 'track' | 'record';
 
 const BROWSE_STATIC = new Set(['', 'scores', 'all', 'sets', 'themes', 'genres', 'periods']);
@@ -221,7 +231,9 @@ export function navigate(to: string, options?: NavigateOptions): boolean {
   } else {
     history.pushState(options?.state ?? null, '', nextUrl);
   }
-  window.dispatchEvent(new CustomEvent(NAVIGATE_EVENT, { detail: { prevUrl, nextUrl, replace: !!options?.replace } }));
+  window.dispatchEvent(
+    new CustomEvent(NAVIGATE_EVENT, { detail: { prevUrl, nextUrl, replace: !!options?.replace } }),
+  );
   return true;
 }
 
@@ -229,7 +241,8 @@ export function navigate(to: string, options?: NavigateOptions): boolean {
 // or stripping one-shot query params such as `?t=45`).
 export function replaceUrl(to: string, state: unknown = history.state) {
   const nextUrl = resolveTarget(to);
-  const current = location.pathname + location.search + (location.hash.startsWith('#/') ? location.hash : '');
+  const current =
+    location.pathname + location.search + (location.hash.startsWith('#/') ? location.hash : '');
   if (current === nextUrl) return;
   history.replaceState(state, '', nextUrl);
   window.dispatchEvent(new CustomEvent(SYNC_ROUTE_EVENT));
@@ -250,7 +263,11 @@ export function normalizeInitialUrl(defaultRecordHref?: () => string) {
   }
 
   const params = new URLSearchParams(targetSearch);
-  const loginKey = params.has('opuslin-login') ? 'opuslin-login' : params.has('pianora-login') ? 'pianora-login' : null;
+  const loginKey = params.has('opuslin-login')
+    ? 'opuslin-login'
+    : params.has('pianora-login')
+      ? 'pianora-login'
+      : null;
   if (loginKey) {
     const loginTarget = params.get(loginKey) ?? '';
     params.delete(loginKey);
@@ -269,9 +286,11 @@ export function normalizeInitialUrl(defaultRecordHref?: () => string) {
 
   const legacy = legacyHashToUrl(targetHash);
   if (legacy) {
-    const resolved = legacy === '/listen' || legacy.startsWith('/listen?')
-      ? (defaultRecordHref?.() ?? '/picks') + (legacy.includes('?') ? legacy.slice(legacy.indexOf('?')) : '')
-      : legacy;
+    const resolved =
+      legacy === '/listen' || legacy.startsWith('/listen?')
+        ? (defaultRecordHref?.() ?? '/picks') +
+          (legacy.includes('?') ? legacy.slice(legacy.indexOf('?')) : '')
+        : legacy;
     const parsed = new URL(resolved, location.origin);
     targetPathname = parsed.pathname;
     if (parsed.search) targetSearch = parsed.search;

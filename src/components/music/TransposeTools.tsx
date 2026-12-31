@@ -47,7 +47,9 @@ export function TransposeTools(props: Controls) {
       onCloseAutoFocus={(e) => {
         e.preventDefault();
         const el = focus.current;
-        (el?.isConnected && el.closest('.music-desk') ? el : trigger.current)?.focus({ preventScroll: true });
+        (el?.isConnected && el.closest('.music-desk') ? el : trigger.current)?.focus({
+          preventScroll: true,
+        });
       }}
     >
       <Suspense fallback={<LoadingStatus>{t('正在加载…')}</LoadingStatus>}>

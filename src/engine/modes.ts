@@ -45,7 +45,8 @@ export function modeSignature(fifths: number, minor: boolean, semitones: number,
           : Math.abs(a) - Math.abs(b) || Math.abs(a - offset - from) - Math.abs(b - offset - from),
     )[0];
   const tonicFifths = key - offset;
-  const tonic = 'FCGDAEB'[mod(tonicFifths + 1, 7)] + (tonicFifths < -1 ? 'b' : tonicFifths > 5 ? '#' : '');
+  const tonic =
+    'FCGDAEB'[mod(tonicFifths + 1, 7)] + (tonicFifths < -1 ? 'b' : tonicFifths > 5 ? '#' : '');
   const steps = (target - tonicFifths) / 12;
   return { key, tonic, steps, minor: offset === -3, delta: key - fifths, semitones, known: true };
 }

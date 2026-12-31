@@ -32,7 +32,8 @@ describe('catalogQuery', () => {
 
     it('falls back to defaults for invalid facet values, collection without composer, and out-of-range pages', () => {
       const parsed = parseScoresQuery(
-        '?genre=invalid&period=futuristic&level=godmode&collection=Orphan&pages=-2&q=' + 'a'.repeat(120),
+        '?genre=invalid&period=futuristic&level=godmode&collection=Orphan&pages=-2&q=' +
+          'a'.repeat(120),
       );
       expect(parsed).toEqual({
         selected: {},
@@ -57,7 +58,9 @@ describe('catalogQuery', () => {
           term: 'raindrop',
           pages: 2,
         }),
-      ).toBe('/browse/scores?genre=nocturne&composer=Chopin&collection=Nocturnes&q=raindrop&pages=2');
+      ).toBe(
+        '/browse/scores?genre=nocturne&composer=Chopin&collection=Nocturnes&q=raindrop&pages=2',
+      );
     });
   });
 
@@ -92,7 +95,11 @@ describe('catalogQuery', () => {
 
   describe('works (/works)', () => {
     it('parses valid group, state, offset, and q', () => {
-      expect(parseWorksQuery('?group=%E9%92%A2%E7%90%B4%E7%8B%AC%E5%A5%8F&state=available&offset=24&q=moonlight')).toEqual({
+      expect(
+        parseWorksQuery(
+          '?group=%E9%92%A2%E7%90%B4%E7%8B%AC%E5%A5%8F&state=available&offset=24&q=moonlight',
+        ),
+      ).toEqual({
         group: '钢琴独奏',
         state: 'available',
         offset: 24,
@@ -111,9 +118,9 @@ describe('catalogQuery', () => {
 
     it('formats clean URLs omitting defaults', () => {
       expect(formatWorksUrl({ group: '', state: '', offset: 0, search: '' })).toBe('/works');
-      expect(formatWorksUrl({ group: '钢琴独奏', state: 'available', offset: 24, search: '' })).toBe(
-        '/works?group=%E9%92%A2%E7%90%B4%E7%8B%AC%E5%A5%8F&state=available&offset=24',
-      );
+      expect(
+        formatWorksUrl({ group: '钢琴独奏', state: 'available', offset: 24, search: '' }),
+      ).toBe('/works?group=%E9%92%A2%E7%90%B4%E7%8B%AC%E5%A5%8F&state=available&offset=24');
     });
   });
 

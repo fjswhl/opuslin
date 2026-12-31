@@ -191,7 +191,11 @@ describe('GrandPianoStage keyboard and single-pointer accessibility', () => {
     stage.focus();
 
     // ArrowLeft orbits negatively along X and prevents default scroll
-    const leftEvent = new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true });
+    const leftEvent = new KeyboardEvent('keydown', {
+      key: 'ArrowLeft',
+      bubbles: true,
+      cancelable: true,
+    });
     act(() => {
       stage.dispatchEvent(leftEvent);
     });
@@ -216,7 +220,12 @@ describe('GrandPianoStage keyboard and single-pointer accessibility', () => {
     expect(rendererState.lastCameraPos!.z).toBeCloseTo(initialPos.z, 2);
 
     // Space auditions middle C once (ignoring repeat) and releases on keyup
-    const spaceDown = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
+    const spaceDown = new KeyboardEvent('keydown', {
+      key: ' ',
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    });
     act(() => {
       stage.dispatchEvent(spaceDown);
     });
@@ -238,7 +247,12 @@ describe('GrandPianoStage keyboard and single-pointer accessibility', () => {
 
     // Keys dispatched on child controls are not intercepted by the stage
     const resetBtn = screen.getByRole('button', { name: '重置视角' });
-    const childSpace = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
+    const childSpace = new KeyboardEvent('keydown', {
+      key: ' ',
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    });
     act(() => {
       resetBtn.dispatchEvent(childSpace);
     });

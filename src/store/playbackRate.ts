@@ -30,7 +30,9 @@ export function setSharedPlaybackRate(rate: number): number {
   for (const listener of listeners) {
     try {
       listener(sharedRate);
-    } catch { /* ignore subscriber errors */ }
+    } catch {
+      /* ignore subscriber errors */
+    }
   }
   return sharedRate;
 }

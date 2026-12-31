@@ -1,4 +1,9 @@
-import { GENERATED_KEYS_PATH, sortMessageFiles, syncI18nTypes, validateMessages } from './i18n-loader.mjs';
+import {
+  GENERATED_KEYS_PATH,
+  sortMessageFiles,
+  syncI18nTypes,
+  validateMessages,
+} from './i18n-loader.mjs';
 
 const args = process.argv.slice(2);
 const flags = new Set(args);
@@ -25,7 +30,9 @@ if (args.length === 0 || unknown.length > 0) {
 if (flags.has('--sort')) {
   const { totalFiles, updatedFiles } = sortMessageFiles();
   if (updatedFiles.length > 0) {
-    console.log(`[i18n] Sorted ${updatedFiles.length} of ${totalFiles} message file(s): ${updatedFiles.join(', ')}`);
+    console.log(
+      `[i18n] Sorted ${updatedFiles.length} of ${totalFiles} message file(s): ${updatedFiles.join(', ')}`,
+    );
   } else {
     console.log(`[i18n] All ${totalFiles} message file(s) already sorted.`);
   }
@@ -33,7 +40,9 @@ if (flags.has('--sort')) {
 
 if (flags.has('--types')) {
   const { keyCount, updated } = syncI18nTypes();
-  console.log(`[i18n] ${updated ? 'Updated' : 'Up-to-date'} ${GENERATED_KEYS_PATH} (${keyCount} keys).`);
+  console.log(
+    `[i18n] ${updated ? 'Updated' : 'Up-to-date'} ${GENERATED_KEYS_PATH} (${keyCount} keys).`,
+  );
 }
 
 if (flags.has('--check')) {

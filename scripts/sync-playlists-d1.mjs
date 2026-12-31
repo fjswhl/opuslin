@@ -22,7 +22,8 @@ const playlists = JSON.parse(readFileSync(opts.input, 'utf8'));
 const VALID_CATEGORIES = new Set(['essentials', 'mood', 'style', 'learning']);
 
 const sqlStr = (value) => "'" + String(value ?? '').replaceAll("'", "''") + "'";
-const sqlInt = (value) => (value === undefined || value === null ? 'NULL' : String(Math.trunc(Number(value))));
+const sqlInt = (value) =>
+  value === undefined || value === null ? 'NULL' : String(Math.trunc(Number(value)));
 
 const seenIds = new Set();
 const statements = [

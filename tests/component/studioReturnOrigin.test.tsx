@@ -112,7 +112,10 @@ describe('StudioPanel returnOrigin back link', () => {
 
     setLocale('en');
     rerender(<StudioPanel publishableKey={null} />);
-    expect(screen.getByRole('link', { name: 'Return to My music' })).toHaveAttribute('href', '/records');
+    expect(screen.getByRole('link', { name: 'Return to My music' })).toHaveAttribute(
+      'href',
+      '/records',
+    );
   });
 
   it('preserves playback queue and canonical editorHref for public catalog pieces on /studio', () => {
@@ -152,7 +155,13 @@ describe('StudioPanel returnOrigin back link', () => {
       expect(pb.activePiece?.href).toBe('/editor/chopin_op9_1');
     } finally {
       history.replaceState(null, '', prevPath);
-      usePlaybackStore.setState({ queue: null, activePiece: null, backend: 'none', playing: false, waiting: false });
+      usePlaybackStore.setState({
+        queue: null,
+        activePiece: null,
+        backend: 'none',
+        playing: false,
+        waiting: false,
+      });
     }
   });
 });

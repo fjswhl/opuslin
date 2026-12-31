@@ -159,9 +159,8 @@ function createMockSteinwayGlbScene() {
   const brassMat = stdMat('Concert_Brass');
   for (let i = 0; i < DAMPER_COUNT; i++) {
     const midi = MIN_MIDI + i;
-    const lenZ = i < 20
-      ? 0.058 + (0.048 - 0.058) * (i / 19)
-      : 0.046 + (0.026 - 0.046) * ((i - 20) / 47);
+    const lenZ =
+      i < 20 ? 0.058 + (0.048 - 0.058) * (i / 19) : 0.046 + (0.026 - 0.046) * ((i - 20) / 47);
 
     const dMesh = new THREE.Mesh(
       trackDispose(new THREE.BoxGeometry(0.011, 0.0135, lenZ), `Damper_${midi}`),
@@ -499,7 +498,7 @@ describe('GrandPianoStage rendering optimizations', () => {
     expect(invokeReflectors()).toEqual([lidMask]);
 
     // Frame 5 (odd, stationary, fallboard dirty from frame 4): fallboard renders and clears dirty
-    controller.update(physics, 0.080, { reducedMotion: false, camMoving: false });
+    controller.update(physics, 0.08, { reducedMotion: false, camMoving: false });
     expect(invokeReflectors()).toEqual([fallMask]);
 
     // Frame 6 (even, stationary): lid renders

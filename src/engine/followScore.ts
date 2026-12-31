@@ -36,7 +36,9 @@ export interface FollowScore {
 }
 
 function translation(element: Element) {
-  const match = /translate\(([-+.\deE]+)[,\s]+([-+.\deE]+)\)/.exec(element.getAttribute('transform') ?? '');
+  const match = /translate\(([-+.\deE]+)[,\s]+([-+.\deE]+)\)/.exec(
+    element.getAttribute('transform') ?? '',
+  );
   return match && [Number(match[1]), Number(match[2])];
 }
 
@@ -52,11 +54,11 @@ export function ensureRowDrawing(row: System, pageSource?: string): string | und
   meta.done.add(row.page);
   const source = pageSource ?? meta.sources[row.page];
   if (!source?.includes('data-row-ink')) return undefined;
-  const rows = meta.score.rows.filter(r => r.page === row.page);
+  const rows = meta.score.rows.filter((r) => r.page === row.page);
   if (source.includes('data-system=')) {
     const parsed = readFollowScore([source]);
     for (const r of rows) {
-      const m = parsed.rows.find(p => p.moment === r.moment);
+      const m = parsed.rows.find((p) => p.moment === r.moment);
       const d = m && rowDrawings.get(m);
       if (d) rowDrawings.set(r, d);
     }
@@ -107,8 +109,11 @@ export function readFollowScore(sources: string[]): FollowScore {
       staffCenters.set(moment, centers);
       if (systems.has(moment)) continue;
       systems.set(moment, {
-        page, moment, end: Number(staff.getAttribute('data-end')),
-        left: start[0], right: start[0] + Number(first.getAttribute('x2')),
+        page,
+        moment,
+        end: Number(staff.getAttribute('data-end')),
+        left: start[0],
+        right: start[0] + Number(first.getAttribute('x2')),
         top: center + Number(staff.getAttribute('data-top')),
         bottom: center + Number(staff.getAttribute('data-bottom')),
       });
@@ -122,7 +127,8 @@ export function readFollowScore(sources: string[]): FollowScore {
       if (!position) continue;
       if (!boundaries.has(row)) boundaries.set(row, new Map());
       boundaries.get(row)!.set(moment, {
-        x: position[0], number: Number(bar.getAttribute('data-number')),
+        x: position[0],
+        number: Number(bar.getAttribute('data-number')),
       });
     }
     const onsets = new Map<number, number>();
@@ -148,8 +154,14 @@ export function readFollowScore(sources: string[]): FollowScore {
       if (timing) {
         const [number, start] = timing.split(':').map(Number);
         const prev = inferred.get(start);
-        if (Number.isInteger(number) && number > 0 && start >= row.moment && start <= onset &&
-            start < row.end && (!prev || pos[0] < prev.x)) {
+        if (
+          Number.isInteger(number) &&
+          number > 0 &&
+          start >= row.moment &&
+          start <= onset &&
+          start < row.end &&
+          (!prev || pos[0] < prev.x)
+        ) {
           inferred.set(start, { row, number, x: pos[0] });
         }
       }
@@ -165,7 +177,10 @@ export function readFollowScore(sources: string[]): FollowScore {
       if (!boundaries.has(row.moment)) boundaries.set(row.moment, new Map());
       const bars = boundaries.get(row.moment)!;
       if (!bars.has(moment))
-        bars.set(moment, { number, x: moment === row.moment ? row.left : Math.max(row.left, x - 1) });
+        bars.set(moment, {
+          number,
+          x: moment === row.moment ? row.left : Math.max(row.left, x - 1),
+        });
     }
     for (const [group, row] of groups) {
       // Browser font ascenders and descenders (octaves, dynamics, bar numbers)
@@ -194,7 +209,7 @@ export function readFollowScore(sources: string[]): FollowScore {
       if (system.end > moment && system.right > left)
         measures.push({ row, left, right: system.right, moment, end: system.end, number });
     }
-    const points = [...onsets].sort(([a],[b]) => a-b);
+    const points = [...onsets].sort(([a], [b]) => a - b);
     let i = 0;
     for (const bar of measures.slice(pageStart)) {
       bar.anchors = [];
@@ -213,12 +228,19 @@ export function readFollowScore(sources: string[]): FollowScore {
 // LilyPond emits repeat and alternative events even when the MIDI score has
 // been unfolded separately from the printed score (e.g. Mozart K.331).
 export function performanceOrder({ measures, repeats, measureOrder }: FollowScore, midi: Midi) {
-  if (Array.isArray(measureOrder) && measureOrder.length <= Math.max(100_000, measures.length * 16)
-      && measureOrder.length > measures.length && measureOrder.every(i => Number.isInteger(i) && measures[i]))
-    return measureOrder.map(i => measures[i]);
+  if (
+    Array.isArray(measureOrder) &&
+    measureOrder.length <= Math.max(100_000, measures.length * 16) &&
+    measureOrder.length > measures.length &&
+    measureOrder.every((i) => Number.isInteger(i) && measures[i])
+  )
+    return measureOrder.map((i) => measures[i]);
   const writtenEnd = measures.at(-1)?.end ?? 0;
   if (!repeats) return measures;
-  const endTick = midi.tracks.reduce((end, track) => Math.max(end, track.endOfTrackTicks ?? 0), midi.durationTicks);
+  const endTick = midi.tracks.reduce(
+    (end, track) => Math.max(end, track.endOfTrackTicks ?? 0),
+    midi.durationTicks,
+  );
   if (endTick <= writtenEnd * midi.header.ppq * 4 + 1) return measures;
   return repeatOrder(measures, repeats);
 }
@@ -237,9 +259,11 @@ export function atTime(events: { start: number }[], time: number) {
 // A printed bar can occur several times in a performance. Prefer the current
 // pass in either direction, then the next occurrence, then the last ending.
 export function barOccurrence(timeline: { pass: number }[], occurrences: number[], pivot: number) {
-  return occurrences.find(n => timeline[n].pass === timeline[pivot].pass)
-    ?? occurrences.find(n => n >= pivot)
-    ?? occurrences[occurrences.length - 1];
+  return (
+    occurrences.find((n) => timeline[n].pass === timeline[pivot].pass) ??
+    occurrences.find((n) => n >= pivot) ??
+    occurrences[occurrences.length - 1]
+  );
 }
 
 function nearestTick<T>(map: Map<number, T>, tick: number): T | undefined {
@@ -252,7 +276,13 @@ function nearestTick<T>(map: Map<number, T>, tick: number): T | undefined {
   );
 }
 
-export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<SimpleNote, 'scoreTime' | 's'> & Partial<Pick<SimpleNote, 'd'>>)[], duration: number, withNotes = true) {
+export function followTimeline(
+  score: FollowScore,
+  midi: Midi,
+  notes: (Pick<SimpleNote, 'scoreTime' | 's'> & Partial<Pick<SimpleNote, 'd'>>)[],
+  duration: number,
+  withNotes = true,
+) {
   const playbackTime = scoreToPerformanceTime(notes);
   const ticksPerWhole = midi.header.ppq * 4;
   const noteEnds = new Map<number, number>();
@@ -262,9 +292,14 @@ export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<Simp
     let prevTick = 0;
     for (const n of notes) {
       if (n.scoreTime === undefined || n.d === undefined) continue;
-      const tick = n.scoreTime === prevScoreTime
-        ? prevTick
-        : (prevTick = midi.header.secondsToTicks((prevScoreTime = n.scoreTime)));
+      let tick: number;
+      if (n.scoreTime === prevScoreTime) {
+        tick = prevTick;
+      } else {
+        prevScoreTime = n.scoreTime;
+        prevTick = midi.header.secondsToTicks(prevScoreTime);
+        tick = prevTick;
+      }
       const sameAttack = performed.get(tick);
       if (sameAttack) {
         if (n.s < sameAttack.first) sameAttack.first = n.s;
@@ -274,11 +309,12 @@ export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<Simp
         performed.set(tick, { first: n.s, last: n.s + n.d });
       }
     }
-    for (const track of midi.tracks) for (const note of track.notes) {
-      const endTick = note.ticks + note.durationTicks;
-      const prevEnd = noteEnds.get(note.ticks);
-      if (prevEnd === undefined || endTick > prevEnd) noteEnds.set(note.ticks, endTick);
-    }
+    for (const track of midi.tracks)
+      for (const note of track.notes) {
+        const endTick = note.ticks + note.durationTicks;
+        const prevEnd = noteEnds.get(note.ticks);
+        if (prevEnd === undefined || endTick > prevEnd) noteEnds.set(note.ticks, endTick);
+      }
   }
   const order = performanceOrder(score, midi);
   const exactSpans = measureTicksByMidi.get(midi);
@@ -290,13 +326,16 @@ export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<Simp
   const timeAt = (tick: number) => playbackTime(midi.header.ticksToSeconds(Math.round(tick)));
   let pass = 0;
   const bars = order.map((bar, i) => {
-    if (i > 0 && bar.moment <= order[i-1].moment) pass++;
+    if (i > 0 && bar.moment <= order[i - 1].moment) pass++;
     const barStartTick = useExactSpans ? exactSpans![i].startTick : ticks;
     const barMomentSpan = Math.max(1e-7, bar.end - bar.moment);
-    const barEndTick = useExactSpans ? exactSpans![i].endTick : ticks + barMomentSpan * ticksPerWhole;
+    const barEndTick = useExactSpans
+      ? exactSpans![i].endTick
+      : ticks + barMomentSpan * ticksPerWhole;
     const barTickSpan = Math.max(0, barEndTick - barStartTick);
 
-    while (sigIdx + 1 < signatures.length && signatures[sigIdx + 1].ticks <= barStartTick + 1) sigIdx++;
+    while (sigIdx + 1 < signatures.length && signatures[sigIdx + 1].ticks <= barStartTick + 1)
+      sigIdx++;
     const [tsNum, tsDen] = signatures[sigIdx]?.timeSignature ?? [4, 4];
     const den = tsDen || 4;
     const num = tsNum || 4;
@@ -306,7 +345,7 @@ export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<Simp
     const scoreStart = midi.header.ticksToSeconds(Math.round(barStartTick));
     const start = Math.max(previous, playbackTime(scoreStart));
     let lastAttack = start;
-    const points = withNotes ? bar.anchors ?? [] : [];
+    const points = withNotes ? (bar.anchors ?? []) : [];
     const cues = points.map((point, idx) => {
       const frac = Math.max(0, Math.min(1, (point.moment - bar.moment) / barMomentSpan));
       const tick = Math.round(barStartTick + frac * barTickSpan);
@@ -316,13 +355,31 @@ export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<Simp
       const nextMoment = points[idx + 1]?.moment ?? bar.end;
       const nextFrac = Math.max(0, Math.min(1, (nextMoment - bar.moment) / barMomentSpan));
       const nextTick = barStartTick + nextFrac * barTickSpan;
-      const release = point.rest ? onset : attack?.last ?? timeAt(Math.min(nearestTick(noteEnds, tick) ?? nextTick, nextTick));
+      const release = point.rest
+        ? onset
+        : (attack?.last ?? timeAt(Math.min(nearestTick(noteEnds, tick) ?? nextTick, nextTick)));
       // Isolate the printed note column; chord seconds can overhang the main stem.
-      const left = Math.max(bar.left, (points[idx - 1] ? (point.x + points[idx - 1].x) / 2 : bar.left), point.x - 2);
-      const right = Math.min(bar.right, (points[idx + 1] ? (point.x + points[idx + 1].x) / 2 : bar.right), point.x + 2.8);
-      const beatPos = (isPickup ? (bar.end - point.moment) : (point.moment - bar.moment)) / beatWhole;
+      const left = Math.max(
+        bar.left,
+        points[idx - 1] ? (point.x + points[idx - 1].x) / 2 : bar.left,
+        point.x - 2,
+      );
+      const right = Math.min(
+        bar.right,
+        points[idx + 1] ? (point.x + points[idx + 1].x) / 2 : bar.right,
+        point.x + 2.8,
+      );
+      const beatPos = (isPickup ? bar.end - point.moment : point.moment - bar.moment) / beatWhole;
       const beat = Math.abs(beatPos - Math.round(beatPos)) < 0.02;
-      return { start: onset, end: Math.max(onset, release), left, right, x: point.x, moment: point.moment, beat };
+      return {
+        start: onset,
+        end: Math.max(onset, release),
+        left,
+        right,
+        x: point.x,
+        moment: point.moment,
+        beat,
+      };
     });
     ticks = barEndTick;
     previous = start;
@@ -333,7 +390,7 @@ export function followTimeline(score: FollowScore, midi: Midi, notes: (Pick<Simp
   for (let i = bars.length - 1; i >= 0; i--) {
     const next = bars[i + 1];
     bars[i].end = next?.start ?? Math.max(bars[i].start, duration);
-    if (next) bars[i].nextRowIndex = next.bar.row !== bars[i].bar.row ? i+1 : next.nextRowIndex;
+    if (next) bars[i].nextRowIndex = next.bar.row !== bars[i].bar.row ? i + 1 : next.nextRowIndex;
   }
   return bars;
 }

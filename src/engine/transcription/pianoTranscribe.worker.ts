@@ -11,11 +11,7 @@ import type * as Ort from 'onnxruntime-web';
 import { pianoTranscriberRelease, releaseUrl } from '../assetRelease';
 import { ortWasmPath, packedAsset, unpackAsset } from '../assetPacks';
 import { downloadBytes } from '../download';
-import {
-  buildMidiBytes,
-  type TranscribedControlChange,
-  type TranscribedNote,
-} from './midiWriter';
+import { buildMidiBytes, type TranscribedControlChange, type TranscribedNote } from './midiWriter';
 import {
   buildTranskunDspTables,
   computeTranskunMelChunk,
@@ -45,7 +41,10 @@ let ortInitPromise: Promise<OrtModule> | null = null;
 let currentJobId = 0;
 
 const workerPost = (msg: unknown, transfer?: Transferable[]) => {
-  (self as unknown as { postMessage(m: unknown, t?: Transferable[]): void }).postMessage(msg, transfer);
+  (self as unknown as { postMessage(m: unknown, t?: Transferable[]): void }).postMessage(
+    msg,
+    transfer,
+  );
 };
 
 function postStatus(
@@ -125,12 +124,32 @@ const modelLoader = createPianoModelLoader({
   createSessionWithFallback,
   postStatus,
   transkunAssets: [
-    { key: 'bb', label: 'Transkun 声学主干', asset: pianoTranscriberRelease.transkun.backbone, weight: 0.46 },
-    { key: 'sc', label: 'Transkun 区间解码器', asset: pianoTranscriberRelease.transkun.scorer, weight: 0.02 },
-    { key: 'at', label: 'Transkun 力度/踏板头', asset: pianoTranscriberRelease.transkun.attrs, weight: 0.04 },
+    {
+      key: 'bb',
+      label: 'Transkun 声学主干',
+      asset: pianoTranscriberRelease.transkun.backbone,
+      weight: 0.46,
+    },
+    {
+      key: 'sc',
+      label: 'Transkun 区间解码器',
+      asset: pianoTranscriberRelease.transkun.scorer,
+      weight: 0.02,
+    },
+    {
+      key: 'at',
+      label: 'Transkun 力度/踏板头',
+      asset: pianoTranscriberRelease.transkun.attrs,
+      weight: 0.04,
+    },
   ],
   m2stAssets: [
-    { key: 'me', label: 'M2ST 打谱编码器', asset: pianoTranscriberRelease.m2st.encoder, weight: 0.24 },
+    {
+      key: 'me',
+      label: 'M2ST 打谱编码器',
+      asset: pianoTranscriberRelease.m2st.encoder,
+      weight: 0.24,
+    },
     { key: 'ms', label: 'M2ST 打谱解码器', asset: pianoTranscriberRelease.m2st.step, weight: 0.24 },
   ],
   onBackgroundM2stError: (err) => {
@@ -144,7 +163,13 @@ async function runTranskunChunk(
   forcedStartPos: number[],
   lastFrameIdx: number,
 ): Promise<{ events: TranskunRawEvent[]; lastP: number[] }> {
-  const { ortMod: ortRef, dspTables: dspRef, transkunBackbone, transkunScorer, transkunAttrs } = modelLoader.getState();
+  const {
+    ortMod: ortRef,
+    dspTables: dspRef,
+    transkunBackbone,
+    transkunScorer,
+    transkunAttrs,
+  } = modelLoader.getState();
   const ort = ortRef!;
   const dsp = dspRef!;
   const mel = computeTranskunMelChunk(slice44k, dsp);
@@ -386,7 +411,11 @@ function finalizeToMidiAndM2STInput(
       });
     } else if (e.pitch < 0) {
       const ccNum = -e.pitch;
-      controlChanges.push({ number: ccNum, value: Math.max(1, Math.min(127, Math.round(e.velocity))), time: e.start });
+      controlChanges.push({
+        number: ccNum,
+        value: Math.max(1, Math.min(127, Math.round(e.velocity))),
+        time: e.start,
+      });
       controlChanges.push({ number: ccNum, value: 0, time: e.end });
     }
   }
@@ -482,7 +511,13 @@ async function handleFileTranscribe(msg: {
       const batch = confirmed.flatMap((n) => {
         const idx = emitIndex++;
         return [
-          { type: 'start' as const, index: idx, pitch: n.pitch, start: n.start, instrument: 'acoustic_piano' },
+          {
+            type: 'start' as const,
+            index: idx,
+            pitch: n.pitch,
+            start: n.start,
+            instrument: 'acoustic_piano',
+          },
           { type: 'end' as const, index: idx, end: n.end },
         ];
       });
@@ -594,7 +629,8 @@ self.onmessage = async (e: MessageEvent) => {
         const hopSamples = Math.ceil(dsp.segmentHopSizeInSecond * dsp.fs);
         const lastFrameIdx = Math.round(segSize / dsp.hopSize);
         const stepFrames = Math.trunc(
-          (Math.ceil((dsp.segmentHopSizeInSecond * dsp.fs) / dsp.hopSize) * dsp.hopSize) / dsp.hopSize,
+          (Math.ceil((dsp.segmentHopSizeInSecond * dsp.fs) / dsp.hopSize) * dsp.hopSize) /
+            dsp.hopSize,
         );
 
         const slice = new Float32Array(segSize);
@@ -616,7 +652,13 @@ self.onmessage = async (e: MessageEvent) => {
           const batch = confirmed.flatMap((n) => {
             const idx = sess.nextEmitIndex++;
             return [
-              { type: 'start' as const, index: idx, pitch: n.pitch, start: n.start, instrument: 'acoustic_piano' },
+              {
+                type: 'start' as const,
+                index: idx,
+                pitch: n.pitch,
+                start: n.start,
+                instrument: 'acoustic_piano',
+              },
               { type: 'end' as const, index: idx, end: n.end },
             ];
           });

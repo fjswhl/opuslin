@@ -51,7 +51,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--red);
 }
-.vn-dial [data-slot='slider'] {
+.vn-dial [data-slot="slider"] {
   margin: 0;
   width: 100%;
   height: 30px;
@@ -92,7 +92,7 @@
 .vn-style-compact .vn-dial label {
   font-size: 13px;
 }
-.vn-style-compact .vn-dial [data-slot='slider'] {
+.vn-style-compact .vn-dial [data-slot="slider"] {
   height: 26px;
 }
 .vn-style-compact .vn-scale {
@@ -126,7 +126,7 @@
   .vn-style button {
     min-height: 42px;
   }
-  .vn-dial [data-slot='slider'] {
+  .vn-dial [data-slot="slider"] {
     height: 40px;
   }
 }

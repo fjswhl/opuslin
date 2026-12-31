@@ -52,7 +52,8 @@ describe('SympatheticResonanceEngine v2', () => {
         for (let i = 0; i < 128; i++) {
           const t = (blk * 128 + i) / sr;
           const env = Math.exp(-t * 2.5);
-          const s = 0.25 * env * (Math.sin(2 * Math.PI * fC4 * t) + 0.7 * Math.sin(2 * Math.PI * fG4 * t));
+          const s =
+            0.25 * env * (Math.sin(2 * Math.PI * fC4 * t) + 0.7 * Math.sin(2 * Math.PI * fG4 * t));
           dryL[i] = s;
           dryR[i] = s;
         }
@@ -289,7 +290,7 @@ describe('SympatheticResonanceEngine v2', () => {
 
     const m0 = measureDepth(0.0);
     const m35 = measureDepth(0.35);
-    const m70 = measureDepth(0.70);
+    const m70 = measureDepth(0.7);
     const m100 = measureDepth(1.0);
 
     // Strictly monotonic upper-harmonic velvet attenuation with continuous depth
@@ -307,7 +308,7 @@ describe('SympatheticResonanceEngine v2', () => {
     expect(m35.widthRatio).toBeLessThan(m0.widthRatio - 0.02);
     expect(m70.widthRatio).toBeLessThan(m35.widthRatio - 0.02);
     expect(m100.widthRatio).toBeLessThan(m70.widthRatio - 0.02);
-    expect(m100.widthRatio).toBeGreaterThan(0.80);
+    expect(m100.widthRatio).toBeGreaterThan(0.8);
 
     // Zero collapse of quiet high-treble fundamentals (C7 = 2093 Hz, C8 = 4186 Hz) at full Una Corda
     for (const midi of [96, 108]) {
@@ -535,7 +536,14 @@ describe('SympatheticResonanceEngine v2', () => {
     };
     const wet = new Float32Array(N);
     for (let i = 0; i < N; i++) wet[i] = L[i] - dryL[i];
-    const thd3Db = 20 * Math.log10(Math.max(1e-12, goertzel(wet, 8192, 8192, 3 * f) / Math.max(1e-12, goertzel(wet, 8192, 8192, f))));
+    const thd3Db =
+      20 *
+      Math.log10(
+        Math.max(
+          1e-12,
+          goertzel(wet, 8192, 8192, 3 * f) / Math.max(1e-12, goertzel(wet, 8192, 8192, f)),
+        ),
+      );
     expect(thd3Db).toBeLessThan(-40);
   });
 
@@ -561,8 +569,12 @@ describe('SympatheticResonanceEngine v2', () => {
     for (let i = 0; i < totalSamples; i++) {
       const t = i / sr;
       const env = Math.exp(-t * 3.0);
-      dryL[i] = 0.22 * env * (Math.sin(2 * Math.PI * fC4 * t) + 0.6 * Math.sin(2 * Math.PI * fG4 * t));
-      dryR[i] = 0.2 * env * (Math.sin(2 * Math.PI * fC4 * t + 0.1) + 0.65 * Math.sin(2 * Math.PI * fG4 * t));
+      dryL[i] =
+        0.22 * env * (Math.sin(2 * Math.PI * fC4 * t) + 0.6 * Math.sin(2 * Math.PI * fG4 * t));
+      dryR[i] =
+        0.2 *
+        env *
+        (Math.sin(2 * Math.PI * fC4 * t + 0.1) + 0.65 * Math.sin(2 * Math.PI * fG4 * t));
     }
 
     // Reference direct SympatheticResonanceEngine pass

@@ -83,7 +83,15 @@ describe('WCAG 2.2 SC 2.5.3 Label in Name & procedural img sleeves', () => {
   });
 
   it('derives ModeControls specimen-plate accessible name from visible text without aria-label override', async () => {
-    const from = { delta: 0, steps: 0, semitones: 0, key: 0, minor: false, tonic: 'C', known: true };
+    const from = {
+      delta: 0,
+      steps: 0,
+      semitones: 0,
+      key: 0,
+      minor: false,
+      tonic: 'C',
+      known: true,
+    };
     const to = { delta: 2, steps: 1, semitones: 2, key: 2, minor: false, tonic: 'D', known: true };
     const { container } = render(
       <main>
@@ -173,7 +181,8 @@ describe('WCAG 2.2 SC 2.5.3 Label in Name & procedural img sleeves', () => {
     const view = within(container);
     const xmlSubtitle = t('在制谱软件中继续编辑');
     const xmlButton = view.getByRole('button', {
-      name: (accessibleName) => accessibleName.startsWith('MusicXML') && accessibleName.includes(xmlSubtitle),
+      name: (accessibleName) =>
+        accessibleName.startsWith('MusicXML') && accessibleName.includes(xmlSubtitle),
     });
     expect(xmlButton).not.toHaveAttribute('aria-label');
     expect(xmlButton.querySelector('b')?.textContent).toBe('MusicXML');
@@ -184,7 +193,8 @@ describe('WCAG 2.2 SC 2.5.3 Label in Name & procedural img sleeves', () => {
 
     const midiSubtitle = `${t('当前演奏')} · ${t('原谱演奏')}`;
     const midiButton = view.getByRole('button', {
-      name: (accessibleName) => accessibleName.startsWith('MIDI') && accessibleName.includes(midiSubtitle),
+      name: (accessibleName) =>
+        accessibleName.startsWith('MIDI') && accessibleName.includes(midiSubtitle),
     });
     expect(midiButton).not.toHaveAttribute('aria-label');
     expect(midiButton.querySelector('b')?.textContent).toBe('MIDI');
@@ -228,7 +238,8 @@ describe('WCAG 2.2 SC 2.5.3 Label in Name & procedural img sleeves', () => {
     const view = within(container);
     const xmlSubtitle = t('由音符重建，部分演奏标记会简化');
     const xmlButton = view.getByRole('button', {
-      name: (accessibleName) => accessibleName.startsWith('MusicXML') && accessibleName.includes(xmlSubtitle),
+      name: (accessibleName) =>
+        accessibleName.startsWith('MusicXML') && accessibleName.includes(xmlSubtitle),
     });
     expect(xmlButton).not.toHaveAttribute('aria-label');
     expect(xmlButton.querySelector('b')?.textContent).toBe('MusicXML');
@@ -237,7 +248,8 @@ describe('WCAG 2.2 SC 2.5.3 Label in Name & procedural img sleeves', () => {
     const modelLabel = formatTakeModelLabel('rubato', 1, t);
     const midiSubtitle = `${t('当前演奏')} · ${modelLabel}`;
     const midiButton = view.getByRole('button', {
-      name: (accessibleName) => accessibleName.startsWith('MIDI') && accessibleName.includes(midiSubtitle),
+      name: (accessibleName) =>
+        accessibleName.startsWith('MIDI') && accessibleName.includes(midiSubtitle),
     });
     expect(midiButton).not.toHaveAttribute('aria-label');
     expect(midiButton.querySelector('b')?.textContent).toBe('MIDI');

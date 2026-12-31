@@ -233,7 +233,7 @@ export default defineMessages({
     de: '{0}-Moll',
     fr: '{0} mineur',
   },
-  '五声': {
+  五声: {
     en: '5-note',
     'zh-TW': '五聲',
     ja: '五音音階',
@@ -241,7 +241,7 @@ export default defineMessages({
     de: '5-Ton',
     fr: '5 notes',
   },
-  '减七和弦': {
+  减七和弦: {
     en: 'Diminished seventh',
     'zh-TW': '減七和弦',
     ja: '減七の和音',
@@ -249,7 +249,7 @@ export default defineMessages({
     de: 'Verminderter Septakkord',
     fr: 'Septième diminuée',
   },
-  '减三和弦': {
+  减三和弦: {
     en: 'Diminished triad',
     'zh-TW': '減三和弦',
     ja: '減三和音',
@@ -257,7 +257,7 @@ export default defineMessages({
     de: 'Verminderter Dreiklang',
     fr: 'Triade diminuée',
   },
-  '利底亚': {
+  利底亚: {
     en: 'Lydian',
     'zh-TW': '利底亞',
     ja: 'リディアン',
@@ -265,7 +265,7 @@ export default defineMessages({
     de: 'Lydisch',
     fr: 'Lydien',
   },
-  '半减七和弦': {
+  半减七和弦: {
     en: 'Half-diminished seventh',
     'zh-TW': '半減七和弦',
     ja: '半減七の和音',
@@ -273,7 +273,7 @@ export default defineMessages({
     de: 'Halbverminderter Septakkord',
     fr: 'Septième demi-diminuée',
   },
-  '原调': {
+  原调: {
     en: 'Original',
     'zh-TW': '原調',
     ja: '原調',
@@ -281,7 +281,7 @@ export default defineMessages({
     de: 'Original',
     fr: 'Original',
   },
-  '原调式': {
+  原调式: {
     en: 'Original',
     'zh-TW': '原調式',
     ja: '元の旋法',
@@ -289,7 +289,7 @@ export default defineMessages({
     de: 'Original',
     fr: 'Original',
   },
-  '原谱标记': {
+  原谱标记: {
     en: 'From score',
     'zh-TW': '原譜標記',
     ja: '楽譜の記号',
@@ -297,7 +297,7 @@ export default defineMessages({
     de: 'Aus Partitur',
     fr: 'De la partition',
   },
-  '古典': {
+  古典: {
     en: 'Classical',
     'zh-TW': '古典',
     ja: '古典的',
@@ -305,7 +305,7 @@ export default defineMessages({
     de: 'Klassisch',
     fr: 'Classique',
   },
-  '古朴': {
+  古朴: {
     en: 'Warm',
     'zh-TW': '古樸',
     ja: '温かみ',
@@ -313,7 +313,7 @@ export default defineMessages({
     de: 'Warm',
     fr: 'Chaleureux',
   },
-  '和声分析': {
+  和声分析: {
     en: 'Harmony analysis',
     'zh-TW': '和聲分析',
     ja: '和声分析',
@@ -321,7 +321,7 @@ export default defineMessages({
     de: 'Harmonieanalyse',
     fr: 'Analyse harmonique',
   },
-  '和声小调': {
+  和声小调: {
     en: 'Harmonic minor',
     'zh-TW': '和聲小調',
     ja: '和声短音階',
@@ -329,7 +329,7 @@ export default defineMessages({
     de: 'Harmonisches Moll',
     fr: 'Mineur harmonique',
   },
-  '增三和弦': {
+  增三和弦: {
     en: 'Augmented triad',
     'zh-TW': '增三和弦',
     ja: '増三和音',
@@ -337,7 +337,7 @@ export default defineMessages({
     de: 'Übermäßiger Dreiklang',
     fr: 'Triade augmentée',
   },
-  '多利亚': {
+  多利亚: {
     en: 'Dorian',
     'zh-TW': '多利亞',
     ja: 'ドリアン',
@@ -345,7 +345,7 @@ export default defineMessages({
     de: 'Dorisch',
     fr: 'Dorien',
   },
-  '大七和弦': {
+  大七和弦: {
     en: 'Major seventh',
     'zh-TW': '大七和弦',
     ja: '長七の和音',
@@ -353,7 +353,7 @@ export default defineMessages({
     de: 'Großer Septakkord',
     fr: 'Septième majeure',
   },
-  '大三和弦': {
+  大三和弦: {
     en: 'Major triad',
     'zh-TW': '大三和弦',
     ja: '長三和音',
@@ -361,7 +361,7 @@ export default defineMessages({
     de: 'Dur-Dreiklang',
     fr: 'Accord parfait majeur',
   },
-  '大调': {
+  大调: {
     en: 'Major',
     'zh-TW': '大調',
     ja: '長調',
@@ -369,7 +369,7 @@ export default defineMessages({
     de: 'Dur',
     fr: 'Majeur',
   },
-  '大调五声': {
+  大调五声: {
     en: 'Major pentatonic',
     'zh-TW': '大調五聲',
     ja: 'メジャーペンタトニック',
@@ -377,7 +377,7 @@ export default defineMessages({
     de: 'Dur-Pentatonik',
     fr: 'Pentatonique majeur',
   },
-  '小七和弦': {
+  小七和弦: {
     en: 'Minor seventh',
     'zh-TW': '小七和弦',
     ja: '短七の和音',
@@ -385,7 +385,7 @@ export default defineMessages({
     de: 'Kleiner Septakkord',
     fr: 'Septième mineure',
   },
-  '小三和弦': {
+  小三和弦: {
     en: 'Minor triad',
     'zh-TW': '小三和弦',
     ja: '短三和音',
@@ -393,7 +393,7 @@ export default defineMessages({
     de: 'Moll-Dreiklang',
     fr: 'Accord parfait mineur',
   },
-  '小调': {
+  小调: {
     en: 'Minor',
     'zh-TW': '小調',
     ja: '短調',
@@ -401,7 +401,7 @@ export default defineMessages({
     de: 'Moll',
     fr: 'Mineur',
   },
-  '小调五声': {
+  小调五声: {
     en: 'Minor pentatonic',
     'zh-TW': '小調五聲',
     ja: 'マイナーペンタトニック',
@@ -409,7 +409,7 @@ export default defineMessages({
     de: 'Moll-Pentatonik',
     fr: 'Pentatonique mineur',
   },
-  '属七和弦': {
+  属七和弦: {
     en: 'Dominant seventh',
     'zh-TW': '屬七和弦',
     ja: '属七の和音',
@@ -417,7 +417,7 @@ export default defineMessages({
     de: 'Dominantseptakkord',
     fr: 'Septième de dominante',
   },
-  '开阔': {
+  开阔: {
     en: 'Open',
     'zh-TW': '開闊',
     ja: '開放的',
@@ -425,7 +425,7 @@ export default defineMessages({
     de: 'Offen',
     fr: 'Ouvert',
   },
-  '弗里几亚': {
+  弗里几亚: {
     en: 'Phrygian',
     'zh-TW': '弗里吉亞',
     ja: 'フリジアン',
@@ -433,7 +433,7 @@ export default defineMessages({
     de: 'Phrygisch',
     fr: 'Phrygien',
   },
-  '当前和弦': {
+  当前和弦: {
     en: 'Current chord',
     'zh-TW': '目前和弦',
     ja: '現在の和音',
@@ -441,7 +441,7 @@ export default defineMessages({
     de: 'Aktueller Akkord',
     fr: 'Accord actuel',
   },
-  '忧郁': {
+  忧郁: {
     en: 'Moody',
     'zh-TW': '憂鬱',
     ja: '哀愁',
@@ -449,7 +449,7 @@ export default defineMessages({
     de: 'Melancholisch',
     fr: 'Mélancolique',
   },
-  '挂二和弦': {
+  挂二和弦: {
     en: 'Suspended second',
     'zh-TW': '掛二和弦',
     ja: 'サスツー (sus2)',
@@ -457,7 +457,7 @@ export default defineMessages({
     de: 'Vorhaltsakkord (sus2)',
     fr: 'Seconde suspendue',
   },
-  '挂四和弦': {
+  挂四和弦: {
     en: 'Suspended fourth',
     'zh-TW': '掛四和弦',
     ja: 'サスフォー (sus4)',
@@ -465,7 +465,7 @@ export default defineMessages({
     de: 'Vorhaltsakkord (sus4)',
     fr: 'Quarte suspendue',
   },
-  '旋律小调': {
+  旋律小调: {
     en: 'Melodic minor',
     'zh-TW': '曲調小調',
     ja: '旋律短音階',
@@ -473,7 +473,7 @@ export default defineMessages({
     de: 'Melodisches Moll',
     fr: 'Mineur mélodique',
   },
-  '明亮': {
+  明亮: {
     en: 'Bright',
     'zh-TW': '明亮',
     ja: '明るい',
@@ -481,7 +481,7 @@ export default defineMessages({
     de: 'Strahlend',
     fr: 'Lumineux',
   },
-  '显示级数': {
+  显示级数: {
     en: 'Show scale degrees',
     'zh-TW': '顯示級數',
     ja: '和声記号を表示',
@@ -489,7 +489,7 @@ export default defineMessages({
     de: 'Stufen anzeigen',
     fr: 'Afficher les degrés',
   },
-  '智能改编': {
+  智能改编: {
     en: 'Smart',
     'zh-TW': '智慧改編',
     ja: 'スマート',
@@ -497,7 +497,7 @@ export default defineMessages({
     de: 'Intelligent',
     fr: 'Intelligent',
   },
-  '松弛': {
+  松弛: {
     en: 'Folk',
     'zh-TW': '鬆弛',
     ja: '素朴',
@@ -505,7 +505,7 @@ export default defineMessages({
     de: 'Volksliedhaft',
     fr: 'Folk',
   },
-  '标准转换': {
+  标准转换: {
     en: 'Standard',
     'zh-TW': '標準轉換',
     ja: 'スタンダード',
@@ -513,7 +513,7 @@ export default defineMessages({
     de: 'Standard',
     fr: 'Standard',
   },
-  '梦幻': {
+  梦幻: {
     en: 'Dreamy',
     'zh-TW': '夢幻',
     ja: '幻想的',
@@ -521,7 +521,7 @@ export default defineMessages({
     de: 'Verträumt',
     fr: 'Rêveur',
   },
-  '流动': {
+  流动: {
     en: 'Flowing',
     'zh-TW': '流動',
     ja: '流麗',
@@ -529,7 +529,7 @@ export default defineMessages({
     de: 'Fließend',
     fr: 'Fluide',
   },
-  '混合利底亚': {
+  混合利底亚: {
     en: 'Mixolydian',
     'zh-TW': '混合利底亞',
     ja: 'ミクソリディアン',
@@ -537,7 +537,7 @@ export default defineMessages({
     de: 'Mixolydisch',
     fr: 'Mixolydien',
   },
-  '爵士': {
+  爵士: {
     en: 'Jazzy',
     'zh-TW': '爵士',
     ja: 'ジャジー',
@@ -545,7 +545,7 @@ export default defineMessages({
     de: 'Jazzig',
     fr: 'Jazzy',
   },
-  '神秘': {
+  神秘: {
     en: 'Mystic',
     'zh-TW': '神秘',
     ja: '神秘的',
@@ -553,7 +553,7 @@ export default defineMessages({
     de: 'Geheimnisvoll',
     fr: 'Mystique',
   },
-  '自动分析': {
+  自动分析: {
     en: 'Inferred',
     'zh-TW': '自動分析',
     ja: '自動分析',
@@ -561,7 +561,7 @@ export default defineMessages({
     de: 'Analysiert',
     fr: 'Analyse auto',
   },
-  '自然小调': {
+  自然小调: {
     en: 'Natural minor',
     'zh-TW': '自然小調',
     ja: '自然短音階',
@@ -569,7 +569,7 @@ export default defineMessages({
     de: 'Natürliches Moll',
     fr: 'Mineur naturel',
   },
-  '调性待补': {
+  调性待补: {
     en: 'Key unknown',
     'zh-TW': '調性待補',
     ja: '調性未定',

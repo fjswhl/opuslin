@@ -78,7 +78,10 @@ describe('IdentifyPanel source-aware errors and recovery actions', () => {
 
     await waitFor(() => {
       expect(startedSources).toEqual(['midi', 'mic']);
-      expect(screen.getByRole('button', { name: 'Microphone' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: 'Microphone' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
     });
   });
 

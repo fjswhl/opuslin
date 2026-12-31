@@ -138,12 +138,16 @@ describe('editorialCatalog localization and fetchers', () => {
     expect(localizeSetText(SAMPLE_SET, 'caption', 'ja')).toBe('アリアと30の変奏');
 
     expect(localizeGuideText(SAMPLE_GUIDE, 'title', 'zh-CN')).toBe('听主旋律如何换调重来');
-    expect(localizeGuideText(SAMPLE_GUIDE, 'piece', 'zh-CN')).toBe('C 大调奏鸣曲 · K. 545 第一乐章');
+    expect(localizeGuideText(SAMPLE_GUIDE, 'piece', 'zh-CN')).toBe(
+      'C 大调奏鸣曲 · K. 545 第一乐章',
+    );
     expect(localizeGuideText(SAMPLE_GUIDE, 'title', 'en')).toBe('How a theme returns in a new key');
     expect(localizeGuideText(SAMPLE_GUIDE, 'note', 'en')).toContain('returning in F major');
     expect(localizeGuideText(SAMPLE_GUIDE, 'piece', 'en')).toBe('Sonata in C Major · K. 545, I');
     expect(localizeGuideText(SAMPLE_GUIDE, 'title', 'zh-TW')).toBe('聽主旋律如何換調重來');
-    expect(localizeGuideText(SAMPLE_GUIDE, 'piece', 'zh-TW')).toBe('C 大調奏鳴曲 · K. 545 第一樂章');
+    expect(localizeGuideText(SAMPLE_GUIDE, 'piece', 'zh-TW')).toBe(
+      'C 大調奏鳴曲 · K. 545 第一樂章',
+    );
     expect(localizeGuideText(SAMPLE_GUIDE, 'title', 'ja')).toBe('主題が調を変えて戻ってくる瞬間');
     expect(localizeGuideText(SAMPLE_GUIDE, 'piece', 'ja')).toBe('ソナタ ハ長調 K. 545 第1楽章');
 
@@ -268,7 +272,9 @@ describe('editorialCatalog localization and fetchers', () => {
     const multiFetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.startsWith('/api/catalog/guides')) {
-        return Promise.resolve(jsonResponse({ items: [SAMPLE_GUIDE], total: 20, filteredTotal: 1 }));
+        return Promise.resolve(
+          jsonResponse({ items: [SAMPLE_GUIDE], total: 20, filteredTotal: 1 }),
+        );
       }
       return Promise.resolve(jsonResponse({ items: [SAMPLE_SET], total: 24, filteredTotal: 1 }));
     });
@@ -296,9 +302,11 @@ describe('editorialCatalog localization and fetchers', () => {
 
     // 4. True LRU keeps recently-accessed set list query across 32-entry overflow
     clearEditorialClientCache();
-    const lruFetch = vi.fn().mockImplementation(() =>
-      Promise.resolve(jsonResponse({ items: [SAMPLE_SET], total: 24, filteredTotal: 1 })),
-    );
+    const lruFetch = vi
+      .fn()
+      .mockImplementation(() =>
+        Promise.resolve(jsonResponse({ items: [SAMPLE_SET], total: 24, filteredTotal: 1 })),
+      );
     globalThis.fetch = lruFetch as typeof fetch;
 
     for (let i = 0; i < 32; i++) {
@@ -522,12 +530,10 @@ describe('useEditorialDiscovery hooks', () => {
 
     // First attempt: API fails AND loadAlbumIndex fails -> sets setError
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('api offline')) as typeof fetch;
-    mockLoadAlbumIndex
-      .mockRejectedValueOnce(new Error('index offline'))
-      .mockResolvedValueOnce({
-        cycles: new Map([['chopin-nocturnes', fallbackAlbum]]),
-        byId: new Map(),
-      });
+    mockLoadAlbumIndex.mockRejectedValueOnce(new Error('index offline')).mockResolvedValueOnce({
+      cycles: new Map([['chopin-nocturnes', fallbackAlbum]]),
+      byId: new Map(),
+    });
 
     const { result } = renderHook(() => useCuratedSetStarter(openScore, { onError }));
     await act(async () => {
@@ -631,12 +637,22 @@ describe('Editorial discovery UI integration (DiscoverShowcase & Browse)', () =>
       const url = String(input);
       if (url === '/api/catalog/sets?featured=1') {
         return Promise.resolve(
-          jsonResponse({ items: featuredSets, total: allSets.length, filteredTotal: featuredSets.length, source: 'd1' }),
+          jsonResponse({
+            items: featuredSets,
+            total: allSets.length,
+            filteredTotal: featuredSets.length,
+            source: 'd1',
+          }),
         );
       }
       if (url === '/api/catalog/guides?featured=1') {
         return Promise.resolve(
-          jsonResponse({ items: featuredGuides, total: allGuides.length, filteredTotal: featuredGuides.length, source: 'd1' }),
+          jsonResponse({
+            items: featuredGuides,
+            total: allGuides.length,
+            filteredTotal: featuredGuides.length,
+            source: 'd1',
+          }),
         );
       }
       if (url === '/api/catalog/sets/chopin-nocturnes') {
@@ -673,17 +689,32 @@ describe('Editorial discovery UI integration (DiscoverShowcase & Browse)', () =>
       const url = String(input);
       if (url === '/api/catalog/sets?featured=1') {
         return Promise.resolve(
-          jsonResponse({ items: featuredSets, total: allSets.length, filteredTotal: featuredSets.length, source: 'd1' }),
+          jsonResponse({
+            items: featuredSets,
+            total: allSets.length,
+            filteredTotal: featuredSets.length,
+            source: 'd1',
+          }),
         );
       }
       if (url === '/api/catalog/guides?featured=1') {
         return Promise.resolve(
-          jsonResponse({ items: featuredGuides, total: allGuides.length, filteredTotal: featuredGuides.length, source: 'd1' }),
+          jsonResponse({
+            items: featuredGuides,
+            total: allGuides.length,
+            filteredTotal: featuredGuides.length,
+            source: 'd1',
+          }),
         );
       }
       if (url === '/api/catalog/sets') {
         return Promise.resolve(
-          jsonResponse({ items: allSets, total: allSets.length, filteredTotal: allSets.length, source: 'd1' }),
+          jsonResponse({
+            items: allSets,
+            total: allSets.length,
+            filteredTotal: allSets.length,
+            source: 'd1',
+          }),
         );
       }
       if (url === '/api/catalog/guides') {
@@ -692,7 +723,12 @@ describe('Editorial discovery UI integration (DiscoverShowcase & Browse)', () =>
           return Promise.reject(new Error('themes offline'));
         }
         return Promise.resolve(
-          jsonResponse({ items: allGuides, total: allGuides.length, filteredTotal: allGuides.length, source: 'd1' }),
+          jsonResponse({
+            items: allGuides,
+            total: allGuides.length,
+            filteredTotal: allGuides.length,
+            source: 'd1',
+          }),
         );
       }
       return Promise.reject(new Error('offline'));
@@ -711,7 +747,9 @@ describe('Editorial discovery UI integration (DiscoverShowcase & Browse)', () =>
       <Browse pathname="/browse/sets" search="" openScore={vi.fn()} />,
     );
     await waitFor(() => {
-      expect(setsContainer.querySelectorAll('.curated-sets-section [data-curated-set]')).toHaveLength(24);
+      expect(
+        setsContainer.querySelectorAll('.curated-sets-section [data-curated-set]'),
+      ).toHaveLength(24);
     });
     const ids = Array.from(setsContainer.querySelectorAll('[id]')).map((el) => el.id);
     expect(new Set(ids).size).toBe(ids.length);

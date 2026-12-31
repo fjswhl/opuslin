@@ -77,7 +77,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     expect(await backup.json()).toEqual({ publishableKey: null });
 
     const backupLibrary = await accountApi(
-      new Request('https://m.opuslin.uk/api/library', { headers: { Authorization: `Bearer ${ownerToken}` } }),
+      new Request('https://m.opuslin.uk/api/library', {
+        headers: { Authorization: `Bearer ${ownerToken}` },
+      }),
       env,
     );
     expect(backupLibrary.status).toBe(503);
@@ -141,7 +143,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     // Owner sees item and can download source & performance
     const ownerList = await (
       await accountApi(
-        new Request(`${APP_ORIGIN}/api/library`, { headers: { Authorization: `Bearer ${ownerToken}` } }),
+        new Request(`${APP_ORIGIN}/api/library`, {
+          headers: { Authorization: `Bearer ${ownerToken}` },
+        }),
         env,
       )
     ).json();
@@ -159,7 +163,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     // Other user cannot see or read owner's private files (IDOR protection)
     const otherList = await (
       await accountApi(
-        new Request(`${APP_ORIGIN}/api/library`, { headers: { Authorization: `Bearer ${otherToken}` } }),
+        new Request(`${APP_ORIGIN}/api/library`, {
+          headers: { Authorization: `Bearer ${otherToken}` },
+        }),
         env,
       )
     ).json();
@@ -313,7 +319,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
       }),
       env,
     );
-    expect((await sharedPerformance(new Request(`${APP_ORIGIN}/p/${share_id}/audio`), env)).status).toBe(404);
+    expect(
+      (await sharedPerformance(new Request(`${APP_ORIGIN}/p/${share_id}/audio`), env)).status,
+    ).toBe(404);
 
     const rotated = (await (
       await accountApi(
@@ -373,12 +381,18 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     expect(redirect.status).toBe(302);
     expect(redirect.headers.get('Location')).toBe(`/studio/${share_id}`);
 
-    const publicMidi = await sharedPerformance(new Request(`${APP_ORIGIN}/p/${share_id}/performance`), env);
+    const publicMidi = await sharedPerformance(
+      new Request(`${APP_ORIGIN}/p/${share_id}/performance`),
+      env,
+    );
     expect(publicMidi.status).toBe(200);
     expect(publicMidi.headers.get('Content-Type')).toBe('audio/midi');
     expect(new Uint8Array(await publicMidi.arrayBuffer())).toEqual(midiBytes);
 
-    const publicNotation = await sharedPerformance(new Request(`${APP_ORIGIN}/p/${share_id}/notation`), env);
+    const publicNotation = await sharedPerformance(
+      new Request(`${APP_ORIGIN}/p/${share_id}/notation`),
+      env,
+    );
     expect(publicNotation.status).toBe(200);
     expect(new Uint8Array(await publicNotation.arrayBuffer())).toEqual(gz);
   });
@@ -580,8 +594,12 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
 
     // Verify all 3 objects were written and are retrievable
     expect(await (await bucket.get(`user_owner01/${id}/source`))?.text()).toBe(lySource);
-    expect(new Uint8Array(await (await bucket.get(`user_owner01/${id}/performance`))!.arrayBuffer())).toEqual(midiBytes);
-    expect(new Uint8Array(await (await bucket.get(`user_owner01/${id}/notation`))!.arrayBuffer())).toEqual(notationGz);
+    expect(
+      new Uint8Array(await (await bucket.get(`user_owner01/${id}/performance`))!.arrayBuffer()),
+    ).toEqual(midiBytes);
+    expect(
+      new Uint8Array(await (await bucket.get(`user_owner01/${id}/notation`))!.arrayBuffer()),
+    ).toEqual(notationGz);
   });
 
   it('uses the partial index on stored_bytes IS NULL for measureLegacy() query plan', () => {
@@ -717,7 +735,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     // Incomplete row stays hidden from GET /api/library
     const hiddenList = await (
       await accountApi(
-        new Request(`${APP_ORIGIN}/api/library`, { headers: { Authorization: `Bearer ${ownerToken}` } }),
+        new Request(`${APP_ORIGIN}/api/library`, {
+          headers: { Authorization: `Bearer ${ownerToken}` },
+        }),
         flakyEnv,
       )
     ).json();
@@ -764,7 +784,16 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
       .prepare(
         'INSERT INTO saved_scores(id,user_id,title,filename,has_performance,created_at,ready,stored_bytes,audio_sha256,share_id) VALUES (?,?,?,?,1,?,1,?,?,?)',
       )
-      .run(id, 'user_owner01', 'Single-GET Audio', 'audio.ly', Date.now(), mp3.byteLength, mp3Sha, shareId);
+      .run(
+        id,
+        'user_owner01',
+        'Single-GET Audio',
+        'audio.ly',
+        Date.now(),
+        mp3.byteLength,
+        mp3Sha,
+        shareId,
+      );
 
     let headCalls = 0;
     let getCalls = 0;
@@ -852,7 +881,9 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
 
       // Valid 206 range GET -> 0 head, 1 get, 206
       resetCounts();
-      const partialRes = await route.fetch({ headers: { Range: 'bytes=4-9', 'If-None-Match': '*' } });
+      const partialRes = await route.fetch({
+        headers: { Range: 'bytes=4-9', 'If-None-Match': '*' },
+      });
       expect(partialRes.status).toBe(206);
       expectPrivateAudioHeaders(partialRes);
       expect(partialRes.headers.get('Content-Range')).toBe('bytes 4-9/32');
@@ -897,7 +928,11 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
       expectPrivateAudioHeaders(oobRes);
       expect(oobRes.headers.get('Content-Range')).toBe('bytes */32');
       expect(await oobRes.text()).toBe('');
-      expect({ headCalls, getCalls, bodyCancels }).toEqual({ headCalls: 0, getCalls: 1, bodyCancels: 1 });
+      expect({ headCalls, getCalls, bodyCancels }).toEqual({
+        headCalls: 0,
+        getCalls: 1,
+        bodyCancels: 1,
+      });
 
       // Always-unsatisfiable / syntactically invalid range GET -> 1 head, 0 get, 416
       for (const badHeader of ['bytes=10-5', 'bytes=-0', 'bytes=-', 'items=0-5']) {
@@ -906,7 +941,11 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
         expect(invalidRes.status).toBe(416);
         expectPrivateAudioHeaders(invalidRes);
         expect(invalidRes.headers.get('Content-Range')).toBe('bytes */32');
-        expect({ badHeader, headCalls, getCalls }).toEqual({ badHeader, headCalls: 1, getCalls: 0 });
+        expect({ badHeader, headCalls, getCalls }).toEqual({
+          badHeader,
+          headCalls: 1,
+          getCalls: 0,
+        });
       }
 
       // HEAD full -> 1 head, 0 get, 200
@@ -947,7 +986,11 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
     );
     expect(emptyRangeRes.status).toBe(416);
     expect(emptyRangeRes.headers.get('Content-Range')).toBe('bytes */0');
-    expect({ headCalls, getCalls, bodyCancels }).toEqual({ headCalls: 0, getCalls: 1, bodyCancels: 1 });
+    expect({ headCalls, getCalls, bodyCancels }).toEqual({
+      headCalls: 0,
+      getCalls: 1,
+      bodyCancels: 1,
+    });
 
     // Missing R2 object -> 404 with private headers (0 head/1 get on GET, 1 head/0 get on HEAD)
     await bucket.delete(audioKey);
@@ -981,7 +1024,16 @@ describe('worker/accounts, library & sharedPerformance (SQLite D1 + R2 integrati
       .prepare(
         'INSERT INTO saved_scores(id,user_id,title,filename,has_performance,created_at,ready,stored_bytes,audio_sha256,share_id) VALUES (?,?,?,?,1,?,1,?,?,?)',
       )
-      .run(id, 'user_owner01', 'Latency Audio', 'latency.ly', Date.now(), mp3.byteLength, mp3Sha, shareId);
+      .run(
+        id,
+        'user_owner01',
+        'Latency Audio',
+        'latency.ly',
+        Date.now(),
+        mp3.byteLength,
+        mp3Sha,
+        shareId,
+      );
 
     const r2DelayMs = 25;
     const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

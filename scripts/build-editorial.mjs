@@ -48,7 +48,9 @@ function resolveSetI18n(spec) {
     const title = typeof entry?.title === 'string' ? entry.title.trim() : '';
     const caption = typeof entry?.caption === 'string' ? entry.caption.trim() : '';
     if (!title || !caption) {
-      throw new Error(`Incomplete sets i18n for ${spec.id} (${locale}): title and caption are required`);
+      throw new Error(
+        `Incomplete sets i18n for ${spec.id} (${locale}): title and caption are required`,
+      );
     }
     out[locale] = { title, caption };
   }

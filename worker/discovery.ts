@@ -50,7 +50,9 @@ const COMMON_CATALOG_BIGRAMS = new Set(['op', 'no', 'in', 'de', 'la', 'le', 'du'
 
 function bigramSelectivityRank(term: string): number {
   if (/^\d+$/.test(term)) return 0;
-  if (/[^\x00-\x7f]/.test(term)) return 1;
+  for (let i = 0; i < term.length; i++) {
+    if (term.charCodeAt(i) > 0x7f) return 1;
+  }
   if (COMMON_CATALOG_BIGRAMS.has(term)) return 3;
   return 2;
 }
@@ -161,7 +163,8 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
 
     let cteSql = `WITH search_hits(number) AS (${branch1}`;
     if (songMatch.matchedSongIds.length > 0) {
-      cteSql += ' UNION SELECT cs.number FROM catalog_score_search cs WHERE cs.id IN (SELECT value FROM json_each(?))';
+      cteSql +=
+        ' UNION SELECT cs.number FROM catalog_score_search cs WHERE cs.id IN (SELECT value FROM json_each(?))';
       cteBindings.push(JSON.stringify(songMatch.matchedSongIds));
     }
     cteSql += ') ';
@@ -169,7 +172,9 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
     const facetJoins: string[] = [];
     const facetBindings: unknown[] = [];
     facets.forEach(([dim, val], idx) => {
-      facetJoins.push(`JOIN catalog_score_facets f${idx} ON f${idx}.dimension=? AND f${idx}.value=? AND f${idx}.number=m.number`);
+      facetJoins.push(
+        `JOIN catalog_score_facets f${idx} ON f${idx}.dimension=? AND f${idx}.value=? AND f${idx}.number=m.number`,
+      );
       facetBindings.push(dim, val);
     });
     const facetJoinSql = facetJoins.length ? ' ' + facetJoins.join(' ') : '';
@@ -205,7 +210,9 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
     const facetJoins: string[] = [];
     const facetBindings: unknown[] = [];
     facets.forEach(([dim, val], idx) => {
-      facetJoins.push(`JOIN catalog_score_facets f${idx} ON f${idx}.dimension=? AND f${idx}.value=? AND f${idx}.number=cs.number`);
+      facetJoins.push(
+        `JOIN catalog_score_facets f${idx} ON f${idx}.dimension=? AND f${idx}.value=? AND f${idx}.number=cs.number`,
+      );
       facetBindings.push(dim, val);
     });
     const facetJoinSql = facetJoins.length ? ' ' + facetJoins.join(' ') : '';
@@ -312,7 +319,9 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
       const extraJoins: string[] = [];
       const extraBindings: unknown[] = [];
       for (let i = 1; i < facets.length; i++) {
-        extraJoins.push(`JOIN catalog_score_facets f${i} ON f${i}.dimension=? AND f${i}.value=? AND f${i}.number=f0.number`);
+        extraJoins.push(
+          `JOIN catalog_score_facets f${i} ON f${i}.dimension=? AND f${i}.value=? AND f${i}.number=f0.number`,
+        );
         extraBindings.push(facets[i][0], facets[i][1]);
       }
       const extraJoinSql = extraJoins.length ? ' ' + extraJoins.join(' ') : '';
@@ -382,8 +391,7 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
       `${SELECT_SCORE_COLS} FROM catalog_score_search cs ` +
       `JOIN catalog_scores s ON s.number=cs.number JOIN catalog_files f ON f.path=s.file ` +
       `WHERE ${baseWhere.join(' AND ')} AND cs.number>? ORDER BY cs.number LIMIT ?`;
-    const countSql =
-      `SELECT COUNT(*) AS total FROM catalog_score_search cs WHERE ${baseWhere.join(' AND ')}`;
+    const countSql = `SELECT COUNT(*) AS total FROM catalog_score_search cs WHERE ${baseWhere.join(' AND ')}`;
     return {
       pageSql,
       pageBindings: [...baseBindings, after, limit + 1],
@@ -398,7 +406,9 @@ export function buildDiscoveryQueries(params: DiscoveryQueryParams): DiscoverySq
     const extraJoins: string[] = [];
     const extraBindings: unknown[] = [];
     for (let i = 1; i < facets.length; i++) {
-      extraJoins.push(`JOIN catalog_score_facets f${i} ON f${i}.dimension=? AND f${i}.value=? AND f${i}.number=f0.number`);
+      extraJoins.push(
+        `JOIN catalog_score_facets f${i} ON f${i}.dimension=? AND f${i}.value=? AND f${i}.number=f0.number`,
+      );
       extraBindings.push(facets[i][0], facets[i][1]);
     }
     const extraJoinSql = extraJoins.length ? ' ' + extraJoins.join(' ') : '';

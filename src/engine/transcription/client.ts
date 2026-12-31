@@ -11,11 +11,7 @@ import TranscribeWorker from './transcribe.worker?worker';
 import PianoTranscribeWorker from './pianoTranscribe.worker?worker';
 import type { TranscriberVariant } from '../assetRelease';
 import { t } from '../../i18n';
-import {
-  LiveMicCapture,
-  supportsSystemAudioCapture,
-  type CaptureSource,
-} from './micCapture';
+import { LiveMicCapture, supportsSystemAudioCapture, type CaptureSource } from './micCapture';
 
 export { supportsSystemAudioCapture, type CaptureSource, type TranscriberVariant };
 
@@ -24,18 +20,30 @@ export const TRANSCRIBER_MODELS: Record<
   { label: string; shortLabel: string; sizeMb: number }
 > = {
   piano: {
-    get label() { return t('纯钢琴专用'); },
-    get shortLabel() { return t('纯钢琴专用'); },
+    get label() {
+      return t('纯钢琴专用');
+    },
+    get shortLabel() {
+      return t('纯钢琴专用');
+    },
     sizeMb: 54,
   },
   small: {
-    get label() { return t('快速标准'); },
-    get shortLabel() { return t('快速标准'); },
+    get label() {
+      return t('快速标准');
+    },
+    get shortLabel() {
+      return t('快速标准');
+    },
     sizeMb: 52,
   },
   medium: {
-    get label() { return t('高精度合奏'); },
-    get shortLabel() { return t('高精度合奏'); },
+    get label() {
+      return t('高精度合奏');
+    },
+    get shortLabel() {
+      return t('高精度合奏');
+    },
     sizeMb: 145,
   },
 };
@@ -169,7 +177,8 @@ function attachWorkerHandlers(w: Worker, kind: 'piano' | 'muscriptor') {
         variant: normalizeVariant(msg.variant, cb.variant),
         midiFile,
         midiBytes: bytes,
-        musicXml: typeof msg.musicXml === 'string' && msg.musicXml.length > 0 ? msg.musicXml : undefined,
+        musicXml:
+          typeof msg.musicXml === 'string' && msg.musicXml.length > 0 ? msg.musicXml : undefined,
         bpm: msg.bpm,
         noteCount: msg.noteCount,
         elapsedSec: msg.elapsedSec,
@@ -276,18 +285,25 @@ async function decodeAudioFileToSampleRate(
 }
 
 /** Decode any browser-supported audio or video file (MP3/WAV/OGG/M4A/FLAC/MP4/MOV) to 16 kHz mono PCM. */
-export async function decodeAudioFileTo16k(file: File): Promise<{ pcm16k: Float32Array; durationSec: number }> {
+export async function decodeAudioFileTo16k(
+  file: File,
+): Promise<{ pcm16k: Float32Array; durationSec: number }> {
   const { pcm, durationSec } = await decodeAudioFileToSampleRate(file, 16000);
   return { pcm16k: pcm, durationSec };
 }
 
 /** Decode any browser-supported audio or video file to 44.1 kHz mono PCM for Transkun. */
-export async function decodeAudioFileTo44k(file: File): Promise<{ pcm44k: Float32Array; durationSec: number }> {
+export async function decodeAudioFileTo44k(
+  file: File,
+): Promise<{ pcm44k: Float32Array; durationSec: number }> {
   const { pcm, durationSec } = await decodeAudioFileToSampleRate(file, 44100);
   return { pcm44k: pcm, durationSec };
 }
 
-function resolveEffectiveVariant(opts: { variant?: TranscriberVariant; trackMode: TranscriptionTrackMode }): TranscriberVariant {
+function resolveEffectiveVariant(opts: {
+  variant?: TranscriberVariant;
+  trackMode: TranscriptionTrackMode;
+}): TranscriberVariant {
   if (opts.trackMode !== 'piano_only') {
     return opts.variant === 'medium' ? 'medium' : 'small';
   }

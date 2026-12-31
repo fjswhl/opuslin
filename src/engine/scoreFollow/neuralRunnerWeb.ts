@@ -35,9 +35,13 @@ function isQuotaExceededError(err: unknown): boolean {
  * Deletes superseded `?rev=` cache entries sharing the same asset pathname
  * when a newer revision is stored in `pianora-score-follow-osf2-v1`.
  */
-export async function pruneSupersededModelRevisions(cache: Cache, currentUrl: string): Promise<number> {
+export async function pruneSupersededModelRevisions(
+  cache: Cache,
+  currentUrl: string,
+): Promise<number> {
   if (typeof cache.keys !== 'function') return 0;
-  const base = typeof location !== 'undefined' && location.href ? location.href : 'http://localhost/';
+  const base =
+    typeof location !== 'undefined' && location.href ? location.href : 'http://localhost/';
   const current = new URL(currentUrl, base);
   const keys = await cache.keys().catch(() => [] as readonly Request[]);
   let deleted = 0;
@@ -56,9 +60,15 @@ export async function pruneSupersededModelRevisions(cache: Cache, currentUrl: st
 
 function normalizeOsf2Url(modelUrl: string): string {
   try {
-    const parsed = new URL(modelUrl, typeof location !== 'undefined' ? location.href : 'http://localhost');
+    const parsed = new URL(
+      modelUrl,
+      typeof location !== 'undefined' ? location.href : 'http://localhost',
+    );
     if (parsed.pathname.endsWith('/score_follow_stream.onnx')) {
-      parsed.pathname = parsed.pathname.replace(/\/score_follow_stream\.onnx$/, '/score_follow_stream.bin');
+      parsed.pathname = parsed.pathname.replace(
+        /\/score_follow_stream\.onnx$/,
+        '/score_follow_stream.bin',
+      );
     }
     return parsed.href;
   } catch {

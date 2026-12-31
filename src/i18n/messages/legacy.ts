@@ -43,7 +43,8 @@ export default defineMessages({
   },
   'AKG C414 实录 5 力度层 (v2/v6/v10/v13/v16) + AudioWorklet 琴弦交感共鸣 + 真实音乐厅卷积混响': {
     en: 'Five velocity layers recorded with AKG C414 microphones, with sympathetic resonance and hall convolution',
-    'zh-TW': 'AKG C414 實錄 5 層力度 (v2/v6/v10/v13/v16) + AudioWorklet 琴弦交感共鳴 + 真實音樂廳卷積殘響',
+    'zh-TW':
+      'AKG C414 實錄 5 層力度 (v2/v6/v10/v13/v16) + AudioWorklet 琴弦交感共鳴 + 真實音樂廳卷積殘響',
     ja: 'AKG C414 収録の5段階ベロシティ層＋AudioWorklet 弦共鳴＋実測ホール残響',
     ko: 'AKG C414 마이크로 녹음한 5단계 강약 (v2/v6/v10/v13/v16) + AudioWorklet 현 공명 + 실제 콘서트홀 컨볼루션 리버브',
     de: '5 Dynamikstufen mit AKG-C414-Mikrofonen, AudioWorklet-Saitenresonanz und echtem Konzertsaal-Faltungshall',
@@ -147,7 +148,8 @@ export default defineMessages({
   },
   'MuseScore General 38 MB 全套 GM 128 乐器 + 打击乐 SF3 + 真实音乐厅卷积，支持多乐器原声回放': {
     en: 'MuseScore General 38 MB full GM 128 instruments + drums SF3 with concert hall convolution for multi-instrument playback',
-    'zh-TW': 'MuseScore General 38 MB 全套 GM 128 樂器 + 打擊樂 SF3 + 真實音樂廳卷積，支援多樂器原聲回放',
+    'zh-TW':
+      'MuseScore General 38 MB 全套 GM 128 樂器 + 打擊樂 SF3 + 真實音樂廳卷積，支援多樂器原聲回放',
     ja: 'MuseScore General（38 MB）の GM 128楽器＋ドラム SF3 にホール残響を加え、多楽器の原音再生に対応',
     ko: 'MuseScore General 38 MB 전체 GM 128종 악기 + 타악기 SF3 + 콘서트홀 컨볼루션으로 다중 악기 재생을 지원해요',
     de: 'MuseScore General (38 MB SF3) mit allen 128 GM-Instrumenten, Schlagzeug und Konzertsaal-Faltungshall',
@@ -339,13 +341,14 @@ export default defineMessages({
   },
   '上传钢琴录音或实时麦克风录音，100% 本地 WebGPU 离线转 MIDI，并一键生成五线谱与 AI 演奏。': {
     en: 'Upload a piano recording or record live via microphone — 100% local WebGPU to MIDI, sheet music, and AI performance.',
-    'zh-TW': '上傳鋼琴錄音或即時麥克風錄音，100% 本機 WebGPU 離線轉為 MIDI，並一鍵生成五線譜與 AI 演奏。',
+    'zh-TW':
+      '上傳鋼琴錄音或即時麥克風錄音，100% 本機 WebGPU 離線轉為 MIDI，並一鍵生成五線譜與 AI 演奏。',
     ja: 'ピアノ録音やマイク入力を 100% 端末内の WebGPU でオフライン MIDI 化し、五線譜と AI 演奏をワンクリックで生成します。',
     ko: '피아노 녹음을 올리거나 마이크로 실시간 녹음하면 100% 로컬 WebGPU로 MIDI를 생성하고 한 번에 오선보와 AI 연주까지 만들 수 있어요.',
     de: 'Klavieraufnahme hochladen oder live per Mikrofon einspielen – 100 % lokal per WebGPU zu MIDI, Notenbild und KI-Einspielung.',
     fr: 'Importez un enregistrement de piano ou captez au micro : conversion MIDI 100 % locale via WebGPU, partition et interprétation IA.',
   },
-  '上传音频': {
+  上传音频: {
     en: 'Upload audio',
     'zh-TW': '上傳音訊',
     ja: '音声をアップロード',
@@ -385,7 +388,7 @@ export default defineMessages({
     de: 'Konzentriert sich auf Klavier solo oder Begleitung und filtert Nebengeräusche sowie Schlagzeug heraus.',
     fr: 'Cible exclusivement le piano solo ou l’accompagnement en filtrant bruits et percussions.',
   },
-  '个半音': {
+  个半音: {
     en: 'semitones',
     'zh-TW': '個半音',
     ja: '半音',
@@ -393,7 +396,7 @@ export default defineMessages({
     de: 'Halbtöne',
     fr: 'demi-tons',
   },
-  '丰润': {
+  丰润: {
     en: 'Rich',
     'zh-TW': '豐潤',
     ja: '豊か',
@@ -401,7 +404,7 @@ export default defineMessages({
     de: 'Klangvoll',
     fr: 'Ample',
   },
-  '乐曲版本': {
+  乐曲版本: {
     en: 'Versions',
     'zh-TW': '樂曲版本',
     ja: 'バージョン',
@@ -417,7 +420,7 @@ export default defineMessages({
     de: 'Notenquelle (.ly / .mid / MusicXML)',
     fr: 'Source de partition (.ly / .mid / MusicXML)',
   },
-  '乐谱续播': {
+  乐谱续播: {
     en: 'Recent score',
     'zh-TW': '樂譜續播',
     ja: '最近の楽譜',
@@ -425,7 +428,7 @@ export default defineMessages({
     de: 'Letzte Partitur',
     fr: 'Partition récente',
   },
-  '乐谱编辑': {
+  乐谱编辑: {
     en: 'Score Editor',
     'zh-TW': '樂譜編輯',
     ja: '楽譜エディタ',
@@ -433,7 +436,7 @@ export default defineMessages({
     de: 'Noteneditor',
     fr: 'Éditeur de partition',
   },
-  '产品模块': {
+  产品模块: {
     en: 'Workspace mode',
     'zh-TW': '產品模組',
     ja: 'ワークスペース切替',
@@ -457,7 +460,7 @@ export default defineMessages({
     de: 'Entdecke anhand der viertaktigen „Mondschein-Miniatur“, wie unterschiedlich dieselbe Partitur klingen kann.',
     fr: 'Explorez plusieurs interprétations des quatre mêmes mesures dans Miniature lunaire.',
   },
-  '从头听': {
+  从头听: {
     en: 'Start over',
     'zh-TW': '從頭聽',
     ja: '最初から聴く',
@@ -467,13 +470,14 @@ export default defineMessages({
   },
   '从曲谱馆挑选一首作品生成 AI 钢琴家演绎，或在听音扒谱工作室把任意录音直接送入演奏室试听。': {
     en: 'Pick a score from the Library for AI piano performance, or send any recording from Audio Transcriber straight here.',
-    'zh-TW': '從曲譜館挑選一首作品生成 AI 鋼琴家演繹，或在聽音採譜工作室將任意錄音直接送入演奏室試聽。',
+    'zh-TW':
+      '從曲譜館挑選一首作品生成 AI 鋼琴家演繹，或在聽音採譜工作室將任意錄音直接送入演奏室試聽。',
     ja: 'ライブラリから曲を選んで AI ピアニストの演奏を生成するか、耳コピ採譜から任意の録音を直接スタジオへ送って試聴できます。',
     ko: '악보 라이브러리에서 작품을 골라 AI 피아니스트 연주를 생성하거나, 오디오 채보에서 녹음 결과를 바로 이곳으로 가져와 감상해 보세요.',
     de: 'Wähle ein Werk aus der Bibliothek für eine KI-Einspielung oder sende eine Aufnahme aus der Audio-Transkription direkt hierher.',
     fr: 'Choisissez une partition dans le catalogue pour une interprétation IA, ou envoyez ici n’importe quel enregistrement transcrit.',
   },
-  '作品集上一首': {
+  作品集上一首: {
     en: 'Previous album track',
     'zh-TW': '作品集上一首',
     ja: '作品集の前の曲',
@@ -481,7 +485,7 @@ export default defineMessages({
     de: 'Vorheriges Stück im Album',
     fr: 'Pièce précédente du recueil',
   },
-  '作品集下一首': {
+  作品集下一首: {
     en: 'Next album track',
     'zh-TW': '作品集下一首',
     ja: '作品集の次の曲',
@@ -537,7 +541,7 @@ export default defineMessages({
     de: 'Mehrspur-MIDI behalten',
     fr: 'Conserver les pistes multi-instruments MIDI',
   },
-  '停止并生成乐谱': {
+  停止并生成乐谱: {
     en: 'Stop & build score',
     'zh-TW': '停止並生成樂譜',
     ja: '停止して楽譜を生成',
@@ -545,7 +549,7 @@ export default defineMessages({
     de: 'Stoppen & Noten erstellen',
     fr: 'Arrêter et créer la partition',
   },
-  '停止试听': {
+  停止试听: {
     en: 'Stop preview',
     'zh-TW': '停止試聽',
     ja: '試聴を停止',
@@ -553,7 +557,7 @@ export default defineMessages({
     de: 'Vorschau stoppen',
     fr: 'Arrêter l’aperçu',
   },
-  '入门选曲': {
+  入门选曲: {
     en: 'Start here',
     'zh-TW': '入門選曲',
     ja: 'まずはここから',
@@ -609,7 +613,7 @@ export default defineMessages({
     de: 'WebGPU-Inferenz-Engine wird initialisiert…',
     fr: 'Initialisation de l’inférence WebGPU…',
   },
-  '前往乐谱编辑': {
+  前往乐谱编辑: {
     en: 'Open score editor',
     'zh-TW': '前往樂譜編輯',
     ja: '楽譜エディタへ',
@@ -617,7 +621,7 @@ export default defineMessages({
     de: 'Zum Noteneditor',
     fr: 'Ouvrir l’éditeur de partition',
   },
-  '力度': {
+  力度: {
     en: 'Dynamics',
     'zh-TW': '力度',
     ja: '強弱',
@@ -641,7 +645,7 @@ export default defineMessages({
     de: '5 Dynamikstufen für {0} werden geladen…',
     fr: 'Chargement des 5 couches de {0}…',
   },
-  '半音移调': {
+  半音移调: {
     en: 'Semitones',
     'zh-TW': '半音移調',
     ja: '半音移調',
@@ -649,7 +653,7 @@ export default defineMessages({
     de: 'Halbtöne',
     fr: 'Demi-tons',
   },
-  '原版试听': {
+  原版试听: {
     en: 'Original',
     'zh-TW': '原版試聽',
     ja: '原版',
@@ -657,7 +661,7 @@ export default defineMessages({
     de: 'Original',
     fr: 'Original',
   },
-  '原谱时长': {
+  原谱时长: {
     en: 'Score duration',
     'zh-TW': '原譜時長',
     ja: '原譜の長さ',
@@ -681,7 +685,7 @@ export default defineMessages({
     de: 'Übergang für Takte {0}–{1} ({2}/{3})',
     fr: 'Raccordement des mesures {0}–{1} ({2}/{3})',
   },
-  '发送验证码': {
+  发送验证码: {
     en: 'Send code',
     'zh-TW': '傳送驗證碼',
     ja: '認証コードを送信',
@@ -713,7 +717,7 @@ export default defineMessages({
     de: 'Höre, wie die rechte Hand die Melodie aussingt, während die linke jede Phrase sanft trägt.',
     fr: 'Écoutez la mélodie chanter au-dessus de la main gauche qui la soutient.',
   },
-  '呼吸': {
+  呼吸: {
     en: 'Timing',
     'zh-TW': '呼吸',
     ja: '呼吸・タイミング',
@@ -721,7 +725,7 @@ export default defineMessages({
     de: 'Timing',
     fr: 'Agogique',
   },
-  '唱片续播': {
+  唱片续播: {
     en: 'Recent recording',
     'zh-TW': '唱片續播',
     ja: '最近のレコード',
@@ -745,7 +749,7 @@ export default defineMessages({
     de: 'Wähle im Studio oder nach der Transkription „Aufnahme speichern“, um sie hier wieder anzuhören.',
     fr: 'Choisissez « Enregistrer le disque » dans le Studio ou après une transcription pour le réécouter ici.',
   },
-  '在线扒谱': {
+  在线扒谱: {
     en: 'Transcribe',
     'zh-TW': '線上採譜',
     ja: '採譜',
@@ -777,7 +781,7 @@ export default defineMessages({
     de: 'Stereo-Konzertflügel Steinway mit mehreren Dynamikstufen und warmem Klangbild',
     fr: 'Steinway de concert stéréo multicouche au timbre chaleureux',
   },
-  '实时五线谱': {
+  实时五线谱: {
     en: 'Live sheet music',
     'zh-TW': '即時五線譜',
     ja: 'リアルタイム五線譜',
@@ -785,7 +789,7 @@ export default defineMessages({
     de: 'Live-Notenbild',
     fr: 'Partition en direct',
   },
-  '实时录音': {
+  实时录音: {
     en: 'Live recording',
     'zh-TW': '即時錄音',
     ja: 'リアルタイム録音',
@@ -793,7 +797,7 @@ export default defineMessages({
     de: 'Live-Aufnahme',
     fr: 'Enregistrement direct',
   },
-  '实时钢琴卷帘预览': {
+  实时钢琴卷帘预览: {
     en: 'Live piano roll preview',
     'zh-TW': '即時鋼琴捲簾預覽',
     ja: 'リアルタイム・ピアノロール表示',
@@ -819,7 +823,8 @@ export default defineMessages({
   },
   '将人声、弦乐、吉他、贝斯等全部有音高乐器自动缩谱合并为纯钢琴大谱表（搭配 Medium Q4 更佳）': {
     en: 'Transcribes vocals, strings, guitar, bass, etc. and reduces all pitched tracks into a playable piano grand staff (best with Medium Q4).',
-    'zh-TW': '將人聲、弦樂、吉他、貝斯等所有有音高樂器自動縮譜合併為純鋼琴大譜表（搭配 Medium Q4 效果更佳）',
+    'zh-TW':
+      '將人聲、弦樂、吉他、貝斯等所有有音高樂器自動縮譜合併為純鋼琴大譜表（搭配 Medium Q4 效果更佳）',
     ja: 'ボーカル・弦楽器・ギター・ベースなどすべての有音高パートを演奏可能なピアノ大譜表に統合します（Medium Q4 推奨）。',
     ko: '보컬, 현악, 기타, 베이스 등 음정이 있는 모든 악기를 연주 가능한 피아노 큰보표로 자동 편곡해요(Medium Q4와 함께 쓰면 더 좋아요).',
     de: 'Erkennt Gesang, Streicher, Gitarre, Bass usw. und fasst alle Melodiestimmen zu einem spielbaren Klavierauszug zusammen (ideal mit Medium Q4).',
@@ -833,7 +838,7 @@ export default defineMessages({
     de: 'Verwandle jede Aufnahme, Bildschirmaufnahme oder Live-Darbietung lokal und offline in Noten.',
     fr: 'Transformez tout enregistrement audio, vidéo ou jeu en direct en partition, 100 % hors ligne.',
   },
-  '小节数': {
+  小节数: {
     en: 'Bars',
     'zh-TW': '小節數',
     ja: '小節数',
@@ -865,7 +870,7 @@ export default defineMessages({
     de: 'Impuls umgesetzt ({0} ms) · Aktuell {1}× / {2}{3}',
     fr: 'Geste appliqué en {0} ms · Actuel {1}× / {2}{3}',
   },
-  '已收录谱本': {
+  已收录谱本: {
     en: 'Available scores',
     'zh-TW': '已收錄譜本',
     ja: '収録楽譜',
@@ -873,7 +878,7 @@ export default defineMessages({
     de: 'Verfügbare Ausgaben',
     fr: 'Partitions disponibles',
   },
-  '干净': {
+  干净: {
     en: 'Dry',
     'zh-TW': '乾淨',
     ja: 'クリア',
@@ -881,7 +886,7 @@ export default defineMessages({
     de: 'Trocken',
     fr: 'Sec',
   },
-  '平稳': {
+  平稳: {
     en: 'Even',
     'zh-TW': '平穩',
     ja: '一定',
@@ -889,7 +894,7 @@ export default defineMessages({
     de: 'Gleichmäßig',
     fr: 'Régulier',
   },
-  '延音踏板': {
+  延音踏板: {
     en: 'Sustain pedal',
     'zh-TW': '延音踏板',
     ja: 'サステインペダル',
@@ -905,7 +910,7 @@ export default defineMessages({
     de: 'Vermeidet Fehlerkennungen durch Gitarre/Bass/Schlagzeug und läuft schneller',
     fr: 'Évite les détections parasites (guitare, basse, batterie) et accélère le calcul',
   },
-  '开始实时录音扒谱': {
+  开始实时录音扒谱: {
     en: 'Start live recording',
     'zh-TW': '開始即時錄音採譜',
     ja: 'リアルタイム録音採譜を開始',
@@ -921,7 +926,7 @@ export default defineMessages({
     de: 'Starte Transkription oder Aufnahme, um hier live die Klaviernoten zu sehen',
     fr: 'Lancez une transcription ou un enregistrement pour voir apparaître la partition à deux mains ici',
   },
-  '开始本地扒谱': {
+  开始本地扒谱: {
     en: 'Transcribe locally',
     'zh-TW': '開始本機採譜',
     ja: 'ローカルで採譜開始',
@@ -945,7 +950,7 @@ export default defineMessages({
     de: 'Aufnahme läuft (Sprachfilter aus, Erkennung alle 5 s) · {0} fertig / {1} in Warteschlange',
     fr: 'Enregistrement en cours (traitement vocal désactivé, analyse toutes les 5 s) · {0} traités / {1} en file',
   },
-  '恢复默认': {
+  恢复默认: {
     en: 'Reset',
     'zh-TW': '恢復預設',
     ja: 'リセット',
@@ -955,13 +960,14 @@ export default defineMessages({
   },
   '意大利 3.08 米 Fazioli F308 旗舰大三角（299 MB 多力度 SF2）+ 琴弦交感共鸣 + 真实音乐厅卷积': {
     en: 'Italian 3.08 m concert grand, 299 MB multilayer SF2 with sympathetic resonance and hall convolution',
-    'zh-TW': '義大利 3.08 公尺 Fazioli F308 旗艦大平台鋼琴（299 MB 多層力度 SF2）+ 琴弦交感共鳴 + 真實音樂廳卷積',
+    'zh-TW':
+      '義大利 3.08 公尺 Fazioli F308 旗艦大平台鋼琴（299 MB 多層力度 SF2）+ 琴弦交感共鳴 + 真實音樂廳卷積',
     ja: 'イタリア製 3.08 m Fazioli F308 フラッグシップ・グランド（299 MB 多層 SF2）＋弦共鳴＋実測ホール残響',
     ko: '이탈리아 3.08m 플래그십 Fazioli F308 콘서트 그랜드 (299 MB 멀티 강약 SF2) + 현 공명 + 실제 콘서트홀 컨볼루션',
     de: 'Italienischer 3,08-m-Konzertflügel Fazioli F308 (299 MB Multilayer-SF2) mit Saitenresonanz und Konzertsaal-Faltungshall',
     fr: 'Piano de concert italien de 3,08 m, SF2 multicouche 299 Mo avec résonance par sympathie et convolution de salle',
   },
-  '慢板': {
+  慢板: {
     en: 'Adagio',
     'zh-TW': '慢板',
     ja: 'アダージョ',
@@ -969,7 +975,7 @@ export default defineMessages({
     de: 'Adagio',
     fr: 'Adagio',
   },
-  '我的唱片': {
+  我的唱片: {
     en: 'My records',
     'zh-TW': '我的唱片',
     ja: 'マイレコード',
@@ -977,7 +983,7 @@ export default defineMessages({
     de: 'Meine Aufnahmen',
     fr: 'Mes disques',
   },
-  '扒谱后自动进入演奏室': {
+  扒谱后自动进入演奏室: {
     en: 'Auto-open Studio when done',
     'zh-TW': '採譜後自動進入演奏室',
     ja: '完了後に自動でスタジオを開く',
@@ -985,7 +991,7 @@ export default defineMessages({
     de: 'Danach automatisch ins Studio',
     fr: 'Ouvrir le Studio à la fin',
   },
-  '扒谱声部': {
+  扒谱声部: {
     en: 'Track mode',
     'zh-TW': '採譜聲部',
     ja: '採譜トラックモード',
@@ -1001,7 +1007,7 @@ export default defineMessages({
     de: 'Fertig: {0} Noten · Geschätztes Tempo {1} BPM',
     fr: 'Terminé : {0} notes · Tempo estimé {1} BPM',
   },
-  '扒谱模型': {
+  扒谱模型: {
     en: 'Transcription model',
     'zh-TW': '採譜模型',
     ja: '採譜モデル',
@@ -1009,7 +1015,7 @@ export default defineMessages({
     de: 'Transkriptionsmodell',
     fr: 'Modèle de transcription',
   },
-  '扒谱设置': {
+  扒谱设置: {
     en: 'Transcription settings',
     'zh-TW': '採譜設定',
     ja: '採譜設定',
@@ -1017,7 +1023,7 @@ export default defineMessages({
     de: 'Transkriptionseinstellungen',
     fr: 'Réglages de transcription',
   },
-  '打开作品并移调': {
+  打开作品并移调: {
     en: 'Open & transpose',
     'zh-TW': '開啟作品並移調',
     ja: '作品を開いて移調',
@@ -1041,7 +1047,7 @@ export default defineMessages({
     de: 'Klavieraufnahme oder Bildschirmaufnahme hierher ziehen oder auswählen',
     fr: 'Déposez un enregistrement de piano ou une capture vidéo ici',
   },
-  '拖入钢琴录音或点击选择音频文件': {
+  拖入钢琴录音或点击选择音频文件: {
     en: 'Drop a piano recording here or choose an audio file',
     'zh-TW': '拖曳鋼琴錄音至這裡，或點擊選擇音訊檔案',
     ja: 'ピアノ録音をドロップ、または音声ファイルを選択',
@@ -1057,7 +1063,7 @@ export default defineMessages({
     de: 'Klickt im obigen Tempo (Standard 100) für sauberere Takteinteilung',
     fr: 'Bat la mesure au BPM ci-dessus (100 par défaut) pour des mesures plus régulières',
   },
-  '按作曲家筛选': {
+  按作曲家筛选: {
     en: 'Filter by composer',
     'zh-TW': '依作曲家篩選',
     ja: '作曲家で絞り込む',
@@ -1073,7 +1079,7 @@ export default defineMessages({
     de: 'Wähle eine Klavierpartitur und leg los.',
     fr: 'Choisissez une partition pour piano et commencez à jouer.',
   },
-  '换一首听听': {
+  换一首听听: {
     en: 'More to play',
     'zh-TW': '換一首聽聽',
     ja: '他の曲も聴く',
@@ -1081,7 +1087,7 @@ export default defineMessages({
     de: 'Weitere Stücke',
     fr: 'Autre suggestion',
   },
-  '换风格': {
+  换风格: {
     en: 'Styles',
     'zh-TW': '換風格',
     ja: 'スタイル',
@@ -1089,7 +1095,7 @@ export default defineMessages({
     de: 'Stil',
     fr: 'Style',
   },
-  '提前预载模型': {
+  提前预载模型: {
     en: 'Preload model',
     'zh-TW': '預先載入模型',
     ja: 'モデルを事前読込',
@@ -1097,7 +1103,7 @@ export default defineMessages({
     de: 'Modell vorladen',
     fr: 'Précharger le modèle',
   },
-  '撤销修改': {
+  撤销修改: {
     en: 'Undo edit',
     'zh-TW': '復原修改',
     ja: '修正を取り消す',
@@ -1113,7 +1119,7 @@ export default defineMessages({
     de: 'Wiedergabe / Pause',
     fr: 'Lecture / pause',
   },
-  '播放控制': {
+  播放控制: {
     en: 'Playback controls',
     'zh-TW': '播放操作',
     ja: '再生コントロール',
@@ -1123,7 +1129,8 @@ export default defineMessages({
   },
   '支持 MP3 / WAV / OGG / M4A / FLAC 以及 MP4 / MOV 录屏视频（自动提取音轨，绝不上传服务器）': {
     en: 'Supports MP3 / WAV / OGG / M4A / FLAC plus MP4 / MOV screen recordings (extracts audio locally, never uploaded)',
-    'zh-TW': '支援 MP3 / WAV / OGG / M4A / FLAC 以及 MP4 / MOV 螢幕錄影影片（自動擷取音軌，絕不上傳伺服器）',
+    'zh-TW':
+      '支援 MP3 / WAV / OGG / M4A / FLAC 以及 MP4 / MOV 螢幕錄影影片（自動擷取音軌，絕不上傳伺服器）',
     ja: 'MP3 / WAV / OGG / M4A / FLAC および MP4 / MOV 画面録画に対応（端末内で音声を自動抽出、サーバー送信なし）',
     ko: 'MP3 / WAV / OGG / M4A / FLAC과 MP4 / MOV 화면 녹화 영상을 지원해요(로컬에서 오디오만 추출하며 서버로 업로드하지 않아요).',
     de: 'Unterstützt MP3 / WAV / OGG / M4A / FLAC sowie MP4 / MOV (Tonspur wird lokal extrahiert, kein Upload)',
@@ -1145,7 +1152,7 @@ export default defineMessages({
     de: 'Live-Klavier per Mikrofon aufnehmen oder am Desktop direkt Tab-/Systemaudio mitschneiden.',
     fr: 'Enregistrez un piano au micro ou capturez directement l’audio d’un onglet ou du système sur ordinateur.',
   },
-  '收藏的曲谱': {
+  收藏的曲谱: {
     en: 'Favorite scores',
     'zh-TW': '最愛的曲譜',
     ja: 'お気に入りの楽譜',
@@ -1153,7 +1160,7 @@ export default defineMessages({
     de: 'Favoriten',
     fr: 'Partitions favorites',
   },
-  '收起搜索': {
+  收起搜索: {
     en: 'Close search',
     'zh-TW': '收起搜尋',
     ja: '検索を閉じる',
@@ -1161,7 +1168,7 @@ export default defineMessages({
     de: 'Suche schließen',
     fr: 'Fermer la recherche',
   },
-  '改编试听': {
+  改编试听: {
     en: 'Arrangement',
     'zh-TW': '改編試聽',
     ja: 'アレンジ版',
@@ -1169,7 +1176,7 @@ export default defineMessages({
     de: 'Bearbeitung',
     fr: 'Adapté',
   },
-  '放弃本次录音': {
+  放弃本次录音: {
     en: 'Discard recording',
     'zh-TW': '放棄本次錄音',
     ja: '録音を破棄',
@@ -1193,7 +1200,7 @@ export default defineMessages({
     de: 'Epochengrenzen sind Richtwerte – Übergangswerke können zwei Epochen zugeordnet sein.',
     fr: 'Les limites entre périodes sont indicatives ; une œuvre charnière peut figurer dans deux périodes.',
   },
-  '显示琴键': {
+  显示琴键: {
     en: 'Show keys',
     'zh-TW': '顯示琴鍵',
     ja: '鍵盤を表示',
@@ -1209,7 +1216,7 @@ export default defineMessages({
     de: 'Deine Bibliothek ist noch leer. Wähle im Editor oder Studio „In Bibliothek speichern“, um ein Stück hinzuzufügen.',
     fr: 'Votre bibliothèque est vide. Cliquez sur « Enregistrer dans la bibliothèque » dans l’éditeur ou le Studio pour ajouter une pièce.',
   },
-  '曲式': {
+  曲式: {
     en: 'Form',
     'zh-TW': '曲式',
     ja: '形式',
@@ -1217,7 +1224,7 @@ export default defineMessages({
     de: 'Form',
     fr: 'Forme',
   },
-  '曲目目录': {
+  曲目目录: {
     en: 'Works',
     'zh-TW': '曲目目錄',
     ja: '作品',
@@ -1225,7 +1232,7 @@ export default defineMessages({
     de: 'Werke',
     fr: 'Œuvres',
   },
-  '曲谱馆': {
+  曲谱馆: {
     en: 'Score Library',
     'zh-TW': '曲譜館',
     ja: '楽譜ライブラリ',
@@ -1233,7 +1240,7 @@ export default defineMessages({
     de: 'Notenbibliothek',
     fr: 'Bibliothèque de partitions',
   },
-  '更换邮箱': {
+  更换邮箱: {
     en: 'Change email',
     'zh-TW': '更換電子信箱',
     ja: 'メールアドレスを変更',
@@ -1241,7 +1248,7 @@ export default defineMessages({
     de: 'E-Mail ändern',
     fr: 'Changer d’adresse',
   },
-  '更换音频': {
+  更换音频: {
     en: 'Change audio',
     'zh-TW': '更換音訊',
     ja: '音声を変更',
@@ -1273,7 +1280,7 @@ export default defineMessages({
     de: 'Lokal im Browser verarbeitet (kein Upload). Wähle unten „Neuer Take“ für',
     fr: 'Analysé localement dans votre navigateur. Sélectionnez « Nouvelle prise » pour obtenir',
   },
-  '本地演奏工作站': {
+  本地演奏工作站: {
     en: 'Local piano workstation',
     'zh-TW': '本機演奏工作站',
     ja: 'ローカル演奏ワークステーション',
@@ -1281,7 +1288,7 @@ export default defineMessages({
     de: 'Lokale Klavier-Workstation',
     fr: 'Station piano locale',
   },
-  '本次扒谱记录': {
+  本次扒谱记录: {
     en: 'Session History',
     'zh-TW': '本次採譜紀錄',
     ja: 'セッション履歴',
@@ -1289,7 +1296,7 @@ export default defineMessages({
     de: 'Sitzungsverlauf',
     fr: 'Historique de la session',
   },
-  '查看分曲': {
+  查看分曲: {
     en: 'View pieces',
     'zh-TW': '檢視分曲',
     ja: '収録曲を見る',
@@ -1297,7 +1304,7 @@ export default defineMessages({
     de: 'Stücke ansehen',
     fr: 'Voir les pièces',
   },
-  '校对小节': {
+  校对小节: {
     en: 'Review bar',
     'zh-TW': '校對小節',
     ja: '校訂する小節',
@@ -1313,7 +1320,7 @@ export default defineMessages({
     de: 'Partitur prüfen oder bearbeiten, direkt anhören oder vom KI-Pianisten interpretieren lassen.',
     fr: 'Consultez ou éditez votre partition, écoutez-la directement ou confiez-la à l’IA pianistique.',
   },
-  '模型原始起伏': {
+  模型原始起伏: {
     en: 'Model rubato',
     'zh-TW': '模型原始彈性速度',
     ja: 'モデルの自然な揺らぎ',
@@ -1353,7 +1360,7 @@ export default defineMessages({
     de: 'Tab-/Systemaudio wird aufgezeichnet (Erkennung alle 5 s) · {0} fertig / {1} in Warteschlange',
     fr: 'Capture audio onglet / système (analyse toutes les 5 s) · {0} traités / {1} en file',
   },
-  '正在生成演奏': {
+  正在生成演奏: {
     en: 'Generating performance',
     'zh-TW': '正在生成演奏',
     ja: '演奏を生成中',
@@ -1393,7 +1400,7 @@ export default defineMessages({
     de: 'Vergleiche mehrere KI-Interpretationen derselben Partitur.',
     fr: 'Comparez plusieurs lectures IA d’une même partition.',
   },
-  '没有可修改的音符': {
+  没有可修改的音符: {
     en: 'No editable notes',
     'zh-TW': '沒有可修改的音符',
     ja: '編集できる音符がありません',
@@ -1401,7 +1408,7 @@ export default defineMessages({
     de: 'Keine bearbeitbaren Noten',
     fr: 'Aucune note modifiable',
   },
-  '泛音共振': {
+  泛音共振: {
     en: 'Sympathetic resonance',
     'zh-TW': '泛音共振',
     ja: '倍音共鳴',
@@ -1417,7 +1424,7 @@ export default defineMessages({
     de: '{0} entdecken – {1}',
     fr: 'Parcourir {0}, {1}',
   },
-  '浏览曲谱馆': {
+  浏览曲谱馆: {
     en: 'Browse Library',
     'zh-TW': '瀏覽曲譜館',
     ja: 'ライブラリを見る',
@@ -1425,7 +1432,7 @@ export default defineMessages({
     de: 'Bibliothek durchsuchen',
     fr: 'Parcourir le catalogue',
   },
-  '清除乐谱播放记录': {
+  清除乐谱播放记录: {
     en: 'Clear score history',
     'zh-TW': '清除樂譜播放紀錄',
     ja: '楽譜再生履歴を消去',
@@ -1441,7 +1448,7 @@ export default defineMessages({
     de: 'Pianorolle · Dunklere Töne werden lauter gespielt',
     fr: 'Rouleau de piano · plus une note est foncée, plus la nuance est forte',
   },
-  '演奏室等待第一份乐谱': {
+  演奏室等待第一份乐谱: {
     en: 'Your studio is ready for a score',
     'zh-TW': '演奏室已就緒，等待第一份樂譜',
     ja: 'スタジオで最初の楽譜をお待ちしています',
@@ -1449,7 +1456,7 @@ export default defineMessages({
     de: 'Das Studio wartet auf die erste Partitur',
     fr: 'Le Studio attend votre première partition',
   },
-  '演奏时长': {
+  演奏时长: {
     en: 'Duration',
     'zh-TW': '演奏時長',
     ja: '演奏時間',
@@ -1457,7 +1464,7 @@ export default defineMessages({
     de: 'Dauer',
     fr: 'Durée',
   },
-  '演奏生成参数': {
+  演奏生成参数: {
     en: 'Generation settings',
     'zh-TW': '演奏生成參數',
     ja: '生成パラメータ',
@@ -1465,7 +1472,7 @@ export default defineMessages({
     de: 'Erzeugungsparameter',
     fr: 'Paramètres de génération',
   },
-  '演奏试听': {
+  演奏试听: {
     en: 'Audition performance',
     'zh-TW': '演奏試聽',
     ja: '演奏の試聴',
@@ -1481,14 +1488,16 @@ export default defineMessages({
     de: 'Aufnahme starten, am Klavier/Digitalpiano spielen oder abspielen – erkennt Noten alle 5 Sekunden live.',
     fr: 'Lancez l’enregistrement d’un piano acoustique, numérique ou d’un haut-parleur : les notes s’affichent toutes les 5 secondes.',
   },
-  '点击开始麦克风录音。如需无损内录手机播放的音乐，请先用系统录屏录下，再切回「上传音频 / 录屏」直接从相册选择视频。': {
-    en: 'Tap to record via microphone. To capture music playing on your phone losslessly, use screen recording and pick the video in “Upload Audio / Video”.',
-    'zh-TW': '點擊開始麥克風錄音。如需無損錄下手機播放的音樂，請先以系統螢幕錄影錄製，再切回「上傳音訊 / 螢幕錄影」直接從相簿選擇影片。',
-    ja: 'タップしてマイク録音を開始します。スマホで再生中の音を劣化なく取り込むには、画面録画をして「音声 / 画面録画をアップロード」から動画を選んでください。',
-    ko: '눌러서 마이크 녹음을 시작하세요. 휴대폰에서 재생되는 음악을 깔끔하게 채보하려면 화면 녹화로 저장한 뒤 ‘오디오 / 화면 녹화 업로드’에서 영상을 선택해 주세요.',
-    de: 'Tippe für eine Mikrofonaufnahme. Um Musik direkt vom Smartphone mitzuschneiden, erstelle eine Bildschirmaufnahme und wähle das Video unter „Audio / Video hochladen“.',
-    fr: 'Touchez pour enregistrer au micro. Pour capter sans perte une musique sur téléphone, faites une capture d’écran vidéo puis importez-la dans « Audio / Vidéo ».',
-  },
+  '点击开始麦克风录音。如需无损内录手机播放的音乐，请先用系统录屏录下，再切回「上传音频 / 录屏」直接从相册选择视频。':
+    {
+      en: 'Tap to record via microphone. To capture music playing on your phone losslessly, use screen recording and pick the video in “Upload Audio / Video”.',
+      'zh-TW':
+        '點擊開始麥克風錄音。如需無損錄下手機播放的音樂，請先以系統螢幕錄影錄製，再切回「上傳音訊 / 螢幕錄影」直接從相簿選擇影片。',
+      ja: 'タップしてマイク録音を開始します。スマホで再生中の音を劣化なく取り込むには、画面録画をして「音声 / 画面録画をアップロード」から動画を選んでください。',
+      ko: '눌러서 마이크 녹음을 시작하세요. 휴대폰에서 재생되는 음악을 깔끔하게 채보하려면 화면 녹화로 저장한 뒤 ‘오디오 / 화면 녹화 업로드’에서 영상을 선택해 주세요.',
+      de: 'Tippe für eine Mikrofonaufnahme. Um Musik direkt vom Smartphone mitzuschneiden, erstelle eine Bildschirmaufnahme und wähle das Video unter „Audio / Video hochladen“.',
+      fr: 'Touchez pour enregistrer au micro. Pour capter sans perte une musique sur téléphone, faites une capture d’écran vidéo puis importez-la dans « Audio / Vidéo ».',
+    },
   '点击或滑过琴弦与琴键发声；拖拽空白处旋转视角，滚轮缩放': {
     en: 'Tap or glide across strings and keys to play; drag background to orbit, scroll to zoom',
     'zh-TW': '點擊或滑過琴弦與琴鍵發聲；拖曳空白處旋轉視角，滾輪縮放',
@@ -1513,7 +1522,7 @@ export default defineMessages({
     de: 'Schnell und präzise für Soloklavier auf Smartphones und integrierten GPUs.',
     fr: 'Rapide et précis pour le piano solo sur mobile et GPU intégré.',
   },
-  '琴弦共振': {
+  琴弦共振: {
     en: 'Resonance',
     'zh-TW': '琴弦共振',
     ja: '弦の共鳴',
@@ -1521,7 +1530,7 @@ export default defineMessages({
     de: 'Saitenresonanz',
     fr: 'Résonance',
   },
-  '琴槌击弦': {
+  琴槌击弦: {
     en: 'Hammer strike',
     'zh-TW': '琴槌擊弦',
     ja: 'ハンマー打弦',
@@ -1529,7 +1538,7 @@ export default defineMessages({
     de: 'Hammeranschlag',
     fr: 'Frappe du marteau',
   },
-  '琴键': {
+  琴键: {
     en: 'Keys',
     'zh-TW': '琴鍵',
     ja: '鍵盤',
@@ -1537,7 +1546,7 @@ export default defineMessages({
     de: 'Tasten',
     fr: 'Clavier',
   },
-  '琶音还原版': {
+  琶音还原版: {
     en: 'Restored arpeggios',
     'zh-TW': '琶音還原版',
     ja: 'アルペジオ復元版',
@@ -1545,7 +1554,7 @@ export default defineMessages({
     de: 'Arpeggien korrigiert',
     fr: 'Arpèges restitués',
   },
-  '生成新版本': {
+  生成新版本: {
     en: 'New take',
     'zh-TW': '生成新版本',
     ja: '新しいテイク',
@@ -1561,7 +1570,7 @@ export default defineMessages({
     de: 'Achte darauf, wie sich die Töne jedes gerollten Akkords vom Bass bis zum Diskant entfalten.',
     fr: 'Écoutez les notes de chaque accord arpégé monter du grave à l’aigu.',
   },
-  '登录并保存': {
+  登录并保存: {
     en: 'Sign in and save',
     'zh-TW': '登入並儲存',
     ja: 'ログインして保存',
@@ -1577,7 +1586,7 @@ export default defineMessages({
     de: 'Zieltempo BPM (leer = automatisch)',
     fr: 'Tempo cible en BPM (vide = estimation auto)',
   },
-  '直接试听': {
+  直接试听: {
     en: 'Direct Playback',
     'zh-TW': '直接試聽',
     ja: 'そのまま再生',
@@ -1617,7 +1626,7 @@ export default defineMessages({
     de: 'Offline-Transkriptionsmodell bereit ({0} · {1} · {2} MB)',
     fr: 'Modèle hors ligne prêt ({0} · {1} · {2} Mo)',
   },
-  '移调这首作品': {
+  移调这首作品: {
     en: 'Transpose this piece',
     'zh-TW': '移調這首作品',
     ja: 'この作品を移調',
@@ -1657,7 +1666,7 @@ export default defineMessages({
     de: 'Die empfohlene Aufnahme bleibt in der Originaltonart. Öffne das Werk, um Noten, Wiedergabe und Klaviatur gemeinsam zu transponieren.',
     fr: 'L’enregistrement choisi conserve sa tonalité d’origine. Ouvrez l’œuvre pour transposer ensemble la partition, l’écoute et le clavier.',
   },
-  '约翰·塞巴斯蒂安·巴赫': {
+  约翰·塞巴斯蒂安·巴赫: {
     en: 'Johann Sebastian Bach',
     'zh-TW': '約翰·塞巴斯蒂安·巴哈',
     ja: 'ヨハン・ゼバスティアン・バッハ',
@@ -1665,7 +1674,7 @@ export default defineMessages({
     de: 'Johann Sebastian Bach',
     fr: 'Jean-Sébastien Bach',
   },
-  '继续听原版': {
+  继续听原版: {
     en: 'Keep listening',
     'zh-TW': '繼續聽原版',
     ja: '原版を聴き続ける',
@@ -1683,7 +1692,8 @@ export default defineMessages({
   },
   '耗时 {0} 秒（{1} · {2}）· 可直接进入演奏室实时随奏五线谱，或前往乐谱编辑用 AI 润色力度与踏板': {
     en: 'Took {0}s ({1} · {2}) · Open Studio directly with live follow-along sheet music, or use Score Editor for AI dynamics & pedaling',
-    'zh-TW': '耗時 {0} 秒（{1} · {2}）· 可直接進入演奏室即時隨奏五線譜，或前往樂譜編輯以 AI 潤飾力度與踏板',
+    'zh-TW':
+      '耗時 {0} 秒（{1} · {2}）· 可直接進入演奏室即時隨奏五線譜，或前往樂譜編輯以 AI 潤飾力度與踏板',
     ja: '所要時間 {0} 秒（{1} · {2}）· そのままスタジオで追従楽譜を見ながら試聴するか、楽譜エディタで AI による強弱・ペダル仕上げを行えます',
     ko: '소요 시간 {0}초 ({1} · {2}) · 스튜디오로 바로 이동해 오선보를 따라 감상하거나 악보 편집에서 AI로 강약과 페달을 다듬을 수 있어요',
     de: 'Dauer {0} s ({1} · {2}) · Direkt im Studio mitlesen oder im Noteneditor Dynamik & Pedal per KI verfeinern',
@@ -1713,7 +1723,7 @@ export default defineMessages({
     de: 'Höre, vergleiche und verfeinere deine Klaviereinspielungen.',
     fr: 'Écoutez, comparez et affinez vos interprétations au piano.',
   },
-  '试听与导出': {
+  试听与导出: {
     en: 'Listen & export',
     'zh-TW': '試聽與匯出',
     ja: '試聴と書き出し',
@@ -1721,7 +1731,7 @@ export default defineMessages({
     de: 'Hören & Export',
     fr: 'Écoute et export',
   },
-  '试听演奏': {
+  试听演奏: {
     en: 'Preview performance',
     'zh-TW': '試聽演奏',
     ja: '演奏を試聴',
@@ -1753,7 +1763,7 @@ export default defineMessages({
     de: 'Zu viele Anfragen. Bitte versuche es später erneut.',
     fr: 'Trop de requêtes. Réessayez plus tard.',
   },
-  '调式改编': {
+  调式改编: {
     en: 'Change mode',
     'zh-TW': '調式改編',
     ja: '旋法を変更',
@@ -1761,7 +1771,7 @@ export default defineMessages({
     de: 'Modus ändern',
     fr: 'Changer de mode',
   },
-  '调性工具': {
+  调性工具: {
     en: 'Key tools',
     'zh-TW': '調性工具',
     ja: '調性ツール',
@@ -1769,7 +1779,7 @@ export default defineMessages({
     de: 'Tonart-Werkzeuge',
     fr: 'Outils de tonalité',
   },
-  '调整演绎': {
+  调整演绎: {
     en: 'Shape performance',
     'zh-TW': '調整演繹',
     ja: '表現を調整',
@@ -1777,14 +1787,16 @@ export default defineMessages({
     de: 'Interpretation formen',
     fr: 'Façonner l’interprétation',
   },
-  '谱林是一座可以听的钢琴曲库。选一首喜欢的作品，让乐谱跟着演奏翻页。也可以带上自己的谱子，试试不同的弹法。': {
-    en: 'Opuslin is a piano library you can listen to. Follow the score as the pages turn, or bring your own music and try different interpretations.',
-    'zh-TW': '譜林是一座可以聆聽的鋼琴曲庫。選一首喜歡的作品，讓樂譜跟著演奏翻頁；也可以匯入自己的樂譜，嘗試不同的詮釋方式。',
-    ja: 'Opuslin は、聴きながら楽譜を追えるピアノ音楽ライブラリです。お気に入りの曲を選んで演奏に合わせて譜めくりを楽しんだり、ご自身の楽譜を読み込んでさまざまな解釈を試したりできます。',
-    ko: 'Opuslin은 직접 들을 수 있는 피아노 악보 라이브러리예요. 마음에 드는 작품을 고르면 연주에 맞춰 악보가 넘어가고, 내 악보를 가져와 다양한 해석을 들어볼 수도 있어요.',
-    de: 'Opuslin ist eine Klavierbibliothek zum Hören. Folge den Noten, während die Seiten automatisch umblättern, oder bring deine eigene Partitur mit und probiere neue Interpretationen aus.',
-    fr: 'Opuslin est une bibliothèque de piano qui s’écoute. Suivez la partition au fil des pages ou importez la vôtre pour explorer différentes interprétations.',
-  },
+  '谱林是一座可以听的钢琴曲库。选一首喜欢的作品，让乐谱跟着演奏翻页。也可以带上自己的谱子，试试不同的弹法。':
+    {
+      en: 'Opuslin is a piano library you can listen to. Follow the score as the pages turn, or bring your own music and try different interpretations.',
+      'zh-TW':
+        '譜林是一座可以聆聽的鋼琴曲庫。選一首喜歡的作品，讓樂譜跟著演奏翻頁；也可以匯入自己的樂譜，嘗試不同的詮釋方式。',
+      ja: 'Opuslin は、聴きながら楽譜を追えるピアノ音楽ライブラリです。お気に入りの曲を選んで演奏に合わせて譜めくりを楽しんだり、ご自身の楽譜を読み込んでさまざまな解釈を試したりできます。',
+      ko: 'Opuslin은 직접 들을 수 있는 피아노 악보 라이브러리예요. 마음에 드는 작품을 고르면 연주에 맞춰 악보가 넘어가고, 내 악보를 가져와 다양한 해석을 들어볼 수도 있어요.',
+      de: 'Opuslin ist eine Klavierbibliothek zum Hören. Folge den Noten, während die Seiten automatisch umblättern, oder bring deine eigene Partitur mit und probiere neue Interpretationen aus.',
+      fr: 'Opuslin est une bibliothèque de piano qui s’écoute. Suivez la partition au fil des pages ou importez la vôtre pour explorer différentes interprétations.',
+    },
   '跟着五线谱试听、比较版本并微调音乐厅声学空间。': {
     en: 'Follow along on sheet music, compare takes, and shape the concert hall acoustics.',
     'zh-TW': '跟著五線譜試聽、比較版本並微調音樂廳聲學空間。',
@@ -1801,7 +1813,7 @@ export default defineMessages({
     de: 'Ohne KI ins Studio',
     fr: 'Ignorer l’IA et ouvrir le Studio',
   },
-  '踏板': {
+  踏板: {
     en: 'Pedal',
     'zh-TW': '踏板',
     ja: 'ペダル',
@@ -1809,14 +1821,16 @@ export default defineMessages({
     de: 'Pedal',
     fr: 'Pédale',
   },
-  '边听边拖滑块！0.25s 实时滑动时间窗引擎：拖动速度或强弱滑块瞬间丢弃未播缓存，约 60–150 ms 内 AI 钢琴家实时响应你的手势。': {
-    en: 'Move the sliders while listening. The engine refreshes its 0.25-second window and responds to tempo and dynamics changes in about 60–150 ms.',
-    'zh-TW': '邊聽邊拖曳滑桿！0.25 秒即時滑動時間窗引擎：拖曳速度或強弱滑桿即刻捨棄未播快取，約 60–150 ms 內 AI 鋼琴家即時回應你的手勢。',
-    ja: '聴きながらスライダーを操作できます。0.25秒のリアルタイム・スライディング窓により、テンポや強弱の変更に約 60〜150 ms で応答します。',
-    ko: '들으면서 슬라이더를 바로 움직여 보세요. 0.25초 실시간 슬라이딩 윈도우 엔진이 템포와 강약 변화를 약 60–150ms 안에 연주에 반영해요.',
-    de: 'Bewege die Regler beim Zuhören: Die 0,25-Sekunden-Engine verwirft den Puffer sofort und der KI-Pianist reagiert binnen 60–150 ms live auf Tempo- und Dynamikimpulse.',
-    fr: 'Déplacez les curseurs pendant l’écoute. Le moteur actualise sa fenêtre glissante de 0,25 s et répond aux changements de tempo et de nuances en 60 à 150 ms.',
-  },
+  '边听边拖滑块！0.25s 实时滑动时间窗引擎：拖动速度或强弱滑块瞬间丢弃未播缓存，约 60–150 ms 内 AI 钢琴家实时响应你的手势。':
+    {
+      en: 'Move the sliders while listening. The engine refreshes its 0.25-second window and responds to tempo and dynamics changes in about 60–150 ms.',
+      'zh-TW':
+        '邊聽邊拖曳滑桿！0.25 秒即時滑動時間窗引擎：拖曳速度或強弱滑桿即刻捨棄未播快取，約 60–150 ms 內 AI 鋼琴家即時回應你的手勢。',
+      ja: '聴きながらスライダーを操作できます。0.25秒のリアルタイム・スライディング窓により、テンポや強弱の変更に約 60〜150 ms で応答します。',
+      ko: '들으면서 슬라이더를 바로 움직여 보세요. 0.25초 실시간 슬라이딩 윈도우 엔진이 템포와 강약 변화를 약 60–150ms 안에 연주에 반영해요.',
+      de: 'Bewege die Regler beim Zuhören: Die 0,25-Sekunden-Engine verwirft den Puffer sofort und der KI-Pianist reagiert binnen 60–150 ms live auf Tempo- und Dynamikimpulse.',
+      fr: 'Déplacez les curseurs pendant l’écoute. Le moteur actualise sa fenêtre glissante de 0,25 s et répond aux changements de tempo et de nuances en 60 à 150 ms.',
+    },
   '近距干声 5 力度层实录（SF3），清晰通透，适配各音乐厅混响': {
     en: '5-layer close-mic dry Yamaha C3 (SF3), clear and tailored for hall convolution',
     'zh-TW': '近距乾聲 5 層力度實錄（SF3），清晰通透，適配各音樂廳混響',
@@ -1833,7 +1847,7 @@ export default defineMessages({
     de: 'Zurück zum LilyPond-Quelltext',
     fr: 'Retour à la source LilyPond',
   },
-  '返回听赏': {
+  返回听赏: {
     en: 'Back to listening',
     'zh-TW': '返回聆聽',
     ja: '鑑賞に戻る',
@@ -1857,7 +1871,7 @@ export default defineMessages({
     de: 'Audio / Video wählen',
     fr: 'Choisir audio / vidéo',
   },
-  '选择音频文件': {
+  选择音频文件: {
     en: 'Choose audio file',
     'zh-TW': '選擇音訊檔案',
     ja: '音声ファイルを選択',
@@ -1865,7 +1879,7 @@ export default defineMessages({
     de: 'Audiodatei wählen',
     fr: 'Choisir un fichier audio',
   },
-  '速度': {
+  速度: {
     en: 'Tempo',
     'zh-TW': '速度',
     ja: 'テンポ',
@@ -1881,7 +1895,7 @@ export default defineMessages({
     de: 'Tempo / Taktart',
     fr: 'Tempo / chiffrage',
   },
-  '速度起伏': {
+  速度起伏: {
     en: 'Rubato',
     'zh-TW': '速度起伏',
     ja: 'ルバート',
@@ -1889,7 +1903,7 @@ export default defineMessages({
     de: 'Rubato',
     fr: 'Rubato',
   },
-  '邮箱': {
+  邮箱: {
     en: 'Email',
     'zh-TW': '電子信箱',
     ja: 'メールアドレス',
@@ -1905,7 +1919,7 @@ export default defineMessages({
     de: 'Sample-Download fehlgeschlagen: {0}',
     fr: 'Échec du téléchargement des échantillons : {0}',
   },
-  '重新发送': {
+  重新发送: {
     en: 'Resend code',
     'zh-TW': '重新傳送',
     ja: 'コードを再送信',
@@ -1913,7 +1927,7 @@ export default defineMessages({
     de: 'Erneut senden',
     fr: 'Renvoyer le code',
   },
-  '钢琴工作站': {
+  钢琴工作站: {
     en: 'Piano Studio',
     'zh-TW': '鋼琴工作站',
     ja: 'ピアノスタジオ',
@@ -1937,7 +1951,7 @@ export default defineMessages({
     de: 'Takte 1–{0} fixiert: Take {1}/{2} ({3} %)',
     fr: 'Mesures 1–{0} conservées : prise {1}/{2} ({3} %)',
   },
-  '随机听一首': {
+  随机听一首: {
     en: 'Shuffle',
     'zh-TW': '隨機聽一首',
     ja: 'シャッフル再生',
@@ -1945,7 +1959,7 @@ export default defineMessages({
     de: 'Zufallswiedergabe',
     fr: 'Lecture aléatoire',
   },
-  '隐藏琴键': {
+  隐藏琴键: {
     en: 'Hide keys',
     'zh-TW': '收起琴鍵',
     ja: '鍵盤を隠す',
@@ -1969,7 +1983,7 @@ export default defineMessages({
     de: 'Yamaha C5 Flügel (Salamander · Schnell)',
     fr: 'Yamaha C5 à queue (Salamander · Rapide)',
   },
-  '音符位置': {
+  音符位置: {
     en: 'Note position',
     'zh-TW': '音符位置',
     ja: '音符の位置',
@@ -1977,7 +1991,7 @@ export default defineMessages({
     de: 'Notenposition',
     fr: 'Position de la note',
   },
-  '音符总数': {
+  音符总数: {
     en: 'Notes',
     'zh-TW': '音符總數',
     ja: '音符数',
@@ -1985,7 +1999,7 @@ export default defineMessages({
     de: 'Noten',
     fr: 'Notes',
   },
-  '音色与导出': {
+  音色与导出: {
     en: 'Sound & export',
     'zh-TW': '音色與匯出',
     ja: '音源と書き出し',
@@ -1993,7 +2007,7 @@ export default defineMessages({
     de: 'Klang & Export',
     fr: 'Son et export',
   },
-  '风格与移调': {
+  风格与移调: {
     en: 'Style & key',
     'zh-TW': '風格與移調',
     ja: 'スタイル・移調',
@@ -2001,7 +2015,7 @@ export default defineMessages({
     de: 'Stil & Tonart',
     fr: 'Style & tonalité',
   },
-  '验证并登录': {
+  验证并登录: {
     en: 'Verify and sign in',
     'zh-TW': '驗證並登入',
     ja: '認証してログイン',
@@ -2009,7 +2023,7 @@ export default defineMessages({
     de: 'Bestätigen & anmelden',
     fr: 'Vérifier et se connecter',
   },
-  '验证码': {
+  验证码: {
     en: 'Verification code',
     'zh-TW': '驗證碼',
     ja: '認証コード',
@@ -2049,7 +2063,7 @@ export default defineMessages({
     de: 'gestochenem Notensatz, Mitlese-Partitur und lokaler KI-Einspielung',
     fr: 'gravure soignée, suivi de partition et interprétation IA locale',
   },
-  '高级演奏设置': {
+  高级演奏设置: {
     en: 'Advanced performance settings',
     'zh-TW': '進階演奏設定',
     ja: '詳細な演奏設定',
@@ -2057,7 +2071,7 @@ export default defineMessages({
     de: 'Erweiterte Spieleinstellungen',
     fr: 'Réglages d’interprétation avancés',
   },
-  '高级生成参数': {
+  高级生成参数: {
     en: 'Advanced Parameters',
     'zh-TW': '進階生成參數',
     ja: '詳細パラメータ',

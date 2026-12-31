@@ -76,8 +76,12 @@ export class LiveAudioCapture {
 
   constructor(private readonly opts: LiveAudioCaptureOptions) {}
 
-  get audioContext(): AudioContext | null { return this.ctx; }
-  get isActive(): boolean { return this.active; }
+  get audioContext(): AudioContext | null {
+    return this.ctx;
+  }
+  get isActive(): boolean {
+    return this.active;
+  }
 
   async start(): Promise<void> {
     const source = this.opts.source ?? 'mic';
@@ -85,7 +89,8 @@ export class LiveAudioCapture {
       this.stream = this.opts.customStream;
       this.ownsStream = false;
     } else if (source === 'system') {
-      if (!navigator.mediaDevices?.getDisplayMedia) throw new Error(this.opts.errors.systemUnsupported);
+      if (!navigator.mediaDevices?.getDisplayMedia)
+        throw new Error(this.opts.errors.systemUnsupported);
       const displayStream = await navigator.mediaDevices.getDisplayMedia({
         video: true,
         audio: RAW_AUDIO_CONSTRAINTS as MediaTrackConstraints,
@@ -96,8 +101,11 @@ export class LiveAudioCapture {
       }
       this.stream = displayStream;
       this.ownsStream = true;
-      const handleEnded = () => { if (this.active) this.opts.onExternalStop?.(); };
-      for (const tr of displayStream.getTracks()) tr.addEventListener('ended', handleEnded, { once: true });
+      const handleEnded = () => {
+        if (this.active) this.opts.onExternalStop?.();
+      };
+      for (const tr of displayStream.getTracks())
+        tr.addEventListener('ended', handleEnded, { once: true });
     } else {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error(this.opts.errors.micUnsupported);
       this.stream = await navigator.mediaDevices.getUserMedia({
@@ -106,21 +114,25 @@ export class LiveAudioCapture {
       this.ownsStream = true;
     }
 
-    this.ctx = this.opts.latencyHint !== undefined
-      ? new AudioContext({ latencyHint: this.opts.latencyHint })
-      : new AudioContext();
+    this.ctx =
+      this.opts.latencyHint !== undefined
+        ? new AudioContext({ latencyHint: this.opts.latencyHint })
+        : new AudioContext();
     const needsResume = this.opts.resumeOnNonRunning
       ? this.ctx.state !== 'running'
       : this.ctx.state === 'suspended';
     if (needsResume) await this.ctx.resume();
 
     await this.ctx.audioWorklet.addModule('/audio/pcm_recorder_worklet.js');
-    this.sourceNode = this.ctx.createMediaStreamSource(new MediaStream(this.stream.getAudioTracks()));
-    this.workletNode = this.opts.workletBlockSize !== undefined
-      ? new AudioWorkletNode(this.ctx, 'pianora-pcm-recorder', {
-          processorOptions: { blockSize: this.opts.workletBlockSize },
-        })
-      : new AudioWorkletNode(this.ctx, 'pianora-pcm-recorder');
+    this.sourceNode = this.ctx.createMediaStreamSource(
+      new MediaStream(this.stream.getAudioTracks()),
+    );
+    this.workletNode =
+      this.opts.workletBlockSize !== undefined
+        ? new AudioWorkletNode(this.ctx, 'pianora-pcm-recorder', {
+            processorOptions: { blockSize: this.opts.workletBlockSize },
+          })
+        : new AudioWorkletNode(this.ctx, 'pianora-pcm-recorder');
 
     const srcRate = this.ctx.sampleRate;
     this.active = true;
@@ -133,7 +145,9 @@ export class LiveAudioCapture {
     if (this.opts.trackInterruptionState) {
       const checkState = () => {
         if (!this.active || !this.ctx) return;
-        this.opts.onStateChange?.((this.ctx.state as string) === 'running' ? 'running' : 'interrupted');
+        this.opts.onStateChange?.(
+          (this.ctx.state as string) === 'running' ? 'running' : 'interrupted',
+        );
       };
       this.ctx.onstatechange = checkState;
       this.visibilityHandler = () => {
@@ -168,8 +182,16 @@ export class LiveAudioCapture {
       document.removeEventListener('visibilitychange', this.visibilityHandler);
       this.visibilityHandler = null;
     }
-    try { this.sourceNode?.disconnect(); } catch { /* ignore */ }
-    try { this.workletNode?.disconnect(); } catch { /* ignore */ }
+    try {
+      this.sourceNode?.disconnect();
+    } catch {
+      /* ignore */
+    }
+    try {
+      this.workletNode?.disconnect();
+    } catch {
+      /* ignore */
+    }
     if (this.stream && this.ownsStream) {
       for (const tr of this.stream.getTracks()) tr.stop();
     }

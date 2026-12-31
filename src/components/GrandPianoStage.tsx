@@ -82,8 +82,8 @@ const CAMERA_PRESETS: Record<CameraPresetId, CameraSpec> = {
   // with live key reflections, full rounded concert tail + soaring open black lid & prop stick above.
   pianist: {
     yaw: 0.0,
-    pitch: 0.40,
-    dist: 1.80,
+    pitch: 0.4,
+    dist: 1.8,
     target: [0.0, 0.77, 0.48],
   },
   // Classic 3/4 Steinway concert showroom perspective showing soaring mirror lid, prop stick, legs & 3 pedals.
@@ -103,7 +103,7 @@ const CAMERA_PRESETS: Record<CameraPresetId, CameraSpec> = {
 };
 
 const MIN_CAMERA_PITCH = 0.14;
-const MAX_CAMERA_PITCH = 1.40;
+const MAX_CAMERA_PITCH = 1.4;
 const MIN_CAMERA_DIST = 1.05;
 const MAX_CAMERA_DIST = 4.2;
 const ORBIT_STEP_YAW = 0.18;
@@ -123,7 +123,7 @@ export function GrandPianoStage({
   onFallbackView,
   className,
 }: GrandPianoStageProps = {}) {
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageHelpId = useId();
 
@@ -138,12 +138,24 @@ export function GrandPianoStage({
   const isPlaying = externalPlaying !== undefined ? externalPlaying : studioPlaying;
 
   const resolvedSource = useMemo(() => {
+    void studioMidi;
+    void studioTakes;
+    void studioTakeId;
+    void studioTrack;
     if (usesExternalSource) {
       return { midi: externalMidi ?? null, notes: externalNotes ?? [] };
     }
     const state = useStudioStore.getState();
     return { midi: state.scoreMidi, notes: state.getActiveTrackData().notes };
-  }, [usesExternalSource, externalMidi, externalNotes, studioMidi, studioTakes, studioTakeId, studioTrack]);
+  }, [
+    usesExternalSource,
+    externalMidi,
+    externalNotes,
+    studioMidi,
+    studioTakes,
+    studioTakeId,
+    studioTrack,
+  ]);
 
   const timeline = useMemo(
     () => prepareGrandTimeline(resolvedSource.midi, resolvedSource.notes),
@@ -312,6 +324,7 @@ export function GrandPianoStage({
   }, [timeline]);
 
   useEffect(() => {
+    void isPlaying;
     wakeRef.current?.();
   }, [isPlaying]);
 
@@ -455,7 +468,10 @@ export function GrandPianoStage({
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
 
-    function hitPiano(clientX: number, clientY: number): { pitch: number; kind: 'key' | 'string' } | null {
+    function hitPiano(
+      clientX: number,
+      clientY: number,
+    ): { pitch: number; kind: 'key' | 'string' } | null {
       if (hitTargets.length === 0) return null;
       const rect = canvas!.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return null;
@@ -483,7 +499,10 @@ export function GrandPianoStage({
       }
     }
 
-    function playManualHit(pointerId: number, hit: { pitch: number; kind: 'key' | 'string' } | null) {
+    function playManualHit(
+      pointerId: number,
+      hit: { pitch: number; kind: 'key' | 'string' } | null,
+    ) {
       const prev = pointerPitches.get(pointerId);
       if (prev && (!hit || prev.pitch !== hit.pitch)) {
         pointerPitches.delete(pointerId);
@@ -533,7 +552,9 @@ export function GrandPianoStage({
       const hit = hitPiano(e.clientX, e.clientY);
       if (hit) {
         e.preventDefault();
-        try { wrap.setPointerCapture(e.pointerId); } catch {}
+        try {
+          wrap.setPointerCapture(e.pointerId);
+        } catch {}
         playManualHit(e.pointerId, hit);
         return;
       }
@@ -542,7 +563,9 @@ export function GrandPianoStage({
       lastPtrX = e.clientX;
       lastPtrY = e.clientY;
       setDragging(true);
-      try { wrap.setPointerCapture(e.pointerId); } catch {}
+      try {
+        wrap.setPointerCapture(e.pointerId);
+      } catch {}
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -754,7 +777,9 @@ export function GrandPianoStage({
       <Card
         role="status"
         aria-live="polite"
-        className={'grand-fallback grid items-center text-center' + (className ? ' ' + className : '')}
+        className={
+          'grand-fallback grid items-center text-center' + (className ? ' ' + className : '')
+        }
       >
         <p>{t('当前浏览器环境暂不支持 WebGL 3D 演奏视图。')}</p>
         {onFallbackView && (
@@ -776,12 +801,12 @@ export function GrandPianoStage({
         )}
       </p>
       <div className="grand-stage">
-        <div
+        <section
           ref={wrapRef}
           className="grand-canvas-wrap"
           data-dragging={dragging}
           data-ready={modelReady}
-          role="region"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard-operable 3D stage viewport region (WCAG 2.1.1)
           tabIndex={0}
           aria-label={t('3D 施坦威三角钢琴演奏视图')}
           aria-describedby={stageHelpId}
@@ -799,11 +824,11 @@ export function GrandPianoStage({
               </div>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       <div className="grand-bar">
-        <div className="seg seg-sm grand-cam-seg" role="group" aria-label={t('视角预设')}>
+        <fieldset className="seg seg-sm grand-cam-seg" aria-label={t('视角预设')}>
           <button
             type="button"
             aria-pressed={cameraPreset === 'pianist'}
@@ -825,10 +850,10 @@ export function GrandPianoStage({
           >
             {t('琴弦')}
           </button>
-        </div>
+        </fieldset>
 
         <div className="grand-bar-actions">
-          <div className="grand-bar-group" role="group" aria-label={t('旋转视角')}>
+          <fieldset className="grand-bar-group" aria-label={t('旋转视角')}>
             <Button
               type="button"
               variant="ghost"
@@ -869,9 +894,9 @@ export function GrandPianoStage({
             >
               <ChevronDown size={14} aria-hidden="true" />
             </Button>
-          </div>
+          </fieldset>
 
-          <div className="grand-bar-group" role="group" aria-label={t('缩放视角')}>
+          <fieldset className="grand-bar-group" aria-label={t('缩放视角')}>
             <Button
               type="button"
               variant="ghost"
@@ -892,7 +917,7 @@ export function GrandPianoStage({
             >
               <ZoomIn size={14} aria-hidden="true" />
             </Button>
-          </div>
+          </fieldset>
 
           <Button
             type="button"

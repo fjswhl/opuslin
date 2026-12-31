@@ -147,7 +147,14 @@ export const DEFAULT_MEDIA_ARTWORK_URLS = [
 ] as const;
 
 const ACTIONS: readonly MediaSessionAction[] = [
-  'play', 'pause', 'stop', 'seekto', 'seekbackward', 'seekforward', 'previoustrack', 'nexttrack',
+  'play',
+  'pause',
+  'stop',
+  'seekto',
+  'seekbackward',
+  'seekforward',
+  'previoustrack',
+  'nexttrack',
 ];
 const KEEPALIVE_ATTRS = [
   ['playsinline', ''],
@@ -168,7 +175,13 @@ const MIME_BY_EXT: Record<string, string> = {
 
 const isFin = Number.isFinite;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const tryRun = (fn: () => void) => { try { fn(); } catch { /* ignore */ } };
+const tryRun = (fn: () => void) => {
+  try {
+    fn();
+  } catch {
+    /* ignore */
+  }
+};
 
 function writeAscii(v: DataView, off: number, s: string) {
   for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i));
@@ -202,7 +215,11 @@ export function createSilentWavBuffer(durationSec = 15, sampleRate = 22050): Arr
 function resolveUrl(raw: string, base?: string): string {
   const s = raw.trim();
   if (!s || /^(?:https?:|data:|blob:)/i.test(s) || !base) return s;
-  try { return new URL(s, base).href; } catch { return s; }
+  try {
+    return new URL(s, base).href;
+  } catch {
+    return s;
+  }
 }
 
 function inferMime(url: string): string | undefined {
@@ -217,7 +234,8 @@ export function resolveMediaArtwork(
   artwork?: readonly MediaArtworkInput[],
   baseUrl?: string,
 ): MediaImage[] {
-  const base = baseUrl ?? (typeof globalThis.location !== 'undefined' ? globalThis.location.href : undefined);
+  const base =
+    baseUrl ?? (typeof globalThis.location !== 'undefined' ? globalThis.location.href : undefined);
   const out: MediaImage[] = [];
   for (const item of artwork ?? []) {
     const raw = typeof item === 'string' ? item : item?.src;
@@ -226,7 +244,11 @@ export function resolveMediaArtwork(
     if (!src) continue;
     const type = (typeof item !== 'string' ? item.type : undefined) ?? inferMime(src);
     // OS lock-screen / SMTC decoders fail or ignore SVG artwork; keep raster only.
-    if (type?.toLowerCase().includes('svg') || /^data:image\/svg\+xml/i.test(src) || src.split(/[?#]/, 1)[0].toLowerCase().endsWith('.svg')) {
+    if (
+      type?.toLowerCase().includes('svg') ||
+      /^data:image\/svg\+xml/i.test(src) ||
+      src.split(/[?#]/, 1)[0].toLowerCase().endsWith('.svg')
+    ) {
       continue;
     }
     const img: MediaImage = { src };
@@ -236,18 +258,30 @@ export function resolveMediaArtwork(
   }
   return out.length
     ? out
-    : DEFAULT_MEDIA_ARTWORK_URLS.map((i) => ({ src: resolveUrl(i.src, base), sizes: i.sizes, type: i.type }));
+    : DEFAULT_MEDIA_ARTWORK_URLS.map((i) => ({
+        src: resolveUrl(i.src, base),
+        sizes: i.sizes,
+        type: i.type,
+      }));
 }
 
 function callSafely(fn?: () => void | Promise<void>): Promise<void> | void {
   if (!fn) return;
   try {
     const r = fn();
-    if (r && typeof (r as Promise<void>).catch === 'function') return (r as Promise<void>).catch(() => {});
-  } catch { /* ignore */ }
+    if (r && typeof (r as Promise<void>).catch === 'function')
+      return (r as Promise<void>).catch(() => {});
+  } catch {
+    /* ignore */
+  }
 }
 
-interface PosRec { d: number; p: number; r: number; t: number }
+interface PosRec {
+  d: number;
+  p: number;
+  r: number;
+  t: number;
+}
 
 export function createMediaSessionController(deps: MediaSessionDeps = {}): MediaSessionController {
   const throttleMs = deps.positionThrottleMs ?? 1000;
@@ -277,7 +311,13 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
       : typeof navigator !== 'undefined'
         ? (navigator as unknown as MediaSessionDeps['navigator'])
         : undefined;
-  const session = (): MediaSessionLike | undefined => { try { return nav()?.mediaSession; } catch { return undefined; } };
+  const session = (): MediaSessionLike | undefined => {
+    try {
+      return nav()?.mediaSession;
+    } catch {
+      return undefined;
+    }
+  };
   const doc = () =>
     deps.document !== undefined
       ? deps.document
@@ -293,15 +333,21 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
   const project = (rec: PosRec, t: number, advancing: boolean) =>
     advancing ? clamp(rec.p + Math.max(0, (t - rec.t) / 1000) * rec.r, 0, rec.d) : rec.p;
 
-  const setAudioSession = () => tryRun(() => {
-    const as = nav()?.audioSession;
-    if (as && as.type !== 'playback') as.type = 'playback';
-  });
+  const setAudioSession = () =>
+    tryRun(() => {
+      const as = nav()?.audioSession;
+      if (as && as.type !== 'playback') as.type = 'playback';
+    });
 
   const pauseEl = (reset: boolean) => {
     if (!el) return;
-    tryRun(() => { if (!el!.paused) el!.pause(); });
-    if (reset) tryRun(() => { if (el!.currentTime !== 0) el!.currentTime = 0; });
+    tryRun(() => {
+      if (!el!.paused) el!.pause();
+    });
+    if (reset)
+      tryRun(() => {
+        if (el!.currentTime !== 0) el!.currentTime = 0;
+      });
   };
 
   const stopKeepalive = (reset: boolean) => {
@@ -313,7 +359,10 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
 
   const syncState = () => {
     const s = session();
-    if (s) tryRun(() => { s.playbackState = state; });
+    if (s)
+      tryRun(() => {
+        s.playbackState = state;
+      });
   };
 
   const clearPos = () => {
@@ -334,7 +383,8 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
   };
 
   const onResync = () => {
-    if (disposed || priming || owner === null || transport !== 'webaudio' || !wanted || !cachedPos) return;
+    if (disposed || priming || owner === null || transport !== 'webaudio' || !wanted || !cachedPos)
+      return;
     const s = session();
     if (!s || typeof s.setPositionState !== 'function') return;
     const t = now();
@@ -346,7 +396,8 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
   };
 
   const onPauseEvt = () => {
-    if (disposed || !el?.paused || priming || owner === null || transport !== 'webaudio' || !wanted) return;
+    if (disposed || !el?.paused || priming || owner === null || transport !== 'webaudio' || !wanted)
+      return;
     freezePos('paused');
     wanted = false;
     state = 'paused';
@@ -357,9 +408,15 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
 
   const onPlayEvt = () => {
     if (disposed || !el || el.paused || priming) return;
-    if (owner === null || transport !== 'webaudio') { pauseEl(false); return; }
+    if (owner === null || transport !== 'webaudio') {
+      pauseEl(false);
+      return;
+    }
     if (wanted) return;
-    if (state !== 'paused' || !handlers.onPlay) { pauseEl(false); return; }
+    if (state !== 'paused' || !handlers.onPlay) {
+      pauseEl(false);
+      return;
+    }
     freezePos('playing');
     wanted = true;
     state = 'playing';
@@ -376,7 +433,9 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
     try {
       const r = handlers.onPlay();
       if (r && typeof r.catch === 'function') void r.catch(rollback);
-    } catch { rollback(); }
+    } catch {
+      rollback();
+    }
   };
 
   const events: readonly [KeepaliveAudioEvent, () => void][] = [
@@ -390,12 +449,18 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
     if (disposed) return null;
     const d = doc();
     if (el) {
-      if (!el.parentNode && d?.body) tryRun(() => { d.body!.appendChild(el); });
+      if (!el.parentNode && d?.body)
+        tryRun(() => {
+          d.body!.appendChild(el);
+        });
       return el;
     }
     let next: KeepaliveAudioLike | null = null;
     if (deps.createAudioElement) next = deps.createAudioElement();
-    else if (d?.createElement) tryRun(() => { next = d.createElement!('audio') as KeepaliveAudioLike; });
+    else if (d?.createElement)
+      tryRun(() => {
+        next = d.createElement!('audio') as KeepaliveAudioLike;
+      });
     if (!next) return null;
 
     if (!blobUrl) {
@@ -405,7 +470,9 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
           ? (b: Blob) => URL.createObjectURL(b)
           : undefined);
       if (mk && typeof Blob !== 'undefined') {
-        tryRun(() => { blobUrl = mk(new Blob([createSilentWavBuffer(keepSec, keepRate)], { type: 'audio/wav' })); });
+        tryRun(() => {
+          blobUrl = mk(new Blob([createSilentWavBuffer(keepSec, keepRate)], { type: 'audio/wav' }));
+        });
       }
     }
 
@@ -416,10 +483,15 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
     next.playsInline = true;
     next.controls = false;
     next.tabIndex = -1;
-    tryRun(() => { for (const [k, v] of KEEPALIVE_ATTRS) next!.setAttribute?.(k, v); });
+    tryRun(() => {
+      for (const [k, v] of KEEPALIVE_ATTRS) next!.setAttribute?.(k, v);
+    });
     if (blobUrl) next.src = blobUrl;
     for (const [ev, fn] of events) next.addEventListener(ev, fn);
-    if (d?.body) tryRun(() => { d.body!.appendChild(next); });
+    if (d?.body)
+      tryRun(() => {
+        d.body!.appendChild(next);
+      });
     el = next;
     return el;
   };
@@ -434,14 +506,20 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
     audio.muted = false;
     if (audio.volume === 0) audio.volume = 1;
     const seq = ++opSeq;
-    if (!audio.paused) { primed = true; return; }
+    if (!audio.paused) {
+      primed = true;
+      return;
+    }
     tryRun(() => {
       const r = audio.play();
       if (r && typeof r.then === 'function') {
-        void r.then(() => {
-          primed = true;
-          if (!disposed && seq === opSeq && !wanted) pauseEl(false);
-        }, () => {});
+        void r.then(
+          () => {
+            primed = true;
+            if (!disposed && seq === opSeq && !wanted) pauseEl(false);
+          },
+          () => {},
+        );
       } else {
         primed = true;
       }
@@ -455,16 +533,21 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
 
   const applyMeta = (meta: MediaSessionMetadataInput) => {
     const s = session();
-    const Ctor = deps.MediaMetadata !== undefined
-      ? deps.MediaMetadata
-      : typeof MediaMetadata !== 'undefined' ? MediaMetadata : undefined;
+    const Ctor =
+      deps.MediaMetadata !== undefined
+        ? deps.MediaMetadata
+        : typeof MediaMetadata !== 'undefined'
+          ? MediaMetadata
+          : undefined;
     if (!s || !Ctor) return;
     const title = (meta.title ?? '').trim();
     const artist = (meta.artist ?? '').trim();
     const album = (meta.album ?? 'Opuslin').trim() || 'Opuslin';
     const base = deps.baseUrl
       ? deps.baseUrl()
-      : typeof globalThis.location !== 'undefined' ? globalThis.location.href : undefined;
+      : typeof globalThis.location !== 'undefined'
+        ? globalThis.location.href
+        : undefined;
     const artwork = resolveMediaArtwork(meta.artwork, base);
     const key = JSON.stringify([title, artist, album, artwork]);
     if (key === metaKey) return;
@@ -474,12 +557,18 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
     });
   };
 
-  const setAct = (s: MediaSessionLike, a: MediaSessionAction, fn: MediaSessionActionHandler | null) =>
-    tryRun(() => s.setActionHandler(a, fn));
+  const setAct = (
+    s: MediaSessionLike,
+    a: MediaSessionAction,
+    fn: MediaSessionActionHandler | null,
+  ) => tryRun(() => s.setActionHandler(a, fn));
 
   const onOsPlay = () => {
     if (!handlers.onPlay) return;
-    if (transport !== 'webaudio') { callSafely(handlers.onPlay); return; }
+    if (transport !== 'webaudio') {
+      callSafely(handlers.onPlay);
+      return;
+    }
     setAudioSession();
     const audio = ensureEl();
     let seq = opSeq;
@@ -489,9 +578,17 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
       seq = ++opSeq;
       try {
         const r = audio.play();
-        if (r && typeof r.then === 'function') playP = r.then(() => { primed = true; }, () => {});
+        if (r && typeof r.then === 'function')
+          playP = r.then(
+            () => {
+              primed = true;
+            },
+            () => {},
+          );
         else primed = true;
-      } catch { priming = false; }
+      } catch {
+        priming = false;
+      }
     }
     const res = callSafely(handlers.onPlay);
     const done = () => {
@@ -503,7 +600,11 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
     else done();
   };
 
-  const onOsStopLike = (next: 'paused' | 'none', reset: boolean, fn?: () => void | Promise<void>) => {
+  const onOsStopLike = (
+    next: 'paused' | 'none',
+    reset: boolean,
+    fn?: () => void | Promise<void>,
+  ) => {
     if (!fn) return;
     if (transport === 'webaudio') {
       freezePos(next);
@@ -520,7 +621,16 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
     const s = session();
     if (!s) return;
     const step = (fn?: (offset: number) => void): MediaSessionActionHandler | null =>
-      fn ? (d) => tryRun(() => fn(d?.seekOffset !== undefined && isFin(d.seekOffset) && d.seekOffset > 0 ? d.seekOffset : 10)) : null;
+      fn
+        ? (d) =>
+            tryRun(() =>
+              fn(
+                d?.seekOffset !== undefined && isFin(d.seekOffset) && d.seekOffset > 0
+                  ? d.seekOffset
+                  : 10,
+              ),
+            )
+        : null;
     const map: Partial<Record<MediaSessionAction, MediaSessionActionHandler | null>> = {
       play: next.onPlay ? onOsPlay : null,
       pause: next.onPause ? () => onOsStopLike('paused', false, handlers.onPause) : null,
@@ -546,7 +656,10 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
       setAudioSession();
       const audio = ensureEl();
       if (!audio) return;
-      if (wanted) { if (audio.paused) startKeepalive(); return; }
+      if (wanted) {
+        if (audio.paused) startKeepalive();
+        return;
+      }
       if (primed || priming || !audio.paused) return;
       priming = true;
       const seq = ++opSeq;
@@ -554,17 +667,24 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
         const r = audio.play();
         if (r && typeof r.then === 'function') {
           void r
-            .then(() => {
-              primed = true;
-              if (!disposed && !wanted && seq === opSeq) pauseEl(true);
-            }, () => {})
-            .finally(() => { if (seq === opSeq) priming = false; });
+            .then(
+              () => {
+                primed = true;
+                if (!disposed && !wanted && seq === opSeq) pauseEl(true);
+              },
+              () => {},
+            )
+            .finally(() => {
+              if (seq === opSeq) priming = false;
+            });
         } else {
           primed = true;
           if (!wanted) pauseEl(true);
           priming = false;
         }
-      } catch { priming = false; }
+      } catch {
+        priming = false;
+      }
     },
 
     activate(opts) {
@@ -587,10 +707,13 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
       else if (prev !== opts.owner) applyHandlers({});
       syncState();
       if (opts.position === null) clearPos();
-      else if (opts.position !== undefined) ctrl.setPositionState(opts.owner, opts.position, { force: true });
+      else if (opts.position !== undefined)
+        ctrl.setPositionState(opts.owner, opts.position, { force: true });
       else if (prev !== opts.owner) clearPos();
       syncKeepalive();
-      return () => { if (actSeq === token && owner === opts.owner) ctrl.release(opts.owner); };
+      return () => {
+        if (actSeq === token && owner === opts.owner) ctrl.release(opts.owner);
+      };
     },
 
     setTransport(who, next) {
@@ -628,13 +751,21 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
         return;
       }
       const p = clamp(isFin(pos.position) ? pos.position : 0, 0, d);
-      const r = pos.playbackRate !== undefined && isFin(pos.playbackRate) && pos.playbackRate > 0 ? pos.playbackRate : 1;
+      const r =
+        pos.playbackRate !== undefined && isFin(pos.playbackRate) && pos.playbackRate > 0
+          ? pos.playbackRate
+          : 1;
       const t = now();
       cachedPos = { d, p, r, t };
       if (!opts?.force && lastPos) {
         const dt = t - lastPos.t;
         const expected = project(lastPos, t, state === 'playing');
-        if (Math.abs(d - lastPos.d) <= 0.05 && Math.abs(r - lastPos.r) <= 0.001 && Math.abs(p - expected) <= 0.75 && dt < throttleMs) {
+        if (
+          Math.abs(d - lastPos.d) <= 0.05 &&
+          Math.abs(r - lastPos.r) <= 0.001 &&
+          Math.abs(p - expected) <= 0.75 &&
+          dt < throttleMs
+        ) {
           return;
         }
       }
@@ -661,8 +792,12 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
       if (s) {
         for (const a of ACTIONS) setAct(s, a, null);
         clearPos();
-        tryRun(() => { s.playbackState = 'none'; });
-        tryRun(() => { s.metadata = null; });
+        tryRun(() => {
+          s.playbackState = 'none';
+        });
+        tryRun(() => {
+          s.metadata = null;
+        });
       } else {
         lastPos = null;
         cachedPos = null;
@@ -687,9 +822,17 @@ export function createMediaSessionController(deps: MediaSessionDeps = {}): Media
       el = null;
       if (audio) {
         for (const [ev, fn] of events) audio.removeEventListener(ev, fn);
-        tryRun(() => { if (!audio.paused) audio.pause(); });
-        tryRun(() => { audio.removeAttribute?.('src'); audio.src = ''; audio.load?.(); });
-        tryRun(() => { audio.remove?.(); });
+        tryRun(() => {
+          if (!audio.paused) audio.pause();
+        });
+        tryRun(() => {
+          audio.removeAttribute?.('src');
+          audio.src = '';
+          audio.load?.();
+        });
+        tryRun(() => {
+          audio.remove?.();
+        });
       }
       const url = blobUrl;
       blobUrl = null;

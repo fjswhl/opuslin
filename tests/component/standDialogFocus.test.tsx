@@ -167,7 +167,9 @@ describe('AlbumBrowser stable keying across Stand navigation', () => {
       />,
     );
 
-    const standLink = document.querySelector<HTMLAnchorElement>('a[href="/stand/score/clair_de_lune"]');
+    const standLink = document.querySelector<HTMLAnchorElement>(
+      'a[href="/stand/score/clair_de_lune"]',
+    );
     expect(standLink).not.toBeNull();
     expect(standLink!.isConnected).toBe(true);
 
@@ -184,7 +186,9 @@ describe('AlbumBrowser stable keying across Stand navigation', () => {
       />,
     );
 
-    const standLinkAfter = document.querySelector<HTMLAnchorElement>('a[href="/stand/score/clair_de_lune"]');
+    const standLinkAfter = document.querySelector<HTMLAnchorElement>(
+      'a[href="/stand/score/clair_de_lune"]',
+    );
     expect(standLinkAfter).toBe(standLink);
     expect(standLink!.isConnected).toBe(true);
   });

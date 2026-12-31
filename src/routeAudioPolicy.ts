@@ -92,9 +92,7 @@ export function resolveStandAudioPolicy(
     Boolean(stand.id) &&
     active.recordScoreId === stand.id;
   const keepStudio =
-    stand.mode === 'track' &&
-    active.studioPlaying &&
-    (active.studioScoreId ?? '') === stand.id;
+    stand.mode === 'track' && active.studioPlaying && (active.studioScoreId ?? '') === stand.id;
 
   return {
     pauseRecord: !keepRecord,

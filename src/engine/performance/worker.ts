@@ -35,7 +35,11 @@ function isV12Manifest(): boolean {
 
 function hasLegacyV11Onnx(): boolean {
   const g = graphs as Record<string, { parts?: string[] }>;
-  return Boolean(g['rubato-encoder']?.parts?.length && g['rubato-flow']?.parts?.length && g['rubato-macro']?.parts?.length);
+  return Boolean(
+    g['rubato-encoder']?.parts?.length &&
+      g['rubato-flow']?.parts?.length &&
+      g['rubato-macro']?.parts?.length,
+  );
 }
 
 function getGraphs(model: LocalModel, backend: 'WASM', progress: Progress): Promise<Run> {
@@ -57,9 +61,8 @@ function unpackRubatoWg(progress: Progress): Promise<Uint8Array> {
   const pack = graphs.rubato_wg;
   // Signal immediately that asset loading has begun so cold downloads use the download stall watchdog.
   progress(0, pack.size, true);
-  return unpackAsset(
-    { path: '/performance-packs/rubato_wg', pack },
-    (done) => progress(done, pack.size, true),
+  return unpackAsset({ path: '/performance-packs/rubato_wg', pack }, (done) =>
+    progress(done, pack.size, true),
   ).catch((error) => {
     throw new ModelPackError(error instanceof Error ? error.message : String(error));
   });
@@ -107,7 +110,10 @@ function attachRubatoWindowHelper(port: MessagePort) {
   let pieceSetup: Omit<OpuslinV11WindowJob, 'start' | 'end' | 'x0Slice'> | null = null;
   let helperRun: Promise<Run> | null = null;
   const getHelperRun = () =>
-    (helperRun ??= loadGraphs('rubato', 'WASM', () => {}, undefined, ['rubato-encoder', 'rubato-flow']));
+    (helperRun ??= loadGraphs('rubato', 'WASM', () => {}, undefined, [
+      'rubato-encoder',
+      'rubato-flow',
+    ]));
 
   port.onmessage = async ({ data: msg }: MessageEvent) => {
     try {
@@ -153,7 +159,10 @@ function attachRubatoWindowHelper(port: MessagePort) {
         port.close();
       }
     } catch (error) {
-      port.postMessage({ type: 'win-error', message: String(error instanceof Error ? error.message : error) });
+      port.postMessage({
+        type: 'win-error',
+        message: String(error instanceof Error ? error.message : error),
+      });
     }
   };
   port.start();
@@ -199,7 +208,12 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       if (!isCancelled()) send({ id, status: 'progress', done, total, loading });
     };
     const onPartial = data.stream
-      ? (partial: OpuslinV11RawResult | OpuslinV12RawResult, doneWindows: number, totalWindows: number, readyNotes: number) => {
+      ? (
+          partial: OpuslinV11RawResult | OpuslinV12RawResult,
+          doneWindows: number,
+          totalWindows: number,
+          readyNotes: number,
+        ) => {
           if (isCancelled()) return;
           if (partial.notes.some((n) => ![n.s, n.d, n.v].every(Number.isFinite))) return;
           if (partial.rubatoVersion === 12) {
@@ -263,7 +277,15 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
           progress,
           data.stream
             ? (partial, doneWindows, totalWindows, readyNotes) => {
-                if (!isCancelled()) send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
+                if (!isCancelled())
+                  send({
+                    id,
+                    status: 'partial',
+                    output: partial,
+                    doneWindows,
+                    totalWindows,
+                    readyNotes,
+                  });
               }
             : undefined,
           data.helperPorts,
@@ -275,7 +297,11 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
         send({ id, status: 'result', output });
         return;
       } catch (err) {
-        if (isCancelled() || (err instanceof DOMException && err.name === 'AbortError') || !isV12Manifest()) {
+        if (
+          isCancelled() ||
+          (err instanceof DOMException && err.name === 'AbortError') ||
+          !isV12Manifest()
+        ) {
           throw err;
         }
         console.warn('ONNX WASM unavailable; falling back to pure-TS ORV12 CPU engine:', err);
@@ -294,7 +320,15 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
         progress,
         data.stream
           ? (partial, doneWindows, totalWindows, readyNotes) => {
-              if (!isCancelled()) send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
+              if (!isCancelled())
+                send({
+                  id,
+                  status: 'partial',
+                  output: partial,
+                  doneWindows,
+                  totalWindows,
+                  readyNotes,
+                });
             }
           : undefined,
         isCancelled,
@@ -314,7 +348,15 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       progress,
       data.stream
         ? (partial, doneWindows, totalWindows, readyNotes) => {
-            if (!isCancelled()) send({ id, status: 'partial', output: partial, doneWindows, totalWindows, readyNotes });
+            if (!isCancelled())
+              send({
+                id,
+                status: 'partial',
+                output: partial,
+                doneWindows,
+                totalWindows,
+                readyNotes,
+              });
           }
         : undefined,
       data.helperPorts,

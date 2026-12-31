@@ -45,7 +45,11 @@ function xmlDuration(el: Element): number {
 }
 
 function omitConverterWarnings(doc: Document): boolean {
-  if (![...doc.querySelectorAll('encoding > software')].some(s => s.textContent?.trim() === 'converter21')) {
+  if (
+    ![...doc.querySelectorAll('encoding > software')].some(
+      (s) => s.textContent?.trim() === 'converter21',
+    )
+  ) {
     return false;
   }
   let changed = false;
@@ -115,15 +119,15 @@ function repairCrossVoiceWedges(doc: Document): boolean {
           tick = Math.max(0, tick - xmlDuration(child));
         } else if (child.tagName === 'direction') {
           const staff = directChild(child, 'staff')?.textContent?.trim() || '1';
-          const dirTypes = [...child.children].filter(el => el.tagName === 'direction-type');
+          const dirTypes = [...child.children].filter((el) => el.tagName === 'direction-type');
           for (const dt of dirTypes) {
-            for (const wedge of [...dt.children].filter(el => el.tagName === 'wedge')) {
+            for (const wedge of [...dt.children].filter((el) => el.tagName === 'wedge')) {
               const type = wedge.getAttribute('type')?.trim().toLowerCase();
               const num = wedge.getAttribute('number')?.trim() || '1';
               const key = `${staff}:${num}`;
               if (type === 'crescendo' || type === 'diminuendo') {
                 openWedges.add(key);
-                const stopIdx = strayStops.findIndex(s => s.key === key && s.tick > startTick);
+                const stopIdx = strayStops.findIndex((s) => s.key === key && s.tick > startTick);
                 if (stopIdx < 0) continue;
                 const stop = strayStops[stopIdx];
                 let scanTick = startTick;
@@ -141,7 +145,11 @@ function repairCrossVoiceWedges(doc: Document): boolean {
                   if (scanTick === stop.tick) {
                     // Never split a chord: advance past immediately following <chord/> notes.
                     let last = k;
-                    while (last + 1 < children.length && children[last + 1].tagName === 'note' && directChild(children[last + 1], 'chord')) {
+                    while (
+                      last + 1 < children.length &&
+                      children[last + 1].tagName === 'note' &&
+                      directChild(children[last + 1], 'chord')
+                    ) {
                       last++;
                     }
                     insertAfter = children[last];
@@ -184,8 +192,8 @@ function omitOffpageTempoDirections(doc: Document): boolean {
   let changed = false;
   for (const dir of [...doc.querySelectorAll('direction')]) {
     const children = [...dir.children];
-    if (!children.some(el => el.tagName === 'sound' && el.hasAttribute('tempo'))) continue;
-    const types = children.filter(el => el.tagName === 'direction-type');
+    if (!children.some((el) => el.tagName === 'sound' && el.hasAttribute('tempo'))) continue;
+    const types = children.filter((el) => el.tagName === 'direction-type');
     if (types.length !== 1 || types[0].childElementCount !== 1) continue;
     const mark = types[0].firstElementChild!;
     if (mark.tagName !== 'words' && mark.tagName !== 'metronome') continue;
@@ -228,11 +236,14 @@ export function engravingSource(xml: string): string | Document {
 function fitPageLabels(svg: SVGSVGElement) {
   const center = readSvgDimension(svg).width / 2;
   const margin = 2 * OSMD_UNIT_IN_PIXELS;
-  const sideBoxes = [...svg.querySelectorAll<SVGTextElement>('.osmd-composer text, .osmd-lyricist text')]
-    .map(label => label.getBBox());
+  const sideBoxes = [
+    ...svg.querySelectorAll<SVGTextElement>('.osmd-composer text, .osmd-lyricist text'),
+  ].map((label) => label.getBBox());
   // Batch all getBBox() reads before mutating attributes to avoid forced synchronous reflows.
   const titleWrites: Array<{ text: SVGTextElement; fontSize: string }> = [];
-  for (const text of svg.querySelectorAll<SVGTextElement>('.osmd-title text, .osmd-copyright text')) {
+  for (const text of svg.querySelectorAll<SVGTextElement>(
+    '.osmd-title text, .osmd-copyright text',
+  )) {
     const box = text.getBBox();
     let halfWidth = center - margin;
     if (text.closest('.osmd-title')) {
@@ -246,7 +257,7 @@ function fitPageLabels(svg: SVGSVGElement) {
     if (box.width <= 2 * halfWidth || halfWidth <= 0) continue;
     const size = parseFloat(text.getAttribute('font-size') || '');
     if (!Number.isFinite(size)) continue;
-    titleWrites.push({ text, fontSize: `${size * 2 * halfWidth / box.width}px` });
+    titleWrites.push({ text, fontSize: `${(size * 2 * halfWidth) / box.width}px` });
   }
   for (const { text, fontSize } of titleWrites) {
     text.setAttribute('font-size', fontSize);
@@ -258,8 +269,10 @@ function fitPageLabels(svg: SVGSVGElement) {
   // spare space above the heading without changing the playable rows.
   const subtitle = svg.querySelector<SVGTextElement>('.osmd-subtitle text')?.getBBox();
   if (!subtitle) return;
-  const heading = [...svg.querySelectorAll<SVGTextElement>('.osmd-title text, .osmd-subtitle text')];
-  const room = Math.min(...heading.map(t => t.getBBox().y)) - 6;
+  const heading = [
+    ...svg.querySelectorAll<SVGTextElement>('.osmd-title text, .osmd-subtitle text'),
+  ];
+  const room = Math.min(...heading.map((t) => t.getBBox().y)) - 6;
   let lift = 0;
   for (const slur of svg.querySelectorAll<SVGGElement>('.osmd-staffline .osmd-slur')) {
     const box = slur.getBBox();
@@ -282,37 +295,46 @@ export function separateGraceClefs(svg: SVGSVGElement) {
   const claimed = new Set<SVGGraphicsElement>();
 
   // Phase 1: complete all getBBox() reads before mutating any transform attributes.
-  for (const modifiers of new Set([...graceNotes].map(n => n.parentElement!))) {
+  for (const modifiers of new Set([...graceNotes].map((n) => n.parentElement!))) {
     const note = modifiers.parentElement?.querySelector<SVGGElement>(':scope > .vf-note');
     if (!note) continue;
     const grace = [...modifiers.querySelectorAll<SVGGElement>(':scope > .vf-stavenote')];
-    const boxes = grace.map(n => n.getBBox());
-    const left = Math.min(...boxes.map(b => b.x));
-    const right = Math.max(...boxes.map(b => b.x + b.width));
-    const paths = [...modifiers.querySelectorAll<SVGPathElement>(':scope > path')].map(p => p.getBBox());
-    const clef = paths.find(p => Math.abs(p.x - left) < 2 && p.width > 18 && p.width < 23 && p.height > 24);
+    const boxes = grace.map((n) => n.getBBox());
+    const left = Math.min(...boxes.map((b) => b.x));
+    const right = Math.max(...boxes.map((b) => b.x + b.width));
+    const paths = [...modifiers.querySelectorAll<SVGPathElement>(':scope > path')].map((p) =>
+      p.getBBox(),
+    );
+    const clef = paths.find(
+      (p) => Math.abs(p.x - left) < 2 && p.width > 18 && p.width < 23 && p.height > 24,
+    );
     if (!clef) continue;
     const ledgers = [...modifiers.querySelectorAll<SVGGElement>(':scope > .vf-ledgers')];
     const ink: SVGGraphicsElement[] = [...grace, ...ledgers];
-    const minInkX = Math.min(left, ...ledgers.map(n => n.getBBox().x));
+    const minInkX = Math.min(left, ...ledgers.map((n) => n.getBBox().x));
     const dx = clef.x + clef.width + 4 - minInkX;
-    const limit = Math.min(note.getBBox().x, ...paths.filter(p => p !== clef).map(p => p.x));
+    const limit = Math.min(note.getBBox().x, ...paths.filter((p) => p !== clef).map((p) => p.x));
     if (right + dx + 2 > limit) continue;
     // Independently flagged grace notes carry their own stems inside the group.
-    const flagged = grace.every(n => n.querySelector(':scope > .vf-note > .vf-flag') &&
-      n.querySelector(':scope > .vf-note > .vf-stem'));
+    const flagged = grace.every(
+      (n) =>
+        n.querySelector(':scope > .vf-note > .vf-flag') &&
+        n.querySelector(':scope > .vf-note > .vf-stem'),
+    );
     if (grace.length > 1 && !flagged) {
       // Beamed grace stems and beams live directly under the measure.
       const measure = modifiers.closest('.vf-measure');
       if (!measure) continue;
-      const strokes = [...measure.querySelectorAll<SVGPathElement>(':scope > .vf-stem, :scope > .vf-beam')].filter(path => {
+      const strokes = [
+        ...measure.querySelectorAll<SVGPathElement>(':scope > .vf-stem, :scope > .vf-beam'),
+      ].filter((path) => {
         const box = path.getBBox();
         return box.x >= left - 1 && box.x + box.width <= right + 1;
       });
-      if (strokes.filter(n => n.matches('.vf-stem')).length !== grace.length) continue;
+      if (strokes.filter((n) => n.matches('.vf-stem')).length !== grace.length) continue;
       ink.push(...strokes);
     }
-    if (ink.some(n => n.hasAttribute('transform') || claimed.has(n))) continue;
+    if (ink.some((n) => n.hasAttribute('transform') || claimed.has(n))) continue;
     const slur = modifiers.querySelector<SVGGElement>(':scope > .vf-stavetie');
     let slurTransform: string | null = null;
     if (slur) {
@@ -357,21 +379,27 @@ function measureBarFit(
   const bars = [...svg.querySelectorAll<SVGGElement>(`.vf-measure[id^="osmd-m${index}-"]`)];
   const stave = bars[0]?.querySelector<SVGPathElement>('.vf-stave path')?.getBBox();
   if (!stave?.width) return;
-  const heads = bars.flatMap(bar => [...bar.querySelectorAll<SVGGraphicsElement>(
-    ':scope > .vf-stavenote > .vf-note > .vf-notehead')].map(n => n.getBBox()));
-  const left = Math.min(...heads.map(b => b.x));
-  const right = Math.max(...heads.map(b => b.x + b.width));
+  const heads = bars.flatMap((bar) =>
+    [
+      ...bar.querySelectorAll<SVGGraphicsElement>(
+        ':scope > .vf-stavenote > .vf-note > .vf-notehead',
+      ),
+    ].map((n) => n.getBBox()),
+  );
+  const left = Math.min(...heads.map((b) => b.x));
+  const right = Math.max(...heads.map((b) => b.x + b.width));
   const limit = stave.x + stave.width - 2;
   if (right <= limit || right - left < 16) return;
   const scale = (limit - left) / (right - left);
   if (scale < 0.85) return;
   const offset = left * (1 - scale);
-  const shift = (x: number) => x > left && x <= right ? x * scale + offset : x;
+  const shift = (x: number) => (x > left && x <= right ? x * scale + offset : x);
   const markUpdates: Array<{ mark: SVGGraphicsElement; transform: string }> = [];
   const seenMarks = new Set<SVGGraphicsElement>();
   for (const bar of bars) {
     for (const mark of bar.parentElement?.querySelectorAll<SVGGraphicsElement>(
-      ':scope > :is(.vf-curve, .vf-line, .vf-textbracket, .vf-vibratobracket, .vf-text, .vf-pedalmarking)') ?? []) {
+      ':scope > :is(.vf-curve, .vf-line, .vf-textbracket, .vf-vibratobracket, .vf-text, .vf-pedalmarking)',
+    ) ?? []) {
       if (seenMarks.has(mark) || claimedMarks.has(mark) || mark.hasAttribute('transform')) continue;
       seenMarks.add(mark);
       let box = markBoxes.get(mark);
@@ -385,7 +413,10 @@ function measureBarFit(
       const dw = mark.matches('.vf-text') ? 0 : shift(end) - end - dx;
       if ((!dx && !dw) || width + dw <= 0) continue;
       claimedMarks.add(mark);
-      markUpdates.push({ mark, transform: `translate(${x + dx},0) scale(${1 + dw / width},1) translate(${-x},0)` });
+      markUpdates.push({
+        mark,
+        transform: `translate(${x + dx},0) scale(${1 + dw / width},1) translate(${-x},0)`,
+      });
     }
   }
   return {
@@ -403,10 +434,15 @@ function measureBarFit(
 // Write phase for fitting a crowded measure after all page-wide getBBox() reads finish.
 function applyBarFit(plan: BarFitPlan) {
   for (const bar of plan.bars) {
-    for (const ink of bar.querySelectorAll(':scope > :is(.vf-stavenote, .vf-ledgers, .vf-stem, .vf-beam, .vf-tuplet, .vf-stavetie)')) {
+    for (const ink of bar.querySelectorAll(
+      ':scope > :is(.vf-stavenote, .vf-ledgers, .vf-stem, .vf-beam, .vf-tuplet, .vf-stavetie)',
+    )) {
       // Beamed grace stems may already carry a mid-bar clef adjustment.
       const prior = ink.getAttribute('transform') || '';
-      ink.setAttribute('transform', `translate(${plan.offset},0) scale(${plan.scale},1) ${prior}`.trim());
+      ink.setAttribute(
+        'transform',
+        `translate(${plan.offset},0) scale(${plan.scale},1) ${prior}`.trim(),
+      );
     }
   }
   for (const { mark, transform } of plan.markUpdates) {
@@ -449,7 +485,10 @@ function readSvgDimension(svg: SVGSVGElement): { width: number; height: number }
   if (Number.isFinite(attrW) && attrW > 0 && Number.isFinite(attrH) && attrH > 0) {
     return { width: attrW, height: attrH };
   }
-  const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  const vb = (svg.getAttribute('viewBox') || '')
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
   if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) {
     return { width: vb[2], height: vb[3] };
   }
@@ -496,10 +535,13 @@ function serializeNormalizedSvg(
 // Keep the groups in the original order so these layers survive saving.
 export function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   const children = [...svg.children];
-  const index = children.find(child => child.matches('.osmd-staffline'))?.id.split('-').at(-1);
+  const index = children
+    .find((child) => child.matches('.osmd-staffline'))
+    ?.id.split('-')
+    .at(-1);
   if (!index || !/^\d+$/.test(index)) return [];
   const firstStaff = '.osmd-staffline[id$="-' + index + '"]';
-  if (children.filter(child => child.matches(firstStaff)).length !== count) return [];
+  if (children.filter((child) => child.matches(firstStaff)).length !== count) return [];
 
   // Phase 1: plan system groupings without mutating the live DOM.
   const plans: Array<{
@@ -516,7 +558,11 @@ export function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
     } else if (child.matches('.osmd-staffline')) {
       plans.at(-1)?.bassStaves.push(child);
     }
-    if (!child.matches('defs,style,.osmd-title,.osmd-subtitle,.osmd-composer,.osmd-lyricist,.osmd-copyright')) {
+    if (
+      !child.matches(
+        'defs,style,.osmd-title,.osmd-subtitle,.osmd-composer,.osmd-lyricist,.osmd-copyright',
+      )
+    ) {
       plans.at(-1)?.members.push(child);
     }
   }
@@ -532,7 +578,7 @@ export function systemInks(svg: SVGSVGElement, count: number, unitPx: number) {
   const boxes = plans.map(({ group }) => group.getBBox());
   return plans.map(({ group }, i) => {
     const box = boxes[i];
-    if (!(box.height > 0)) return;
+    if (!(box.height > 0)) return undefined;
     return {
       top: box.y / unitPx,
       bottom: (box.y + box.height) / unitPx,
@@ -553,7 +599,7 @@ function pianoPassages(xml: string) {
   if (parts.length !== 1) return;
   const part = parts[0];
   const staves = part.querySelectorAll('attributes > staves');
-  if (!staves.length || [...staves].some(s => s.textContent !== staves[0].textContent)) return;
+  if (!staves.length || [...staves].some((s) => s.textContent !== staves[0].textContent)) return;
   const count = Number(staves[0].textContent);
   if (count !== 3 && count !== 4) return;
 
@@ -568,8 +614,13 @@ function pianoPassages(xml: string) {
     }
     if (visible.filter(Boolean).length < 2) return;
     const previous = ranges.at(-1);
-    const movement = bar.getAttribute('number') === '1' && bar.querySelector('print[new-page="yes"]');
-    if (previous && !movement && visible.every((value, index) => value === previous.visible[index])) {
+    const movement =
+      bar.getAttribute('number') === '1' && bar.querySelector('print[new-page="yes"]');
+    if (
+      previous &&
+      !movement &&
+      visible.every((value, index) => value === previous.visible[index])
+    ) {
       previous.end = i;
     } else {
       if (i && !bar.querySelector('print[new-system="yes"], print[new-page="yes"]')) return;
@@ -579,14 +630,23 @@ function pianoPassages(xml: string) {
     for (const child of bar.querySelectorAll('note, direction, harmony')) {
       const staff = Number(child.querySelector('staff')?.textContent ?? 1);
       if (visible[staff - 1]) continue;
-      if (child.getAttribute('print-object') !== 'no' || !child.matches('note') || !child.querySelector('rest')) return;
+      if (
+        child.getAttribute('print-object') !== 'no' ||
+        !child.matches('note') ||
+        !child.querySelector('rest')
+      )
+        return;
     }
   }
   // Each range needs a layout pass. Bound the cost for scores with frequent switches.
-  if (ranges.length <= 12 && ranges.some(r => r.visible.includes(false))) return ranges;
+  if (ranges.length <= 12 && ranges.some((r) => r.visible.includes(false))) return ranges;
 }
 
-export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: number[], compact = false): Promise<string[]> {
+export async function renderMusicXmlToSvgPages(
+  xmlText: string,
+  measureOrder?: number[],
+  compact = false,
+): Promise<string[]> {
   const { OpenSheetMusicDisplay } = await import('opensheetmusicdisplay');
 
   const host = document.createElement('div');
@@ -620,10 +680,15 @@ export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: n
     osmd.EngravingRules.PageTopMarginNarrow = 0.5;
     osmd.EngravingRules.PageBottomMargin = 0.5;
     await osmd.load(engravingSource(xmlText));
-    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     const ranges = pianoPassages(xmlText);
-    if (ranges) await new Promise<void>(resolve => setTimeout(resolve, 0));
-    const { svgStrings, rows, measures, pages } = await drawPages(osmd, host, renderWidth, ranges?.[0]);
+    if (ranges) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const { svgStrings, rows, measures, pages } = await drawPages(
+      osmd,
+      host,
+      renderWidth,
+      ranges?.[0],
+    );
     for (const range of ranges?.slice(1) ?? []) {
       const rest = await drawPages(osmd, host, renderWidth, range);
       for (const row of rest.rows) row.page += pages.length;
@@ -646,17 +711,26 @@ export async function renderMusicXmlToSvgPages(xmlText: string, measureOrder?: n
 }
 
 async function drawPages(
-  osmd: import('opensheetmusicdisplay').OpenSheetMusicDisplay, host: HTMLElement, renderWidth: number,
+  osmd: import('opensheetmusicdisplay').OpenSheetMusicDisplay,
+  host: HTMLElement,
+  renderWidth: number,
   range?: StaffRange,
 ) {
   if (range) {
     const credits = range.start === 0;
-    osmd.setOptions({ drawTitle: credits, drawSubtitle: credits, drawComposer: credits, drawCredits: credits });
+    osmd.setOptions({
+      drawTitle: credits,
+      drawSubtitle: credits,
+      drawComposer: credits,
+      drawCredits: credits,
+    });
     // Numeric bar labels can restart in a suite and skip a pickup.
     // Work with physical indices throughout, including the pickup.
     osmd.EngravingRules.MinMeasureToDrawIndex = range.start;
     osmd.EngravingRules.MaxMeasureToDrawIndex = range.end;
-    osmd.Sheet.Instruments[0].Staves.forEach((staff, i) => { staff.Visible = range.visible[i]; });
+    osmd.Sheet.Instruments[0].Staves.forEach((staff, i) => {
+      staff.Visible = range.visible[i];
+    });
     host.style.width = `${renderWidth}px`;
   }
   osmd.render();
@@ -666,15 +740,20 @@ async function drawPages(
   // notehead beyond the last anchor and bound the change in print size.
   const laidOut = osmd.GraphicSheet?.MusicPages ?? [];
   const finalBar = laidOut.at(-1)?.MusicSystems.at(-1)?.GraphicalMeasures.at(-1);
-  const crowded = laidOut.some(page => page.MusicSystems.some(system => {
-    const columns = system.GraphicalMeasures;
-    const last = columns.at(-1);
-    return (columns.length === 1 || last === finalBar) && last?.some(measure => {
-      const pos = measure.PositionAndShape;
-      const end = measure.staffEntries.at(-1)?.PositionAndShape.AbsolutePosition.x;
-      return end !== undefined && end + 0.6 >= pos.AbsolutePosition.x + pos.BorderRight;
-    });
-  }));
+  const crowded = laidOut.some((page) =>
+    page.MusicSystems.some((system) => {
+      const columns = system.GraphicalMeasures;
+      const last = columns.at(-1);
+      return (
+        (columns.length === 1 || last === finalBar) &&
+        last?.some((measure) => {
+          const pos = measure.PositionAndShape;
+          const end = measure.staffEntries.at(-1)?.PositionAndShape.AbsolutePosition.x;
+          return end !== undefined && end + 0.6 >= pos.AbsolutePosition.x + pos.BorderRight;
+        })
+      );
+    }),
+  );
   if (crowded) {
     // Reflow once before capturing both SVG and follow-score coordinates.
     host.style.width = `${Math.round(renderWidth * 1.15)}px`;
@@ -684,7 +763,7 @@ async function drawPages(
   const unitPx = OSMD_UNIT_IN_PIXELS * (osmd.Zoom || 1);
   const svgElements = Array.from(host.querySelectorAll('svg'));
   if (!svgElements.length) {
-    throw new LocalizedError("MusicXML 五线谱渲染未生成任何页面。");
+    throw new LocalizedError('MusicXML 五线谱渲染未生成任何页面。');
   }
   const svgStrings: string[] = [];
   const pages: FollowScore['pages'] = [];
@@ -692,7 +771,7 @@ async function drawPages(
   const measures: FollowScore['measures'] = [];
 
   const musicPages = osmd.GraphicSheet?.MusicPages ?? [];
-  const yieldFrame = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+  const yieldFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   await yieldFrame();
   await embedMusicText(svgElements);
   const fitted = new Map<number, (x: number) => number>();
@@ -706,7 +785,7 @@ async function drawPages(
     const crowdedIndices: number[] = [];
     for (const system of musicPages[page]?.MusicSystems ?? []) {
       for (const column of system.GraphicalMeasures) {
-        const close = column.some(m => {
+        const close = column.some((m) => {
           const end = m.staffEntries.at(-1)?.PositionAndShape.AbsolutePosition.x;
           const box = m.PositionAndShape;
           // Accidentals and opposing stems can push the last chord several
@@ -730,9 +809,19 @@ async function drawPages(
   }
   // The engraved title block sits above the first system. Its text anchors
   // are baselines, so include the descender below each one.
-  const headerBottom = Math.max(0, ...[...svgElements[0].querySelectorAll<SVGTextElement>(
-    '.osmd-title text, .osmd-subtitle text, .osmd-composer text, .osmd-lyricist text')]
-    .map((text) => (parseFloat(text.getAttribute('y') ?? '0') + parseFloat(text.getAttribute('font-size') ?? '0') * 0.25) / unitPx));
+  const headerBottom = Math.max(
+    0,
+    ...[
+      ...svgElements[0].querySelectorAll<SVGTextElement>(
+        '.osmd-title text, .osmd-subtitle text, .osmd-composer text, .osmd-lyricist text',
+      ),
+    ].map(
+      (text) =>
+        (parseFloat(text.getAttribute('y') ?? '0') +
+          parseFloat(text.getAttribute('font-size') ?? '0') * 0.25) /
+        unitPx,
+    ),
+  );
 
   for (let pageIdx = 0; pageIdx < musicPages.length && pageIdx < pages.length; pageIdx++) {
     const musicPage = musicPages[pageIdx];
@@ -743,7 +832,7 @@ async function drawPages(
     for (const [index, system] of systems.entries()) {
       // Group GraphicalMeasures across all staves by measureListIndex so ordering is guaranteed
       // regardless of [staff][col] vs [col][staff] layout.
-      const anchors = new Map<number, Map<number,{ moment: number; x: number; rest: boolean }>>();
+      const anchors = new Map<number, Map<number, { moment: number; x: number; rest: boolean }>>();
       const byMeasure = new Map<
         number,
         {
@@ -762,13 +851,17 @@ async function drawPages(
           if (!gm || !gm.parentSourceMeasure || !gm.PositionAndShape) continue;
           const sm = gm.parentSourceMeasure;
           const idx = sm.measureListIndex;
-          const points = anchors.get(idx) ?? new Map<number,{ moment: number; x: number; rest: boolean }>();
+          const points =
+            anchors.get(idx) ?? new Map<number, { moment: number; x: number; rest: boolean }>();
           for (const entry of gm.staffEntries) {
             const time = entry.getAbsoluteTimestamp().RealValue;
             const anchor = entry.PositionAndShape.AbsolutePosition.x;
             const x = fitted.get(idx)?.(anchor) ?? anchor;
-            const hasNote = entry.graphicalVoiceEntries.some(voice => voice.notes.some(note => !note.sourceNote.isRest()));
-            if (Number.isFinite(x) && (hasNote || !points.has(time))) points.set(time, { moment: time, x, rest: !hasNote });
+            const hasNote = entry.graphicalVoiceEntries.some((voice) =>
+              voice.notes.some((note) => !note.sourceNote.isRest()),
+            );
+            if (Number.isFinite(x) && (hasNote || !points.has(time)))
+              points.set(time, { moment: time, x, rest: !hasNote });
           }
           anchors.set(idx, points);
           const ps = gm.PositionAndShape;
@@ -802,7 +895,10 @@ async function drawPages(
 
       const ordered = [...byMeasure.entries()]
         .sort(([a], [b]) => a - b)
-        .map(([idx, v]) => ({ ...v, anchors: [...(anchors.get(idx)?.values() ?? [])].sort((a,b) => a.moment-b.moment) }));
+        .map(([idx, v]) => ({
+          ...v,
+          anchors: [...(anchors.get(idx)?.values() ?? [])].sort((a, b) => a.moment - b.moment),
+        }));
       if (!ordered.length) continue;
 
       let sysTop = Infinity;
@@ -831,20 +927,26 @@ async function drawPages(
       // The two-line view adds its own label band. Cropping at the full-page
       // label position can cut off ledger lines, high notes and octave marks.
       const clearTop = prevRow
-        ? Math.min(prevRow.bottom - ROW_PADDING + FOLLOW_BLEED, ...ordered.map(m => m.top))
-        : pageIdx === 0 ? headerBottom + FOLLOW_BLEED : FOLLOW_BLEED;
+        ? Math.min(prevRow.bottom - ROW_PADDING + FOLLOW_BLEED, ...ordered.map((m) => m.top))
+        : pageIdx === 0
+          ? headerBottom + FOLLOW_BLEED
+          : FOLLOW_BLEED;
       const drawing = inks[index];
       const top = drawing?.top ?? Math.max(FOLLOW_BLEED, clearTop, inkTop);
       const pageLabelTop = Math.max(
         prevRow ? prevRow.bottom + 2.6 : pageIdx === 0 ? headerBottom + 3.4 : 0.7,
         Math.min(staffTop - 4.2, top),
       );
-      const bottom = drawing?.bottom ?? Math.min(pageBox[3] - FOLLOW_BLEED, sysBottom + ROW_PADDING);
+      const bottom =
+        drawing?.bottom ?? Math.min(pageBox[3] - FOLLOW_BLEED, sysBottom + ROW_PADDING);
       if (sysRight <= sysLeft || bottom <= top) continue;
 
       // Trim only the previous system's extra padding when systems are tight.
       if (prevRow && !rowDrawings.has(prevRow)) {
-        prevRow.bottom = Math.min(prevRow.bottom, Math.max(prevRow.bottom - ROW_PADDING, top - 2 * FOLLOW_BLEED));
+        prevRow.bottom = Math.min(
+          prevRow.bottom,
+          Math.max(prevRow.bottom - ROW_PADDING, top - 2 * FOLLOW_BLEED),
+        );
       }
       const rowIndex = rows.length;
       rows.push({
@@ -863,7 +965,8 @@ async function drawPages(
       for (const m of ordered) {
         if (m.right > m.left && m.end > m.moment) {
           measures.push({
-            row: rowIndex, anchors: m.anchors,
+            row: rowIndex,
+            anchors: m.anchors,
             moment: m.moment,
             end: m.end,
             number: m.number,

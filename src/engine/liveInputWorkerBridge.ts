@@ -21,11 +21,16 @@ export class LiveInputWorkerBridge {
   private midiInput: LiveMidiInput | null = null;
   private disposed = false;
 
-  constructor(worker: Worker, private readonly opts: LiveInputWorkerBridgeOptions) {
+  constructor(
+    worker: Worker,
+    private readonly opts: LiveInputWorkerBridgeOptions,
+  ) {
     this.worker = worker;
   }
 
-  get isDisposed(): boolean { return this.disposed; }
+  get isDisposed(): boolean {
+    return this.disposed;
+  }
 
   postMessage(message: unknown, transfer?: Transferable[]): void {
     if (this.disposed || !this.worker) return;
@@ -71,7 +76,9 @@ export class LiveInputWorkerBridge {
       try {
         this.worker.postMessage({ type: 'stop' });
         this.worker.terminate();
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
       this.worker = null;
     }
   }

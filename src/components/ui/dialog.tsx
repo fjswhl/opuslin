@@ -47,7 +47,8 @@ export function DialogContent({
         aria-modal="true"
         className={cn(className)}
         onOpenAutoFocus={(event) => {
-          previousFocusRef.current = typeof document !== 'undefined' ? document.activeElement : null;
+          previousFocusRef.current =
+            typeof document !== 'undefined' ? document.activeElement : null;
           onOpenAutoFocus?.(event);
         }}
         onCloseAutoFocus={(event) => {
@@ -68,17 +69,8 @@ export function DialogContent({
   );
 }
 
-export function DialogTitle({
-  className,
-  ...props
-}: ComponentProps<typeof DialogPrimitive.Title>) {
-  return (
-    <DialogPrimitive.Title
-      data-slot="dialog-title"
-      className={cn(className)}
-      {...props}
-    />
-  );
+export function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
+  return <DialogPrimitive.Title data-slot="dialog-title" className={cn(className)} {...props} />;
 }
 
 export function DialogDescription({

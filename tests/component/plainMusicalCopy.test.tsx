@@ -26,7 +26,8 @@ vi.mock('@/store/generationHistory', () => ({
   ]),
 }));
 
-const JARGON_RE = /\b(OpuslinRubato|Gemini Neon|Transkun|MIDI2ScoreTransformer|M2ST|MuScriptor|WebGPU|SF3|GM)\b/;
+const JARGON_RE =
+  /\b(OpuslinRubato|Gemini Neon|Transkun|MIDI2ScoreTransformer|M2ST|MuScriptor|WebGPU|SF3|GM)\b/;
 
 registerLocale('en', enDict);
 
