@@ -50,7 +50,7 @@ export function RecordHeader({
   const [searching, setSearching] = useState(false);
   const [draft, setDraft] = useState(query);
   const composingRef = useRef(false);
-  const searchOpen = searching || (!compact && (catalogue || !!draft || !!query));
+  const searchOpen = searching || (!compact && (!!draft || !!query));
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuMounted, setMenuMounted] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -175,29 +175,27 @@ export function RecordHeader({
         )}
       </nav>
       <div className="header-tools">
-        {(compact || !catalogue) && (
-          <Button
-            className="search-toggle"
-            aria-expanded={searchOpen}
-            aria-label={searchOpen ? undefined : searchLabel}
-            size="icon"
-            variant="ghost"
-            onClick={() => {
-              const nextOpen = !searchOpen;
-              setSearching(nextOpen);
-              if (!nextOpen) {
-                composingRef.current = false;
-                if (liveFilter) setQuery('');
-                setDraft(liveFilter ? '' : query);
-                searchRef.current?.blur();
-              } else {
-                requestAnimationFrame(() => searchRef.current?.focus());
-              }
-            }}
-          >
-            {searchOpen ? t('取消') : <Search />}
-          </Button>
-        )}
+        <Button
+          className="search-toggle"
+          aria-expanded={searchOpen}
+          aria-label={searchOpen ? undefined : searchLabel}
+          size="icon"
+          variant="ghost"
+          onClick={() => {
+            const nextOpen = !searchOpen;
+            setSearching(nextOpen);
+            if (!nextOpen) {
+              composingRef.current = false;
+              if (liveFilter) setQuery('');
+              setDraft(liveFilter ? '' : query);
+              searchRef.current?.blur();
+            } else {
+              requestAnimationFrame(() => searchRef.current?.focus());
+            }
+          }}
+        >
+          {searchOpen ? t('取消') : <Search />}
+        </Button>
         <AppAvailability online={online} />
         {hasAccount && (
           <Button className="account-link" asChild variant="ghost" size="icon">

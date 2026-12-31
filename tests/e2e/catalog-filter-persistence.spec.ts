@@ -229,7 +229,11 @@ test.describe('Catalog filter & state persistence in URL', () => {
     await page.getByRole('option', { name: '按姓名' }).click();
     await expect(page).toHaveURL(/\/composers\?order=name$/);
 
-    // Enter composer search query
+    // Enter composer search query (expand collapsed mobile search bar if needed)
+    const searchToggle = page.locator('header.record-header button.search-toggle');
+    if (await searchToggle.isVisible()) {
+      await searchToggle.click();
+    }
     const searchInput = page.getByRole('textbox', { name: '搜索作曲家' });
     await searchInput.fill('Chopin');
     await expect(page).toHaveURL(/\/composers\?order=name&q=Chopin$/);

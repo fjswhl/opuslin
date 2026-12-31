@@ -111,6 +111,54 @@ describe('RecordHeader search behavior', () => {
     expect(submitSearch).toHaveBeenCalledWith('n');
   });
 
+  it('keeps catalog search collapsed by default with a working search-toggle and stays open while a query is active', () => {
+    const catalogPages: Page[] = ['browse', 'works', 'albums', 'composers', 'playlists'];
+    for (const page of catalogPages) {
+      const setQuery = vi.fn();
+      const { unmount } = render(
+        <RecordHeader {...baseProps} page={page} detail={false} setQuery={setQuery} />,
+      );
+      const header = document.querySelector('header.record-header')!;
+      expect(header, `route ${page}`).not.toHaveAttribute('data-compact-search');
+      const toggle = header.querySelector<HTMLButtonElement>('button.search-toggle');
+      const form = header.querySelector<HTMLFormElement>('form.record-search');
+      expect(toggle, `route ${page} toggle`).not.toBeNull();
+      expect(toggle, `route ${page} collapsed`).toHaveAttribute('aria-expanded', 'false');
+      expect(form, `route ${page} form`).not.toHaveClass('is-open');
+
+      fireEvent.click(toggle!);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(form).toHaveClass('is-open');
+
+      const input = screen.getByRole('textbox');
+      fireEvent.change(input, { target: { value: 'chopin' } });
+      expect(setQuery).toHaveBeenCalledWith('chopin');
+
+      // Clicking cancel collapses search and clears live filter
+      fireEvent.click(toggle!);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(form).not.toHaveClass('is-open');
+      expect(setQuery).toHaveBeenLastCalledWith('');
+
+      // Re-open and dismiss with Escape
+      fireEvent.click(toggle!);
+      expect(form).toHaveClass('is-open');
+      fireEvent.keyDown(input, { key: 'Escape' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(form).not.toHaveClass('is-open');
+      unmount();
+    }
+
+    // Active query keeps search open by default
+    const { unmount } = render(
+      <RecordHeader {...baseProps} page="playlists" detail={false} query="nocturne" />,
+    );
+    const header = document.querySelector('header.record-header')!;
+    expect(header.querySelector('button.search-toggle')).toHaveAttribute('aria-expanded', 'true');
+    expect(header.querySelector('form.record-search')).toHaveClass('is-open');
+    unmount();
+  });
+
   it('renders a compact search trigger on all eight non-catalog routes', () => {
     const nonCatalogPages: Page[] = [
       'listen',
