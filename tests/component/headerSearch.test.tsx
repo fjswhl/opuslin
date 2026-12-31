@@ -186,4 +186,24 @@ describe('RecordHeader search behavior', () => {
       unmount();
     }
   });
+
+  it('uses sub-route-specific searchLabel on /browse/sets, /browse/themes, and list sub-routes', () => {
+    const cases: Array<[string, string]> = [
+      ['/browse', '搜索曲名、作曲家或作品编号'],
+      ['/browse/sets', '筛选整套作品'],
+      ['/browse/themes', '筛选跟着谱听'],
+      ['/browse/genre/nocturne', '筛选当前列表'],
+      ['/browse/period/romantic', '筛选当前列表'],
+      ['/browse/all', '筛选当前列表'],
+    ];
+    for (const [pathname, expectedLabel] of cases) {
+      const { unmount } = render(
+        <RecordHeader {...baseProps} page="browse" pathname={pathname} detail={false} />,
+      );
+      const input = screen.getByRole('textbox');
+      expect(input, pathname).toHaveAttribute('placeholder', expectedLabel);
+      expect(input, pathname).toHaveAttribute('aria-label', expectedLabel);
+      unmount();
+    }
+  });
 });

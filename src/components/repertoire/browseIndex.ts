@@ -122,6 +122,7 @@ export function piecesFor(index: AlbumIndex, locale: Locale) {
   const genreCounts = new Map<string, number>();
   const periodCounts = new Map<string, number>();
   const seedEntries: { piece: Piece; text: string }[] = [];
+  const seedTextById = new Map<string, string>();
   function countPiece(piece: Piece) {
     for (const g of piece.genres) genreCounts.set(g, (genreCounts.get(g) ?? 0) + 1);
     for (const p of piece.periods) periodCounts.set(p, (periodCounts.get(p) ?? 0) + 1);
@@ -155,20 +156,19 @@ export function piecesFor(index: AlbumIndex, locale: Locale) {
     pieces.push(piece);
     countPiece(piece);
     byScore.set(id, piece);
-    seedEntries.push({
-      piece,
-      text: searchable([
-        score.composer,
-        composerName(score.composer),
-        score.name,
-        score.nameEn,
-        score.displayName,
-        score.displayNameEn,
-        score.collection,
-        score.credit,
-        score.creditEn,
-      ]),
-    });
+    const text = searchable([
+      score.composer,
+      composerName(score.composer),
+      score.name,
+      score.nameEn,
+      score.displayName,
+      score.displayNameEn,
+      score.collection,
+      score.credit,
+      score.creditEn,
+    ]);
+    seedEntries.push({ piece, text });
+    seedTextById.set(id, text);
   }
   const sets = index.entries.map(e => e.album)
     .filter(a => a.tracked && a.tracks.length > 1 && albumSize(a) === a.tracks.length);
@@ -176,10 +176,31 @@ export function piecesFor(index: AlbumIndex, locale: Locale) {
     composer,
     text: searchable([publicComposer(composer), ...allComposerSearchAliases(composer), composerName(composer)]),
   }));
-  return { pieces, byScore, sets, index, genreCounts, periodCounts, seedEntries, composerEntries };
+  return { pieces, byScore, sets, index, genreCounts, periodCounts, seedEntries, seedTextById, composerEntries };
 }
 
 export type Catalogue = ReturnType<typeof piecesFor>;
+
+export function pieceMatchesQuery(piece: Piece, words: readonly string[], data: Catalogue): boolean {
+  if (!words.length) return true;
+  if (piece.album) {
+    const entry = data.index.entryByAlbum.get(piece.album);
+    if (entry) {
+      const trackText = piece.position > 0 ? (entry.tracks[piece.position - 1] ?? '') : '';
+      return words.every((w) => entry.head.includes(w) || trackText.includes(w));
+    }
+  }
+  const seedText = data.seedTextById.get(piece.id);
+  if (seedText) return words.every((w) => seedText.includes(w));
+  const fallback = searchable([
+    piece.composer,
+    ...allComposerSearchAliases(piece.composer),
+    composerName(piece.composer),
+    piece.name,
+    piece.subtitle,
+  ]);
+  return words.every((w) => fallback.includes(w));
+}
 
 const songs = 'mendelssohn-songs-without-words';
 

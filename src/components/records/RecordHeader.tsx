@@ -8,7 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { t } from '../../i18n';
-import { currentUrl, linkUrl, type Page } from '../../navigation';
+import { browseSubpath, currentUrl, linkUrl, type Page } from '../../navigation';
 import { HeaderMenu } from '../../routes';
 import { AppAvailability } from '../AppAvailability';
 import { Button } from '../ui/button';
@@ -16,6 +16,7 @@ import { Input } from '../ui/input';
 
 type Props = {
   page: Page;
+  pathname?: string;
   detail: boolean;
   query: string;
   setQuery: (text: string) => void;
@@ -29,6 +30,7 @@ type Props = {
 
 export function RecordHeader({
   page,
+  pathname,
   detail,
   query,
   setQuery,
@@ -43,10 +45,17 @@ export function RecordHeader({
   const canSearch = page === 'library' || page === 'records' || catalogue;
   const compact = detail || !canSearch;
   const liveFilter = !compact && page !== 'library';
+  const browseSub = !detail && page === 'browse'
+    ? browseSubpath(pathname ?? (typeof location !== 'undefined' ? location.pathname : ''))
+    : null;
   const searchLabel = !detail && page === 'composers' ? t('搜索作曲家') :
     page === 'playlists' ? t('搜索播放列表、曲名或作曲家') :
     !detail && page === 'albums' ? t('搜索作品集、作曲家或曲名') :
-    !detail && page === 'records' ? t('搜索曲名、作曲家') : t('搜索曲名、作曲家或作品编号');
+    !detail && page === 'records' ? t('搜索曲名、作曲家') :
+    browseSub === 'sets' ? t('筛选整套作品') :
+    browseSub === 'themes' ? t('筛选跟着谱听') :
+    browseSub && browseSub !== 'scores' ? t('筛选当前列表') :
+    t('搜索曲名、作曲家或作品编号');
   const [searching, setSearching] = useState(false);
   const [draft, setDraft] = useState(query);
   const composingRef = useRef(false);

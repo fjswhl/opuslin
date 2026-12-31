@@ -452,6 +452,7 @@ export function App() {
       <RecordAudio stand={!!stand} />
       <RecordHeader
         page={page}
+        pathname={pathname}
         detail={detail}
         query={query}
         resetSearch={() => changeQuery('')}
