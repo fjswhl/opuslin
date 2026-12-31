@@ -152,6 +152,9 @@
   .player .player-timeline [data-slot=slider] { height:44px; }
   .sample-title a,.player-now { min-height:44px; }
   .preview-controls [data-slot=button],.sample-title [data-slot=button],.player-controls [data-slot=button],.player-now-wrap [data-slot=button] { min-width:44px; min-height:44px; }
+  .preview-controls .loop-transport-btn,.player-controls .loop-transport-btn { min-width:40px; min-height:36px; height:36px; padding:0 8px; font-size:11px; }
+  .preview-controls .loop-transport-clear,.player-controls .loop-transport-clear { min-width:30px; min-height:30px; width:30px; height:30px; }
+  .loop-popover { position:fixed; left:50%; bottom:calc(var(--player-h) + 10px + env(safe-area-inset-bottom)); transform:translateX(-50%); }
   .player .player-timeline,.record-bar .sample-progress { font-size:12px; gap:9px; }
   .player-caption span, .sample-title small { font-size:12px; }
 }

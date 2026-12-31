@@ -29,6 +29,7 @@ import {
   type PromoteReason,
 } from '../store/playbackStore';
 import { CLEAR_START, loadPresetSource, useScoreStore } from '../store/useScoreStore';
+import { registerLiveLoopController, syncLiveLoopMirror } from '../store/recordPlayer';
 import { useStudioStore } from '../store/useStudioStore';
 
 const MEDIA_OWNER = 'playback';
@@ -469,9 +470,21 @@ export function ensureLivePlaybackBridge(): void {
     }
   });
 
+  const initialStudio = useStudioStore.getState();
+  syncLiveLoopMirror(initialStudio.loopRange, initialStudio.loopBars);
+  registerLiveLoopController({
+    setLoopRange: (range) => useStudioStore.getState().setLoopRange(range),
+    toggleLoop: () => useStudioStore.getState().toggleLoop(),
+    setLoopPause: (sec) => useStudioStore.getState().setLoopPause(sec),
+    clearLoop: () => useStudioStore.getState().clearLoop(),
+  });
+
   // Watch Studio store sound settings & readiness:
   // If user modifies timbre/hall/reverb/resonance while playing from cache, seamlessly promote to live!
   useStudioStore.subscribe((next, prev) => {
+    if (next.loopRange !== prev.loopRange || next.loopBars !== prev.loopBars) {
+      syncLiveLoopMirror(next.loopRange, next.loopBars);
+    }
     const pb = usePlaybackStore.getState();
 
     const soundChanged =

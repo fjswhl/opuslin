@@ -432,9 +432,81 @@
   font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2);
   contain: layout style;
 }
-:is(.player-timeline, .sample-progress) [data-slot='slider'] {
-  min-width: 0; flex: auto; width: 100%; height: 38px; cursor: pointer;
+.seek-slider-wrap {
+  position: relative; flex: auto; min-width: 0; display: flex; align-items: center;
 }
+.seek-loop-band {
+  position: absolute; top: 50%; transform: translateY(-50%); height: 6px;
+  border-radius: 999px; pointer-events: none; z-index: 1;
+  background: color-mix(in srgb, var(--needle) 34%, transparent);
+}
+.seek-loop-band[data-enabled='false'] {
+  background: color-mix(in srgb, var(--needle) 16%, transparent);
+}
+.seek-loop-band::before, .seek-loop-band::after {
+  content: ''; position: absolute; top: -3px; width: 2px; height: 12px;
+  border-radius: 1px; background: var(--needle);
+}
+.seek-loop-band[data-enabled='false']::before,
+.seek-loop-band[data-enabled='false']::after { opacity: 0.55; }
+.seek-loop-band::before { left: 0; }
+.seek-loop-band::after { right: 0; }
+:is(.player-timeline, .sample-progress) [data-slot='slider'] {
+  min-width: 0; flex: auto; width: 100%; height: 38px; cursor: pointer; position: relative; z-index: 2;
+}
+.loop-transport-group {
+  position: relative; display: inline-flex; align-items: center; gap: 2px;
+}
+.player-controls .loop-transport-btn,
+.preview-controls .loop-transport-btn {
+  width: auto; min-width: 38px; height: 34px; padding: 0 9px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.player-controls .loop-transport-btn svg,
+.preview-controls .loop-transport-btn svg { width: 14px; height: 14px; fill: none; }
+.player-controls .loop-transport-btn[data-has-loop='true'],
+.preview-controls .loop-transport-btn[data-has-loop='true'] {
+  background: color-mix(in srgb, var(--needle) 12%, transparent);
+  color: var(--needle);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--needle) 30%, transparent);
+}
+.player-controls .loop-transport-btn[data-loop-active='true'],
+.preview-controls .loop-transport-btn[data-loop-active='true'] {
+  background: var(--needle); color: #fffdf8; box-shadow: none;
+}
+.player-controls .loop-transport-clear,
+.preview-controls .loop-transport-clear {
+  width: 28px; height: 28px; min-width: 28px; min-height: 28px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink-3);
+}
+.player-controls .loop-transport-clear svg,
+.preview-controls .loop-transport-clear svg { width: 13px; height: 13px; fill: none; }
+.loop-popover {
+  position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%);
+  z-index: 60; width: min(286px, calc(100vw - 24px));
+  padding: 12px 14px; border-radius: var(--r-md, 14px);
+  background: var(--card, #fffdf8); color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 14px 36px -14px rgba(50, 32, 14, 0.45), 0 2px 8px rgba(50, 32, 14, 0.08);
+  display: grid; gap: 10px;
+}
+.loop-popover-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 13px;
+}
+.loop-popover-range { font-size: 12px; color: var(--needle); font-weight: 600; }
+.loop-popover-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.loop-popover-field { display: grid; gap: 4px; font-size: 11.5px; color: var(--ink-3); }
+.loop-popover-pause { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.loop-popover-pause-label { font-size: 12px; color: var(--ink-2); font-weight: 500; }
+.loop-popover-pause-opts { display: inline-flex; gap: 4px; }
+.loop-popover-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.loop-popover-actions button,
+.loop-popover-pause-opts button { width: auto; height: auto; border-radius: 999px; display: inline-flex; }
+.loop-popover-actions svg { width: 13px; height: 13px; fill: none; }
 :is(.player-timeline, .sample-progress) [data-slot='slider']::-webkit-slider-runnable-track {
   background: linear-gradient(to right, var(--needle) var(--played, 0%), var(--track-bg) var(--played, 0%));
 }
@@ -942,3 +1014,68 @@ html:has(.stand-layer) { overflow: hidden; overscroll-behavior: none; }
 .playback-mode[data-active='false'] { color: var(--ink-2); }
 .roam-alert { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; padding:10px 14px; border-radius:8px; background:var(--danger-bg); color:var(--danger-ink); font-size:14px; }
 .roam-alert div { display:flex; gap:8px; }
+
+/* Keep A-B loop pill and popover buttons from inheriting .player's 44px circular transport button rule */
+.player .loop-transport-pill,
+.preview-controls .loop-transport-pill {
+  width: auto;
+  height: 32px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.player .loop-transport-clear,
+.preview-controls .loop-transport-clear {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.player .loop-popover button,
+.preview-controls .loop-popover button {
+  width: auto;
+  height: auto;
+  min-height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.player .loop-popover [data-slot='select-trigger'],
+.preview-controls .loop-popover [data-slot='select-trigger'] {
+  width: 100%;
+  height: 36px;
+  border-radius: var(--r-sm, 8px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (max-width: 720px) {
+  .player .loop-transport-pill,
+  .preview-controls .loop-transport-pill {
+    width: auto;
+    height: 34px;
+    padding: 0 10px;
+  }
+  .player .loop-transport-clear,
+  .preview-controls .loop-transport-clear {
+    width: 32px;
+    height: 32px;
+  }
+  .player .loop-popover button,
+  .preview-controls .loop-popover button {
+    width: auto;
+    height: auto;
+    min-height: 36px;
+  }
+  .player .loop-popover [data-slot='select-trigger'],
+  .preview-controls .loop-popover [data-slot='select-trigger'] {
+    width: 100%;
+    height: 38px;
+  }
+}

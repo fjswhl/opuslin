@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import {
   AlertCircle,
   LoaderCircle,
@@ -22,7 +22,8 @@ import {
   usePlaybackStore,
   type ActivePieceMeta,
 } from '../store/playbackStore';
-import { albumInfo, albums, clock } from '../store/recordPlayer';
+import { albumInfo, albums, clock, getLiveLoopController, useRecords } from '../store/recordPlayer';
+import type { BreathPauseSec, LoopRange } from '../engine/loopRange';
 import { useScoreStore, type PlaybackMode } from '../store/useScoreStore';
 import { Jacket } from './records/Artwork';
 import { FavoriteButton } from './records/Collection';
@@ -30,6 +31,25 @@ import { Alert, AlertActions, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Slider } from './ui/slider';
 import { PlaybackSpeedControl } from './PlaybackSpeedControl';
+
+const LazyLoopTransportControl = lazy(() =>
+  import('./LoopTransportControl').then((m) => ({ default: m.LoopTransportControl })),
+);
+
+function PlayerSeekLoopBand({ loopRange, duration }: { loopRange: LoopRange | null; duration: number }) {
+  if (!loopRange || !Number.isFinite(duration) || duration <= 0) return null;
+  const leftPct = Math.max(0, Math.min(100, (loopRange.startTime / duration) * 100));
+  const rightPct = Math.max(leftPct, Math.min(100, (loopRange.endTime / duration) * 100));
+  const widthPct = Math.max(0.6, rightPct - leftPct);
+  return (
+    <div
+      className="seek-loop-band"
+      data-enabled={loopRange.enabled ? 'true' : 'false'}
+      aria-hidden="true"
+      style={{ left: `${leftPct.toFixed(3)}%`, width: `${widthPct.toFixed(3)}%` }}
+    />
+  );
+}
 
 export function playbackModeMeta(mode: PlaybackMode) {
   if (mode === 'shuffle') return { Icon: Shuffle, label: t('随机播放'), active: true };
@@ -105,10 +125,12 @@ function PlayerTimeline({
   pieceKey,
   playing,
   initialDuration,
+  loopRange,
 }: {
   pieceKey: string;
   playing: boolean;
   initialDuration: number;
+  loopRange: LoopRange | null;
 }) {
   const sliderRef = useRef<HTMLInputElement>(null);
   const nowRef = useRef<HTMLSpanElement>(null);
@@ -226,40 +248,43 @@ function PlayerTimeline({
   return (
     <div className="player-timeline sample-progress">
       <span ref={nowRef} id="timeTxt">0:00</span>
-      <Slider
-        ref={sliderRef}
-        id="seekSlider"
-        aria-label={t('播放位置')}
-        min={0}
-        max={safeDuration(initialDuration) || 100}
-        step={0.1}
-        defaultValue={0}
-        onPointerDown={(e) => {
-          if (e.currentTarget.disabled) return;
-          if (e.pointerType === 'mouse' && e.button !== 0) return;
-          isScrubbingRef.current = true;
-          pendingSeekRef.current = null;
-        }}
-        onPointerUp={() => commitScrub()}
-        onPointerCancel={() => cancelScrub()}
-        onChange={(e) => {
-          const dur = safeDuration(getPlaybackDuration()) || safeDuration(initialDuration);
-          const clamped = clampToDuration(e.currentTarget.valueAsNumber, dur);
-          if (isScrubbingRef.current) {
-            pendingSeekRef.current = clamped;
-            if (sliderRef.current) {
-              const pctNum = dur > 0 ? Math.min(100, Math.max(0, (clamped / dur) * 100)) : 0;
-              sliderRef.current.style.setProperty('--played', `${pctNum.toFixed(2)}%`);
+      <div className="seek-slider-wrap">
+        <PlayerSeekLoopBand loopRange={loopRange} duration={safeDuration(initialDuration)} />
+        <Slider
+          ref={sliderRef}
+          id="seekSlider"
+          aria-label={t('播放位置')}
+          min={0}
+          max={safeDuration(initialDuration) || 100}
+          step={0.1}
+          defaultValue={0}
+          onPointerDown={(e) => {
+            if (e.currentTarget.disabled) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            isScrubbingRef.current = true;
+            pendingSeekRef.current = null;
+          }}
+          onPointerUp={() => commitScrub()}
+          onPointerCancel={() => cancelScrub()}
+          onChange={(e) => {
+            const dur = safeDuration(getPlaybackDuration()) || safeDuration(initialDuration);
+            const clamped = clampToDuration(e.currentTarget.valueAsNumber, dur);
+            if (isScrubbingRef.current) {
+              pendingSeekRef.current = clamped;
+              if (sliderRef.current) {
+                const pctNum = dur > 0 ? Math.min(100, Math.max(0, (clamped / dur) * 100)) : 0;
+                sliderRef.current.style.setProperty('--played', `${pctNum.toFixed(2)}%`);
+              }
+              if (nowRef.current) {
+                const previewText = clock(clamped);
+                if (nowRef.current.textContent !== previewText) nowRef.current.textContent = previewText;
+              }
+              return;
             }
-            if (nowRef.current) {
-              const previewText = clock(clamped);
-              if (nowRef.current.textContent !== previewText) nowRef.current.textContent = previewText;
-            }
-            return;
-          }
-          usePlaybackStore.getState().seek(clamped);
-        }}
-      />
+            usePlaybackStore.getState().seek(clamped);
+          }}
+        />
+      </div>
       <span ref={endRef}>{clock(safeDuration(initialDuration))}</span>
     </div>
   );
@@ -286,6 +311,21 @@ export function PlayerBar({
   const playbackRate = usePlaybackStore((s) => s.playbackRate);
   const setPlaybackRate = usePlaybackStore((s) => s.setPlaybackRate);
   const queue = usePlaybackStore((s) => s.queue);
+  const useLiveLoop = backend === 'live';
+  const recordLoopRange = useRecords((s) => s.loopRange);
+  const recordLoopBars = useRecords((s) => s.loopBars);
+  const liveLoopRange = useRecords((s) => s.liveLoopRange);
+  const liveLoopBars = useRecords((s) => s.liveLoopBars);
+  const loopRange = useLiveLoop ? liveLoopRange : recordLoopRange;
+  const loopBars = useLiveLoop ? liveLoopBars : recordLoopBars;
+  const setLoopRange = (range: LoopRange | null) =>
+    useLiveLoop ? getLiveLoopController()?.setLoopRange(range) : useRecords.getState().setLoopRange(range);
+  const toggleLoop = () =>
+    useLiveLoop ? getLiveLoopController()?.toggleLoop() : useRecords.getState().toggleLoop();
+  const setLoopPause = (sec: BreathPauseSec) =>
+    useLiveLoop ? getLiveLoopController()?.setLoopPause(sec) : useRecords.getState().setLoopPause(sec);
+  const clearLoop = () =>
+    useLiveLoop ? getLiveLoopController()?.clearLoop() : useRecords.getState().clearLoop();
 
   const hasQueue = Boolean(queue && queue.ids.length >= 2);
   const isWaiting = waiting && playing;
@@ -397,6 +437,19 @@ export function PlayerBar({
       </div>
       <div className="player-controls preview-controls">
         <PlaybackModeButton />
+        {(loopBars.length > 0 || loopRange !== null) && (
+          <Suspense fallback={null}>
+            <LazyLoopTransportControl
+              loopRange={loopRange}
+              loopBars={loopBars}
+              setLoopRange={setLoopRange}
+              toggleLoop={toggleLoop}
+              setLoopPause={setLoopPause}
+              clearLoop={clearLoop}
+              idPrefix="player-loop"
+            />
+          </Suspense>
+        )}
         {hasQueue && (
           <Button
             id="albumPrevious"
@@ -465,6 +518,7 @@ export function PlayerBar({
         pieceKey={`${activePiece?.scoreId ?? ''}:${backend}`}
         playing={playing}
         initialDuration={duration}
+        loopRange={loopRange}
       />
     </div>
   );

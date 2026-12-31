@@ -29,6 +29,7 @@ import { Select, SelectOption } from './ui/select';
 import { albums } from '../store/recordPlayer';
 import { Jacket } from './records/Artwork';
 import { PlaybackModeButton } from './records/Listening';
+import { LoopTransportControl, SeekLoopMarkers } from './LoopTransportControl';
 import { PlaybackSpeedControl } from './PlaybackSpeedControl';
 import type { useAlbumTracks } from './music/useAlbumTracks';
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
@@ -90,6 +91,16 @@ export function PlayerBar({
   const activeTake = useStudioStore((s) => s.takes.find(take => take.id === s.activeTakeId));
   const takeIndex = useStudioStore((s) => s.takes.findIndex(take => take.id === s.activeTakeId));
   const finalTake = Boolean(activeTake?.finalMidi);
+  const loopRange = useStudioStore((s) => s.loopRange);
+  const loopBars = useStudioStore((s) => s.loopBars);
+  const setLoopRange = useStudioStore((s) => s.setLoopRange);
+  const toggleLoop = useStudioStore((s) => s.toggleLoop);
+  const setLoopPause = useStudioStore((s) => s.setLoopPause);
+  const clearLoop = useStudioStore((s) => s.clearLoop);
+  const scoreDuration = useStudioStore((s) => s.scoreDuration);
+  const trackDuration = safeDuration(
+    track === 'score' || !activeTake ? scoreDuration : activeTake.restoredDuration,
+  );
 
   // Update seek bar & clock via direct DOM refs -> zero React re-renders during playback.
   // Use a 100 ms visible-tab timer (instead of 60/120 Hz rAF) and pause while tab is hidden.
@@ -237,6 +248,16 @@ export function PlayerBar({
       </div>
       <div className="player-controls">
         <PlaybackModeButton />
+        <LoopTransportControl
+          loopRange={loopRange}
+          loopBars={loopBars}
+          setLoopRange={setLoopRange}
+          toggleLoop={toggleLoop}
+          setLoopPause={setLoopPause}
+          clearLoop={clearLoop}
+          disabled={loading || !hasScore}
+          idPrefix="studio-loop"
+        />
         {tracks?.previous}
         <button
           id="playBtn"
@@ -277,40 +298,43 @@ export function PlayerBar({
       </div>
       <div className="player-timeline">
         <span ref={nowRef} id="timeTxt">00:00</span>
-        <Slider
-          ref={seekRef}
-          aria-label={t("播放位置")}
-          id="seekSlider"
-          min={0}
-          max={100}
-          step={0.1}
-          defaultValue={0}
-          disabled={loading || !hasScore}
-          onPointerDown={(e) => {
-            if (e.currentTarget.disabled) return;
-            if (e.pointerType === 'mouse' && e.button !== 0) return;
-            isScrubbingRef.current = true;
-            pendingSeekRef.current = null;
-          }}
-          onPointerUp={() => commitScrub()}
-          onPointerCancel={() => cancelScrub()}
-          onChange={(e) => {
-            const dur = safeDuration(useStudioStore.getState().getActiveTrackData().duration);
-            const clamped = clampToDuration(Number(e.target.value), dur);
-            if (isScrubbingRef.current) {
-              pendingSeekRef.current = clamped;
-              if (seekRef.current) {
-                seekRef.current.style.setProperty('--played', formatPlayedPct(clamped, dur));
+        <div className="seek-slider-wrap">
+          <SeekLoopMarkers loopRange={loopRange} duration={trackDuration} />
+          <Slider
+            ref={seekRef}
+            aria-label={t("播放位置")}
+            id="seekSlider"
+            min={0}
+            max={100}
+            step={0.1}
+            defaultValue={0}
+            disabled={loading || !hasScore}
+            onPointerDown={(e) => {
+              if (e.currentTarget.disabled) return;
+              if (e.pointerType === 'mouse' && e.button !== 0) return;
+              isScrubbingRef.current = true;
+              pendingSeekRef.current = null;
+            }}
+            onPointerUp={() => commitScrub()}
+            onPointerCancel={() => cancelScrub()}
+            onChange={(e) => {
+              const dur = safeDuration(useStudioStore.getState().getActiveTrackData().duration);
+              const clamped = clampToDuration(Number(e.target.value), dur);
+              if (isScrubbingRef.current) {
+                pendingSeekRef.current = clamped;
+                if (seekRef.current) {
+                  seekRef.current.style.setProperty('--played', formatPlayedPct(clamped, dur));
+                }
+                if (nowRef.current) {
+                  const previewText = fmtTime(clamped);
+                  if (nowRef.current.textContent !== previewText) nowRef.current.textContent = previewText;
+                }
+                return;
               }
-              if (nowRef.current) {
-                const previewText = fmtTime(clamped);
-                if (nowRef.current.textContent !== previewText) nowRef.current.textContent = previewText;
-              }
-              return;
-            }
-            seekTo(clamped);
-          }}
-        />
+              seekTo(clamped);
+            }}
+          />
+        </div>
         <span ref={endRef}>00:00</span>
       </div>
     </div>

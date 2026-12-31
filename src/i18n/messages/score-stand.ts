@@ -1321,6 +1321,14 @@ export default defineMessages({
     de: 'Note wählen, um den Abspielkopf zu setzen',
     fr: 'Touchez une note pour déplacer la lecture',
   },
+  '点击音符可定位播放，拖选小节可循环': {
+    en: 'Click a note to seek, or drag across bars to loop',
+    'zh-TW': '點擊音符可定位播放，拖選小節可循環',
+    ja: '音符をクリックして移動、小節をドラッグしてループ再生',
+    ko: '음표를 클릭해 이동하거나 마디를 드래그해 구간 반복하세요',
+    de: 'Note anklicken zum Springen oder über Takte ziehen für Schleife',
+    fr: 'Cliquez sur une note pour vous déplacer, ou glissez sur des mesures pour boucler',
+  },
   '点选当前小节以纠偏': {
     en: 'Tap current bar to sync',
     'zh-TW': '點選目前小節以校準',

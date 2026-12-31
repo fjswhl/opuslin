@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { albums } from './featured';
 import { isPlayer, readRecent, recordHref, recordRoute, seconds, type Bookmark } from './listeningHistory';
 import { editorHref, navigate, replaceUrl } from '../navigation';
+import type { BreathPauseSec, LoopBarEntry, LoopRange } from '../engine/loopRange';
 import type { ScorePreset } from '../engine/presets';
 import { cachedAudio, getCachedIndex } from '../engine/audioCache';
 import { getSharedPlaybackRate, subscribePlaybackRate } from './playbackRate';
@@ -85,14 +86,73 @@ interface Records {
   favoriteError: boolean;
   favorites: Favorite[];
   studio: boolean;
+  loopRange: LoopRange | null;
+  loopBars: LoopBarEntry[];
+  liveLoopRange: LoopRange | null;
+  liveLoopBars: LoopBarEntry[];
   setPlaybackRate: (rate: number) => void;
   toggleFavorite: (item: Favorite) => void;
   play: (index?: number) => void;
   pause: () => void;
   seek: (time: number) => void;
+  setLoopRange: (range: LoopRange | null) => void;
+  setLoopBars: (bars: LoopBarEntry[]) => void;
+  toggleLoop: () => void;
+  setLoopPause: (sec: BreathPauseSec) => void;
+  clearLoop: () => void;
   showStudio: (stop: () => void, inspect?: () => StudioPlaybackSnapshot | null) => void;
   leaveStudio: () => void;
 }
+let recordBreathPausing = false;
+const breathCancelListeners = new Set<() => void>();
+
+export function isRecordBreathPausing() {
+  return recordBreathPausing;
+}
+
+export function setRecordBreathPausing(active: boolean) {
+  recordBreathPausing = active;
+}
+
+export function onRecordBreathCancel(listener: () => void): () => void {
+  breathCancelListeners.add(listener);
+  return () => {
+    breathCancelListeners.delete(listener);
+  };
+}
+
+export function cancelRecordBreathPause() {
+  recordBreathPausing = false;
+  for (const listener of breathCancelListeners) {
+    try {
+      listener();
+    } catch { /* ignore */ }
+  }
+}
+
+export interface LiveLoopController {
+  setLoopRange: (range: LoopRange | null) => void;
+  toggleLoop: () => void;
+  setLoopPause: (sec: BreathPauseSec) => void;
+  clearLoop: () => void;
+}
+
+let liveLoopController: LiveLoopController | null = null;
+
+export function registerLiveLoopController(controller: LiveLoopController | null) {
+  liveLoopController = controller;
+}
+
+export function getLiveLoopController(): LiveLoopController | null {
+  return liveLoopController;
+}
+
+export function syncLiveLoopMirror(loopRange: LoopRange | null, loopBars: LoopBarEntry[]) {
+  const cur = useRecords.getState();
+  if (cur.liveLoopRange === loopRange && cur.liveLoopBars === loopBars) return;
+  useRecords.setState({ liveLoopRange: loopRange, liveLoopBars: loopBars });
+}
+
 let stopStudio: (() => void) | undefined;
 let inspectStudio: (() => StudioPlaybackSnapshot | null) | undefined;
 
@@ -127,6 +187,11 @@ export function pauseForStand(
 export function openRecording(index: number, time?: number, state?: unknown) {
   const a = albums[index];
   if (!a) return;
+  const prevIndex = useRecords.getState().index;
+  if (index !== prevIndex) {
+    cancelRecordBreathPause();
+    useRecords.setState({ loopRange: null, loopBars: [] });
+  }
   usePlaybackStore.getState().playPiece(a.score, { queue: buildFeaturedPicksQueue(), startAtPlaybackTime: time });
   if (!isPlayer(location.pathname)) navigate(editorHref(a.score), state !== undefined ? { state } : undefined);
 }
@@ -148,6 +213,10 @@ export function followRecordLink() {
     });
     if (route.time !== undefined) pb.seek(route.time);
   }
+  if (route.index !== useRecords.getState().index) {
+    cancelRecordBreathPause();
+    useRecords.setState({ loopRange: null, loopBars: [] });
+  }
   if (location.pathname + location.search !== recordHref(route.index)) replaceUrl(recordHref(route.index));
 }
 
@@ -164,6 +233,10 @@ export const useRecords = create<Records>((set, get) => ({
   studio: false,
   favorites: readFavorites(),
   favoriteError: false,
+  loopRange: null,
+  loopBars: [],
+  liveLoopRange: null,
+  liveLoopBars: [],
   setPlaybackRate: (rate) => {
     usePlaybackStore.getState().setPlaybackRate(rate);
   },
@@ -181,10 +254,70 @@ export const useRecords = create<Records>((set, get) => ({
   leaveStudio() { stopStudio?.(); stopStudio = undefined; inspectStudio = undefined; set({ studio: false }); },
   play(index = get().index) {
     const a = albums[index];
-    if (a) usePlaybackStore.getState().playPiece(a.score, { queue: buildFeaturedPicksQueue() });
+    if (!a) return;
+    cancelRecordBreathPause();
+    const switching = index !== get().index;
+    let startAtPlaybackTime: number | undefined;
+    if (switching) {
+      set({ loopRange: null, loopBars: [] });
+    } else {
+      const loop = get().loopRange;
+      if (loop?.enabled) {
+        const cur = currentTime();
+        if (cur < loop.startTime - 0.02 || cur >= loop.endTime - 0.02) {
+          startAtPlaybackTime = loop.startTime;
+        }
+      }
+    }
+    usePlaybackStore.getState().playPiece(a.score, {
+      queue: buildFeaturedPicksQueue(),
+      ...(startAtPlaybackTime !== undefined ? { startAtPlaybackTime } : {}),
+    });
   },
-  pause: () => usePlaybackStore.getState().pause(),
-  seek: (time) => usePlaybackStore.getState().seek(time),
+  pause: () => {
+    cancelRecordBreathPause();
+    usePlaybackStore.getState().pause();
+  },
+  seek: (time) => {
+    cancelRecordBreathPause();
+    usePlaybackStore.getState().seek(time);
+  },
+  setLoopRange: (range) => {
+    cancelRecordBreathPause();
+    const next = range ? { ...range } : null;
+    set({ loopRange: next });
+    if (next?.enabled && get().playing) {
+      const cur = currentTime();
+      if (cur < next.startTime - 0.05 || cur >= next.endTime - 0.05) {
+        get().seek(next.startTime);
+      }
+    }
+  },
+  setLoopBars: (bars) => {
+    set({ loopBars: bars });
+  },
+  toggleLoop: () => {
+    const cur = get().loopRange;
+    if (!cur) return;
+    cancelRecordBreathPause();
+    const next: LoopRange = { ...cur, enabled: !cur.enabled };
+    set({ loopRange: next });
+    if (next.enabled) {
+      const now = currentTime();
+      if (now < next.startTime - 0.05 || now >= next.endTime - 0.05) {
+        get().seek(next.startTime);
+      }
+    }
+  },
+  setLoopPause: (sec) => {
+    const cur = get().loopRange;
+    if (!cur) return;
+    set({ loopRange: { ...cur, breathPauseSec: sec } });
+  },
+  clearLoop: () => {
+    cancelRecordBreathPause();
+    set({ loopRange: null });
+  },
 }));
 
 usePlaybackStore.subscribe((pb, prev) => {
@@ -197,13 +330,16 @@ usePlaybackStore.subscribe((pb, prev) => {
   const nextFailed = hit ? pb.failed : false;
   const nextStudio = pb.backend === 'live';
   const recChanged = pb.recent !== prev.recent;
-  if (!recChanged && nextIndex === cur.index && nextPlaying === cur.playing && nextWaiting === cur.waiting && nextFailed === cur.failed && nextStudio === cur.studio) return;
+  const switchedIndex = nextIndex !== cur.index;
+  if (!recChanged && !switchedIndex && nextPlaying === cur.playing && nextWaiting === cur.waiting && nextFailed === cur.failed && nextStudio === cur.studio) return;
+  if (switchedIndex) cancelRecordBreathPause();
   useRecords.setState({
     index: nextIndex,
     playing: nextPlaying,
     waiting: nextWaiting,
     failed: nextFailed,
     studio: nextStudio,
+    ...(switchedIndex ? { loopRange: null, loopBars: [] } : {}),
     ...(recChanged ? { recent: pb.recent.flatMap((r) => { const i = getCachedIndex(r.scoreId); return i >= 0 && r.time > 0 && r.time < seconds(i) ? [{ index: i, time: r.time }] : []; }) } : {}),
   });
 });
