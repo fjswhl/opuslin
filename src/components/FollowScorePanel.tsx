@@ -4,18 +4,24 @@ import { Button } from './ui/button';
 import { LoadingStatus } from './ui/loading-status';
 import { useScoreTimeline, ScoreNoteTargets, type Recording } from './ScoreNoteSeek';
 import { HarmonyLabels, useHarmonyLayout, type Harmony } from './HarmonyAnalysis';
+import { ScoreAnnotationsLayer } from './music/ScoreAnnotationsLayer';
 import { t } from '../i18n';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { compactScore, singleSystemScore, watchScoreHeight, watchScoreWidth } from '../engine/sheetLayout';
 import { animateCursor, cursorPaths } from '../engine/scoreCursor';
 import { atTime, ensureRowDrawing, followTimeline, readFollowScore, type FollowScore } from '../engine/followScore';
 import { pianoPlayer } from '../engine/instances';
+import { useScoreAnnotationsStore, type ScoreAnnotation } from '../store/scoreAnnotations';
 import { useStudioStore } from '../store/useStudioStore';
 import { forgetResolvedSheet, peekResolvedSheet, rememberResolvedSheet } from './music/earlySheet';
+
+const EMPTY_ANNOTATIONS: readonly ScoreAnnotation[] = [];
 
 type HarmonyProps = { harmony?: Harmony; degrees?: boolean;
   recording?: Recording;
   playing?: boolean;
+  scoreKey?: string;
+  showAnnotations?: boolean;
   onTimeline?: (timeline:ReturnType<typeof followTimeline>)=>void;
 };
 type Bar = ReturnType<typeof followTimeline>[number]['bar'];
@@ -127,9 +133,28 @@ export const SystemImages = memo(function SystemImages({ row, page, pageBox, boo
   );
 });
 
-function ScoreWindow({ score, sources, fail, instantHandoff = false, harmony, degrees = false, onTimeline, recording, playing }: { score: FollowScore; sources: string[]; fail: () => void; instantHandoff?: boolean } & HarmonyProps) {
+function ScoreWindow({ score, sources, fail, instantHandoff = false, harmony, degrees = false, onTimeline, recording, playing, scoreKey, showAnnotations = false }: { score: FollowScore; sources: string[]; fail: () => void; instantHandoff?: boolean } & HarmonyProps) {
   const book = !!(recording || onTimeline);
   const labels = useHarmonyLayout(score, harmony);
+  const annotationItems = useScoreAnnotationsStore((s) =>
+    showAnnotations && scoreKey ? (s.docs[scoreKey]?.items ?? EMPTY_ANNOTATIONS) : EMPTY_ANNOTATIONS,
+  );
+  const annotationLoaded = useScoreAnnotationsStore((s) => (scoreKey ? Boolean(s.loaded[scoreKey]) : true));
+  const loadScoreAnnotations = useScoreAnnotationsStore((s) => s.loadScore);
+  useEffect(() => {
+    if (showAnnotations && scoreKey && !annotationLoaded) {
+      void loadScoreAnnotations(scoreKey);
+    }
+  }, [showAnnotations, scoreKey, annotationLoaded, loadScoreAnnotations]);
+  const measuresByRow = useMemo(() => {
+    const map = new Map<number, FollowScore['measures']>();
+    for (const m of score.measures) {
+      const list = map.get(m.row);
+      if (list) list.push(m);
+      else map.set(m.row, [m]);
+    }
+    return map;
+  }, [score.measures]);
   const isPlaying = useStudioStore(s => playing ?? s.isPlaying);
   const track = useStudioStore(s => recording ? 'final_restored' : s.activeTrack);
   const playback = useScoreTimeline(score, recording);
@@ -523,6 +548,14 @@ function ScoreWindow({ score, sources, fail, instantHandoff = false, harmony, de
                 <text x={bar.left + 0.4} y={row.top - harmonyBand - 1.4}>{text}</text>
               </g>)}
             </g>}
+            {showAnnotations && annotationItems.length > 0 && (
+              <ScoreAnnotationsLayer
+                row={row}
+                measures={measuresByRow.get(rowIndex) ?? []}
+                items={annotationItems}
+                interactive={false}
+              />
+            )}
             <ScoreNoteTargets score={score} rowIndex={rowIndex} playback={playback} index={barIndex}/>
           </svg>
           {here && activeHighlightImage && (

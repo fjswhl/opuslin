@@ -5,7 +5,7 @@ import { SharePopover } from './SharePopover';
 import { SoundPopover } from './SoundPopover';
 import { StandLink } from './StandLink';
 import { useScoreArtwork } from '../repertoire/albumLookup';
-import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { AlertCircle, ChevronDown, Download, Feather } from 'lucide-react';
 import { pianoPlayer } from '../../engine/instances';
 import { changedKey } from '../../engine/modes';
@@ -14,7 +14,9 @@ import { t } from '../../i18n';
 import { publicEditorUrl } from '../../navigation';
 import { usePlaybackStore } from '../../store/playbackStore';
 import { albums } from '../../store/recordPlayer';
-import { shareKey } from '../../store/scoreKeys';
+import { useScoreAnnotationsStore } from '../../store/scoreAnnotations';
+import { scoreIdentity, shareKey } from '../../store/scoreKeys';
+import { useScoreStore } from '../../store/useScoreStore';
 import { fmtTime, useStudioStore, type TrackKey } from '../../store/useStudioStore';
 import { Alert, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -63,6 +65,25 @@ export function MusicDesk({
 }) {
   const [panel, showPanel] = useState<Panel>(transpose?.startOpen ? 'key' : null);
   const { showHarmony, degrees, toggleHarmony, toggleDegrees } = useHarmonyPreferences();
+  const annotationsVisible = useScoreAnnotationsStore((s) => s.visible);
+  const toggleAnnotationsVisible = useScoreAnnotationsStore((s) => s.toggleVisible);
+  const originalFile = useScoreStore((s) => s.originalFile);
+  const studioPieceId = useStudioStore((s) => s.pieceId);
+  const [fileScoreKey, setFileScoreKey] = useState('');
+  useEffect(() => {
+    if (studioPieceId || !originalFile) {
+      setFileScoreKey('');
+      return;
+    }
+    let canceled = false;
+    void scoreIdentity(originalFile).then((id) => {
+      if (!canceled) setFileScoreKey(id);
+    }).catch(() => {});
+    return () => {
+      canceled = true;
+    };
+  }, [studioPieceId, originalFile]);
+  const annotationScoreKey = studioPieceId ? 'catalog:' + studioPieceId : fileScoreKey;
   const studioHarmony = useHarmony(showHarmony && !recording);
   const recHarmony = useRecordingHarmony(showHarmony && Boolean(recording), recording);
   const harmony = recording ? recHarmony : studioHarmony;
@@ -209,12 +230,19 @@ export function MusicDesk({
           onToggleDegrees: toggleDegrees,
           data: harmony,
         }}
+        annotations={
+          annotationScoreKey
+            ? { enabled: annotationsVisible, onToggle: toggleAnnotationsVisible }
+            : undefined
+        }
         scorePanel={
           <FollowScorePanel
             recording={recording}
             playing={playing}
             harmony={showHarmony ? harmony : undefined}
             degrees={degrees}
+            scoreKey={annotationScoreKey || undefined}
+            showAnnotations={annotationsVisible}
             onTimeline={receive}
           />
         }

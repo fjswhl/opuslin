@@ -12,6 +12,7 @@ import { display, t } from '../../i18n';
 import type { StandMode } from '../../navigation';
 import { buildFeaturedPicksQueue, getPlaybackTime, usePlaybackStore } from '../../store/playbackStore';
 import { albums, recordAudio, useRecords } from '../../store/recordPlayer';
+import { scoreIdentity } from '../../store/scoreKeys';
 import { loadPresetSource, useScoreStore } from '../../store/useScoreStore';
 import { useStudioStore } from '../../store/useStudioStore';
 import { fetchEarlySheet } from './earlySheet';
@@ -491,6 +492,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, compact: 
       },
     });
     return {
+      scoreKey: 'catalog:' + album.score,
       midi: syncData.midi,
       notes: syncData.notes,
       duration: syncData.duration,
@@ -525,8 +527,15 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, compact: 
       lyComposer ||
       undefined;
     const performanceNotes = studio.activeTrack === 'score' ? ([] as SimpleNote[]) : track.notes;
+    const sourceFile = scoreState.originalFile ?? studio.performanceSource;
+    const scoreKey = studio.pieceId
+      ? 'catalog:' + studio.pieceId
+      : sourceFile
+        ? await scoreIdentity(sourceFile).catch(() => '')
+        : '';
     const playback = createTrackPlaybackController(track.duration);
     return {
+      scoreKey,
       title: display(studio.performanceTitle),
       credit: album ? album.artist + ' · ' + album.opus : t('演奏室'),
       composer,
@@ -553,6 +562,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, compact: 
   const composer = preset.composer || importedScore?.composer || album?.artist || lyComposer || undefined;
   const playback = createScorePlaybackController(piece.scoreMidi, piece.ornaments);
   return {
+    scoreKey: 'catalog:' + id,
     title: album ? t(album.title) : label(preset, 'displayName') || preset.title || label(preset, 'name'),
     credit: album ? album.artist + ' · ' + album.opus : composerName(preset.composer),
     composer,
@@ -608,6 +618,7 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
     } catch { /* Private browsing may disable preferences. */ }
   }
   return {
+    scoreKey: source.scoreKey as string | undefined,
     score, rows, pages, anchor, times, timeline, playback: source.playback,
     title: source.title, credit: source.credit, play: source.play,
     midi: source.midi,
@@ -619,6 +630,7 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
   };
 }
 export type Book = {
+  scoreKey?: string;
   score: FollowScore;
   rows: Array<{ row: FollowScore['rows'][number]; index: number; measures: Measure[]; ratio: number }>;
   pages: string[];

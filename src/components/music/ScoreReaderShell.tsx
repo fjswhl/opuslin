@@ -20,6 +20,11 @@ export interface ScoreReaderHarmonyProps {
   data: Harmony;
 }
 
+export interface ScoreReaderAnnotationsProps {
+  enabled: boolean;
+  onToggle: () => void;
+}
+
 export interface ScoreReaderShellProps {
   headerLeading: ReactNode;
   bars: { start: number }[];
@@ -32,6 +37,7 @@ export interface ScoreReaderShellProps {
   bookTitle: ReactNode;
   bookKey?: ReactNode;
   harmony?: ScoreReaderHarmonyProps;
+  annotations?: ScoreReaderAnnotationsProps;
   scorePanel?: ReactNode;
   scoreFallback?: ReactNode;
   waterfallFallback?: ReactNode;
@@ -52,6 +58,7 @@ export function ScoreReaderShell({
   bookTitle,
   bookKey,
   harmony,
+  annotations,
   scorePanel,
   scoreFallback,
   waterfallFallback,
@@ -142,6 +149,19 @@ export function ScoreReaderShell({
                 </Button>
               )}
             </div>
+          )}
+          {annotations && stageView === 'score' && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="desk-harmony-pill"
+              aria-pressed={annotations.enabled}
+              title={annotations.enabled ? t('隐藏标注') : t('显示标注')}
+              onClick={annotations.onToggle}
+            >
+              {t('标注')}
+            </Button>
           )}
           <Button
             className="desk-expand"

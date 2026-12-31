@@ -8,6 +8,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Eye,
+  EyeOff,
   Headphones,
   LoaderCircle,
   Maximize,
@@ -16,6 +18,7 @@ import {
   Minimize,
   Music,
   Pause,
+  Pencil,
   Play,
   Plus,
   SlidersHorizontal,
@@ -52,6 +55,8 @@ import { Label } from '../ui/label';
 import { Slider } from '../ui/slider';
 import { PlaybackSpeedControl } from '../PlaybackSpeedControl';
 import { SystemImages } from '../FollowScorePanel';
+import { ScoreAnnotationsLayer } from './ScoreAnnotationsLayer';
+import { StandAnnotationToolbar } from './StandAnnotationToolbar';
 import {
   clampMeasureNumber,
   fitBook,
@@ -66,6 +71,20 @@ import {
   type StandPlaybackSnapshot,
   type StandRequest,
 } from './standBook';
+import {
+  createAnnotationHistory,
+  createAnnotationId,
+  pushAnnotationHistory,
+  redoAnnotationHistory,
+  undoAnnotationHistory,
+  useScoreAnnotationsStore,
+  type AnnotationHistory,
+  type AnnotationTool,
+  type FingeringDigit,
+  type HighlightColor,
+  type ScoreAnnotation,
+  type ScoreAnnotationDocument,
+} from '../../store/scoreAnnotations';
 import { useSpaceShortcut } from '../../lib/spaceShortcut';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import './stand.css';
@@ -75,6 +94,7 @@ const StandFollowSettings = lazy(() => import('./StandFollowSettings'));
 type Props = {
   request: StandRequest;
   direct: boolean;
+  publishableKey?: string | null;
   close: () => void;
   listenFrom?: (id: string, time: number) => void;
 };
@@ -298,11 +318,24 @@ type ReaderProps = Props & {
   zoom: (large: boolean) => void;
 };
 
-function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps) {
+function Reader({ request, book, direct, publishableKey, close, fail, large, zoom }: ReaderProps) {
   const { title, credit, rows, score, pausedBar } = book;
+  const scoreKey = book.scoreKey ?? (request.id ? 'catalog:' + request.id : '');
   const [half, split] = useState(() => initialFlag('opuslin.stand.half', true));
   const [picking, pick] = useState(false);
   const [reanchoring, setReanchoring] = useState(false);
+  const [annotating, setAnnotating] = useState(false);
+  const [annotationTool, setAnnotationTool] = useState<AnnotationTool>('fingering');
+  const [activeDigit, setActiveDigit] = useState<FingeringDigit>('1');
+  const [activeColor, setActiveColor] = useState<HighlightColor>('amber');
+  const [selectedAnnId, setSelectedAnnId] = useState<string | null>(null);
+  const [annHistory, setAnnHistory] = useState<AnnotationHistory>(() => createAnnotationHistory());
+  const annotationsVisible = useScoreAnnotationsStore((s) => s.visible);
+  const toggleAnnotationsVisible = useScoreAnnotationsStore((s) => s.toggleVisible);
+  const storedAnnDoc = useScoreAnnotationsStore((s) => (scoreKey ? s.docs[scoreKey] : undefined));
+  const loadScoreAnnotations = useScoreAnnotationsStore((s) => s.loadScore);
+  const saveScoreAnnotations = useScoreAnnotationsStore((s) => s.saveScore);
+  const replaceScoreAnnotations = useScoreAnnotationsStore((s) => s.replaceScore);
   const [marker, mark] = useState({ bar: book.anchor, preview: false });
   const { expanded, toggle, trigger } = useReaderFullscreen();
   const rack = useRef<HTMLElement>(null);
@@ -821,12 +854,275 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
     void book.playback.play(time.start);
   }
 
-  useSpaceShortcut(() => turn(1), { enabled: !followSettingsOpen && !navOpen });
+  useEffect(() => {
+    let canceled = false;
+    setSelectedAnnId(null);
+    if (!scoreKey) {
+      setAnnHistory(createAnnotationHistory());
+      return;
+    }
+    void loadScoreAnnotations(scoreKey).then((doc) => {
+      if (!canceled) {
+        setAnnHistory(createAnnotationHistory(doc.items));
+      }
+    });
+    return () => {
+      canceled = true;
+    };
+  }, [scoreKey, loadScoreAnnotations]);
+
+  const annotations = annHistory.present;
+  const selectedAnnotation = useMemo(
+    () => (selectedAnnId ? annotations.find((item) => item.id === selectedAnnId) ?? null : null),
+    [annotations, selectedAnnId],
+  );
+  const currentAnnDoc = useMemo<ScoreAnnotationDocument>(
+    () => ({
+      version: 1,
+      scoreKey,
+      updatedAt: storedAnnDoc?.updatedAt ?? annotations.reduce((max, item) => Math.max(max, item.updatedAt), 0),
+      items: annotations,
+    }),
+    [scoreKey, storedAnnDoc?.updatedAt, annotations],
+  );
+
+  const commitAnnotations = useCallback(
+    (nextItems: ScoreAnnotation[]) => {
+      setAnnHistory((prev) => pushAnnotationHistory(prev, nextItems));
+      void saveScoreAnnotations(scoreKey, nextItems, Date.now());
+    },
+    [scoreKey, saveScoreAnnotations],
+  );
+
+  const handlePlaceFingering = useCallback(
+    (measure: number, x: number, y: number) => {
+      const created: ScoreAnnotation = {
+        id: createAnnotationId(),
+        kind: 'fingering',
+        measure,
+        digit: activeDigit,
+        x,
+        y,
+        updatedAt: Date.now(),
+      };
+      commitAnnotations([...annotations, created]);
+      setSelectedAnnId(created.id);
+    },
+    [activeDigit, annotations, commitAnnotations],
+  );
+
+  const handleToggleHighlight = useCallback(
+    (measure: number) => {
+      const existing = annotations.find((item) => item.kind === 'highlight' && item.measure === measure);
+      if (existing && existing.kind === 'highlight') {
+        if (existing.color === activeColor) {
+          commitAnnotations(annotations.filter((item) => item.id !== existing.id));
+          setSelectedAnnId((prev) => (prev === existing.id ? null : prev));
+        } else {
+          const updated: ScoreAnnotation = { ...existing, color: activeColor, updatedAt: Date.now() };
+          commitAnnotations(annotations.map((item) => (item.id === existing.id ? updated : item)));
+          setSelectedAnnId(existing.id);
+        }
+        return;
+      }
+      const created: ScoreAnnotation = {
+        id: createAnnotationId(),
+        kind: 'highlight',
+        measure,
+        color: activeColor,
+        updatedAt: Date.now(),
+      };
+      commitAnnotations([...annotations, created]);
+      setSelectedAnnId(created.id);
+    },
+    [activeColor, annotations, commitAnnotations],
+  );
+
+  const handlePlaceNote = useCallback(
+    (measure: number, x: number, y: number) => {
+      const created: ScoreAnnotation = {
+        id: createAnnotationId(),
+        kind: 'note',
+        measure,
+        text: t('注释'),
+        x,
+        y,
+        updatedAt: Date.now(),
+      };
+      commitAnnotations([...annotations, created]);
+      setSelectedAnnId(created.id);
+    },
+    [annotations, commitAnnotations],
+  );
+
+  const handleMoveAnnotation = useCallback(
+    (id: string, measure: number, x: number, y: number) => {
+      const next = annotations.map((item) =>
+        item.id === id && (item.kind === 'fingering' || item.kind === 'note')
+          ? { ...item, measure, x, y, updatedAt: Date.now() }
+          : item,
+      );
+      commitAnnotations(next);
+    },
+    [annotations, commitAnnotations],
+  );
+
+  const handleUpdateSelectedDigit = useCallback(
+    (digit: FingeringDigit) => {
+      if (!selectedAnnId) return;
+      commitAnnotations(
+        annotations.map((item) =>
+          item.id === selectedAnnId && item.kind === 'fingering'
+            ? { ...item, digit, updatedAt: Date.now() }
+            : item,
+        ),
+      );
+    },
+    [selectedAnnId, annotations, commitAnnotations],
+  );
+
+  const handleUpdateSelectedColor = useCallback(
+    (color: HighlightColor) => {
+      if (!selectedAnnId) return;
+      commitAnnotations(
+        annotations.map((item) =>
+          item.id === selectedAnnId && item.kind === 'highlight'
+            ? { ...item, color, updatedAt: Date.now() }
+            : item,
+        ),
+      );
+    },
+    [selectedAnnId, annotations, commitAnnotations],
+  );
+
+  const handleUpdateSelectedNote = useCallback(
+    (text: string) => {
+      if (!selectedAnnId) return;
+      commitAnnotations(
+        annotations.map((item) =>
+          item.id === selectedAnnId && item.kind === 'note'
+            ? { ...item, text, updatedAt: Date.now() }
+            : item,
+        ),
+      );
+    },
+    [selectedAnnId, annotations, commitAnnotations],
+  );
+
+  const handleDeleteSelected = useCallback(() => {
+    if (!selectedAnnId) return;
+    commitAnnotations(annotations.filter((item) => item.id !== selectedAnnId));
+    setSelectedAnnId(null);
+  }, [selectedAnnId, annotations, commitAnnotations]);
+
+  const handleUndo = useCallback(() => {
+    const next = undoAnnotationHistory(annHistory);
+    if (next === annHistory) return;
+    setAnnHistory(next);
+    setSelectedAnnId(null);
+    void saveScoreAnnotations(scoreKey, next.present, Date.now());
+  }, [annHistory, scoreKey, saveScoreAnnotations]);
+
+  const handleRedo = useCallback(() => {
+    const next = redoAnnotationHistory(annHistory);
+    if (next === annHistory) return;
+    setAnnHistory(next);
+    setSelectedAnnId(null);
+    void saveScoreAnnotations(scoreKey, next.present, Date.now());
+  }, [annHistory, scoreKey, saveScoreAnnotations]);
+
+  const handleClearBar = useCallback(
+    (measure: number) => {
+      const next = annotations.filter((item) => item.measure !== measure);
+      if (next.length !== annotations.length) {
+        commitAnnotations(next);
+      }
+      setSelectedAnnId(null);
+    },
+    [annotations, commitAnnotations],
+  );
+
+  const handleClearAll = useCallback(() => {
+    if (!annotations.length) return;
+    commitAnnotations([]);
+    setSelectedAnnId(null);
+  }, [annotations, commitAnnotations]);
+
+  const handleMergedCloud = useCallback(
+    (merged: ScoreAnnotationDocument) => {
+      setAnnHistory((prev) => pushAnnotationHistory(prev, merged.items));
+      setSelectedAnnId(null);
+      void replaceScoreAnnotations(merged);
+    },
+    [replaceScoreAnnotations],
+  );
+
+  const enterAnnotating = useCallback(() => {
+    pick(false);
+    setReanchoring(false);
+    setFollowSettingsOpen(false);
+    setNavOpen(false);
+    if (expanded) toggle();
+    setAnnotating(true);
+  }, [expanded, toggle]);
+
+  const gesture = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    t: number;
+    pointerType: string;
+    multiTouch: boolean;
+  } | null>(null);
+  const activePointers = useRef(new Set<number>());
+
+  const exitAnnotating = useCallback(() => {
+    setAnnotating(false);
+    setSelectedAnnId(null);
+    gesture.current = null;
+    activePointers.current.clear();
+  }, []);
+
+  useEffect(() => {
+    gesture.current = null;
+    activePointers.current.clear();
+  }, [annotating]);
+
+  useSpaceShortcut(() => turn(1), { enabled: !followSettingsOpen && !annotating && !navOpen });
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
       if (followSettingsOpen) return;
+      if (annotating) {
+        const target = e.target as HTMLElement | null;
+        const typing = Boolean(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable));
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          if (selectedAnnId) setSelectedAnnId(null);
+          else exitAnnotating();
+          return;
+        }
+        if (!typing && (e.metaKey || e.ctrlKey) && !e.altKey) {
+          const lower = e.key.toLowerCase();
+          if (lower === 'z' && !e.shiftKey) {
+            e.preventDefault();
+            handleUndo();
+            return;
+          }
+          if ((lower === 'z' && e.shiftKey) || lower === 'y') {
+            e.preventDefault();
+            handleRedo();
+            return;
+          }
+        }
+        if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace') && selectedAnnId) {
+          e.preventDefault();
+          handleDeleteSelected();
+          return;
+        }
+        return;
+      }
       if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
         if (navOpen || picking || reanchoring) return;
         e.preventDefault();
@@ -875,15 +1171,6 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
     return () => window.removeEventListener('keydown', key, true);
   });
 
-  const gesture = useRef<{
-    id: number;
-    x: number;
-    y: number;
-    t: number;
-    pointerType: string;
-    multiTouch: boolean;
-  } | null>(null);
-  const activePointers = useRef(new Set<number>());
   const nextLabel = atEnd ? t('最后一页') : !half ? t('下一页') :
     spread ? preview ? t('再翻右页') : t('先翻左页') : preview ? t('再翻下半页') : t('先翻上半页');
 
@@ -893,6 +1180,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
   const progressHasError = followPhase === 'error' || Boolean(playbackState.error);
 
   const followHint = (() => {
+    if (annotating) return t('标注模式：点击谱面添加或编辑');
     if (reanchoring) return tf('点选当前小节以纠偏');
     if (picking) return t('点选想听的小节');
     if (playbackState.error) return playbackState.error;
@@ -1009,6 +1297,21 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
               role="img" aria-label={t('第 {0} 行钢琴谱',line.index+1)}>
               <SystemImages row={row} page={book.pages[row.page]} pageBox={score.pages[row.page].box}
                 book fail={fail}/>
+              {(annotationsVisible || annotating) && (
+                <ScoreAnnotationsLayer
+                  row={row}
+                  measures={measures}
+                  items={annotations}
+                  interactive={annotating}
+                  tool={annotationTool}
+                  selectedId={selectedAnnId}
+                  onSelect={setSelectedAnnId}
+                  onPlaceFingering={handlePlaceFingering}
+                  onToggleHighlight={handleToggleHighlight}
+                  onPlaceNote={handlePlaceNote}
+                  onMoveAnnotation={handleMoveAnnotation}
+                />
+              )}
             </svg>
             {!barPickingActive && !followOn && !playbackState.playing && currentPausedBar?.row === line.index && <span className="stand-cue" role="img"
               data-bar={currentPausedBar.number} aria-label={t('暂停在第 {0} 小节', currentPausedBar.number)}
@@ -1060,7 +1363,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
     return { minBar: min, maxBar: max };
   }, [score.measures]);
 
-  return <div className="stand-page" data-quiet={expanded} data-picking={barPickingActive} data-following={followPhase}>
+  return <div className="stand-page" data-quiet={expanded} data-picking={barPickingActive} data-annotating={annotating || undefined} data-following={followPhase}>
     <header>
       <Button variant="ghost" size="icon" onClick={close} aria-label={t('退出谱架')} title={t('退出谱架')}>
         <ArrowLeft aria-hidden/>
@@ -1077,19 +1380,37 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
           <Button variant="toggle" aria-pressed={half} title={spread ? tf('交替单页预翻（先翻左页，再翻右页）') : undefined}
             onClick={() => split(true)}>{spread ? tf('单页') : t('半页')}</Button>
         </div>
+        <Button size="icon" variant="ghost" className="stand-ann-vis"
+          aria-label={annotationsVisible ? t('隐藏标注') : t('显示标注')}
+          aria-pressed={annotationsVisible}
+          title={annotationsVisible ? t('隐藏标注') : t('显示标注')}
+          onClick={toggleAnnotationsVisible}>
+          {annotationsVisible ? <Eye aria-hidden/> : <EyeOff aria-hidden/>}
+        </Button>
+        <Button size="icon" variant="ghost" className="stand-ann-edit"
+          aria-label={annotating ? t('退出标注模式') : t('标注谱面')}
+          aria-pressed={annotating}
+          title={annotating ? t('退出标注模式') : t('标注谱面')}
+          onClick={() => (annotating ? exitAnnotating() : enterAnnotating())}>
+          <Pencil aria-hidden/>
+        </Button>
         <Button size="icon" variant="ghost" aria-label={t('放大谱面')} aria-pressed={large}
           title={large ? t('恢复标准谱面') : t('放大谱面')} onClick={() => zoom(!large)}>
           {large ? <ZoomOut aria-hidden/> : <ZoomIn aria-hidden/>}
         </Button>
         <Button ref={trigger} size="icon" variant="ghost" className="stand-expand"
           aria-label={expanded ? t('退出全屏') : t('全屏看谱')} title={expanded ? t('退出全屏') : t('全屏看谱')}
-          onClick={() => { pick(false); setReanchoring(false); setFollowSettingsOpen(false); setNavOpen(false); toggle(); }}>
+          onClick={() => { pick(false); setReanchoring(false); setFollowSettingsOpen(false); setNavOpen(false); exitAnnotating(); toggle(); }}>
           {expanded ? <Minimize aria-hidden/> : <Maximize aria-hidden/>}
         </Button>
       </div>
     </header>
     <main id="stand-main" tabIndex={-1} ref={rack} className="stand-rack score-book" data-spread={spread} data-paired={spread && !half}
       onPointerDown={e => {
+        if (annotating) {
+          gesture.current = null;
+          return;
+        }
         if (e.isPrimary) activePointers.current.clear();
         activePointers.current.add(e.pointerId);
         if (activePointers.current.size > 1) {
@@ -1101,6 +1422,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
           : null;
       }}
       onPointerMove={e => {
+        if (annotating) return;
         const g = gesture.current;
         if (!g || g.id !== e.pointerId || g.multiTouch) return;
         if (g.pointerType !== 'touch' && g.pointerType !== 'pen') return;
@@ -1120,6 +1442,10 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       }}
       onPointerUp={e => {
         activePointers.current.delete(e.pointerId);
+        if (annotating) {
+          gesture.current = null;
+          return;
+        }
         if (navOpen) {
           gesture.current = null;
           setNavOpen(false);
@@ -1163,6 +1489,34 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
         </div>
       )}
     </main>
+
+    {annotating && !expanded && (
+      <StandAnnotationToolbar
+        tool={annotationTool}
+        onToolChange={setAnnotationTool}
+        activeDigit={activeDigit}
+        onDigitChange={setActiveDigit}
+        activeColor={activeColor}
+        onColorChange={setActiveColor}
+        selected={selectedAnnotation}
+        onUpdateSelectedDigit={handleUpdateSelectedDigit}
+        onUpdateSelectedColor={handleUpdateSelectedColor}
+        onUpdateSelectedNote={handleUpdateSelectedNote}
+        onDeleteSelected={handleDeleteSelected}
+        canUndo={annHistory.past.length > 0}
+        canRedo={annHistory.future.length > 0}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        hasAny={annotations.length > 0}
+        onClearBar={handleClearBar}
+        onClearAll={handleClearAll}
+        onDone={exitAnnotating}
+        publishableKey={publishableKey}
+        scoreKey={scoreKey}
+        document={currentAnnDoc}
+        onMergedCloud={handleMergedCloud}
+      />
+    )}
 
     {navOpen && !expanded && (
       <StandNavigationSheet
@@ -1281,6 +1635,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
             setFollowSettingsOpen(false);
             pick(false);
             setReanchoring(false);
+            exitAnnotating();
             setNavFocusMeasure(false);
             setNavOpen(v => !v);
           }}
@@ -1360,6 +1715,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
             } else {
               setNavOpen(false);
               setFollowSettingsOpen(false);
+              exitAnnotating();
               pick(!picking);
             }
           }}>
