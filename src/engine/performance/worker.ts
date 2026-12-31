@@ -59,6 +59,8 @@ function getGraphs(model: LocalModel, backend: 'WASM', progress: Progress): Prom
 
 function unpackRubatoWg(progress: Progress): Promise<Uint8Array> {
   const pack = graphs.rubato_wg;
+  // Signal immediately that asset loading has begun so cold downloads use the download stall watchdog.
+  progress(0, pack.size, true);
   return unpackAsset({ path: '/performance-packs/rubato_wg', pack }, (done) =>
     progress(done, pack.size, true),
   ).catch((error) => {
@@ -182,16 +184,10 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
     try {
       if (data.backend === 'WebGPU') {
         await getRubatoWebGpu(() => {});
+      } else if (hasLegacyV11Onnx()) {
+        await getGraphs(data.prewarmModel, data.backend, () => {});
       } else if (isV12Manifest()) {
-        try {
-          await getRubatoCpuV12(() => {});
-        } catch (err) {
-          if (hasLegacyV11Onnx()) {
-            await getGraphs(data.prewarmModel, data.backend, () => {});
-          } else {
-            throw err;
-          }
-        }
+        await getRubatoCpuV12(() => {});
       } else {
         await getGraphs(data.prewarmModel, data.backend, () => {});
       }
@@ -268,22 +264,16 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
       return;
     }
 
-    if (isV12Manifest()) {
-      let cpuEngine: RubatoCpuEngineV12 | null = null;
+    // On non-WebGPU / WASM fallback, prefer 128-bit SIMD ONNX Runtime (v11) when available:
+    // pure-JS RubatoCpuEngineV12 runs ~15-30x slower on multi-hundred-note pieces and can trip
+    // the 45s UI stall timeout on cold CPU devices. Keep RubatoCpuEngineV12 as fallback when
+    // ONNX graphs are absent or unavailable.
+    if (hasLegacyV11Onnx()) {
       try {
-        cpuEngine = await getRubatoCpuV12(progress);
-      } catch (err) {
-        if (!hasLegacyV11Onnx()) throw err;
-        console.warn('ORV12 bundle unavailable on WASM; falling back to v11 ONNX:', err);
-      }
-      if (cpuEngine) {
-        if (isCancelled()) {
-          send({ id, status: 'cancelled' });
-          return;
-        }
-        const output = await predictOrv12(
+        const run = await getGraphs(data.model, data.backend, progress);
+        const output = await predict(
           data,
-          cpuEngine,
+          run,
           progress,
           data.stream
             ? (partial, doneWindows, totalWindows, readyNotes) => {
@@ -298,7 +288,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
                   });
               }
             : undefined,
-          isCancelled,
+          data.helperPorts,
         );
         if (isCancelled()) {
           send({ id, status: 'cancelled' });
@@ -306,7 +296,49 @@ self.onmessage = async ({ data }: MessageEvent<WorkerMessage>) => {
         }
         send({ id, status: 'result', output });
         return;
+      } catch (err) {
+        if (
+          isCancelled() ||
+          (err instanceof DOMException && err.name === 'AbortError') ||
+          !isV12Manifest()
+        ) {
+          throw err;
+        }
+        console.warn('ONNX WASM unavailable; falling back to pure-TS ORV12 CPU engine:', err);
       }
+    }
+
+    if (isV12Manifest()) {
+      const cpuEngine = await getRubatoCpuV12(progress);
+      if (isCancelled()) {
+        send({ id, status: 'cancelled' });
+        return;
+      }
+      const output = await predictOrv12(
+        data,
+        cpuEngine,
+        progress,
+        data.stream
+          ? (partial, doneWindows, totalWindows, readyNotes) => {
+              if (!isCancelled())
+                send({
+                  id,
+                  status: 'partial',
+                  output: partial,
+                  doneWindows,
+                  totalWindows,
+                  readyNotes,
+                });
+            }
+          : undefined,
+        isCancelled,
+      );
+      if (isCancelled()) {
+        send({ id, status: 'cancelled' });
+        return;
+      }
+      send({ id, status: 'result', output });
+      return;
     }
 
     const run = await getGraphs(data.model, data.backend, progress);

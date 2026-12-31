@@ -638,6 +638,7 @@ export class StudioGrandPianoPlayer {
   private calibratedLatencySec: number | null = null;
   private calibTimers: TimerHandle[] = [];
   private idleSuspendTimer: TimerHandle | null = null;
+  private activeLoadHolds = 0;
   private clockListeners = new Set<() => void>();
   private playbackListeners = new Set<(snapshot: PianoPlaybackSnapshot) => void>();
   private boundCtx: AudioContext | null = null;
@@ -852,8 +853,32 @@ export class StudioGrandPianoPlayer {
     }
     const ctx = this.ctx;
     this.attachContextListener(ctx);
-    if (!this.isPlaying && !this.startingPlayback) this.scheduleIdleSuspend(25000);
+    if (!this.isPlaying && !this.startingPlayback && this.activeLoadHolds === 0)
+      this.scheduleIdleSuspend(25000);
     return ctx;
+  }
+
+  /**
+   * Prevents idle AudioContext suspension while cold-cache assets or expressive
+   * performances are actively preparing so user-gesture audio unlock stays alive.
+   */
+  holdAudioContextAwake(): () => void {
+    this.activeLoadHolds++;
+    this.clearIdleSuspend();
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.activeLoadHolds = Math.max(0, this.activeLoadHolds - 1);
+      if (
+        this.activeLoadHolds === 0 &&
+        !this.isPlaying &&
+        !this.startingPlayback &&
+        this.ctx?.state === 'running'
+      ) {
+        this.scheduleIdleSuspend(25000);
+      }
+    };
   }
 
   getDuration(): number {
@@ -1028,13 +1053,14 @@ export class StudioGrandPianoPlayer {
 
   private scheduleIdleSuspend(delayMs = 25000) {
     this.clearIdleSuspend();
-    if (this.isPlaying || this.startingPlayback) return;
+    if (this.isPlaying || this.startingPlayback || this.activeLoadHolds > 0) return;
     this.idleSuspendTimer = unrefTimer(
       globalThis.setTimeout(() => {
         this.idleSuspendTimer = null;
         if (
           !this.isPlaying &&
           !this.startingPlayback &&
+          this.activeLoadHolds === 0 &&
           this.activeVoices.length === 0 &&
           this.ctx?.state === 'running'
         ) {
@@ -1835,6 +1861,7 @@ export class StudioGrandPianoPlayer {
     this.interruptedWhilePlaying = false;
     this.resumeOnEndAfterInterruption = undefined;
     this.releaseAll();
+    const releaseAudioHold = this.holdAudioContextAwake();
 
     try {
       if (spec.engine === 'preview') {
@@ -1931,6 +1958,8 @@ export class StudioGrandPianoPlayer {
         this.ready = prevReady;
       }
       throw err;
+    } finally {
+      releaseAudioHold();
     }
   }
 
@@ -1943,25 +1972,30 @@ export class StudioGrandPianoPlayer {
     this.resumeOnEndAfterInterruption = undefined;
     this.releaseAll();
     this.ready = false;
-    const shortName = file.name.replace(/\.(sf2|sf3|dls)$/i, '').slice(0, 24);
-    onStatus?.(true, message('读取本地音色 {0}...', shortName));
-    const workerPromise = this.ensureSynthWorker();
-    void workerPromise.catch(() => {});
-    const [worker, ab] = await Promise.all([workerPromise, file.arrayBuffer()]);
-    const customId = `custom_${file.name}`;
-    if (gen === this.loadGeneration) {
-      await this.activateSf2Buffer(
-        customId,
-        ab,
-        shortName,
-        { kind: 'custom', file },
-        onStatus,
-        true,
-        gen,
-        worker,
-      );
+    const releaseAudioHold = this.holdAudioContextAwake();
+    try {
+      const shortName = file.name.replace(/\.(sf2|sf3|dls)$/i, '').slice(0, 24);
+      onStatus?.(true, message('读取本地音色 {0}...', shortName));
+      const workerPromise = this.ensureSynthWorker();
+      void workerPromise.catch(() => {});
+      const [worker, ab] = await Promise.all([workerPromise, file.arrayBuffer()]);
+      const customId = `custom_${file.name}`;
+      if (gen === this.loadGeneration) {
+        await this.activateSf2Buffer(
+          customId,
+          ab,
+          shortName,
+          { kind: 'custom', file },
+          onStatus,
+          true,
+          gen,
+          worker,
+        );
+      }
+      return shortName;
+    } finally {
+      releaseAudioHold();
     }
-    return shortName;
   }
 
   // =========================================================================

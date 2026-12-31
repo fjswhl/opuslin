@@ -497,6 +497,66 @@ describe('usePlaybackStore unified cache & live playback', () => {
     );
     transportSpy.mockRestore();
   });
+
+  it('waits for in-flight timbre load on live play() and starts playback once ready or reports failure cleanly', async () => {
+    let resolveLoad!: () => void;
+    let ready = false;
+    const playSpy = vi.fn();
+    const retryTimbre = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveLoad = resolve;
+        }),
+    );
+    registerLivePlaybackAdapter({
+      ...live,
+      isReady: () => ready,
+      isLoading: () => !ready,
+      play: playSpy,
+      retryTimbre,
+    });
+
+    usePlaybackStore.getState().syncActiveSession({
+      piece: {
+        scoreId: 'chopin_op9_1',
+        title: 'Nocturne Op. 9 No. 1',
+        artist: 'Chopin',
+        href: '/editor/chopin_op9_1',
+        source: 'catalog',
+      },
+      backend: 'live',
+      duration: 180,
+      playing: false,
+      waiting: false,
+    });
+
+    // User clicks Play while SoundFont is still loading on cold cache
+    usePlaybackStore.getState().play();
+    expect(usePlaybackStore.getState().playing).toBe(true);
+    expect(usePlaybackStore.getState().waiting).toBe(true);
+    expect(retryTimbre).toHaveBeenCalledTimes(1);
+    expect(playSpy).not.toHaveBeenCalled();
+
+    // Timbre finishes loading -> playback starts immediately
+    ready = true;
+    resolveLoad();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(playSpy).toHaveBeenCalledTimes(1);
+
+    // If timbre fails to become ready, playbackStore must clear playing and set failed=true
+    ready = false;
+    playSpy.mockClear();
+    usePlaybackStore.setState({ playing: false, waiting: false, failed: false });
+    usePlaybackStore.getState().play();
+    resolveLoad();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(usePlaybackStore.getState().playing).toBe(false);
+    expect(usePlaybackStore.getState().waiting).toBe(false);
+    expect(usePlaybackStore.getState().failed).toBe(true);
+  });
 });
 
 describe('unified listeningHistory migration & persistence', () => {

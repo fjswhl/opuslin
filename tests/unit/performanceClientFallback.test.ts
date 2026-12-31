@@ -18,6 +18,7 @@ import {
   setRubatoPlaybackActive,
   setRubatoPlaybackActivePredicate,
   WARM_IDLE_MS,
+  WEBGPU_DOWNLOAD_STALL_MS,
   WEBGPU_STARTUP_WATCHDOG_MS,
 } from '../../src/engine/performance/client';
 
@@ -175,7 +176,7 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
     });
     const stalledGpuWorker = FakeWorker.instances[0];
     expect(stalledGpuWorker.posted[0]).toMatchObject({ backend: 'WebGPU' });
-    expect(WEBGPU_STARTUP_WATCHDOG_MS).toBe(3_500);
+    expect(WEBGPU_STARTUP_WATCHDOG_MS).toBe(8_000);
 
     await vi.advanceTimersByTimeAsync(WEBGPU_STARTUP_WATCHDOG_MS);
     const result = await promise;
@@ -347,6 +348,109 @@ describe('performance client prewarm and WebGPU startup watchdog fallback', () =
     expect(result.backend).toBe('WebGPU');
     expect(FakeWorker.instances).toHaveLength(1);
     expect(progressCalls).toHaveLength(6);
+  });
+
+  it('uses the longer download stall timeout during cold network fetches and never disables WebGPU on download stall', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let gpuReqId = 0;
+    FakeWorker.onPostMessage = (worker, msg) => {
+      if (msg.backend === 'WebGPU' && 'model' in msg) {
+        gpuReqId = msg.id as number;
+        // Worker signals download start (0 / 39.7 MB, loading=true) right away.
+        queueMicrotask(() => {
+          worker.emitMessage({
+            id: gpuReqId,
+            status: 'progress',
+            done: 0,
+            total: 39_713_736,
+            loading: true,
+          });
+        });
+      } else if (msg.backend === 'WASM' && 'model' in msg) {
+        queueMicrotask(() => {
+          worker.emitMessage({ id: msg.id as number, status: 'result', output: makePerformance() });
+        });
+      }
+    };
+
+    const controller = new AbortController();
+    const promise = renderLocal(makeRequest(), () => {}, controller.signal, true);
+    await vi.waitFor(() => {
+      expect(FakeWorker.instances).toHaveLength(1);
+    });
+    const gpuWorker = FakeWorker.instances[0];
+
+    // Exceeds WEBGPU_STARTUP_WATCHDOG_MS (8s), but stays under WEBGPU_DOWNLOAD_STALL_MS (20s):
+    // must NOT kill WebGPU while cold network chunk is still downloading!
+    await vi.advanceTimersByTimeAsync(WEBGPU_STARTUP_WATCHDOG_MS + 4_000);
+    expect(gpuWorker.terminated).toBe(false);
+    expect(isWebGpuDisabledForSession()).toBe(false);
+
+    // If the network truly stalls past WEBGPU_DOWNLOAD_STALL_MS, fall back to WASM WITHOUT permanently banning WebGPU.
+    await vi.advanceTimersByTimeAsync(WEBGPU_DOWNLOAD_STALL_MS);
+    const result = await promise;
+    expect(gpuWorker.terminated).toBe(true);
+    expect(result.backend).toBe('WASM');
+    expect(isWebGpuDisabledForSession()).toBe(false);
+  });
+
+  it('refreshes the GPU watchdog between download completion, shader compile (done=1), and BeatSpine (done=2)', async () => {
+    vi.useFakeTimers();
+    let gpuReqId = 0;
+    FakeWorker.onPostMessage = (_worker, msg) => {
+      if (msg.backend === 'WebGPU' && 'model' in msg) {
+        gpuReqId = msg.id as number;
+      }
+    };
+
+    const controller = new AbortController();
+    const promise = renderLocal(makeRequest(), () => {}, controller.signal, true);
+    await vi.waitFor(() => {
+      expect(FakeWorker.instances).toHaveLength(1);
+    });
+    const gpuWorker = FakeWorker.instances[0];
+
+    // Cold download starts and finishes at 14s
+    gpuWorker.emitMessage({
+      id: gpuReqId,
+      status: 'progress',
+      done: 0,
+      total: 40_000_000,
+      loading: true,
+    });
+    await vi.advanceTimersByTimeAsync(7_000);
+    gpuWorker.emitMessage({
+      id: gpuReqId,
+      status: 'progress',
+      done: 20_000_000,
+      total: 40_000_000,
+      loading: true,
+    });
+    await vi.advanceTimersByTimeAsync(7_000);
+    gpuWorker.emitMessage({
+      id: gpuReqId,
+      status: 'progress',
+      done: 40_000_000,
+      total: 40_000_000,
+      loading: true,
+    });
+
+    // Cold WGSL shader compilation + weight upload + TempoCalibrator takes 6s (< 8s) -> emits done=1
+    await vi.advanceTimersByTimeAsync(6_000);
+    gpuWorker.emitMessage({ id: gpuReqId, status: 'progress', done: 1, total: 3, loading: false });
+
+    // BarForm + BeatSpine takes another 5s (total 11s since download, but < 8s since done=1) -> emits done=2
+    await vi.advanceTimersByTimeAsync(5_000);
+    gpuWorker.emitMessage({ id: gpuReqId, status: 'progress', done: 2, total: 3, loading: false });
+    expect(gpuWorker.terminated).toBe(false);
+
+    // Watchdog is now disarmed -> result succeeds on WebGPU
+    await vi.advanceTimersByTimeAsync(12_000);
+    gpuWorker.emitMessage({ id: gpuReqId, status: 'result', output: makePerformance() });
+    const result = await promise;
+    expect(result.backend).toBe('WebGPU');
+    expect(isWebGpuDisabledForSession()).toBe(false);
   });
 
   it('preserves caller AbortSignal cancellation without falling back to WASM or disabling WebGPU', async () => {

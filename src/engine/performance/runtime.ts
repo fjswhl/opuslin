@@ -56,6 +56,7 @@ export async function loadGraphs(
     ([name]) => name.startsWith(model + '-') && (!allow || allow.has(name)),
   );
   const total = selected.reduce((s, [, g]) => s + g.size, 0);
+  if (total > 0) progress(0, total, true);
   let loaded = 0;
   let next = 0;
   let ready = Promise.resolve();

@@ -553,4 +553,98 @@ describe('assetPacks unpackAsset optimizations', () => {
       ),
     ).rejects.toThrow(/Cancelled|AbortError/);
   });
+
+  it('bounds cold network fetch concurrency to <= 2 and retries transient network/5xx errors without failing', async () => {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { onLine: true, hardwareConcurrency: 8 },
+    });
+
+    const path = '/performance-packs/rubato_wg';
+    const chunkSize = 512;
+    const original = makePatternBytes(5 * chunkSize, 0x77aa3311);
+    const { digests, gzipped } = await buildPackedParts(original, chunkSize, 4);
+    const byUrl = new Map(digests.map((d, i) => [partUrl(path, d), gzipped[i]]));
+
+    let inFlightNetwork = 0;
+    let peakNetwork = 0;
+    let firstPartFailures = 0;
+    let secondPartFailures = 0;
+
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      inFlightNetwork++;
+      peakNetwork = Math.max(peakNetwork, inFlightNetwork);
+      try {
+        await new Promise((r) => setTimeout(r, 15));
+        if (url === partUrl(path, digests[0]) && firstPartFailures < 1) {
+          firstPartFailures++;
+          throw new TypeError('Failed to fetch (simulated QUIC reset)');
+        }
+        if (url === partUrl(path, digests[1]) && secondPartFailures < 1) {
+          secondPartFailures++;
+          return new Response('temporary gateway error', { status: 503 });
+        }
+        return new Response(byUrl.get(url)!, {
+          status: 200,
+          headers: { 'Content-Type': 'application/octet-stream' },
+        });
+      } finally {
+        inFlightNetwork--;
+      }
+    }) as unknown as typeof fetch;
+
+    const out = await unpackAsset({
+      path,
+      pack: { revision: 'r1', size: original.length, chunkSize, stride: 4, parts: digests },
+    });
+    expect(out).toEqual(original);
+    expect(peakNetwork).toBeLessThanOrEqual(2);
+    expect(firstPartFailures).toBe(1);
+    expect(secondPartFailures).toBe(1);
+  });
+
+  it('emits monotonic incremental byte progress while streaming a cold multi-chunk network response', async () => {
+    const path = '/performance-packs/rubato_wg';
+    const chunkSize = 4096;
+    const original = makePatternBytes(chunkSize, 0x55443322);
+    const { digests, gzipped } = await buildPackedParts(original, chunkSize, 4);
+    const payload = gzipped[0];
+    const half = Math.floor(payload.byteLength / 2);
+
+    globalThis.fetch = vi.fn(async () => {
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          controller.enqueue(payload.subarray(0, half));
+          await new Promise((r) => setTimeout(r, 100));
+          controller.enqueue(payload.subarray(half));
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': String(payload.byteLength),
+        },
+      });
+    }) as unknown as typeof fetch;
+
+    const reported: number[] = [];
+    const out = await unpackAsset(
+      {
+        path,
+        pack: { revision: 'r1', size: original.length, chunkSize, stride: 4, parts: digests },
+      },
+      (loaded) => reported.push(loaded),
+    );
+    expect(out).toEqual(original);
+    expect(reported.length).toBeGreaterThanOrEqual(2);
+    expect(reported[0]).toBeGreaterThan(0);
+    expect(reported[0]).toBeLessThan(original.length);
+    expect(reported.at(-1)).toBe(original.length);
+    for (let i = 1; i < reported.length; i++) {
+      expect(reported[i]).toBeGreaterThanOrEqual(reported[i - 1]);
+    }
+  });
 });

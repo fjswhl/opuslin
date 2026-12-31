@@ -1145,6 +1145,7 @@ export function ScoreSidebar({
             }
           }
           // Give slow downloads and long pieces time as long as they advance.
+          const releaseAudioHold = pianoPlayer.holdAudioContextAwake?.();
           const stalled = () => controller.abort();
           let timeout = window.setTimeout(stalled, 45000);
           const canStream = !changedKey(shift);
@@ -1205,6 +1206,7 @@ export function ScoreSidebar({
               if (!streamOpened) setFallback(true);
             }
           } finally {
+            releaseAudioHold?.();
             clearTimeout(sheetTimer);
             clearTimeout(timeout);
             clearStreamWatch();

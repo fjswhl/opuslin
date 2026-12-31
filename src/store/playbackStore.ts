@@ -696,11 +696,27 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       syncMs(true);
       void live.play();
     } else if (live) {
+      const seq = ++playSeq;
       set({ playing: true, waiting: true, failed: false, errorMsg: '' });
       syncMs(true);
-      void live.retryTimbre().then(() => {
-        if (get().backend === 'live' && get().playing && live?.isReady()) void live.play();
-      });
+      void live.retryTimbre().then(
+        () => {
+          const cur = get();
+          if (seq !== playSeq || cur.backend !== 'live' || !cur.playing) return;
+          if (live?.isReady()) {
+            void live.play();
+          } else {
+            set({ playing: false, waiting: false, failed: true });
+            setMsState('paused');
+          }
+        },
+        () => {
+          const cur = get();
+          if (seq !== playSeq || cur.backend !== 'live' || !cur.playing) return;
+          set({ playing: false, waiting: false, failed: true });
+          setMsState('paused');
+        },
+      );
     } else {
       st.playPiece(p.scoreId, { meta: p, queue: st.queue, forceLive: true });
     }
@@ -920,10 +936,26 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     const st = get();
     if (!st.activePiece) return;
     if (st.backend === 'live' && live) {
+      const seq = ++playSeq;
       set({ failed: false, errorMsg: '', waiting: true });
-      void live.retryTimbre().then(() => {
-        if (get().backend === 'live' && live?.isReady()) st.play();
-      });
+      void live.retryTimbre().then(
+        () => {
+          const cur = get();
+          if (seq !== playSeq || cur.backend !== 'live') return;
+          if (live?.isReady()) {
+            st.play();
+          } else {
+            set({ playing: false, waiting: false, failed: true });
+            setMsState('paused');
+          }
+        },
+        () => {
+          const cur = get();
+          if (seq !== playSeq || cur.backend !== 'live') return;
+          set({ playing: false, waiting: false, failed: true });
+          setMsState('paused');
+        },
+      );
       return;
     }
     st.playPiece(st.activePiece.scoreId, {
