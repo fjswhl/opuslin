@@ -21,6 +21,7 @@ import {
   subscribePlaybackClock,
   usePlaybackStore,
   type ActivePieceMeta,
+  type StartupPhase,
 } from '../store/playbackStore';
 import { albumInfo, albums, clock } from '../store/recordPlayer';
 import { useScoreStore, type PlaybackMode } from '../store/useScoreStore';
@@ -265,6 +266,69 @@ function PlayerTimeline({
   );
 }
 
+function startupStatusLabel(phase: StartupPhase, pct?: number): string {
+  switch (phase) {
+    case 'score':
+      return t('正在准备乐谱…');
+    case 'soundfont':
+      return pct !== undefined ? t('正在下载钢琴音色 · {0}%', pct) : t('正在下载钢琴音色…');
+    case 'rubato':
+      return pct !== undefined ? t('正在准备表现力演奏 · {0}%', pct) : t('正在准备表现力演奏…');
+    case 'buffering':
+      return t('正在缓冲音频…');
+    default:
+      return t('正在加载…');
+  }
+}
+
+function PlayerStartupStatus({
+  phase,
+  loadingPct,
+  onCancel,
+}: {
+  phase: StartupPhase;
+  loadingPct?: number;
+  onCancel: () => void;
+}) {
+  const pct =
+    loadingPct !== undefined && Number.isFinite(loadingPct)
+      ? Math.max(0, Math.min(100, Math.round(loadingPct)))
+      : undefined;
+  const label = startupStatusLabel(phase, pct);
+  return (
+    <div className="player-timeline player-startup" data-phase={phase}>
+      <div className="player-startup-head">
+        <span className="player-startup-label" role="status" aria-live="polite" title={label}>
+          {label}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="player-cancel-btn inline-flex"
+          onClick={onCancel}
+        >
+          {t('取消')}
+        </Button>
+      </div>
+      <div
+        className="player-startup-track"
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        data-indeterminate={pct === undefined ? 'true' : undefined}
+      >
+        <div
+          className="player-startup-fill"
+          style={pct !== undefined ? { width: `${pct}%` } : undefined}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** Single unified persistent bottom player bar across all listening, browsing, editor, and studio views. */
 export function PlayerBar({
   activeView = false,
@@ -282,6 +346,8 @@ export function PlayerBar({
   const waiting = usePlaybackStore((s) => s.waiting);
   const failed = usePlaybackStore((s) => s.failed);
   const errorMsg = usePlaybackStore((s) => s.errorMsg);
+  const startupPhase = usePlaybackStore((s) => s.startupPhase);
+  const loadingPct = usePlaybackStore((s) => s.loadingPct);
   const duration = usePlaybackStore((s) => s.duration);
   const playbackRate = usePlaybackStore((s) => s.playbackRate);
   const setPlaybackRate = usePlaybackStore((s) => s.setPlaybackRate);
@@ -375,7 +441,7 @@ export function PlayerBar({
             {errorMsg || t('播放中断，请检查网络。频繁切歌后可等一分钟重试。')}
           </AlertDescription>
           <AlertActions>
-            <Button variant="outline" size="sm" onClick={() => usePlaybackStore.getState().retry()}>
+            <Button variant="outline" size="sm" className="player-retry-btn inline-flex" onClick={() => usePlaybackStore.getState().retry()}>
               {t('重试')}
             </Button>
           </AlertActions>
@@ -461,11 +527,19 @@ export function PlayerBar({
           disabled={!activePiece}
         />
       </div>
-      <PlayerTimeline
-        pieceKey={`${activePiece?.scoreId ?? ''}:${backend}`}
-        playing={playing}
-        initialDuration={duration}
-      />
+      {isWaiting ? (
+        <PlayerStartupStatus
+          phase={startupPhase}
+          loadingPct={loadingPct}
+          onCancel={() => usePlaybackStore.getState().pause()}
+        />
+      ) : (
+        <PlayerTimeline
+          pieceKey={`${activePiece?.scoreId ?? ''}:${backend}`}
+          playing={playing}
+          initialDuration={duration}
+        />
+      )}
     </div>
   );
 }

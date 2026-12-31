@@ -712,13 +712,15 @@ export function ScoreSidebar({
             window.addEventListener('pagehide', savePosition);
           }
           const nextQueue = queueFromAlbumPlayback(sel.albumPlayback) ?? (pb.queue?.ids.includes(sid) ? pb.queue : null);
+          const waitingForTimbre = !store().pianoReady && Boolean(sel.playOnReady);
           pb.syncActiveSession({
             piece: buildMeta(choice),
             backend: 'live',
             duration: activeDuration,
             queue: nextQueue,
-            playing: store().isPlaying,
-            waiting: !store().pianoReady && Boolean(sel.playOnReady),
+            playing: store().isPlaying || waitingForTimbre,
+            waiting: waitingForTimbre,
+            startupPhase: waitingForTimbre ? 'soundfont' : 'idle',
             activateMediaSession: store().isPlaying || Boolean(sel.playOnReady),
           });
         }
@@ -917,6 +919,21 @@ export function ScoreSidebar({
         };
         if (isKeyboardScore(piece.scoreMidi)) {
           setPreparing({ controller, loadingPct: 0 });
+          const selPrep = useScoreStore.getState();
+          if (selPrep.playOnReady) {
+            const pbPrep = usePlaybackStore.getState();
+            const sidPrep = score?.id ?? selectedPresetId;
+            pbPrep.syncActiveSession({
+              piece: buildMeta(shift),
+              backend: 'live',
+              queue: queueFromAlbumPlayback(selPrep.albumPlayback) ?? (pbPrep.queue?.ids.includes(sidPrep) ? pbPrep.queue : null),
+              playing: true,
+              waiting: true,
+              startupPhase: 'rubato',
+              loadingPct: 0,
+              activateMediaSession: true,
+            });
+          }
           const currentCompact = compactScore();
           const alreadyPreviewed =
             earlyResolvedRef.current.key === earlyKey &&
@@ -968,7 +985,13 @@ export function ScoreSidebar({
                 timeout = window.setTimeout(stalled, 45000);
                 if (canceled) return;
                 const loadingPct = loading ? Math.round(100 * done / total) : undefined;
-                if (!streamOpened) setPreparing(prev => prev?.loadingPct === loadingPct ? prev : { controller, loadingPct });
+                if (!streamOpened) {
+                  setPreparing(prev => prev?.loadingPct === loadingPct ? prev : { controller, loadingPct });
+                  const pbCur = usePlaybackStore.getState();
+                  if (pbCur.backend === 'live' && pbCur.playing && pbCur.waiting) {
+                    usePlaybackStore.setState({ startupPhase: 'rubato', loadingPct });
+                  }
+                }
               }, controller.signal, piece.performanceMarks, piece,
               {
                 model: defaultModel,

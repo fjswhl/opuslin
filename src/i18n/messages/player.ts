@@ -337,6 +337,14 @@ export default defineMessages({
     de: '{0} wird geladen…',
     fr: 'Chargement de {0}…',
   },
+  '加载超时，请检查网络后重试。': {
+    en: 'Loading timed out. Check your connection and try again.',
+    'zh-TW': '載入逾時，請檢查網路後重試。',
+    ja: '読み込みがタイムアウトしました。通信状況を確認して再度お試しください。',
+    ko: '불러오기 시간이 초과되었어요. 네트워크를 확인한 뒤 다시 시도해 주세요.',
+    de: 'Zeitüberschreitung beim Laden. Bitte Verbindung prüfen und erneut versuchen.',
+    fr: 'Le chargement a expiré. Vérifiez votre connexion et réessayez.',
+  },
   '包含音色与厅堂混响': {
     en: 'With the piano and hall you chose',
     'zh-TW': '包含音色與廳堂殘響',
@@ -809,6 +817,22 @@ export default defineMessages({
     de: 'Noten öffnen',
     fr: 'Voir la partition',
   },
+  '正在下载钢琴音色 · {0}%': {
+    en: 'Downloading piano sound · {0}%',
+    'zh-TW': '正在下載鋼琴音色 · {0}%',
+    ja: 'ピアノ音源をダウンロード中 · {0}%',
+    ko: '피아노 음색 다운로드 중 · {0}%',
+    de: 'Klavierklang wird heruntergeladen · {0} %',
+    fr: 'Téléchargement du son de piano · {0} %',
+  },
+  '正在下载钢琴音色…': {
+    en: 'Downloading piano sound…',
+    'zh-TW': '正在下載鋼琴音色…',
+    ja: 'ピアノ音源をダウンロード中…',
+    ko: '피아노 음색 다운로드 중…',
+    de: 'Klavierklang wird heruntergeladen…',
+    fr: 'Téléchargement du son de piano…',
+  },
   '正在准备 3D 施坦威钢琴…': {
     en: 'Preparing 3D Steinway grand…',
     'zh-TW': '正在準備 3D 史坦威鋼琴…',
@@ -817,6 +841,14 @@ export default defineMessages({
     de: '3D-Steinway-Flügel wird vorbereitet…',
     fr: 'Préparation du Steinway 3D…',
   },
+  '正在准备表现力演奏 · {0}%': {
+    en: 'Preparing expressive playback · {0}%',
+    'zh-TW': '正在準備表現力演奏 · {0}%',
+    ja: '表情豊かな演奏を準備中 · {0}%',
+    ko: '표현력 있는 연주 준비 중 · {0}%',
+    de: 'Ausdrucksvolles Spiel wird vorbereitet · {0} %',
+    fr: 'Préparation de l’interprétation expressive · {0} %',
+  },
   '正在准备轻量钢琴…': {
     en: 'Loading piano preview…',
     'zh-TW': '正在準備輕量鋼琴…',
@@ -824,6 +856,14 @@ export default defineMessages({
     ko: '경량 피아노 음원을 준비하는 중…',
     de: 'Klavier-Vorschau wird geladen…',
     fr: 'Préparation du piano d’aperçu…',
+  },
+  '正在缓冲音频…': {
+    en: 'Buffering audio…',
+    'zh-TW': '正在緩衝音訊…',
+    ja: '音声をバッファリング中…',
+    ko: '오디오 버퍼링 중…',
+    de: 'Audio wird gepuffert…',
+    fr: 'Mise en mémoire tampon audio…',
   },
   '此浏览器会保留最近 10 份演奏。': {
     en: 'This browser keeps your 10 most recent takes.',

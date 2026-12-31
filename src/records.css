@@ -405,8 +405,11 @@
 .player-caption b, .player-caption span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-caption b, .sample-title strong { font-size: 14px; }
 .player-caption span, .sample-title small { font-size: 12px; margin-top: 2px; color: var(--ink-3); }
-.preview-controls button:not(.speed-btn), .player button:not(.speed-btn), .player-open {
+.preview-controls button:not(.speed-btn), .player button:not(.speed-btn):not(.player-cancel-btn):not(.player-retry-btn), .player-open {
   width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+}
+.player .player-retry-btn[data-slot='button'] {
+  width: auto; height: 30px; min-height: 30px; padding: 0 12px; border-radius: var(--pill); display: inline-flex;
 }
 .preview-controls .speed-trigger[data-slot='button'],
 .player .speed-trigger[data-slot='button'] {
@@ -448,6 +451,44 @@
 .sample-error {
   position: absolute; bottom: 100%; left: var(--edge); background: var(--danger-bg);
   color: var(--danger-ink); padding: 8px 16px;
+}
+.player-startup {
+  display: flex; flex-direction: column; justify-content: center; align-items: stretch;
+  gap: 7px; min-width: 0; width: 100%;
+}
+.player-startup-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0;
+}
+.player-startup-label {
+  font-size: 12.5px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
+.player .player-cancel-btn[data-slot='button'] {
+  width: auto; height: 24px; min-height: 24px; padding: 0 10px; border-radius: var(--pill);
+  font-size: 11.5px; font-weight: 500; line-height: 1; color: var(--ink-2);
+  border-color: var(--line); background: transparent; flex: none;
+}
+.player-startup-track {
+  position: relative; width: 100%; height: 6px; border-radius: 999px;
+  background: var(--track-bg); overflow: hidden;
+}
+.player-startup-fill {
+  height: 100%; border-radius: 999px; background: var(--needle);
+  transition: width 160ms ease-out;
+}
+.player-startup-track[data-indeterminate='true'] .player-startup-fill {
+  width: 36%;
+  animation: player-startup-slide 1.35s ease-in-out infinite;
+}
+@keyframes player-startup-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-startup-fill { transition: none; }
+  .player-startup-track[data-indeterminate='true'] .player-startup-fill {
+    width: 45%; animation: none; transform: none;
+  }
 }
 
 /* Editor, studio and transcription */
@@ -505,7 +546,7 @@
   .player[data-tracks='true'] #stopBtn { display: none; }
   .sample-title .jacket, .player-now .jacket { width: 42px; }
   .preview-controls, .player-controls { gap: 2px; }
-  .preview-controls button:not(.speed-btn), .player button:not(.speed-btn) { width: 40px; height: 40px; }
+  .preview-controls button:not(.speed-btn), .player button:not(.speed-btn):not(.player-cancel-btn):not(.player-retry-btn) { width: 40px; height: 40px; }
   .preview-controls .sample-play, .player #playBtn { width: 46px; height: 46px; }
   .sample-title { gap: 2px; }
   .albums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -542,13 +583,17 @@
     padding: 0 12px calc(6px + env(safe-area-inset-bottom));
   }
   .record-bar .sample-progress, .player .player-timeline { grid-area: 1/1/2/-1; font-size: 11px; gap: 10px; }
+  .player .player-startup { gap: 4px; }
+  .player .player-startup-label { font-size: 11.5px; }
+  .player .player-startup-track { height: 4px; }
+  .player .player-cancel-btn[data-slot='button'] { height: 22px; min-height: 22px; padding: 0 8px; font-size: 11px; }
   .sample-title a, .player-now { gap: 8px; }
   .sample-title .jacket, .player-now .jacket { width: 38px; }
   .sample-title .mini-sleeve, .player-now .mini-sleeve { padding-right: 14px; }
   .sample-title strong, .player-caption b { font-size: 13px; }
   .sample-title small, .player-caption span { font-size: 11px; }
   .preview-controls, .player-controls { gap: 0; }
-  .preview-controls button:not(.speed-btn), .player button:not(.speed-btn) { width: 44px; height: 44px; }
+  .preview-controls button:not(.speed-btn), .player button:not(.speed-btn):not(.player-cancel-btn):not(.player-retry-btn) { width: 44px; height: 44px; }
   .preview-controls .speed-trigger[data-slot='button'], .player .speed-trigger[data-slot='button'] {
     height: 44px; padding: 0 6px; font-size: 11.5px;
   }
@@ -858,7 +903,8 @@ html:has(.stand-layer) { overflow: hidden; overscroll-behavior: none; }
   .record-share-actions [data-slot=button] { min-height: 38px; }
 }
 .record-share [role=checkbox]:focus-visible { outline: 2px solid var(--ring); outline-offset: 0px; }
-.sample-error { right:var(--edge); max-width:fit-content; border-radius:12px; }
+.sample-error { right:var(--edge); width:fit-content; max-width:calc(100vw - 2 * var(--edge)); border-radius:12px; }
+.sample-error [data-slot='alert-description'] { min-width:0; overflow-wrap:anywhere; }
 @media(max-width:640px) {
   .picks li, .picks li a { gap:12px; }
   .picks li .jacket { width:clamp(50px,16vw,80px); }
