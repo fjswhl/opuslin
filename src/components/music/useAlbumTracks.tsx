@@ -159,8 +159,11 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     if (!step.nextId || step.nextId === id) return false;
     void useScoreStore.getState().selectPreset(
       step.nextId,
-      true,
-      buildNextQueue(step.nextId, { returning: step.returning, shuffleOrder: step.shuffleOrder }),
+      {
+        play: true,
+        skipCountIn: true,
+        albumPlayback: buildNextQueue(step.nextId, { returning: step.returning, shuffleOrder: step.shuffleOrder }),
+      },
     );
     return true;
   }, [album?.daCapo, buildNextQueue, id, ids, isPlaylist, playback?.daCapo, playback?.shuffleOrder, tracks.length]);

@@ -445,8 +445,9 @@ export function ScoreSidebar({
       source.startAtMeasure === undefined
         ? 0
         : pianoPlayer.getCurrentTime();
-    useScoreStore.setState({ playOnReady: false, ...CLEAR_START });
-    useStudioStore.getState().playFrom(start);
+    const skipCountIn = source.skipCountInOnReady;
+    useScoreStore.setState({ playOnReady: false, skipCountInOnReady: false, ...CLEAR_START });
+    useStudioStore.getState().playFrom(start, { skipCountIn });
   }, [ready, pianoReady, isCachedView, selectedPresetId, tracks?.queue]);
   useEffect(() => {
     let canceled = false;
@@ -625,7 +626,7 @@ export function ScoreSidebar({
               waiting: !store().pianoReady,
               activateMediaSession: true,
             });
-            if (wasPlaying) store().playFrom(targetTime);
+            if (wasPlaying) store().playFrom(targetTime, { skipCountIn: true });
           };
           if (fromCache && !store().pianoReady) {
             void store().switchTimbre(store().activeTimbreId, false).then(finish);
@@ -675,7 +676,7 @@ export function ScoreSidebar({
               waiting: !store().pianoReady,
               activateMediaSession: true,
             });
-            if (wasPlaying) store().playFrom(clamped);
+            if (wasPlaying) store().playFrom(clamped, { skipCountIn: true });
           };
           if (handoff && !store().pianoReady) {
             void store().switchTimbre(store().activeTimbreId, false).then(finish);

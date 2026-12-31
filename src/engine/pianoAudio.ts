@@ -23,6 +23,13 @@ import { releaseUrl, soundfonts } from './assetRelease';
 import type { AssetProgress } from './assetPacks';
 import type { SimpleNote } from './arpeggio';
 import { notesToMidiBytes } from './takeMidi';
+import type { BeatPoint, CountInPlan } from './scoreStructure';
+import {
+  CountInRunner,
+  ScoreMetronomeScheduler,
+  type MetronomePulse,
+  type MetronomeSettings,
+} from './metronome';
 
 // AudioWorklet requests are absent from Resource Timing. On a direct first
 // visit, also pass the requested module through the worker once it takes over.
@@ -584,6 +591,10 @@ export class StudioGrandPianoPlayer {
   private calibTimers: TimerHandle[] = [];
   private idleSuspendTimer: TimerHandle | null = null;
   private clockListeners = new Set<() => void>();
+  private pulseListeners = new Set<(pulse: MetronomePulse | null) => void>();
+  private readonly metronome = new ScoreMetronomeScheduler((pulse) => this.notifyPulse(pulse));
+  private readonly countIn = new CountInRunner((pulse) => this.notifyPulse(pulse));
+  private metroTimer: TimerHandle | null = null;
   private playbackListeners = new Set<(snapshot: PianoPlaybackSnapshot) => void>();
   private boundCtx: AudioContext | null = null;
   private visibilityAttached = false;
@@ -850,12 +861,91 @@ export class StudioGrandPianoPlayer {
     }
   }
 
+  subscribeMetronomePulse(listener: (pulse: MetronomePulse | null) => void): () => void {
+    this.pulseListeners.add(listener);
+    return () => {
+      this.pulseListeners.delete(listener);
+    };
+  }
+
+  private notifyPulse(pulse: MetronomePulse | null) {
+    for (const listener of this.pulseListeners) {
+      try {
+        listener(pulse);
+      } catch { /* ignore subscriber errors */ }
+    }
+  }
+
+  setBeatGrid(beats: BeatPoint[]) {
+    const curSec = this.isPlaying ? this.getCurrentTime() : undefined;
+    this.metronome.setBeats(beats, curSec);
+    if (this.isPlaying) this.pumpMetronome();
+  }
+
+  setMetronomeSettings(patch: Partial<MetronomeSettings>) {
+    const curSec = this.isPlaying ? this.getCurrentTime() : undefined;
+    this.metronome.setSettings(patch, curSec);
+    if (this.isPlaying && this.metronome.getSettings().enabled) {
+      this.pumpMetronome();
+    }
+  }
+
+  async startCountIn(plan: CountInPlan, volume?: number): Promise<boolean> {
+    this.clearIdleSuspend();
+    const ctx = this.audioContext();
+    const vol = volume ?? this.metronome.getSettings().volume;
+    const rate = this._playbackRate;
+    const scaledPlan = rate !== 1
+      ? { ...plan, beatDuration: plan.beatDuration / rate }
+      : plan;
+    return this.countIn.start(ctx, scaledPlan, vol);
+  }
+
+  cancelCountIn() {
+    this.countIn.cancel();
+  }
+
+  private startMetroTimer() {
+    this.stopMetroTimer();
+    this.metroTimer = unrefTimer(globalThis.setInterval(() => this.pumpMetronome(), 50));
+  }
+
+  private stopMetroTimer() {
+    if (this.metroTimer !== null) {
+      globalThis.clearInterval(this.metroTimer);
+      this.metroTimer = null;
+    }
+  }
+
+  private pumpMetronome() {
+    if (!this.isPlaying || !this.ctx) return;
+    if (this.activeEngine === 'sf2') {
+      if (!this.streamClockReady) return;
+      this.metronome.scheduleAhead(
+        this.ctx,
+        this.genAnchorAudioTime,
+        this.genAnchorSongSec,
+        undefined,
+        this._playbackRate,
+      );
+      return;
+    }
+    this.metronome.scheduleAhead(
+      this.ctx,
+      this.startAudioSec,
+      this.offsetSec,
+      undefined,
+      this._playbackRate,
+    );
+  }
+
   dispose() {
     this.stop(false);
     this.clearIdleSuspend();
     this.detachContextListener();
     this.setVisibilityListener(false);
     this.clockListeners.clear();
+    this.pulseListeners.clear();
     this.playbackListeners.clear();
   }
 
@@ -1473,6 +1563,11 @@ export class StudioGrandPianoPlayer {
     if (justStarted) {
       this.streamClockReady = true;
       finishStart('score');
+      this.metronome.resetToSongTime(this.genAnchorSongSec);
+      this.pumpMetronome();
+    } else if (hadUnderrun) {
+      this.metronome.resetToSongTime(this.getCurrentTime());
+      this.pumpMetronome();
     }
     const originChanged = this.updateOriginFromClock(ctx, this.genAnchorAudioTime, this.genAnchorSongSec, hadUnderrun);
     if (justStarted) {
@@ -1857,6 +1952,8 @@ export class StudioGrandPianoPlayer {
       this.lastScheduledSec = warp!(this.lastScheduledSec);
       if (this.ctx) this.startAudioSec = this.ctx.currentTime;
       this.cachedOriginMs = performance.now() - (warpedSec / this._playbackRate) * 1000;
+      this.metronome.resetToSongTime(warpedSec);
+      if (this.isPlaying) this.pumpMetronome();
       this.notifyClock();
       this.notifyPlayback('track', 'track');
     } else if (silentBeforeSec !== undefined) {
@@ -1936,11 +2033,13 @@ export class StudioGrandPianoPlayer {
   }
 
   seek(sec: number) {
+    this.countIn.cancel();
     const wasPlaying = this.isPlaying;
     this.offsetSec = this.clampTrackTime(sec);
     if (wasPlaying) {
       this.streamClockReady = false;
       this.cachedOriginMs = null;
+      this.metronome.cancelScheduled();
     }
     this.notifyClock();
     this.notifyPlayback('seek', 'seek');
@@ -1956,6 +2055,8 @@ export class StudioGrandPianoPlayer {
     this.genScheduledSongEnd = 0;
     this.genEndedScheduled = false;
     this.genEndAudioTime = 0;
+    this.stopMetroTimer();
+    this.metronome.stop();
 
     if (this.segPumpTimer !== null) {
       globalThis.clearInterval(this.segPumpTimer);
@@ -2009,6 +2110,7 @@ export class StudioGrandPianoPlayer {
   }
 
   private teardownActivePlayback(keepVisibilityListener: boolean) {
+    this.countIn.cancel();
     if (this.timer !== null) {
       globalThis.clearInterval(this.timer);
       this.timer = null;
@@ -2186,6 +2288,7 @@ export class StudioGrandPianoPlayer {
         });
 
         this.segPumpTimer = unrefTimer(globalThis.setInterval(() => this.pumpMoreSegments(), 500));
+        this.startMetroTimer();
         this.notifyClock();
         this.notifyPlayback(startEvent, startReason);
         return;
@@ -2220,6 +2323,9 @@ export class StudioGrandPianoPlayer {
       this.startingPlayback = false;
       this.isPlaying = true;
       started = true;
+      this.metronome.resetToSongTime(this.offsetSec);
+      this.startMetroTimer();
+      this.pumpMetronome();
       this.setVisibilityListener(true);
       this.notifyClock();
       this.notifyPlayback(startEvent, startReason);

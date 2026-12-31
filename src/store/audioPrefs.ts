@@ -15,8 +15,17 @@ import {
   HALL_IR_PRESETS,
   PIANO_PRESETS,
 } from '../engine/pianoAudio';
+import {
+  DEFAULT_METRONOME_SETTINGS,
+  type CountInBars,
+  type MetronomeMode,
+} from '../engine/metronome';
 
 export { AUDIO_PREFS_KEY, DEFAULT_REVERB_WET, DEFAULT_RESONANCE_AMOUNT };
+export const DEFAULT_METRONOME_ENABLED = DEFAULT_METRONOME_SETTINGS.enabled;
+export const DEFAULT_METRONOME_MODE: MetronomeMode = DEFAULT_METRONOME_SETTINGS.mode;
+export const DEFAULT_METRONOME_VOLUME = DEFAULT_METRONOME_SETTINGS.volume;
+export const DEFAULT_COUNT_IN_BARS: CountInBars = 0;
 
 export interface AudioPrefs {
   activeTimbreId: string;
@@ -25,6 +34,10 @@ export interface AudioPrefs {
   resonanceAmount: number;
   rubatoStyleId: RubatoStyleId;
   rubatoCfgScale: number;
+  metronomeEnabled: boolean;
+  metronomeMode: MetronomeMode;
+  metronomeVolume: number;
+  countInBars: CountInBars;
 }
 
 const VALID_TIMBRE_IDS = new Set(PIANO_PRESETS.map((p) => p.id));
@@ -37,6 +50,10 @@ export const DEFAULT_AUDIO_PREFS: AudioPrefs = {
   resonanceAmount: DEFAULT_RESONANCE_AMOUNT,
   rubatoStyleId: DEFAULT_RUBATO_STYLE_ID,
   rubatoCfgScale: DEFAULT_RUBATO_CFG,
+  metronomeEnabled: DEFAULT_METRONOME_ENABLED,
+  metronomeMode: DEFAULT_METRONOME_MODE,
+  metronomeVolume: DEFAULT_METRONOME_VOLUME,
+  countInBars: DEFAULT_COUNT_IN_BARS,
 };
 
 function clampFinite(value: unknown, min: number, max: number, fallback: number): number {
@@ -65,6 +82,18 @@ export function validateAudioPrefs(raw: unknown): AudioPrefs {
       ? record.rubatoStyleId
       : DEFAULT_RUBATO_STYLE_ID;
   const rubatoCfgScale = clampFinite(record.rubatoCfgScale, 1, 1.65, DEFAULT_RUBATO_CFG);
+  const metronomeEnabled = typeof record.metronomeEnabled === 'boolean'
+    ? record.metronomeEnabled
+    : DEFAULT_METRONOME_ENABLED;
+  const metronomeMode: MetronomeMode =
+    record.metronomeMode === 'downbeat' || record.metronomeMode === 'beat'
+      ? record.metronomeMode
+      : DEFAULT_METRONOME_MODE;
+  const metronomeVolume = clampFinite(record.metronomeVolume, 0, 1, DEFAULT_METRONOME_VOLUME);
+  const countInBars: CountInBars =
+    record.countInBars === 1 || record.countInBars === 2 || record.countInBars === 0
+      ? record.countInBars
+      : DEFAULT_COUNT_IN_BARS;
 
   return {
     activeTimbreId,
@@ -73,6 +102,10 @@ export function validateAudioPrefs(raw: unknown): AudioPrefs {
     resonanceAmount,
     rubatoStyleId,
     rubatoCfgScale,
+    metronomeEnabled,
+    metronomeMode,
+    metronomeVolume,
+    countInBars,
   };
 }
 

@@ -1,6 +1,14 @@
 import { defineMessages } from '../define';
 
 export default defineMessages({
+  '1 小节': {
+    en: '1 bar',
+    'zh-TW': '1 小節',
+    ja: '1小節',
+    ko: '1마디',
+    de: '1 Takt',
+    fr: '1 mesure',
+  },
   '18 世纪法式沙龙': {
     en: '18th-Century French Salon',
     'zh-TW': '18 世紀法式沙龍',
@@ -8,6 +16,14 @@ export default defineMessages({
     ko: '18세기 프랑스 살롱',
     de: 'Französischer Salon (18. Jh.)',
     fr: 'Salon français du XVIIIe siècle',
+  },
+  '2 小节': {
+    en: '2 bars',
+    'zh-TW': '2 小節',
+    ja: '2小節',
+    ko: '2마디',
+    de: '2 Takte',
+    fr: '2 mesures',
   },
   '3D 施坦威三角钢琴演奏视图': {
     en: '3D Steinway concert grand piano view',
@@ -177,6 +193,14 @@ export default defineMessages({
     de: 'Nur diese MIDI-Einspielung wird im Browser gespeichert. Die Originalaufnahme wird nicht gespeichert und nichts wird hochgeladen.',
     fr: 'Seule cette interprétation MIDI est conservée dans ce navigateur. L’enregistrement d’origine n’est pas stocké et rien n’est envoyé en ligne.',
   },
+  '仅重拍': {
+    en: 'Downbeat only',
+    'zh-TW': '僅重拍',
+    ja: '強拍のみ',
+    ko: '강박만',
+    de: 'Nur Eins',
+    fr: 'Temps fort seul',
+  },
   '今日选曲': {
     en: 'Featured',
     'zh-TW': '今日選曲',
@@ -289,6 +313,14 @@ export default defineMessages({
     de: 'Sechs vollständige Einspielungen – jederzeit direkt in Partitur und Harmonieanalyse eintauchen',
     fr: 'Six interprétations intégrales avec partition et harmonie synchronisées',
   },
+  '关闭节拍器': {
+    en: 'Disable metronome',
+    'zh-TW': '關閉節拍器',
+    ja: 'メトロノームをオフ',
+    ko: '메트로놈 끄기',
+    de: 'Metronom ausschalten',
+    fr: 'Désactiver le métronome',
+  },
   '准备音色…': {
     en: 'Loading piano…',
     'zh-TW': '正在準備音色…',
@@ -376,6 +408,14 @@ export default defineMessages({
     ko: '‘{0}’ 즐겨찾기 해제',
     de: '„{0}“ aus Favoriten entfernen',
     fr: 'Retirer « {0} » des favoris',
+  },
+  '取消预备拍': {
+    en: 'Cancel count-in',
+    'zh-TW': '取消預備拍',
+    ja: 'カウントインを中止',
+    ko: '카운트인 취소',
+    de: 'Einzählen abbrechen',
+    fr: 'Annuler le décompte',
   },
   '右手': {
     en: 'Right hand',
@@ -577,6 +617,14 @@ export default defineMessages({
     de: 'Diese Version mitnehmen',
     fr: 'Emporter cette version',
   },
+  '开启节拍器': {
+    en: 'Enable metronome',
+    'zh-TW': '開啟節拍器',
+    ja: 'メトロノームをオン',
+    ko: '메트로놈 켜기',
+    de: 'Metronom einschalten',
+    fr: 'Activer le métronome',
+  },
   '开放的古典钢琴数字图书馆': {
     en: 'Open classical piano digital library',
     'zh-TW': '開放的古典鋼琴數位圖書館',
@@ -769,6 +817,14 @@ export default defineMessages({
     de: 'Kein Zugriff auf lokale Aufnahmen. Bitte prüfe die Browsereinstellungen für den Speicher.',
     fr: 'Impossible d’accéder aux disques locaux. Vérifiez les réglages de stockage du navigateur.',
   },
+  '无预备拍': {
+    en: 'Off',
+    'zh-TW': '關閉',
+    ja: 'オフ',
+    ko: '끄기',
+    de: 'Aus',
+    fr: 'Désactivé',
+  },
   '本机保存': {
     en: 'Saved on this device',
     'zh-TW': '本機儲存',
@@ -832,6 +888,14 @@ export default defineMessages({
     ko: '이 브라우저에는 최근 10개의 연주가 보관됩니다.',
     de: 'Dieser Browser behält deine 10 neuesten Einspielungen.',
     fr: 'Ce navigateur conserve vos 10 prises les plus récentes.',
+  },
+  '每拍': {
+    en: 'Every beat',
+    'zh-TW': '每拍',
+    ja: '毎拍',
+    ko: '매 박자',
+    de: 'Jeder Schlag',
+    fr: 'Chaque temps',
   },
   '每日一曲': {
     en: 'THE DAILY SPIN',
@@ -1025,6 +1089,38 @@ export default defineMessages({
     de: 'Hörhinweis',
     fr: 'Note d’écoute',
   },
+  '节拍器': {
+    en: 'Metronome',
+    'zh-TW': '節拍器',
+    ja: 'メトロノーム',
+    ko: '메트로놈',
+    de: 'Metronom',
+    fr: 'Métronome',
+  },
+  '节拍器设置': {
+    en: 'Metronome & count-in settings',
+    'zh-TW': '節拍器與預備拍設定',
+    ja: 'メトロノームとカウントイン設定',
+    ko: '메트로놈 및 카운트인 설정',
+    de: 'Metronom- & Einzähleinstellungen',
+    fr: 'Réglages du métronome et du décompte',
+  },
+  '节拍器音量': {
+    en: 'Metronome volume',
+    'zh-TW': '節拍器音量',
+    ja: 'メトロノーム音量',
+    ko: '메트로놈 볼륨',
+    de: 'Metronomlautstärke',
+    fr: 'Volume du métronome',
+  },
+  '节拍模式': {
+    en: 'Click pattern',
+    'zh-TW': '節拍模式',
+    ja: 'クリック間隔',
+    ko: '박자 패턴',
+    de: 'Klickmuster',
+    fr: 'Motif de clic',
+  },
   '视角预设': {
     en: 'Camera angle',
     'zh-TW': '視角預設',
@@ -1176,5 +1272,21 @@ export default defineMessages({
     ko: '순차 재생',
     de: 'Der Reihe nach',
     fr: 'Lecture séquentielle',
+  },
+  '预备拍': {
+    en: 'Count-in',
+    'zh-TW': '預備拍',
+    ja: 'カウントイン',
+    ko: '카운트인',
+    de: 'Einzählen',
+    fr: 'Décompte',
+  },
+  '预备拍 {0}/{1}': {
+    en: 'Count-in {0}/{1}',
+    'zh-TW': '預備拍 {0}/{1}',
+    ja: 'カウントイン {0}/{1}',
+    ko: '카운트인 {0}/{1}',
+    de: 'Einzählen {0}/{1}',
+    fr: 'Décompte {0}/{1}',
   },
 });

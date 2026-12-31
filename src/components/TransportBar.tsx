@@ -16,7 +16,9 @@ import {
   Download,
   AudioWaveform,
   ChevronRight,
+  SlidersHorizontal,
 } from 'lucide-react';
+import { CountInPulsePill, MetronomeIcon, MetronomePopover } from './MetronomePopover';
 import { formatTakeModelLabel, getRubatoStyle } from '../engine/performance/rubatoStyles';
 import { PIANO_PRESETS, HALL_IR_PRESETS, PREVIEW_TIMBRE_ID } from '../engine/pianoAudio';
 import { pianoPlayer } from '../engine/instances';
@@ -84,6 +86,14 @@ export function PlayerBar({
   const retryTimbre = useStudioStore((s) => s.retryTimbre);
   const stopPlayback = useStudioStore((s) => s.stopPlayback);
   const seekTo = useStudioStore((s) => s.seekTo);
+  const metronomeEnabled = useStudioStore((s) => s.metronomeEnabled);
+  const countInBars = useStudioStore((s) => s.countInBars);
+  const countingIn = useStudioStore((s) => s.countingIn);
+  const countInBeat = useStudioStore((s) => s.countInBeat);
+  const setMetronomeEnabled = useStudioStore((s) => s.setMetronomeEnabled);
+  const cancelCountIn = useStudioStore((s) => s.cancelCountIn);
+  const [metroOpen, setMetroOpen] = useState(false);
+  const metroBtnRef = useRef<HTMLButtonElement>(null);
   const playbackRate = useStudioStore((s) => s.playbackRate);
   const setPlaybackRate = useStudioStore((s) => s.setPlaybackRate);
   const track = useStudioStore((s) => s.activeTrack);
@@ -136,6 +146,31 @@ export function PlayerBar({
       window.removeEventListener('pointercancel', onWindowPointerCancel);
     };
   }, [seekTo]);
+
+  useEffect(() => {
+    let pulseTimer = 0;
+    const unsub = pianoPlayer.subscribeMetronomePulse?.((pulse) => {
+      const btn = metroBtnRef.current;
+      if (!btn) return;
+      if (pulseTimer) {
+        window.clearTimeout(pulseTimer);
+        pulseTimer = 0;
+      }
+      if (!pulse) {
+        delete btn.dataset.pulse;
+        return;
+      }
+      btn.dataset.pulse = pulse.isDownbeat ? 'downbeat' : 'beat';
+      pulseTimer = window.setTimeout(() => {
+        if (metroBtnRef.current) delete metroBtnRef.current.dataset.pulse;
+        pulseTimer = 0;
+      }, 130);
+    });
+    return () => {
+      unsub?.();
+      if (pulseTimer) window.clearTimeout(pulseTimer);
+    };
+  }, []);
 
   useEffect(() => {
     let timer = 0;
@@ -269,12 +304,64 @@ export function PlayerBar({
             <TooltipContent>{t("停止")}</TooltipContent>
           </Tooltip>
         )}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              ref={metroBtnRef}
+              id="metronomeBtn"
+              type="button"
+              className="metronome-toggle"
+              aria-pressed={metronomeEnabled}
+              aria-label={metronomeEnabled ? t('关闭节拍器') : t('开启节拍器')}
+              onClick={() => setMetronomeEnabled(!metronomeEnabled)}
+            >
+              <MetronomeIcon />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{metronomeEnabled ? t('关闭节拍器') : t('开启节拍器')}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              id="metronomeSettingsBtn"
+              type="button"
+              className="metronome-settings-btn"
+              data-metronome-trigger="true"
+              data-countin={countInBars > 0 ? String(countInBars) : undefined}
+              aria-expanded={metroOpen}
+              aria-controls="player-metronome-sheet"
+              aria-label={t('节拍器设置')}
+              onClick={() => setMetroOpen((v) => !v)}
+            >
+              {countInBars > 0 ? (
+                <span className="metronome-countin-tag whitespace-nowrap">{countInBars}×</span>
+              ) : (
+                <SlidersHorizontal aria-hidden="true" />
+              )}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{t('节拍器设置')}</TooltipContent>
+        </Tooltip>
         <PlaybackSpeedControl
           rate={playbackRate}
           onRateChange={setPlaybackRate}
           disabled={loading}
         />
       </div>
+      {countingIn && countInBeat && (
+        <CountInPulsePill
+          beat={countInBeat}
+          onCancel={cancelCountIn}
+          className="player-countin-pill"
+        />
+      )}
+      {metroOpen && (
+        <MetronomePopover
+          id="player-metronome-sheet"
+          className="player-metronome-sheet"
+          onClose={() => setMetroOpen(false)}
+        />
+      )}
       <div className="player-timeline">
         <span ref={nowRef} id="timeTxt">00:00</span>
         <Slider
