@@ -28,6 +28,7 @@ import {
   usePlaybackStore,
 } from '../store/playbackStore';
 import { albums } from '../store/recordPlayer';
+import type { PerformanceSourceMode } from '../store/unifiedPlayback';
 import { albumArt, albumTitle, scoreTitle, useScoreAlbum, useScoreArtwork } from './repertoire/albumLookup';
 import { MusicDesk, PieceHeading } from './music/MusicDesk';
 import { InstantSheetPreview } from './music/InstantSheetPreview';
@@ -43,12 +44,17 @@ import { keyLabel } from './music/keyLabels';
 import { useAlbumTracks } from './music/useAlbumTracks';
 import type { Recording } from './ScoreNoteSeek';
 const AlbumLinks = lazy(() => import('./repertoire/AlbumLinks').then((m) => ({ default: m.AlbumLinks })));
+const StudioSettingsDrawer = lazy(() => import('./music/StudioSettingsDrawer'));
 import { TooltipProvider } from './ui/tooltip';
 import { pianoPlayer } from '../engine/instances';
 import { message, type DisplayText } from '../i18n';
 import { CLEAR_START, useScoreStore, type AlbumPlayback } from '../store/useScoreStore';
 import { useScores, label, composerName } from '../engine/presets';
-import { FileUp, AlertCircle, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
+import {
+  FileUp,
+  AlertCircle,
+  ArrowUpRight,
+} from 'lucide-react';
 const SaveControl = lazy(() => import('./SaveControl').then((m) => ({ default: m.SaveControl })));
 import { useStudioStore, type TrackKey } from '../store/useStudioStore';
 
@@ -110,6 +116,7 @@ export function ScoreSidebar({
   const requestedShift = useScoreStore((s) => s.requestedShift);
   const storedTransposition = useScoreStore((s) => s.transposition);
   const startAtPlaybackTime = useScoreStore((s) => s.startAtPlaybackTime);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const presets = useScores();
   const current = useScoreStore((s) => s.selectedPreset);
   const lyCode = useScoreStore((s) => s.lyCode);
@@ -694,7 +701,9 @@ export function ScoreSidebar({
           const activeDuration = initialEd.performance ? take.restoredDuration : store().scoreDuration;
           try {
             if (sel.startAtPlaybackTime !== undefined) {
-              if (sel.startAtPlaybackTime > 0 && sel.startAtPlaybackTime < activeDuration - 0.2) store().seekTo(sel.startAtPlaybackTime);
+              if (sel.startAtPlaybackTime > 0 && sel.startAtPlaybackTime < activeDuration - 0.2) {
+                store().seekTo(sel.startAtPlaybackTime);
+              }
             } else {
               const at =
                 sel.startAtMeasure !== undefined
@@ -1280,6 +1289,166 @@ export function ScoreSidebar({
     };
   }, [isCachedView, cachedSync, selectedPresetId]);
 
+  const isFeatured = hasAudioCache(selectedPresetId);
+  const sourceMode: PerformanceSourceMode =
+    isFeatured && isCachedView
+      ? 'recording'
+      : activeTrack === 'score'
+        ? 'original'
+        : 'rubato';
+
+  const switchToRecording = useCallback(async () => {
+    if (!isFeatured || sourceMode === 'recording' || !ready || !session) return;
+    const st = useStudioStore.getState();
+    const pb = usePlaybackStore.getState();
+    const wasPlaying = st.isPlaying;
+    const curTime = pianoPlayer.getCurrentTime();
+    const take = st.takes[0];
+    const curScoreTime =
+      st.activeTrack === 'score' || !take?.restoredNotes?.length
+        ? curTime
+        : performanceToScoreTime(take.restoredNotes)(curTime);
+    try {
+      const syncData = await loadCachedSyncData(selectedPresetId);
+      setCachedSync(syncData);
+      registerScoreTimeResolver(performanceToScoreTime(syncData.notes));
+      const mapped = scoreToPerformanceTime(syncData.notes)(curScoreTime);
+      if (wasPlaying) {
+        useStudioStore.setState({ activeTrack: 'final_restored' });
+        pb.playPiece(selectedPresetId, { startAtPlaybackTime: mapped });
+      } else {
+        pianoPlayer.stop(false);
+        useStudioStore.setState({ activeTrack: 'final_restored', isPlaying: false });
+        if (pb.activePiece) {
+          pb.syncActiveSession({
+            piece: pb.activePiece,
+            backend: 'cache',
+            duration: syncData.duration,
+            playing: false,
+            waiting: false,
+          });
+        }
+        pb.seek(mapped);
+      }
+    } catch { /* keep current live playback if cached sync fails */ }
+  }, [isFeatured, sourceMode, ready, session, selectedPresetId]);
+
+  const handleSelectModel = useCallback(
+    async (model: 'rubato' | 'original') => {
+      if (!ready || !session) return;
+      if (model === 'original') {
+        await handleTrackChange('score');
+        return;
+      }
+      if (sourceMode === 'rubato') return;
+      const st = useStudioStore.getState();
+      const pb = usePlaybackStore.getState();
+      if (isCachedView && pb.backend === 'cache' && pb.activePiece?.scoreId === selectedPresetId) {
+        const handoff = pb.promoteToLive('sound', { managedByView: true });
+        setCachedSync(null);
+        if (!st.pianoReady && !st.pianoLoading) {
+          await st.switchTimbre(st.activeTimbreId, false);
+        }
+        const curScoreTime = handoff?.scoreTime ?? 0;
+        const take = useStudioStore.getState().takes[0];
+        if (take && !take.virtuoso && !take.finalMidi && hasAudioCache(selectedPresetId)) {
+          try {
+            const [midiBytes, syncData] = await Promise.all([
+              loadCachedPerformanceMidi(selectedPresetId),
+              loadCachedSyncData(selectedPresetId),
+            ]);
+            const mapped = scoreToPerformanceTime(syncData.notes)(curScoreTime);
+            useStudioStore.getState().openPerformanceMidi(midiBytes, title, t('均衡音乐厅'), undefined, {
+              autoShowSheet: true,
+              pieceId: selectedPresetId,
+              artist,
+              album: resolvedAlbumTitle ?? '',
+            });
+            useStudioStore.getState().seekTo(mapped);
+            if (handoff?.wasPlaying) useStudioStore.getState().playFrom(mapped);
+            return;
+          } catch { /* fall through */ }
+        }
+        const mapped = take?.restoredNotes?.length
+          ? scoreToPerformanceTime(take.restoredNotes)(curScoreTime)
+          : curScoreTime;
+        useStudioStore.getState().selectTrack('final_restored', mapped);
+        if (handoff?.wasPlaying) useStudioStore.getState().playFrom(mapped);
+        return;
+      }
+      const take = st.takes[0];
+      if (take && !take.virtuoso && !take.finalMidi && hasAudioCache(selectedPresetId)) {
+        const wasPlaying = st.isPlaying;
+        const curScoreTime = pianoPlayer.getCurrentTime();
+        try {
+          const [midiBytes, syncData] = await Promise.all([
+            loadCachedPerformanceMidi(selectedPresetId),
+            loadCachedSyncData(selectedPresetId),
+          ]);
+          const mapped = scoreToPerformanceTime(syncData.notes)(curScoreTime);
+          useStudioStore.getState().openPerformanceMidi(midiBytes, title, t('均衡音乐厅'), undefined, {
+            autoShowSheet: true,
+            pieceId: selectedPresetId,
+            artist,
+            album: resolvedAlbumTitle ?? '',
+          });
+          useStudioStore.getState().seekTo(mapped);
+          if (wasPlaying) useStudioStore.getState().playFrom(mapped);
+          return;
+        } catch { /* fall through */ }
+      }
+      st.selectTrack('final_restored');
+    },
+    [ready, session, sourceMode, isCachedView, selectedPresetId, handleTrackChange, title, artist, resolvedAlbumTitle],
+  );
+
+  const sourceSelector = (
+    <div
+      role="group"
+      aria-label={t('演奏来源')}
+      className="performance-source-switch"
+      data-count={isFeatured ? 3 : 2}
+    >
+      {isFeatured && (
+        <button
+          type="button"
+          aria-pressed={sourceMode === 'recording'}
+          disabled={busy}
+          onClick={() => void switchToRecording()}
+        >
+          {t('精选录音')}
+        </button>
+      )}
+      <button
+        type="button"
+        aria-pressed={sourceMode === 'rubato'}
+        disabled={busy}
+        onClick={() => void handleSelectModel('rubato')}
+      >
+        Rubato
+      </button>
+      <button
+        type="button"
+        aria-pressed={sourceMode === 'original'}
+        disabled={busy}
+        onClick={() => void handleSelectModel('original')}
+      >
+        {t('原谱演奏')}
+      </button>
+    </div>
+  );
+
+  const drawerNode = drawerOpen ? (
+    <Suspense fallback={null}>
+      <StudioSettingsDrawer
+        onClose={() => setDrawerOpen(false)}
+        sourceMode={sourceMode}
+        onSelectModel={(model) => void handleSelectModel(model)}
+        canExport
+      />
+    </Suspense>
+  ) : undefined;
+
   const scoreArtwork = useScoreArtwork(selectedPresetId);
   const canSave = !busy && !loading && !error && (Boolean(importedScore) || Boolean(lyCode.trim()));
 
@@ -1362,16 +1531,12 @@ export function ScoreSidebar({
             album={score && <Suspense fallback={null}><AlbumLinks scores={[score.id]} albumId={playback?.albumId}/></Suspense>}
             cover={cover >= 0 ? cover : 4}
             share={score && isPublicScoreId(score.id) ? { id: score.id, subtitle: artist } : undefined}
+            sourceSelector={sourceSelector}
+            drawer={drawerNode}
+            drawerOpen={drawerOpen}
+            onToggleDrawer={() => setDrawerOpen((v) => !v)}
             recording={cachedRecording}
             onTrackChange={(nextTrack) => void handleTrackChange(nextTrack)}
-            footer={
-              <Button asChild variant="ghost">
-                <a href="/studio">
-                  <SlidersHorizontal aria-hidden />
-                  <span>{t('演奏室')}</span>
-                </a>
-              </Button>
-            }
             below={
               listeningTake?.scoreBytes && listeningTake.model === 'rubato' ? (
                 <Suspense fallback={null}>

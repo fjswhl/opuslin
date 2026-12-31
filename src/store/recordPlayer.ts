@@ -2,7 +2,7 @@ import { normalizeSearch, searchTerms } from '../../catalog/searchText';
 import { create } from 'zustand';
 import { albums } from './featured';
 import { isPlayer, readRecent, recordHref, recordRoute, seconds, type Bookmark } from './listeningHistory';
-import { editorHref, navigate, replaceUrl } from '../navigation';
+import { editorHref, editorPageId, navigate, replaceUrl } from '../navigation';
 import type { ScorePreset } from '../engine/presets';
 import { cachedAudio, getCachedIndex } from '../engine/audioCache';
 import { getSharedPlaybackRate, subscribePlaybackRate } from './playbackRate';
@@ -128,7 +128,9 @@ export function openRecording(index: number, time?: number, state?: unknown) {
   const a = albums[index];
   if (!a) return;
   usePlaybackStore.getState().playPiece(a.score, { queue: buildFeaturedPicksQueue(), startAtPlaybackTime: time });
-  if (!isPlayer(location.pathname)) navigate(editorHref(a.score), state !== undefined ? { state } : undefined);
+  if (!isPlayer(location.pathname) && editorPageId(location.pathname) !== a.score) {
+    navigate(editorHref(a.score), state !== undefined ? { state } : undefined);
+  }
 }
 
 export function followRecordLink() {

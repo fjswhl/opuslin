@@ -297,6 +297,14 @@ export default defineMessages({
     de: 'Ausgewogene Phrasierung, Stimmführung und Konzertpedal für jedes Repertoire.',
     fr: 'Phrasé, équilibre des voix et pédale de concert adaptés à tout répertoire.',
   },
+  '关闭演奏室设置': {
+    en: 'Close studio settings',
+    'zh-TW': '關閉演奏室設定',
+    ja: 'スタジオ設定を閉じる',
+    ko: '스튜디오 설정 닫기',
+    de: 'Studio-Einstellungen schließen',
+    fr: 'Fermer les paramètres du studio',
+  },
   '典雅克制的古典比例与细腻句法，莫扎特与舒伯特尤佳。': {
     en: 'Refined Classical proportions and lucid phrasing for Mozart and Schubert.',
     'zh-TW': '典雅克制的古典比例與細膩句法，莫札特與舒伯特尤佳。',
@@ -665,6 +673,14 @@ export default defineMessages({
     de: 'Audio-Transkription öffnen',
     fr: 'Ouvrir la transcription',
   },
+  '打开完整演奏室': {
+    en: 'Open full Studio',
+    'zh-TW': '開啟完整演奏室',
+    ja: 'フルスタジオを開く',
+    ko: '전체 스튜디오 열기',
+    de: 'Vollständiges Studio öffnen',
+    fr: 'Ouvrir le studio complet',
+  },
   '技术参数': {
     en: 'Technical details',
     'zh-TW': '技術參數',
@@ -945,6 +961,14 @@ export default defineMessages({
     de: 'Studio bereit',
     fr: 'Studio prêt',
   },
+  '演奏室设置': {
+    en: 'Studio settings',
+    'zh-TW': '演奏室設定',
+    ja: 'スタジオ設定',
+    ko: '스튜디오 설정',
+    de: 'Studio-Einstellungen',
+    fr: 'Paramètres du studio',
+  },
   '演奏工具': {
     en: 'Studio tools',
     'zh-TW': '演奏工具',
@@ -968,6 +992,22 @@ export default defineMessages({
     ko: '연주가 생성됐지만 브라우저에 이번 기록을 저장하지 못했어요.',
     de: 'Deine Einspielung ist bereit, konnte aber im Browser-Verlauf nicht gespeichert werden.',
     fr: 'Votre interprétation est prête, mais ce navigateur n’a pas pu l’enregistrer dans l’historique.',
+  },
+  '演奏来源': {
+    en: 'Performance source',
+    'zh-TW': '演奏來源',
+    ja: '演奏ソース',
+    ko: '연주 소스',
+    de: 'Wiedergabequelle',
+    fr: 'Source d\'interprétation',
+  },
+  '演奏模型': {
+    en: 'Performance model',
+    'zh-TW': '演奏模型',
+    ja: '演奏モデル',
+    ko: '연주 모델',
+    de: 'Ausdrucksmodell',
+    fr: 'Modèle d\'interprétation',
   },
   '演奏气质': {
     en: 'Interpretation style',
@@ -1185,6 +1225,14 @@ export default defineMessages({
     de: 'Orchestrale Klangfülle und dramatische Spannung für Beethoven-Sonaten.',
     fr: 'Sonorité orchestrale et tension dramatique adaptées aux sonates de Beethoven.',
   },
+  '精选录音': {
+    en: 'Featured recording',
+    'zh-TW': '精選錄音',
+    ja: '厳選録音',
+    ko: '엄선 녹음',
+    de: 'Ausgewählte Aufnahme',
+    fr: 'Enregistrement vedette',
+  },
   '红笔：AI 相对原谱的快慢处理': {
     en: 'Red pencil: where the AI pianist slows down or presses on',
     'zh-TW': '紅筆：AI 相對原譜的快慢變化',
@@ -1192,6 +1240,14 @@ export default defineMessages({
     ko: '붉은 표시: 원본 악보 대비 AI의 템포 완급',
     de: 'Rotstift: Wo der KI-Pianist verzögert oder vorwärtsdrängt',
     fr: 'Crayon rouge : ralentissements et accélérations de l’IA par rapport à la partition',
+  },
+  '聆听与研习': {
+    en: 'Listening & Study',
+    'zh-TW': '聆聽與研習',
+    ja: '鑑賞と学習',
+    ko: '감상 및 학습',
+    de: 'Hören & Studium',
+    fr: 'Écoute & Étude',
   },
   '自然': {
     en: 'Natural',

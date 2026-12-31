@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, WifiOff } from 'lucide-react';
 import { t } from '../i18n';
 import { markReleaseStale } from '../lib/releaseRecovery';
+import { resolveOfflineHref } from '../lib/offlineHref';
 import { Alert, AlertDescription } from './ui/alert';
 
 interface InstallEvent extends Event {
@@ -154,7 +155,7 @@ export function AppAvailability({online}: {online:boolean}) {
     try { await event.prompt(); await event.userChoice; } catch { /* Browser dismissed the sheet. */ }
   }
   return <>
-    {!online && <a className="pwa-offline" href="/studio"><WifiOff size={15}/>{t('离线 · 最近演奏')}</a>}
+    {!online && <a className="pwa-offline" href={resolveOfflineHref()}><WifiOff size={15}/>{t('离线 · 最近演奏')}</a>}
     {import.meta.env.PROD && !standalone && (pending || ios) && <div className="pwa-install">
       <button onClick={install} aria-expanded={ios && !pending ? help : undefined}>
         <Download size={15}/>{t('安装 Opuslin')}

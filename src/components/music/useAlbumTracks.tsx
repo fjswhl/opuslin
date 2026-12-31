@@ -258,16 +258,40 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
     )
   ) : undefined;
 
+  const prevStep = resolveAdjacentTrack(ids, id, -1, useScoreStore.getState().playbackMode, {
+    shuffleOrder: playback?.shuffleOrder,
+    daCapo,
+  });
   const nextStep = resolveAdjacentTrack(ids, id, 1, useScoreStore.getState().playbackMode, {
     shuffleOrder: playback?.shuffleOrder,
     daCapo,
   });
   const nextTrackId = nextStep.nextId && nextStep.nextId !== id ? nextStep.nextId : undefined;
+  const hasPrevious = Boolean(!busy && ready && prevStep.nextId && tracks.some((item) => item.id === prevStep.nextId));
+  const hasNext = Boolean(!busy && ready && nextStep.nextId && tracks.some((item) => item.id === nextStep.nextId));
   const albumName = isPlaylist ? playback?.playlistTitle : (album ? albumTitle(album, locale) : undefined);
 
   return {
     previous: skip(-1),
     next: skip(1),
+    hasPrevious,
+    hasNext,
+    playPrevious: () => {
+      if (prevStep.nextId) {
+        playTrack(prevStep.nextId, 'albumPrevious', {
+          returning: prevStep.returning,
+          shuffleOrder: prevStep.shuffleOrder,
+        });
+      }
+    },
+    playNext: () => {
+      if (nextStep.nextId) {
+        playTrack(nextStep.nextId, 'albumNext', {
+          returning: nextStep.returning,
+          shuffleOrder: nextStep.shuffleOrder,
+        });
+      }
+    },
     picker,
     playlistLink,
     isPlaylist,

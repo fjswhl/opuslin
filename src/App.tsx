@@ -8,7 +8,6 @@ import {
   searchHref,
   studioHref,
   urlSearchQuery,
-  type ReturnPage,
 } from './navigation';
 import { resolveRouteAudioPolicy, resolveStandAudioPolicy, type PausedAudioNotice } from './routeAudioPolicy';
 import { readRoute, watchNavigation } from './routeMotion';
@@ -42,7 +41,6 @@ import { Card } from './components/ui/card';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import type { ComposerCatalogue } from './engine/presets';
 import { CLEAR_START, followEditorLink, useScoreStore, type AlbumPlayback, type PlaybackHandoff } from './store/useScoreStore';
-
 const CatalogPageHeader = lazy(() =>
   import('./components/repertoire/CatalogPageHeader').then((m) => ({ default: m.CatalogPageHeader })),
 );
@@ -192,12 +190,10 @@ export function App() {
   const composers = useLazyComposers(scores || (page === 'composers' && !composerId));
   const canSearch = page === 'browse' || page === 'library' || page === 'records' || page === 'works' || page === 'albums' || page === 'playlists' || page === 'composers';
   const detail = !!(albumId || playlistId || workId || composerId);
-  const [returnTo, setReturnTo] = useState<ReturnPage>('library');
   const [returnHref, setReturnHref] = useState(HOME_PATH);
   const [studioDisplayedScoreId, setStudioDisplayedScoreId] = useState<string | null>(null);
   useEffect(() => {
     if (canSearch || page === 'about' || page === 'picks') {
-      setReturnTo(page);
       setReturnHref(url);
     }
   }, [canSearch, page, url]);
@@ -557,7 +553,7 @@ export function App() {
         )}
         {page === 'listen' && !listenScoreId && (
           <Suspense fallback={null}>
-            <Listening returnTo={returnTo} returnHref={returnHref} openScore={openScore} />
+            <Listening returnTo="library" returnHref={returnHref} openScore={openScore} />
           </Suspense>
         )}
         {page === 'records' && (

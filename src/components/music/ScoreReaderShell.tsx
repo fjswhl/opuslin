@@ -38,6 +38,7 @@ export interface ScoreReaderShellProps {
   grandFallback?: ReactNode;
   measureOffset?: boolean;
   measureDeps?: DependencyList;
+  overlay?: ReactNode;
 }
 
 export function ScoreReaderShell({
@@ -58,6 +59,7 @@ export function ScoreReaderShell({
   grandFallback,
   measureOffset = true,
   measureDeps = [],
+  overlay,
 }: ScoreReaderShellProps) {
   const { expanded, toggle, trigger } = useReaderFullscreen();
   const stageView = useScoreStore((s) => s.stageView);
@@ -239,6 +241,7 @@ export function ScoreReaderShell({
             )}
           </>
         )}
+        {overlay}
       </div>
     </div>
   );

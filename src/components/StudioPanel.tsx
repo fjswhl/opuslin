@@ -36,7 +36,7 @@ const RubatoStylePicker = lazyWithRecovery(() =>
   import('./RubatoStylePicker').then((m) => ({ default: m.RubatoStylePicker })),
 );
 const SaveControl = lazy(() => import('./SaveControl').then((m) => ({ default: m.SaveControl })));
-import { SoundPanel } from './TransportBar';
+const SoundPanel = lazy(() => import('./TransportBar').then((m) => ({ default: m.SoundPanel })));
 import { BarTurnControl } from './music/BarTurnControl';
 import { PlaybackKeyboard } from './music/PlaybackKeyboard';
 import { StandLink } from './music/StandLink';
@@ -673,7 +673,9 @@ export function StudioPanel({ publishableKey }: { publishableKey: string | null 
 
           {!focusScore && (
             <div className="studio-console">
-              <SoundPanel pianoStatus={display(pianoStatus)} compact showExport={false} />
+              <Suspense fallback={null}>
+                <SoundPanel pianoStatus={display(pianoStatus)} compact showExport={false} />
+              </Suspense>
               {hasVirtuosoTake ? (
                 <Suspense fallback={null}>
                   <VirtuosoStyle key={activeTakeId} live compact />

@@ -87,7 +87,6 @@ export function lazyWithRecovery<T extends ComponentType<any>>(
 export const Stand = routePage(() => import('./components/music/Stand'));
 export const SiteFooter = routePage(async () => ({ default: (await import('./components/SiteFooter')).SiteFooter }));
 export const HeaderMenu = routePage(async () => ({ default: (await import('./components/records/HeaderMenu')).HeaderMenu }));
-export const StudioBar = routePage(async () => ({ default: (await import('./components/TransportBar')).StudioBar }));
 export const MyPerformances = routePage(() => import('./components/records/MyPerformances'));
 export const About = routePage(() => import('./components/About'));
 export const AccountLibrary = routePage(() => import('./components/AccountLibrary'));
@@ -95,12 +94,7 @@ export const AccountLibrary = routePage(() => import('./components/AccountLibrar
 export const StudioPanel = routePage(async () => ({ default: (await import('./components/StudioPanel')).StudioPanel }));
 export const PianoRoll = routePage<PianoRollCanvasProps>(async () => ({ default: (await import('./components/PianoRollCanvas')).PianoRollCanvas }));
 export const GrandPianoStage = routePage<GrandPianoStageProps>(async () => ({ default: (await import('./components/GrandPianoStage')).GrandPianoStage }));
-// TransportBar is already part of Workspace. Resolve its persistent version
-// at the same time so it can move out of the score without a Suspense gap.
-export const Workspace = routePage(async () => {
-  const [module] = await Promise.all([import('./components/Workspace'), StudioBar.preload()]);
-  return module;
-});
+export const Workspace = routePage(() => import('./components/Workspace'));
 export const Library = routePage(() => import('./components/Library'));
 export const DiscoverShowcase = routePage(() => import('./components/records/DiscoverShowcase'));
 export const Listening = routePage(() => import('./components/records/ListeningPage'));
@@ -117,7 +111,7 @@ export function isRouteLoaded(page: Page, pathname = typeof location !== 'undefi
   switch (page) {
     case 'library': return DiscoverShowcase.isLoaded();
     case 'about': return About.isLoaded();
-    case 'listen': return Listening.isLoaded();
+    case 'listen': return Workspace.isLoaded();
     case 'picks': return Picks.isLoaded();
     case 'browse':
       return pathname === '/browse/scores' || pathname === '/browse/scores/'
@@ -141,7 +135,7 @@ export function isRouteLoaded(page: Page, pathname = typeof location !== 'undefi
 export function prepareRoute(page: Page) {
   switch (page) {
     case 'about': return About.preload();
-    case 'listen': return Listening.preload();
+    case 'listen': return Workspace.preload();
     case 'picks': return Picks.preload();
     case 'browse':
       if (location.pathname === '/browse/scores' || location.pathname === '/browse/scores/') return Library.preload();
