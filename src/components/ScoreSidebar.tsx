@@ -172,13 +172,15 @@ export function ScoreSidebar({
       next: Edition,
       nextStyleId: RubatoStyleId,
       handoff?: { wasPlaying: boolean; scoreTime: number } | null,
-    ) => void;
+    ) => boolean;
     startOpen: boolean;
   }>();
   const [switchingStyle, setSwitchingStyle] = useState<RubatoStyleId | null>(null);
   const [switchingPct, setSwitchingPct] = useState<number | undefined>();
   const [styleError, setStyleError] = useState(false);
+  const [failedStyleId, setFailedStyleId] = useState<RubatoStyleId | null>(null);
   const styleSwitchRef = useRef<AbortController | null>(null);
+  const timbrePreloadRef = useRef<Promise<void> | null>(null);
   const [keyError, setKeyError] = useState(false);
   const [failure, failed] = useState<DisplayText>('');
   const [reloadOnRetry, setReloadOnRetry] = useState(false);
@@ -463,6 +465,7 @@ export function ScoreSidebar({
     setSwitchingStyle(null);
     setSwitchingPct(undefined);
     setStyleError(false);
+    setFailedStyleId(null);
     const store = useStudioStore.getState;
     const initialPb = usePlaybackStore.getState();
     const adoptingLiveAtStart =
@@ -637,10 +640,10 @@ export function ScoreSidebar({
           nextEdition: Edition,
           nextStyleId: RubatoStyleId,
           handoff?: { wasPlaying: boolean; scoreTime: number } | null,
-        ) {
+        ): boolean {
           const before = store();
           if (stale() || before.takes[0]?.id !== id || before.busy || before.exportingWav)
-            return;
+            return false;
           const wasPlaying = handoff ? handoff.wasPlaying : before.isPlaying;
           const curTime = pianoPlayer.getCurrentTime();
           const curScoreTime = handoff
@@ -677,11 +680,12 @@ export function ScoreSidebar({
             });
             if (wasPlaying) store().playFrom(clamped);
           };
-          if (handoff && !store().pianoReady) {
+          if (handoff && !store().pianoReady && !store().pianoLoading && !store().pianoError) {
             void store().switchTimbre(store().activeTimbreId, false).then(finish);
           } else {
             finish();
           }
+          return true;
         }
         function openInstalled(initialEd: Edition, choice: KeyChoice) {
           const sel = useScoreStore.getState();
@@ -1108,7 +1112,7 @@ export function ScoreSidebar({
   // Once the current track has finished streaming and settled into playback,
   // gently prefetch only the next track's score & sheet layout (never AI performance).
   useEffect(() => {
-    if (!ready || !streamDone || busy || switchingStyle || !nextTrackId || nextTrackId === selectedPresetId) return;
+    if (!ready || !streamDone || busy || switchingStyle !== null || !nextTrackId || nextTrackId === selectedPresetId) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       void import('../engine/prefetchTrack').then(m => m.prefetchNextTrack(nextTrackId, controller.signal));
@@ -1126,25 +1130,49 @@ export function ScoreSidebar({
     if (file && !busy) await importFile(file);
   };
 
-  const handleListeningStyleChange = async (nextStyleId: RubatoStyleId) => {
-    setRubatoStyleId(nextStyleId);
+  const handleCancelStyleSwitch = useCallback(() => {
+    const controller = styleSwitchRef.current;
+    styleSwitchRef.current = null;
+    controller?.abort();
+    setSwitchingStyle(null);
+    setSwitchingPct(undefined);
     setStyleError(false);
+  }, []);
+
+  const handleDismissStyleError = useCallback(() => {
+    setStyleError(false);
+    setFailedStyleId(null);
+  }, []);
+
+  const handleListeningStyleChange = async (nextStyleId: RubatoStyleId) => {
     if (!ready || !session) return;
     const st = useStudioStore.getState();
     if (st.busy || st.exportingWav) return;
     const activeTake = st.takes[0];
     if (!activeTake?.scoreBytes || activeTake.model !== 'rubato') return;
+    const targetPresetId = selectedPresetId;
     const pb = usePlaybackStore.getState();
-    const fromCache = pb.backend === 'cache' && pb.activePiece?.scoreId === selectedPresetId;
+    const fromCache = pb.backend === 'cache' && pb.activePiece?.scoreId === targetPresetId;
     if (!fromCache && (activeTake.rubatoStyleId ?? 0) === nextStyleId) {
+      setStyleError(false);
+      setFailedStyleId(null);
+      if (st.rubatoStyleId !== nextStyleId) setRubatoStyleId(nextStyleId);
       if (st.activeTrack === 'score') st.selectTrack('final_restored');
       return;
     }
-    if (fromCache && nextStyleId === 0) return;
+    if (fromCache && nextStyleId === 0) {
+      setStyleError(false);
+      setFailedStyleId(null);
+      return;
+    }
 
-    const handoff = fromCache ? pb.promoteToLive('style', { managedByView: true }) : null;
+    setStyleError(false);
+    setFailedStyleId(null);
     if (fromCache && !st.pianoReady && !st.pianoLoading) {
-      void st.switchTimbre(st.activeTimbreId, false);
+      const preload = st.switchTimbre(st.activeTimbreId, false).finally(() => {
+        if (timbrePreloadRef.current === preload) timbrePreloadRef.current = null;
+      });
+      timbrePreloadRef.current = preload;
     }
     styleSwitchRef.current?.abort();
     const controller = new AbortController();
@@ -1167,10 +1195,52 @@ export function ScoreSidebar({
         current.piece,
         { model: 'rubato', styleId: nextStyleId, cfgScale: useStudioStore.getState().rubatoCfgScale },
       );
-      if (controller.signal.aborted) return;
-      session.applyStyle({ ...current, performance: perf, rubatoStyleId: nextStyleId }, nextStyleId, handoff);
+      if (controller.signal.aborted || styleSwitchRef.current !== controller) return;
+      const pendingTimbre = timbrePreloadRef.current;
+      if (pendingTimbre) {
+        await new Promise<void>((resolve) => {
+          if (controller.signal.aborted) {
+            resolve();
+            return;
+          }
+          const onAbort = () => resolve();
+          controller.signal.addEventListener('abort', onAbort, { once: true });
+          void pendingTimbre.finally(() => {
+            controller.signal.removeEventListener('abort', onAbort);
+            resolve();
+          });
+        });
+      }
+      if (controller.signal.aborted || styleSwitchRef.current !== controller) return;
+      const latestSt = useStudioStore.getState();
+      if (
+        useScoreStore.getState().selectedPresetId !== targetPresetId ||
+        latestSt.takes[0]?.id !== session.id ||
+        latestSt.busy ||
+        latestSt.exportingWav
+      ) {
+        return;
+      }
+      const latestPb = usePlaybackStore.getState();
+      const stillFromCache =
+        latestPb.backend === 'cache' && latestPb.activePiece?.scoreId === targetPresetId;
+      const handoff = stillFromCache
+        ? latestPb.promoteToLive('style', { managedByView: true })
+        : null;
+      const committed = session.applyStyle(
+        { ...current, performance: perf, rubatoStyleId: nextStyleId },
+        nextStyleId,
+        handoff,
+      );
+      if (committed) {
+        setRubatoStyleId(nextStyleId);
+        setFailedStyleId(null);
+      }
     } catch {
-      if (!controller.signal.aborted) setStyleError(true);
+      if (!controller.signal.aborted && styleSwitchRef.current === controller) {
+        setStyleError(true);
+        setFailedStyleId(nextStyleId);
+      }
     } finally {
       if (styleSwitchRef.current === controller) {
         styleSwitchRef.current = null;
@@ -1383,8 +1453,10 @@ export function ScoreSidebar({
                     disabled={busy}
                     switchingStyleId={switchingStyle}
                     switchingPct={switchingPct}
+                    onCancelSwitch={handleCancelStyleSwitch}
                     error={styleError}
-                    onRetry={() => void handleListeningStyleChange(rubatoStyleId)}
+                    onRetry={failedStyleId !== null ? () => void handleListeningStyleChange(failedStyleId) : undefined}
+                    onDismissError={handleDismissStyleError}
                     suggestPop={suggestPopRubatoStyle(title, typeof artist === 'string' ? artist : '')}
                   />
                 </Suspense>
