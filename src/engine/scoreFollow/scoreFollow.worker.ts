@@ -39,6 +39,7 @@ type WorkerInMessage =
   | { type: 'audio'; pcm22k: Float32Array; startTimeSec: number }
   | { type: 'midi'; input: MidiNoteInput }
   | { type: 'layout'; layout: StandLayoutSnapshot }
+  | { type: 'config'; handMode?: HandPracticeMode; turnTiming?: TurnTimingMode }
   | { type: 'reanchor'; measureNumber: number; pass?: number; manual?: boolean }
   | { type: 'stop' };
 
@@ -229,6 +230,16 @@ self.onmessage = (e: MessageEvent<WorkerInMessage>) => {
   if (msg.type === 'layout') {
     layout = msg.layout;
     engine?.setLayout(layout);
+    return;
+  }
+
+  if (msg.type === 'config') {
+    if (msg.handMode !== undefined) {
+      engine?.setHandMode(msg.handMode);
+    }
+    if (msg.turnTiming !== undefined && turner) {
+      turner = new PageTurnController(msg.turnTiming);
+    }
     return;
   }
 

@@ -220,3 +220,27 @@ export const useCollections = (composer: string) =>
 export const useComposers = (enabled = true) =>
   usePages<{ composer: string; pieces: number }>(enabled ? '/api/catalog/composers' : null, undefined, true);
 export type ComposerCatalogue = ReturnType<typeof useComposers>;
+
+export async function fetchComposersCatalogue(cursor: string | number | null, signal: AbortSignal) {
+  let next = cursor;
+  let items: { composer: string; pieces: number }[] = [];
+  let pages = 0;
+  let total: number | undefined;
+  do {
+    const url = new URL('/api/catalog/composers', window.location.origin);
+    if (next !== null) url.searchParams.set('after', String(next));
+    const res = await fetch(url.toString(), { signal });
+    if (!res.ok) throw Error('Catalog HTTP ' + res.status);
+    const data = (await res.json()) as {
+      items: { composer: string; pieces: number }[];
+      next: string | number | null;
+      total?: number;
+    };
+    if (signal.aborted) return null;
+    items = [...items, ...data.items];
+    next = data.next;
+    total = data.total;
+    pages++;
+  } while (next !== null);
+  return { items, next, total, pages };
+}

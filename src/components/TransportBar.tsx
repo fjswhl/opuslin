@@ -29,6 +29,7 @@ import { Select, SelectOption } from './ui/select';
 import { albums } from '../store/recordPlayer';
 import { Jacket } from './records/Artwork';
 import { PlaybackModeButton } from './records/Listening';
+import { HandModeToggle } from './HandModeToggle';
 import { PlaybackSpeedControl } from './PlaybackSpeedControl';
 import type { useAlbumTracks } from './music/useAlbumTracks';
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
@@ -75,6 +76,9 @@ export function PlayerBar({
   const artwork = useScoreArtwork(pieceId);
   const cover = albums.findIndex(a => a.score === pieceId);
   const hasScore = useStudioStore((s) => Boolean(s.scoreMidi));
+  const isMultiInstrument = useStudioStore((s) => s.isMultiInstrument);
+  const handPracticeMode = useStudioStore((s) => s.handPracticeMode);
+  const setHandPracticeMode = useStudioStore((s) => s.setHandPracticeMode);
   const pianoReady = useStudioStore(s => s.pianoReady);
   const pianoLoading = useStudioStore(s => s.pianoLoading);
   const busy = useStudioStore((s) => s.busy);
@@ -268,6 +272,31 @@ export function PlayerBar({
             </TooltipTrigger>
             <TooltipContent>{t("停止")}</TooltipContent>
           </Tooltip>
+        )}
+        {isMultiInstrument ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="player-hand-wrap">
+                <HandModeToggle
+                  compact
+                  className="player-hand-toggle"
+                  value={handPracticeMode}
+                  onChange={setHandPracticeMode}
+                  disabled
+                  disabledReason={t('分手模式仅适用于钢琴独奏乐谱')}
+                />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{t('分手模式仅适用于钢琴独奏乐谱')}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <HandModeToggle
+            compact
+            className="player-hand-toggle"
+            value={handPracticeMode}
+            onChange={setHandPracticeMode}
+            disabled={loading || !hasScore}
+          />
         )}
         <PlaybackSpeedControl
           rate={playbackRate}

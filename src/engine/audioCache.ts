@@ -1,5 +1,6 @@
 import durations from '../assets/records/full/durations.json';
 import { albums } from '../store/featured';
+import type { HandPracticeMode } from './scoreFollow/types';
 import { clampPlaybackRate, DEFAULT_PLAYBACK_RATE } from '../store/playbackRate';
 import {
   DEFAULT_HALL_ID,
@@ -59,6 +60,7 @@ export interface CacheEligibilityInput {
   activeHallId?: string;
   reverbWet?: number;
   resonanceAmount?: number;
+  handPracticeMode?: HandPracticeMode;
 }
 
 const EPS = 1e-3;
@@ -78,7 +80,8 @@ export function isCacheEligible(i: CacheEligibilityInput): boolean {
     (i.activeTimbreId ?? DEFAULT_TIMBRE_ID) === DEFAULT_TIMBRE_ID &&
     (i.activeHallId ?? DEFAULT_HALL_ID) === DEFAULT_HALL_ID &&
     eq(i.reverbWet, DEFAULT_REVERB_WET) &&
-    eq(i.resonanceAmount, DEFAULT_RESONANCE_AMOUNT)
+    eq(i.resonanceAmount, DEFAULT_RESONANCE_AMOUNT) &&
+    (i.handPracticeMode ?? 'both') === 'both'
   );
 }
 

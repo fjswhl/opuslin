@@ -1721,6 +1721,14 @@ export default defineMessages({
     de: 'Folgt',
     fr: 'Suivi actif',
   },
+  '跟谱声部': {
+    en: 'Follow hand',
+    'zh-TW': '跟譜聲部',
+    ja: '追従する手',
+    ko: '추적할 손',
+    de: 'Folge-Hand',
+    fr: 'Main suivie',
+  },
   '跟随声部走向，保留连续半音和经过音。': {
     en: 'Follows each voice to preserve chromatic runs and passing notes.',
     'zh-TW': '跟隨聲部走向，保留連續半音與經過音。',

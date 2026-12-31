@@ -12,6 +12,7 @@ import {
 import { mediaSession, type MediaSessionActionHandlers, type MediaSessionMetadataInput } from '../engine/mediaSession';
 import { defaultModel } from '../engine/performance/types';
 import { unlockPlayback } from '../engine/playbackContext';
+import type { HandPracticeMode } from '../engine/scoreFollow/types';
 import { getLocale, isChineseLocale, showsLocalizedComposer, t, useLocale, type MessageKey } from '../i18n';
 import { trackPlaybackMilestone } from '../lib/analytics';
 import { editorHref, isPublicScoreId } from '../navigation';
@@ -102,6 +103,7 @@ export interface LivePlaybackAdapter {
   isReady: () => boolean;
   isLoading: () => boolean;
   retryTimbre: () => Promise<void>;
+  setHandMode?: (mode: HandPracticeMode) => void;
   loadAndPlayPiece: (
     scoreId: string,
     opts?: {
@@ -139,6 +141,8 @@ export interface PlaybackState {
   playbackRate: number;
   queue: PlaybackQueue | null;
   recent: RecentPiece[];
+  handPracticeMode: HandPracticeMode;
+  isMultiInstrument: boolean;
   setPlaybackRate: (rate: number) => void;
   playPiece: (scoreId: string, opts?: PlayPieceOptions) => void;
   togglePlayPiece: (scoreId: string, opts?: PlayPieceOptions) => void;
@@ -156,6 +160,7 @@ export interface PlaybackState {
   clearRecent: (scoreId?: string) => void;
   pauseAndReleaseForCapture: () => PausedAudioNotice | null;
   retry: () => void;
+  setHandPracticeMode: (mode: HandPracticeMode) => void;
 }
 
 const OWNER = 'playback';
@@ -452,6 +457,8 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
   waiting: false,
   failed: false,
   errorMsg: '',
+  handPracticeMode: 'both',
+  isMultiInstrument: false,
   playbackRate: getSharedPlaybackRate(),
 
   setPlaybackRate(rate) {
@@ -475,7 +482,7 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
     const queue = opts?.queue !== undefined ? opts.queue : (prev.queue?.ids.includes(scoreId) ? prev.queue : null);
     const piece = buildPieceMeta(scoreId, opts?.meta, queue, prev.activePiece);
     const same = prev.activePiece?.scoreId === scoreId;
-    const hit = !opts?.forceLive && opts?.startAtMeasure === undefined && isCacheEligibleWithStoredPrefs(scoreId, opts?.eligibility);
+    const hit = !opts?.forceLive && opts?.startAtMeasure === undefined && isCacheEligibleWithStoredPrefs(scoreId, { handPracticeMode: prev.handPracticeMode, ...opts?.eligibility });
 
     if (!same) { saveActivePosition(true); ms30Id = null; }
 
@@ -744,6 +751,17 @@ export const usePlaybackStore = create<PlaybackState>((set, get) => ({
       return;
     }
     st.playPiece(st.activePiece.scoreId, { meta: st.activePiece, queue: st.queue, forceLive: st.backend === 'live' });
+  },
+
+  setHandPracticeMode(mode) {
+    const prev = get();
+    const nextMode: HandPracticeMode = prev.isMultiInstrument ? 'both' : mode;
+    if (prev.handPracticeMode === nextMode) return;
+    set({ handPracticeMode: nextMode });
+    live?.setHandMode?.(nextMode);
+    if (nextMode !== 'both' && prev.backend === 'cache' && prev.activePiece) {
+      get().promoteToLive('sound', { useCachedPerformanceMidi: true });
+    }
   },
 }));
 

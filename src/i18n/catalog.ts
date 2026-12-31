@@ -81,6 +81,8 @@ export function hasLocaleDictionary(locale: Locale): boolean {
 
 const ZH_CN_OVERRIDES: Partial<Record<MessageKey, string>> = {
   '体裁：夜曲': '夜曲',
+  '手部：左手': '左手',
+  '手部：右手': '右手',
 };
 
 export function formatMessage(locale: Locale, key: MessageKey, ...values: (string | number)[]): string {

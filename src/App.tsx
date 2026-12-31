@@ -15,7 +15,7 @@ import { readRoute, watchNavigation } from './routeMotion';
 import { RecordHeader } from './components/records/RecordHeader';
 import { RouteSkeleton, type RouteSkeletonVariant } from './components/RouteSkeleton';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Collection, Discover } from './components/records/Collection';
+import { Discover } from './components/records/Collection';
 import { RecordAudio } from './components/records/Listening';
 import { PlayerBar, returnToResults } from './components/PlayerBar';
 import { isCacheEligibleWithStoredPrefs } from './engine/audioCache';
@@ -43,6 +43,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import type { ComposerCatalogue } from './engine/presets';
 import { CLEAR_START, followEditorLink, useScoreStore, type AlbumPlayback, type PlaybackHandoff } from './store/useScoreStore';
 
+const Collection = lazy(() => import('./components/records/CollectionPage'));
 const CatalogPageHeader = lazy(() =>
   import('./components/repertoire/CatalogPageHeader').then((m) => ({ default: m.CatalogPageHeader })),
 );
@@ -71,27 +72,11 @@ function useLazyComposers(enabled: boolean): ComposerCatalogue {
       active.current = controller;
       setState((prev) => ({ ...prev, loading: true, error: false }));
       try {
-        let next = cursor;
-        let items: { composer: string; pieces: number }[] = cursor === null ? [] : [];
-        let pages = 0;
-        let total: number | undefined;
-        do {
-          const url = new URL('/api/catalog/composers', window.location.origin);
-          if (next !== null) url.searchParams.set('after', String(next));
-          const res = await fetch(url.toString(), { signal: controller.signal });
-          if (!res.ok) throw Error('Catalog HTTP ' + res.status);
-          const data = (await res.json()) as {
-            items: { composer: string; pieces: number }[];
-            next: string | number | null;
-            total?: number;
-          };
-          if (controller.signal.aborted) return;
-          items = [...items, ...data.items];
-          next = data.next;
-          total = data.total;
-          pages++;
-        } while (next !== null);
-        setState({ items, next, total, pages, error: false, loading: false });
+        const { fetchComposersCatalogue } = await import('./engine/presets');
+        const result = await fetchComposersCatalogue(cursor, controller.signal);
+        if (result && !controller.signal.aborted) {
+          setState({ ...result, error: false, loading: false });
+        }
       } catch {
         if (!controller.signal.aborted) setState((prev) => ({ ...prev, error: true, loading: false }));
       }
@@ -561,13 +546,13 @@ export function App() {
           </Suspense>
         )}
         {page === 'records' && (
-          <>
+          <Suspense fallback={sk('catalog')}>
             <Collection cloud={online&&publishableKey?<Suspense fallback={sk('catalog')}><AccountLibrary publishableKey={publishableKey} search={search} embedded/></Suspense>:null}>
               <Suspense fallback={null}>
                 <MyPerformances search={search} openScore={openScore} />
               </Suspense>
             </Collection>
-          </>
+          </Suspense>
         )}
         {page === 'transcribe' && (
           <Suspense fallback={sk('workspace', '正在打开听音扒谱…')}>

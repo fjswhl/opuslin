@@ -795,6 +795,33 @@ export class ScoreAlignmentEngine {
     this.shadowRetriever.reset();
   }
 
+  getHandMode(): HandPracticeMode {
+    return this.handMode;
+  }
+
+  setHandMode(handMode: HandPracticeMode): void {
+    if (this.handMode === handMode) return;
+    const prevActive = this.activeTrack();
+    const prevEvent = prevActive.currentEvent;
+    const prevTimeline = prevActive.displayedTimeline;
+    this.handMode = handMode;
+    this.activeHand = handMode === 'both' ? 'both' : handMode;
+    const nextActive = this.activeTrack();
+    if (nextActive !== prevActive) {
+      if (Math.abs(nextActive.displayedTimeline - prevTimeline) >= 2 || nextActive.confidence < 0.4) {
+        this.resetTrackAt(nextActive, prevEvent, true);
+        nextActive.displayedTimeline = prevTimeline;
+        nextActive.confidence = Math.max(nextActive.confidence, Math.min(0.6, prevActive.confidence));
+      }
+    }
+    this.handLogPost =
+      handMode === 'rh'
+        ? { both: -1.6, rh: 0, lh: -4.5 }
+        : handMode === 'lh'
+          ? { both: -1.6, rh: -4.5, lh: 0 }
+          : { both: 0, rh: -1.6, lh: -1.6 };
+  }
+
   reanchorToMeasure(measureNumber: number, preferredPass?: number): void {
     if (this.E === 0) return;
     let bar = preferredPass !== undefined

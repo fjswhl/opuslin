@@ -1,8 +1,9 @@
 import type { Midi } from '@tonejs/midi';
 import type { SimpleNote } from './arpeggio';
 import { scoreToPerformanceTime } from './performanceClock';
+import type { HandPracticeMode } from './scoreFollow/types';
 
-type Hand = 'left' | 'right';
+export type Hand = 'left' | 'right';
 export type MeasureTime = { start: number; end: number; scoreStart: number; scoreEnd: number };
 export type MeasureTickSpan = { startTick: number; endTick: number };
 // MusicXML can encode two staves in one track. Preserve that information
@@ -35,6 +36,28 @@ export function handsFor(midi: Midi, notes: SimpleNote[]) {
     hand.set(n, hit ?? (n.p < 60 ? 'left' : 'right'));
   }
   return { hand, estimated };
+}
+
+export function isNoteAllowedForHand(
+  note: Pick<SimpleNote, 'p' | 'hand' | 'ch'>,
+  handMode: HandPracticeMode,
+): boolean {
+  if (handMode === 'both') return true;
+  const hand: Hand = note.hand ?? (note.p < 60 ? 'left' : 'right');
+  return handMode === 'lh' ? hand === 'left' : hand === 'right';
+}
+
+export function annotatePlaybackHands(
+  midi: Midi | null,
+  notes: SimpleNote[],
+  isMultiInstrument = false,
+): SimpleNote[] {
+  if (isMultiInstrument || !midi || notes.length === 0) return notes;
+  const { hand } = handsFor(midi, notes);
+  return notes.map((n) => ({
+    ...n,
+    hand: hand.get(n) ?? (n.p < 60 ? 'left' : 'right'),
+  }));
 }
 
 export function measureGrid(

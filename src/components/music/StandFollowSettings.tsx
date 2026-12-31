@@ -1,7 +1,8 @@
 import { Crosshair, X } from 'lucide-react';
 import { t } from '../../i18n';
 import { tf } from './standFollowCopy';
-import type { FollowEstimate, FollowInputSource } from '../../engine/scoreFollow/types';
+import type { FollowEstimate, FollowInputSource, HandPracticeMode } from '../../engine/scoreFollow/types';
+import { HandModeToggle } from '../HandModeToggle';
 import { Button } from '../ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../ui/dialog';
 import { Label } from '../ui/label';
@@ -15,8 +16,11 @@ export interface StandFollowSettingsProps {
   followOn: boolean;
   followPhase: 'off' | 'starting' | 'active' | 'interrupted' | 'error';
   followSource: FollowInputSource;
+  handMode?: HandPracticeMode;
+  handModeDisabled?: boolean;
   followEst: FollowEstimate | null;
   onSourceChange: (source: FollowInputSource) => void;
+  onHandModeChange?: (mode: HandPracticeMode) => void;
   onStartReanchor: () => void;
 }
 
@@ -28,8 +32,11 @@ export default function StandFollowSettings({
   followOn,
   followPhase,
   followSource,
+  handMode = 'both',
+  handModeDisabled = false,
   followEst,
   onSourceChange,
+  onHandModeChange = () => {},
   onStartReanchor,
 }: StandFollowSettingsProps) {
   const hasMultipleSources = midiSupported || systemAudioSupported;
@@ -53,6 +60,20 @@ export default function StandFollowSettings({
               <X aria-hidden />
             </Button>
           </DialogClose>
+        </div>
+        <div className="stand-follow-field">
+          <Label asChild>
+            <span id="stand-follow-hand-label">{tf('跟谱声部')}</span>
+          </Label>
+          <HandModeToggle
+            id="stand-follow-hand"
+            className="stand-follow-hand-toggle"
+            value={handMode}
+            onChange={onHandModeChange}
+            disabled={handModeDisabled}
+            disabledReason={handModeDisabled ? tf('分手模式仅适用于钢琴独奏乐谱') : undefined}
+            ariaLabel={tf('跟谱声部')}
+          />
         </div>
         {hasMultipleSources && (
           <div className="stand-follow-field">

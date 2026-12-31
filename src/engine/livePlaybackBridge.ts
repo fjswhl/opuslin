@@ -348,6 +348,9 @@ export function ensureLivePlaybackBridge(): void {
     retryTimbre() {
       return useStudioStore.getState().retryTimbre();
     },
+    setHandMode(mode) {
+      useStudioStore.getState().setHandPracticeMode(mode);
+    },
     loadAndPlayPiece: loadAndPlayLivePiece,
     cancelPendingLoad() {
       pendingController?.abort();
@@ -357,6 +360,19 @@ export function ensureLivePlaybackBridge(): void {
   };
 
   registerLivePlaybackAdapter(adapter);
+
+  const pbInit = usePlaybackStore.getState();
+  const studioInit = useStudioStore.getState();
+  if (studioInit.isMultiInstrument !== pbInit.isMultiInstrument) {
+    usePlaybackStore.setState({ isMultiInstrument: studioInit.isMultiInstrument });
+  }
+  if (pbInit.handPracticeMode !== studioInit.handPracticeMode) {
+    if (pbInit.handPracticeMode !== 'both' && !studioInit.isMultiInstrument) {
+      studioInit.setHandPracticeMode(pbInit.handPracticeMode);
+    } else {
+      usePlaybackStore.setState({ handPracticeMode: studioInit.handPracticeMode });
+    }
+  }
 
   // Subscribe to PianoAudio playback lifecycle events (from @audio-engine #10).
   pianoPlayer.subscribePlayback((snap) => {
@@ -474,11 +490,19 @@ export function ensureLivePlaybackBridge(): void {
   useStudioStore.subscribe((next, prev) => {
     const pb = usePlaybackStore.getState();
 
+    if (next.isMultiInstrument !== pb.isMultiInstrument) {
+      usePlaybackStore.setState({ isMultiInstrument: next.isMultiInstrument });
+    }
+    if (next.handPracticeMode !== pb.handPracticeMode) {
+      usePlaybackStore.setState({ handPracticeMode: next.handPracticeMode });
+    }
+
     const soundChanged =
       next.activeTimbreId !== prev.activeTimbreId ||
       next.activeHallId !== prev.activeHallId ||
       next.reverbWet !== prev.reverbWet ||
-      next.resonanceAmount !== prev.resonanceAmount;
+      next.resonanceAmount !== prev.resonanceAmount ||
+      next.handPracticeMode !== prev.handPracticeMode;
 
     if (soundChanged && pb.backend === 'cache' && pb.activePiece) {
       const stillEligible = isCacheEligible({
@@ -490,6 +514,7 @@ export function ensureLivePlaybackBridge(): void {
         rubatoStyleId: next.rubatoStyleId,
         rubatoCfgScale: next.rubatoCfgScale,
         activeTrack: next.activeTrack,
+        handPracticeMode: next.handPracticeMode,
       });
       if (!stillEligible) {
         pb.promoteToLive('sound', { useCachedPerformanceMidi: true });

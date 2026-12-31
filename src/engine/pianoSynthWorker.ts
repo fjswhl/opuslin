@@ -22,6 +22,8 @@
  */
 import { GeneratorTypes, SoundBankLoader, SpessaSynthProcessor } from 'spessasynth_core';
 import type { SimpleNote } from './arpeggio';
+import type { HandPracticeMode } from './scoreFollow/types';
+import { isNoteAllowedForHand } from './scoreStructure';
 import {
   pianoChannel,
   releaseCC,
@@ -118,6 +120,7 @@ type InitMsg = {
   compact: boolean;
   resonanceAmount: number;
   reverbWet: number;
+  handMode?: HandPracticeMode;
   playbackRate?: number;
 };
 
@@ -191,6 +194,7 @@ type RenderUntilMsg = {
 
 type StopMsg = { type: 'stop'; generation: number };
 type ResonanceMsg = { type: 'setResonance'; amount: number };
+type SetHandModeMsg = { type: 'setHandMode'; handMode: HandPracticeMode };
 type SetPlaybackRateMsg = { type: 'setPlaybackRate'; playbackRate: number };
 
 type MainInMsg =
@@ -206,6 +210,7 @@ type MainInMsg =
   | RenderUntilMsg
   | StopMsg
   | ResonanceMsg
+  | SetHandModeMsg
   | SetPlaybackRateMsg;
 
 // =========================================================================
@@ -225,6 +230,7 @@ let sr = 48000;
 let compactDevice = false;
 let resonanceAmount = 0.55;
 let reverbWet = 0.28;
+let handMode: HandPracticeMode = 'both';
 let playbackRate = DEFAULT_PLAYBACK_RATE;
 
 let activeMultiChannel = false;
@@ -514,6 +520,7 @@ function triggerNote(n: SimpleNote, resumed: boolean, blockTime: number) {
   if (!synth) return;
   const isDrum = n.ch === 9;
   if (isDrum && !activeMultiChannel) return;
+  if (!activeMultiChannel && !isNoteAllowedForHand(n, handMode)) return;
   const elapsed = resumed ? Math.max(0, blockTime - n.s) : 0;
   const dur = resumed ? n.d - elapsed : Math.max(0.06, n.d);
   if (dur <= 0.01) return;
@@ -819,6 +826,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     compactDevice = Boolean(msg.compact);
     resonanceAmount = msg.resonanceAmount ?? 0.55;
     reverbWet = msg.reverbWet ?? 0.28;
+    handMode = msg.handMode ?? 'both';
     playbackRate = clampPlaybackRate(msg.playbackRate ?? DEFAULT_PLAYBACK_RATE);
     synth = new SpessaSynthProcessor(sr, {
       effectsEnabled: false,
@@ -992,6 +1000,11 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     return;
   }
 
+  if (msg.type === 'setHandMode') {
+    handMode = msg.handMode;
+    return;
+  }
+
   if (msg.type === 'setPlaybackRate') {
     playbackRate = clampPlaybackRate(msg.playbackRate);
     return;
@@ -1091,6 +1104,7 @@ self.onmessage = async (event: MessageEvent<MainInMsg>) => {
     const seen = new Set<number>();
     for (let i = lo - 1; i >= 0; i--) {
       const n = notes[i];
+      if (!activeMultiChannel && !isNoteAllowedForHand(n, handMode)) continue;
       const key = n.p + (activeMultiChannel ? (n.ch ?? 0) * 128 : 0);
       if (n.ch === 9 || seen.has(key)) continue;
       seen.add(key);

@@ -308,6 +308,10 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
   const rack = useRef<HTMLElement>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
   const ready = useStudioStore(s => request.mode !== 'track' || direct || s.pianoReady);
+  const handPracticeMode = useStudioStore(s => s.handPracticeMode);
+  const setHandPracticeMode = useStudioStore(s => s.setHandPracticeMode);
+  const isMultiInstrument = useStudioStore(s => s.isMultiInstrument);
+  const effectiveHandMode = isMultiInstrument ? 'both' : handPracticeMode;
   const playbackRate = usePlaybackStore((s) => s.playbackRate);
   const setPlaybackRate = usePlaybackStore((s) => s.setPlaybackRate);
   const spread = !large && size.width > size.height * 1.42 && size.height >= 395;
@@ -425,6 +429,11 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
   useEffect(() => {
     sessionRef.current?.updateLayout(layoutSnapshot);
   }, [layoutSnapshot]);
+
+  // Keep running worker synced with practice hand mode changes without restarting the session
+  useEffect(() => {
+    sessionRef.current?.updateConfig({ handMode: effectiveHandMode });
+  }, [effectiveHandMode]);
 
   // Clean up audio/MIDI session on unmount or book switch
   const stopFollow = useCallback(async () => {
@@ -725,7 +734,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
         timeline: tl,
         layout: initialLayout,
         source: chosenSource,
-        handMode: 'both',
+        handMode: effectiveHandMode,
         turnTiming: 'smart',
         startMeasure: startBar,
         ornaments: book.ornaments.length ? book.ornaments : undefined,
@@ -1193,11 +1202,14 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
           followOn={followOn}
           followPhase={followPhase}
           followSource={followSource}
+          handMode={effectiveHandMode}
+          handModeDisabled={isMultiInstrument}
           followEst={followEst}
           onSourceChange={(next) => {
             setFollowSource(next);
             if (followOn) void startFollow(next);
           }}
+          onHandModeChange={setHandPracticeMode}
           onStartReanchor={() => {
             setFollowSettingsOpen(false);
             pick(false);
@@ -1328,23 +1340,21 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
             {followPhase === 'interrupted' ? tf('恢复听音翻谱') : followOn ? tf('停止自动翻谱') : tf('听音自动翻谱')}
           </span>
         </Button>
-        {(followOn || followPhase === 'error' || systemAudioSupported) && (
-          <Button
-            size="icon"
-            variant="ghost"
-            className="stand-follow-gear"
-            aria-pressed={followSettingsOpen}
-            aria-label={tf('翻谱设置')}
-            title={tf('翻谱设置')}
-            onClick={() => {
-              setNavOpen(false);
-              setFollowSettingsLoaded(true);
-              setFollowSettingsOpen(v => !v);
-            }}
-          >
-            <SlidersHorizontal aria-hidden/>
-          </Button>
-        )}
+        <Button
+          size="icon"
+          variant="ghost"
+          className="stand-follow-gear"
+          aria-pressed={followSettingsOpen}
+          aria-label={tf('翻谱设置')}
+          title={tf('翻谱设置')}
+          onClick={() => {
+            setNavOpen(false);
+            setFollowSettingsLoaded(true);
+            setFollowSettingsOpen(v => !v);
+          }}
+        >
+          <SlidersHorizontal aria-hidden/>
+        </Button>
         <PlaybackSpeedControl
           className="stand-speed"
           rate={playbackRate}

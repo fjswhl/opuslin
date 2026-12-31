@@ -422,9 +422,24 @@
 @media (hover: hover) and (pointer: fine) {
   .sample-play:hover, .player #playBtn:hover { background: var(--ink-2); }
   .player #playBtn[data-retry='true']:hover { background: var(--danger-ink); }
-  .player button:not(#playBtn):not(.speed-btn):hover { background: var(--bg-2); }
+  .player button:not(#playBtn):not([data-hand-mode]):not(.speed-btn):hover { background: var(--bg-2); }
 }
 .player-controls > button svg, .preview-controls > button svg, .sample-play svg { width: 18px; height: 18px; }
+.hand-mode-toggle {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 3px; border-radius: var(--pill); background: var(--bg-2);
+  border: 1px solid var(--line); flex: none;
+}
+.hand-mode-toggle[data-disabled='true'] { opacity: 0.55; }
+.hand-mode-toggle [data-slot='button'] {
+  width: auto; height: 30px; min-width: 34px; padding: 0 9px;
+  border-radius: var(--pill); font-size: 12px; font-weight: 600;
+}
+.player-hand-wrap { display: inline-flex; flex: none; }
+.player .player-hand-toggle [data-slot='button'] {
+  width: auto; height: 30px; min-width: 34px; border-radius: var(--pill);
+  display: inline-flex; align-items: center; justify-content: center;
+}
 .player #playBtn svg:not(.spin):not(.retry-icon), .player #stopBtn svg, .player .album-skip svg, .sample-play svg:not(.spin) { fill: currentColor; }
 .player .playback-mode svg, .preview-controls .playback-mode svg, .player #playBtn svg.spin, .player #playBtn svg.retry-icon, .sample-play svg.spin { fill: none; }
 .player #stopBtn svg { width: 14px; height: 14px; }
@@ -506,6 +521,7 @@
   .sample-title .jacket, .player-now .jacket { width: 42px; }
   .preview-controls, .player-controls { gap: 2px; }
   .preview-controls button:not(.speed-btn), .player button:not(.speed-btn) { width: 40px; height: 40px; }
+  .player .player-hand-toggle [data-slot='button'] { width: auto; height: 28px; min-width: 30px; padding: 0 7px; font-size: 11px; }
   .preview-controls .sample-play, .player #playBtn { width: 46px; height: 46px; }
   .sample-title { gap: 2px; }
   .albums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -552,6 +568,8 @@
   .preview-controls .speed-trigger[data-slot='button'], .player .speed-trigger[data-slot='button'] {
     height: 44px; padding: 0 6px; font-size: 11.5px;
   }
+  .player .player-hand-toggle { padding: 2px; margin-left: 2px; }
+  .player .player-hand-toggle [data-slot='button'] { width: auto; height: 28px; min-width: 28px; padding: 0 6px; font-size: 11px; }
   .preview-controls .sample-play, .player #playBtn { width: 44px; height: 44px; }
   .record-bar .player-more { display: none; }
   .record-bar[data-active-view='true'],

@@ -23,6 +23,8 @@ import { releaseUrl, soundfonts } from './assetRelease';
 import type { AssetProgress } from './assetPacks';
 import type { SimpleNote } from './arpeggio';
 import { notesToMidiBytes } from './takeMidi';
+import type { HandPracticeMode } from './scoreFollow/types';
+import { isNoteAllowedForHand } from './scoreStructure';
 
 // AudioWorklet requests are absent from Resource Timing. On a direct first
 // visit, also pass the requested module through the worker once it takes over.
@@ -608,6 +610,7 @@ export class StudioGrandPianoPlayer {
 
   private reverbWet = DEFAULT_REVERB_WET;
   private resonanceAmount = DEFAULT_RESONANCE_AMOUNT;
+  private handMode: HandPracticeMode = 'both';
   private _playbackRate = DEFAULT_PLAYBACK_RATE;
   private offsetSec = 0;
   private startAudioSec = 0;
@@ -1274,6 +1277,25 @@ export class StudioGrandPianoPlayer {
     }
   }
 
+  getHandMode(): HandPracticeMode {
+    return this.handMode;
+  }
+
+  setHandMode(mode: HandPracticeMode) {
+    if (this.handMode === mode) return;
+    this.handMode = mode;
+    if (this.synthWorker) {
+      this.synthWorker.postMessage({ type: 'setHandMode', handMode: this.handMode });
+    }
+    if (this.isPlaying) {
+      if (this.activeEngine === 'sf2') {
+        this.scheduleParamResync();
+      } else {
+        void this.play(this.getCurrentTime(), this.onEnd);
+      }
+    }
+  }
+
   get playbackRate(): number {
     return this._playbackRate;
   }
@@ -1613,6 +1635,7 @@ export class StudioGrandPianoPlayer {
         compact,
         resonanceAmount: this.resonanceAmount,
         reverbWet: this.reverbWet,
+        handMode: this.handMode,
         playbackRate: this._playbackRate,
       });
 
@@ -2205,6 +2228,7 @@ export class StudioGrandPianoPlayer {
       const seen = new Set<number>();
       for (let i = lo - 1; i >= 0; i--) {
         const note = this.notes[i];
+        if (!this.activeMultiChannel && !isNoteAllowedForHand(note, this.handMode)) continue;
         const key = note.p;
         if (note.ch === 9 || seen.has(key)) continue;
         seen.add(key);
@@ -2241,6 +2265,7 @@ export class StudioGrandPianoPlayer {
           const n = resumed ?? this.notes[this.nextIdx++];
           if (n.s > this.lastScheduledSec) this.lastScheduledSec = n.s;
           if (n.ch === 9) continue;
+          if (!this.activeMultiChannel && !isNoteAllowedForHand(n, this.handMode)) continue;
 
           const elapsedSong = resumed ? Math.max(0, songSec - n.s) : 0;
           const durSong = resumed ? n.d - elapsedSong : Math.max(0.06, n.d);
