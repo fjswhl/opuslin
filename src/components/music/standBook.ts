@@ -7,6 +7,7 @@ import { playOrnaments, type ScoreOrnament } from '../../engine/ornaments';
 import { preparePiece } from '../../engine/piece';
 import { unlockPlayback } from '../../engine/playbackContext';
 import { composerName, getPreset, label } from '../../engine/presets';
+import { DetailLoadError } from '../../lib/routeError';
 import type { StandLayoutSnapshot } from '../../engine/scoreFollow/types';
 import { display, t } from '../../i18n';
 import type { StandMode } from '../../navigation';
@@ -513,7 +514,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, compact: 
     const studio = useStudioStore.getState();
     const take = studio.takes.find(item => item.id === studio.activeTakeId);
     if (!studio.loadSheetPages || !studio.scoreMidi || !take || (studio.pieceId ?? '') !== id)
-      throw Error('No active edition');
+      throw new DetailLoadError('not_found', 'No active edition');
     const track = studio.getActiveTrackData();
     const scoreState = useScoreStore.getState();
     const matchedPreset = scoreState.selectedPreset?.id === id ? scoreState.selectedPreset : null;
@@ -541,7 +542,7 @@ async function openSource({ id, mode }: StandRequest, direct: boolean, compact: 
       playback,
     };
   }
-  if (!id) throw Error('No public score');
+  if (!id) throw new DetailLoadError('not_found', 'No public score');
   const preset = await getPreset(id, signal);
   signal.throwIfAborted();
   // Fetch the precompiled / bundled sheet layout in parallel with raw source download & MIDI preparation.
@@ -582,7 +583,7 @@ export async function openBook(request: StandRequest, direct: boolean, compact: 
   const pages = earlyPages?.length ? earlyPages : await source.loadPages(compact);
   signal.throwIfAborted();
   const score = readFollowScore(pages);
-  if (!score.rows.length || !score.measures.length) throw Error('No readable systems');
+  if (!score.rows.length || !score.measures.length) throw new DetailLoadError('invalid_payload', 'No readable systems');
   const timeline = followTimeline(score, source.midi, source.notes, source.duration, false);
   const pivot = Math.max(0, atTime(timeline, source.at ?? 0));
   const occurrences = new Map<Measure, number[]>();

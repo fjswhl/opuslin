@@ -12,6 +12,7 @@ import type { OpenScore } from './types';
 import { isChineseLocale, t, useLocale, type MessageKey } from '../../i18n';
 import { composerHref, replaceUrl } from '../../navigation';
 import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
+import { RouteRecoveryCard } from '../RouteRecoveryCard';
 import { Jacket } from '../records/Artwork';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -450,7 +451,23 @@ function ComposerPage({
 }
 
 function Standalone({ id, openScore }: Pick<Props, 'id' | 'openScore'>) {
+  const locale = useLocale();
   const scores = useScores(id);
+  const detailPath = composerHref(id);
+  const missingComposer = !scores.error && !scores.loading && !scores.items.length && !catalogueAuthor(id);
+  usePageSeo(
+    missingComposer ? detailPath : null,
+    missingComposer
+      ? {
+          title: `${t('找不到这位作曲家。')} | Opuslin`,
+          description: t('该作曲家链接可能已失效，或此作曲家暂未收录。'),
+          canonicalPath: detailPath,
+          robots: 'noindex, follow',
+          ldJson: null,
+        }
+      : null,
+    `${id}:${locale}:${String(missingComposer)}`,
+  );
   if (scores.error)
     return (
       <Alert variant="destructive">
@@ -462,10 +479,17 @@ function Standalone({ id, openScore }: Pick<Props, 'id' | 'openScore'>) {
       </Alert>
     );
   if (!scores.items.length && scores.loading) return <LoadingStatus>{t('正在打开曲库…')}</LoadingStatus>;
-  if (!scores.items.length && !catalogueAuthor(id)) return (
-    <Alert variant="info" role="status" className="set-notice">
-      <AlertDescription>{t('找不到这位作曲家。')}</AlertDescription>
-    </Alert>
+  if (missingComposer) return (
+    <RouteRecoveryCard
+      kind="not_found"
+      headingLevel={1}
+      title={t('找不到这位作曲家。')}
+      description={t('该作曲家链接可能已失效，或此作曲家暂未收录。')}
+      actions={[
+        { label: t('返回作曲家目录'), href: '/composers' },
+        { label: t('浏览曲库'), href: '/browse' },
+      ]}
+    />
   );
   const tracks = scores.items.map((score) => {
     const name = label(score, 'displayName') || label(score, 'name');

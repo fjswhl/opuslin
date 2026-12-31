@@ -421,6 +421,14 @@ details.disclosure[open] > summary::after { transform: rotate(225deg); }
 .studio-empty :is(h1, h2) { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
 .studio-empty p { color: var(--ink-2); font-size: 14px; max-width: 44ch; }
 .studio-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+.studio-empty-actions [data-slot='button'] { padding-inline: 22px; }
+.recovery-divider { width: 100%; max-width: 28rem; border: 0; border-top: 1px solid var(--line); margin: 14px 0 6px; }
+.recovery-quick { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; font-size: 13.5px; color: var(--ink-2); }
+.recovery-quick-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; font-weight: 500; color: var(--ink); }
+.recovery-quick-links a { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; transition: color 150ms ease, text-decoration-color 150ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .recovery-quick-links a:hover { color: var(--red); text-decoration-color: var(--red); }
+}
 
 .tx-drop-icon {
   width: 44px; height: 44px; border-radius: 12px;

@@ -2,6 +2,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { DetailLoadError } from '@/lib/routeError';
+import { useSeoOverride } from '@/lib/seo';
 import { useRecords } from '@/store/recordPlayer';
 import { useScoreStore } from '@/store/useScoreStore';
 
@@ -25,6 +27,9 @@ vi.mock('@/components/repertoire/playlistCatalog', async (importOriginal) => {
 
 import Stand from '@/components/music/Stand';
 import Workspace from '@/components/Workspace';
+import { ScoreSidebar } from '@/components/ScoreSidebar';
+import AlbumBrowser from '@/components/repertoire/AlbumBrowser';
+import Composers from '@/components/repertoire/Composers';
 import Playlists from '@/components/repertoire/Playlists';
 import { App } from '@/App';
 
@@ -188,17 +193,72 @@ describe('Stand recovery flows', () => {
       expect(openBookMock).toHaveBeenCalledTimes(2);
     });
   });
+
+  it('renders not-found recovery card with suggested scores and no Retry or network blame on HTTP 404', async () => {
+    openBookMock.mockRejectedValue(new DetailLoadError('not_found', 'HTTP 404', 404));
+    render(
+      <Stand
+        request={{ mode: 'score', id: 'nonexistent' }}
+        direct
+        close={vi.fn()}
+        listenFrom={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole('heading', { level: 2, name: '找不到这份乐谱。' });
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('找不到这份乐谱。');
+    expect(status).not.toHaveTextContent('请检查网络连接后重试。');
+    expect(screen.getByRole('heading', { level: 1, name: '谱架' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getByRole('link', { name: '浏览曲库' })).toHaveAttribute('href', '/browse');
+  });
 });
 
 describe('Workspace failed /studio/:shareId recovery', () => {
+  beforeEach(() => {
+    useSeoOverride.setState({ path: null, meta: null });
+  });
+
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    useSeoOverride.setState({ path: null, meta: null });
   });
 
-  it('renders recovery card with Retry, Browse Library, and Discover actions', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response('Not found', { status: 404 }),
+  it('renders not-found card with role=status, no Retry, no zlib error, and noindex metadata on 404 or HTML fallback', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response('<!doctype html><html><body>SPA</body></html>', {
+        status: 200,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      }),
+    );
+
+    render(
+      <Workspace
+        page="studio"
+        shareId="00000000000000000000000000000000"
+        publishableKey={null}
+      />,
+    );
+
+    await screen.findByRole('heading', { level: 1, name: '这场演奏暂不可用。' });
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('这场演奏暂不可用。');
+    expect(status).not.toHaveTextContent(/compressed data|incorrect header/i);
+    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '浏览曲库' })).toHaveAttribute('href', '/browse');
+    expect(screen.getByRole('link', { name: '发现' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /作品集|Albums/ })).toHaveAttribute('href', '/albums');
+    expect(screen.getByRole('link', { name: /作曲家|Composers/ })).toHaveAttribute('href', '/composers');
+    expect(screen.getByRole('link', { name: '播放列表' })).toHaveAttribute('href', '/playlists');
+    expect(useSeoOverride.getState().meta?.robots).toBe('noindex, follow');
+  });
+
+  it('renders error alert with working Retry on HTTP 503 failure', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response('Service Unavailable', { status: 503 }),
     );
 
     render(
@@ -219,6 +279,137 @@ describe('Workspace failed /studio/:shareId recovery', () => {
     await waitFor(() => {
       expect(fetchSpy.mock.calls.length).toBeGreaterThan(initialCalls);
     });
+  });
+});
+
+describe('ScoreSidebar /editor/:id recovery', () => {
+  beforeEach(() => {
+    useSeoOverride.setState({ path: null, meta: null });
+    useScoreStore.setState({
+      selectedPresetId: 'nonexistent',
+      selectedPreset: null,
+      lyCode: '',
+      importedScore: null,
+      loading: false,
+      error: '',
+      errorKind: null,
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    useSeoOverride.setState({ path: null, meta: null });
+    useScoreStore.setState({ error: '', errorKind: null });
+  });
+
+  it('replaces broken editor shell with not-found RouteRecoveryCard and noindex metadata on 404', async () => {
+    useScoreStore.setState({
+      selectedPresetId: 'nonexistent',
+      error: '找不到这份乐谱。',
+      errorKind: 'not_found',
+    });
+
+    render(<ScoreSidebar publishableKey={null} />);
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('找不到这份乐谱。');
+    expect(screen.getByRole('heading', { level: 1, name: '找不到这份乐谱。' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument();
+    expect(screen.queryByText('乐谱与来源')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '浏览曲库' })).toHaveAttribute('href', '/browse');
+    expect(screen.getByRole('link', { name: '发现' })).toHaveAttribute('href', '/');
+    expect(useSeoOverride.getState().meta?.robots).toBe('noindex, follow');
+  });
+
+  it('keeps alert role and working Retry button on transient 503 failure', async () => {
+    const selectPresetSpy = vi.fn().mockResolvedValue(undefined);
+    useScoreStore.setState({
+      selectedPresetId: 'flaky_score',
+      error: '曲谱加载失败，请重新选择。',
+      errorKind: 'network',
+      selectPreset: selectPresetSpy,
+    });
+
+    render(<ScoreSidebar publishableKey={null} />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('曲谱加载失败，请重新选择。');
+    await userEvent.click(screen.getByRole('button', { name: '重试' }));
+    expect(selectPresetSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Album and Composer not-found recovery cards', () => {
+  beforeEach(() => {
+    useSeoOverride.setState({ path: null, meta: null });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    useSeoOverride.setState({ path: null, meta: null });
+  });
+
+  it('renders structured recovery card with h1, directory links, and noindex on missing album', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    render(
+      <AlbumBrowser
+        id="nonexistent"
+        search=""
+        changeSearch={vi.fn()}
+        preview={false}
+        openScore={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole('heading', { level: 1, name: '找不到这个作品集。' });
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('找不到这个作品集。');
+    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: '返回作品集' }).some((el) => el.getAttribute('href') === '/albums')).toBe(true);
+    expect(screen.getByRole('link', { name: '浏览曲库' })).toHaveAttribute('href', '/browse');
+    expect(useSeoOverride.getState().meta?.robots).toBe('noindex, follow');
+  });
+
+  it('renders structured recovery card with h1, directory links, and noindex on missing composer', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/api/catalog/scores')) {
+        return new Response(JSON.stringify({ items: [], next: null }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+
+    render(
+      <Composers
+        id="nonexistent"
+        search=""
+        preview={false}
+        openScore={vi.fn()}
+        catalogue={{ items: [], next: null, pages: 1, error: false, loading: false, more: vi.fn() }}
+      />,
+    );
+
+    await screen.findByRole('heading', { level: 1, name: '找不到这位作曲家。' });
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('找不到这位作曲家。');
+    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: '返回作曲家目录' }).some((el) => el.getAttribute('href') === '/composers')).toBe(true);
+    expect(screen.getByRole('link', { name: '浏览曲库' })).toHaveAttribute('href', '/browse');
+    expect(useSeoOverride.getState().meta?.robots).toBe('noindex, follow');
   });
 });
 

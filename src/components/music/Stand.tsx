@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -67,6 +66,8 @@ import {
   type StandRequest,
 } from './standBook';
 import { useSpaceShortcut } from '../../lib/spaceShortcut';
+import { classifyError, type DetailErrorKind } from '../../lib/routeError';
+import { RouteRecoveryCard } from '../RouteRecoveryCard';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import './stand.css';
 
@@ -127,8 +128,8 @@ export default function Stand(props: Props) {
   const compact = narrow || large;
   const [book, setBook] = useState<Book>();
   const [attempt, retry] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const fail = useCallback(() => setFailed(true), []);
+  const [errorKind, setErrorKind] = useState<DetailErrorKind | null>(null);
+  const fail = useCallback((err?: unknown) => setErrorKind(err !== undefined ? classifyError(err) : 'network'), []);
   const isEmptyStand = !request.id && direct;
   const recent = usePlaybackStore((s) => s.recent);
   const locale = useLocale();
@@ -162,17 +163,46 @@ export default function Stand(props: Props) {
   }, []);
   useEffect(() => {
     if (isEmptyStand) {
-      setFailed(false);
+      setErrorKind(null);
       return;
     }
     const controller = new AbortController();
     const {signal} = controller;
-    setFailed(false);
+    setErrorKind(null);
     openBook(request, direct, compact, signal).then(result => {
       if (!signal.aborted) setBook(result);
-    }).catch(() => { if (!signal.aborted) fail(); });
+    }).catch((err) => { if (!signal.aborted) fail(err); });
     return () => controller.abort();
   }, [request, direct, compact, attempt, fail, isEmptyStand]);
+  const suggestionList = (
+    <div className="stand-picker-list" role="list" aria-label={t('推荐乐谱')}>
+      {suggestions.map((album) => {
+        const pieceTitle = zh
+          ? album.title
+          : album.opus && !album.titleEn.includes(album.opus)
+            ? `${album.titleEn}, ${album.opus}`
+            : album.titleEn;
+        const pieceComposer = zh ? album.composer : album.artist;
+        return (
+          <a
+            key={album.score}
+            className="stand-picker-row"
+            href={standHref(album.score, 'score')}
+            role="listitem"
+          >
+            <div className="stand-picker-meta">
+              <span className="stand-picker-title">{pieceTitle}</span>
+              <span className="stand-picker-composer">{pieceComposer}</span>
+            </div>
+            <span className="stand-picker-action">
+              {t('打开')}
+              <ArrowRight aria-hidden="true" />
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  );
   return <div ref={root} className="stand" role="dialog" aria-modal="true" aria-label={t('谱架')} tabIndex={-1}
     onKeyDown={event => {
       if (
@@ -186,7 +216,7 @@ export default function Stand(props: Props) {
       }
     }}>
     <a className="skip-link" href="#stand-main">{t('跳至主内容')}</a>
-    {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
+    {book && !errorKind ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
       <div className="stand-page stand-status-page">
         <header>
           <Button variant="ghost" size="icon" onClick={close} aria-label={t('退出谱架')} title={t('退出谱架')}>
@@ -209,33 +239,7 @@ export default function Stand(props: Props) {
                 <h2 id="stand-recovery-heading">{t('谱架上还没有乐谱')}</h2>
                 <p>{t('从下方挑一首作品开始看谱，或返回曲库浏览全部乐谱。')}</p>
               </div>
-              <div className="stand-picker-list" role="list" aria-label={t('推荐乐谱')}>
-                {suggestions.map((album) => {
-                  const pieceTitle = zh
-                    ? album.title
-                    : album.opus && !album.titleEn.includes(album.opus)
-                      ? `${album.titleEn}, ${album.opus}`
-                      : album.titleEn;
-                  const pieceComposer = zh ? album.composer : album.artist;
-                  return (
-                    <a
-                      key={album.score}
-                      className="stand-picker-row"
-                      href={standHref(album.score, 'score')}
-                      role="listitem"
-                    >
-                      <div className="stand-picker-meta">
-                        <span className="stand-picker-title">{pieceTitle}</span>
-                        <span className="stand-picker-composer">{pieceComposer}</span>
-                      </div>
-                      <span className="stand-picker-action">
-                        {t('打开')}
-                        <ArrowRight aria-hidden="true" />
-                      </span>
-                    </a>
-                  );
-                })}
-              </div>
+              {suggestionList}
               <div className="stand-recovery-actions">
                 <Button asChild className="rounded-full">
                   <a href="/browse">{t('浏览曲库')}</a>
@@ -245,26 +249,38 @@ export default function Stand(props: Props) {
                 </Button>
               </div>
             </section>
-          ) : failed ? (
-            <section className="stand-recovery-card" role="alert" aria-labelledby="stand-recovery-heading">
-              <div className="stand-recovery-head">
-                <div className="stand-recovery-badge" aria-hidden="true">
-                  <AlertCircle />
-                </div>
-                <h2 id="stand-recovery-heading">
-                  {navigator.onLine ? t('这份谱暂时无法打开。') : t('本机尚未缓存这份乐谱，请联网打开一次。')}
-                </h2>
-                <p>{t('请检查网络连接后重试。')}</p>
-              </div>
-              <div className="stand-recovery-actions">
-                <Button className="rounded-full" onClick={() => retry(n => n + 1)}>
-                  {t('重试')}
-                </Button>
-                <Button asChild variant="outline" className="rounded-full">
-                  <a href="/browse">{t('浏览曲库')}</a>
-                </Button>
-              </div>
-            </section>
+          ) : errorKind ? (
+            <RouteRecoveryCard
+              variant="stand"
+              kind={errorKind}
+              headingLevel={2}
+              headingId="stand-recovery-heading"
+              title={
+                errorKind === 'not_found'
+                  ? t('找不到这份乐谱。')
+                  : errorKind === 'offline'
+                    ? t('本机尚未缓存这份乐谱，请联网打开一次。')
+                    : t('这份谱暂时无法打开。')
+              }
+              description={
+                errorKind === 'not_found'
+                  ? t('从下方挑一首作品开始看谱，或返回曲库浏览全部乐谱。')
+                  : errorKind === 'invalid_payload'
+                    ? t('这份乐谱数据无效，暂时无法打开。')
+                    : t('请检查网络连接后重试。')
+              }
+              onRetry={() => retry((n) => n + 1)}
+              actions={
+                errorKind === 'not_found' || errorKind === 'invalid_payload'
+                  ? [
+                      { label: t('浏览曲库'), href: '/browse' },
+                      { label: t('返回'), onClick: close },
+                    ]
+                  : [{ label: t('浏览曲库'), href: '/browse' }]
+              }
+            >
+              {(errorKind === 'not_found' || errorKind === 'invalid_payload') && suggestionList}
+            </RouteRecoveryCard>
           ) : (
             <div className="stand-loading-box">
               <LoadingStatus>{t('正在打开谱架…')}</LoadingStatus>

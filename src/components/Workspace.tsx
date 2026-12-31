@@ -1,9 +1,18 @@
-import { AlertCircle, AudioLines, LibraryBig, Music2 } from 'lucide-react';
-import { t, display, errorText, type DisplayText } from '../i18n';
+import { AudioLines, LibraryBig, Music2 } from 'lucide-react';
+import { t, display, useLocale } from '../i18n';
 import { currentPage, editorHref, editorPageId, isPublicScoreId, navigate, replaceUrl, standRoute } from '../navigation';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { isCacheEligibleWithStoredPrefs } from '../engine/audioCache';
 import { ensureLivePlaybackBridge } from '../engine/livePlaybackBridge';
+import type { SavedNotation } from '../engine/savedNotation';
+import {
+  classifyError,
+  classifyResponseFailure,
+  DetailLoadError,
+  type DetailErrorKind,
+} from '../lib/routeError';
+import { usePageSeo } from '../lib/seo';
+import { RouteRecoveryCard } from './RouteRecoveryCard';
 import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
@@ -30,8 +39,23 @@ export default function Workspace({
   useEffect(() => {
     ensureLivePlaybackBridge();
   }, []);
-  const [shared, setShared] = useState<{id: string; error?: DisplayText} | null>(null);
+  const locale = useLocale();
+  const [shared, setShared] = useState<{ id: string; errorKind?: DetailErrorKind } | null>(null);
   const [sharedAttempt, setSharedAttempt] = useState(0);
+  const studioNotFound = page === 'studio' && Boolean(shareId) && shared?.id === shareId && shared.errorKind === 'not_found';
+  usePageSeo(
+    studioNotFound && shareId ? `/studio/${shareId}` : null,
+    studioNotFound && shareId
+      ? {
+          title: `${t('这场演奏暂不可用。')} | Opuslin`,
+          description: t('该分享演奏链接已失效或输入有误。'),
+          canonicalPath: `/studio/${shareId}`,
+          robots: 'noindex, follow',
+          ldJson: null,
+        }
+      : null,
+    `${shareId ?? ''}:${locale}:${String(studioNotFound)}`,
+  );
   useEffect(() => {
     if (page !== 'studio' || !shareId) return;
     const controller = new AbortController();
@@ -39,15 +63,31 @@ export default function Workspace({
       try {
         const [response, sheet] = await Promise.all(['performance','notation'].map(name =>
           fetch('/p/'+shareId+'/'+name, {signal:controller.signal})));
-        if (!response.ok) throw new Error(t("这场演奏暂不可用。"));
+        const perfFailure = classifyResponseFailure(response, 'binary');
+        if (perfFailure) throw perfFailure;
         const bytes = new Uint8Array(await response.arrayBuffer());
-        const notation = sheet.status === 404
-          ? undefined
-          : await import('../engine/savedNotation').then(({ unpackNotation }) => unpackNotation(sheet));
+        let notation: SavedNotation | undefined;
+        if (sheet.status === 404 || sheet.status === 410) {
+          notation = undefined;
+        } else {
+          const sheetFailure = classifyResponseFailure(sheet, 'binary');
+          if (sheetFailure) throw sheetFailure;
+          try {
+            notation = await import('../engine/savedNotation').then(({ unpackNotation }) => unpackNotation(sheet));
+          } catch (err) {
+            if (err instanceof DetailLoadError) throw err;
+            throw new DetailLoadError('invalid_payload', 'Invalid saved notation');
+          }
+        }
         if (controller.signal.aborted) return;
         const sharedTitle = decodeURIComponent(response.headers.get('X-Pianora-Title') ?? '');
         const sharedTakeLabel = decodeURIComponent(response.headers.get('X-Pianora-Take') ?? '');
-        useStudioStore.getState().openPerformanceMidi(bytes, sharedTitle, sharedTakeLabel, notation);
+        try {
+          useStudioStore.getState().openPerformanceMidi(bytes, sharedTitle, sharedTakeLabel, notation);
+        } catch (err) {
+          if (err instanceof DetailLoadError) throw err;
+          throw new DetailLoadError('invalid_payload', 'Invalid performance MIDI');
+        }
         const dur = useStudioStore.getState().getActiveTrackData().duration;
         if (!standRoute() && currentPage() === 'studio') {
           usePlaybackStore.getState().syncActiveSession({
@@ -67,7 +107,9 @@ export default function Workspace({
           });
         }
         setShared({id:shareId});
-      } catch (error) { if (!controller.signal.aborted) setShared({id:shareId, error:errorText(error)}); }
+      } catch (error) {
+        if (!controller.signal.aborted) setShared({ id: shareId, errorKind: classifyError(error) });
+      }
     })();
     return () => controller.abort();
   }, [page, shareId, sharedAttempt]);
@@ -77,7 +119,7 @@ export default function Workspace({
   const progress = useStudioStore(s => s.progressMsg);
   const busy = useStudioStore((s) => s.busy);
   const studioDisplayedScoreId =
-    page === 'studio' && takes.length > 0 && (!shareId || (shared?.id === shareId && !shared.error))
+    page === 'studio' && takes.length > 0 && (!shareId || (shared?.id === shareId && !shared.errorKind))
       ? (studioPieceId || shareId || 'studio')
       : null;
   useEffect(() => {
@@ -134,18 +176,30 @@ export default function Workspace({
   }, [page, listenScoreId]);
   if (page === 'studio' && shareId) {
     if (shared?.id !== shareId) return <LoadingStatus>{t("正在打开演奏…")}</LoadingStatus>;
-    if (shared.error) {
+    if (shared.errorKind) {
+      const description =
+        shared.errorKind === 'not_found'
+          ? t('该分享演奏链接已失效或输入有误。')
+          : shared.errorKind === 'offline'
+            ? t('当前处于离线状态，联网后可重新打开这场演奏。')
+            : shared.errorKind === 'invalid_payload'
+              ? t('这场演奏的数据格式无效，暂时无法打开。')
+              : t('请检查网络连接后重试。');
       return (
-        <Card className="studio-empty grid items-center text-center" role="alert">
-          <AlertCircle size={20} aria-hidden />
-          <h1>{t("这场演奏暂不可用。")}</h1>
-          <p>{display(shared.error)}</p>
-          <div className="studio-empty-actions">
-            <Button onClick={() => { setShared(null); setSharedAttempt(n => n + 1); }}>{t('重试')}</Button>
-            <Button asChild variant="outline"><a href="/browse">{t('浏览曲库')}</a></Button>
-            <Button asChild variant="outline"><a href="/">{t('发现')}</a></Button>
-          </div>
-        </Card>
+        <RouteRecoveryCard
+          kind={shared.errorKind}
+          headingLevel={1}
+          title={t('这场演奏暂不可用。')}
+          description={description}
+          onRetry={() => {
+            setShared(null);
+            setSharedAttempt((n) => n + 1);
+          }}
+          actions={[
+            { label: t('浏览曲库'), href: '/browse' },
+            { label: t('发现'), href: '/' },
+          ]}
+        />
       );
     }
   }
