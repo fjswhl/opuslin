@@ -1230,6 +1230,25 @@ schumann_op12_5_in_der_nacht	2924	Fantasiestücke, Op. 12 · No. 5 In der Nacht
 schumann_op12_6_fabel	2924	Fantasiestücke, Op. 12 · No. 6 Fabel
 schumann_op12_7_traumes_wirren	2924	Fantasiestücke, Op. 12 · No. 7 Traumes Wirren
 schumann_op12_8_ende_vom_lied	2924	Fantasiestücke, Op. 12 · No. 8 Ende vom Lied
+schumann_op9_01_preambule	2772	Carnaval, Op. 9 · No. 1 Préambule
+schumann_op9_02_pierrot	2772	Carnaval, Op. 9 · No. 2 Pierrot
+schumann_op9_03_arlequin	2772	Carnaval, Op. 9 · No. 3 Arlequin
+schumann_op9_04_valse_noble	2772	Carnaval, Op. 9 · No. 4 Valse noble
+schumann_op9_05_eusebius	2772	Carnaval, Op. 9 · No. 5 Eusebius
+schumann_op9_06_florestan	2772	Carnaval, Op. 9 · No. 6 Florestan
+schumann_op9_07_coquette	2772	Carnaval, Op. 9 · No. 7 Coquette
+schumann_op9_08_replique	2772	Carnaval, Op. 9 · No. 8 Réplique
+schumann_op9_09_papillons	2772	Carnaval, Op. 9 · No. 9 Papillons
+schumann_op9_10_lettres_dansantes	2772	Carnaval, Op. 9 · No. 10 A.S.C.H.–S.C.H.A. (Lettres dansantes)
+schumann_op9_11_chiarina	2772	Carnaval, Op. 9 · No. 11 Chiarina
+schumann_op9_13_estrella	2772	Carnaval, Op. 9 · No. 13 Estrella
+schumann_op9_14_reconnaissance	2772	Carnaval, Op. 9 · No. 14 Reconnaissance
+schumann_op9_15_pantalon_et_colombine	2772	Carnaval, Op. 9 · No. 15 Pantalon et Colombine
+schumann_op9_16_valse_allemande	2772	Carnaval, Op. 9 · No. 16 Valse allemande
+schumann_op9_17_paganini	2772	Carnaval, Op. 9 · No. 17 Paganini (+ Valse allemande reprise)
+schumann_op9_18_aveu	2772	Carnaval, Op. 9 · No. 18 Aveu
+schumann_op9_19_promenade	2772	Carnaval, Op. 9 · No. 19 Promenade
+schumann_op9_21_marche	2772	Carnaval, Op. 9 · No. 21 Marche des Davidsbündler contre les Philistins
 mozart_k396	105980	Fantasia in C minor, K. 396/385f
 schumann_op26_5_finale	2778	Faschingsschwank aus Wien, Op. 26 · V. Finale
 brahms_op5_3_scherzo	1657	Piano Sonata No. 3 in F minor, Op. 5 · III. Scherzo (+ Trio)
@@ -1461,3 +1480,36 @@ pdmx_6253463	17280	Suite Polonaise No. 1, Op. 23 No. 1 (PDMX)
 pdmx_6112463	1714	Keyboard Sonata in E minor, Hob. XVI:34 · I. Presto
 pdmx_5310389_02	1714	Keyboard Sonata in E minor, Hob. XVI:34 · II. Adagio (PDMX)
 pdmx_5310389_03	1714	Keyboard Sonata in E minor, Hob. XVI:34 · III. Molto vivace (PDMX)
+schumann_op16_01_aeusserst_bewegt	2821	Kreisleriana, Op. 16 · No. 1 Äusserst bewegt
+schumann_op16_02_sehr_innig	2821	Kreisleriana, Op. 16 · No. 2 Sehr innig und nicht zu rasch
+schumann_op16_03_sehr_aufgeregt	2821	Kreisleriana, Op. 16 · No. 3 Sehr aufgeregt
+schumann_op16_04_sehr_langsam	2821	Kreisleriana, Op. 16 · No. 4 Sehr langsam
+schumann_op16_05_sehr_lebhaft	2821	Kreisleriana, Op. 16 · No. 5 Sehr lebhaft
+schumann_op16_06_sehr_langsam	2821	Kreisleriana, Op. 16 · No. 6 Sehr langsam
+schumann_op16_07_sehr_rasch	2821	Kreisleriana, Op. 16 · No. 7 Sehr rasch
+schumann_op16_08_schnell_und_spielend	2821	Kreisleriana, Op. 16 · No. 8 Schnell und spielend
+schumann_op6_01_lebhaft	2774	Davidsbündlertänze, Op. 6 · No. 1 Lebhaft
+schumann_op6_02_innig	2774	Davidsbündlertänze, Op. 6 · No. 2 Innig
+schumann_op6_03_mit_humor	2774	Davidsbündlertänze, Op. 6 · No. 3 Mit Humor
+schumann_op6_04_ungeduldig	2774	Davidsbündlertänze, Op. 6 · No. 4 Ungeduldig
+schumann_op6_05_einfach	2774	Davidsbündlertänze, Op. 6 · No. 5 Einfach
+schumann_op6_06_sehr_rasch	2774	Davidsbündlertänze, Op. 6 · No. 6 Sehr rasch
+schumann_op6_07_nicht_schnell	2774	Davidsbündlertänze, Op. 6 · No. 7 Nicht schnell
+schumann_op6_08_frisch	2774	Davidsbündlertänze, Op. 6 · No. 8 Frisch
+schumann_op6_09_lebhaft	2774	Davidsbündlertänze, Op. 6 · No. 9 Lebhaft
+schumann_op6_10_balladenmaessig	2774	Davidsbündlertänze, Op. 6 · No. 10 Balladenmässig. Sehr rasch
+schumann_op6_11_einfach	2774	Davidsbündlertänze, Op. 6 · No. 11 Einfach
+schumann_op6_12_mit_humor	2774	Davidsbündlertänze, Op. 6 · No. 12 Mit Humor
+schumann_op6_13_wild_und_lustig	2774	Davidsbündlertänze, Op. 6 · No. 13 Wild und lustig
+schumann_op6_14_zart_und_singend	2774	Davidsbündlertänze, Op. 6 · No. 14 Zart und singend
+schumann_op6_15_frisch	2774	Davidsbündlertänze, Op. 6 · No. 15 Frisch
+schumann_op6_16_mit_gutem_humor	2774	Davidsbündlertänze, Op. 6 · No. 16 Mit gutem Humor
+schumann_op6_17_wie_aus_der_ferne	2774	Davidsbündlertänze, Op. 6 · No. 17 Wie aus der Ferne
+schumann_op6_18_nicht_schnell	2774	Davidsbündlertänze, Op. 6 · No. 18 Nicht schnell
+schumann_op21_01_markirt_und_kraeftig	2827	Novelletten, Op. 21 · No. 1 Markirt und kräftig
+schumann_op21_02_aeusserst_rasch	2827	Novelletten, Op. 21 · No. 2 Äusserst rasch und mit Bravour
+schumann_op21_03_leicht_und_mit_humor	2827	Novelletten, Op. 21 · No. 3 Leicht und mit Humor
+schumann_op21_04_ballmaessig	2827	Novelletten, Op. 21 · No. 4 Ballmässig. Sehr munter
+schumann_op21_05_rauschend_und_festlich	2827	Novelletten, Op. 21 · No. 5 Rauschend und festlich
+schumann_op21_06_sehr_lebhaft	2827	Novelletten, Op. 21 · No. 6 Sehr lebhaft, mit vielem Humor
+schumann_op21_07_aeusserst_rasch	2827	Novelletten, Op. 21 · No. 7 Äusserst rasch

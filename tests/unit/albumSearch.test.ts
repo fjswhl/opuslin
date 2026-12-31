@@ -431,8 +431,27 @@ describe('album search alias and ordinal recall', () => {
       'pdmx_5379928',
     ]);
     expect(index.byId.get('schumann-405c5e22017b')!.tracks.map((t) => t.scores[0][0])).toEqual([
+      'schumann_op9_01_preambule',
+      'schumann_op9_02_pierrot',
+      'schumann_op9_03_arlequin',
+      'schumann_op9_04_valse_noble',
+      'schumann_op9_05_eusebius',
+      'schumann_op9_06_florestan',
+      'schumann_op9_07_coquette',
+      'schumann_op9_08_replique',
+      'schumann_op9_09_papillons',
+      'schumann_op9_10_lettres_dansantes',
+      'schumann_op9_11_chiarina',
       'pdmx_1116201',
+      'schumann_op9_13_estrella',
+      'schumann_op9_14_reconnaissance',
+      'schumann_op9_15_pantalon_et_colombine',
+      'schumann_op9_16_valse_allemande',
+      'schumann_op9_17_paganini',
+      'schumann_op9_18_aveu',
+      'schumann_op9_19_promenade',
       'pdmx_5461563',
+      'schumann_op9_21_marche',
     ]);
     expect(index.byId.get('schumann-52f1878a32ec')!.tracks.map((t) => t.scores[0][0])).toEqual([
       'pdmx_6371395',
@@ -462,8 +481,32 @@ describe('album search alias and ordinal recall', () => {
     expect(f1214.tracks[0].notices?.pdmx_4712961).toEqual(['PDMX', 'CC0 1.0']);
 
     const carnaval = index.byId.get('schumann-405c5e22017b')!;
-    expect(carnaval.tracks[1].scores[0][1]).toBe('第 20 首 · 休止 · 狂欢节 · Op. 9');
-    expect(carnaval.tracks[1].notices?.pdmx_5461563).toEqual(['PDMX', 'CC0 1.0']);
+    expect(carnaval.tracks[11].scores[0][1]).toBe('第 12 首 · 肖邦 · 狂欢节 · Op. 9');
+    expect(carnaval.tracks[11].notices?.pdmx_1116201).toEqual(['PDMX', 'CC0 1.0']);
+    expect(carnaval.tracks[19].scores[0][1]).toBe('第 20 首 · 休止 · 狂欢节 · Op. 9');
+    expect(carnaval.tracks[19].notices?.pdmx_5461563).toEqual(['PDMX', 'CC0 1.0']);
+    expect(carnaval.tracks[0].notices?.schumann_op9_01_preambule).toEqual([
+      'Opuslin',
+      'Public Domain',
+    ]);
+    expect(carnaval.tracks[20].notices?.schumann_op9_21_marche).toEqual([
+      'Opuslin',
+      'Public Domain',
+    ]);
+    for (const query of [
+      '前奏',
+      'Préambule',
+      '欧塞比乌斯',
+      'Eusebius',
+      '舞动的字母',
+      'Lettres dansantes',
+      '帕格尼尼',
+      'Paganini',
+      '大卫同盟进行曲',
+      'Davidsbündler',
+    ]) {
+      expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-405c5e22017b');
+    }
 
     const granados = index.byId.get('granados-8d54eb269ea3')!;
     expect(granados.tracks.every((t) => t.notices?.[t.scores[0][0]]?.[0] === 'PDMX')).toBe(true);
@@ -638,5 +681,111 @@ describe('album search alias and ordinal recall', () => {
     expect(k394.tracks.map((t) => t.scores[0][0])).toEqual(['mozart_k394']);
     expect(k394.tracks[0].notices?.mozart_k394).toEqual(['Opuslin', 'Public Domain']);
     expect(matchAlbums(index, 'K. 394', '').map((a) => a.id)).toContain('mozart-1f06ca761568');
+  });
+
+  it('indexes Wave 14 Schumann Kreisleriana Op. 16 (8/8 complete in order)', () => {
+    const index = buildCatalogIndex();
+    const op16 = index.byId.get('schumann-68fc9d11e69c')!;
+    expect(op16.name).toBe('克莱斯勒偶记 · Op. 16');
+    expect(op16.tracks.map((t) => t.scores[0][0])).toEqual([
+      'schumann_op16_01_aeusserst_bewegt',
+      'schumann_op16_02_sehr_innig',
+      'schumann_op16_03_sehr_aufgeregt',
+      'schumann_op16_04_sehr_langsam',
+      'schumann_op16_05_sehr_lebhaft',
+      'schumann_op16_06_sehr_langsam',
+      'schumann_op16_07_sehr_rasch',
+      'schumann_op16_08_schnell_und_spielend',
+    ]);
+    for (const track of op16.tracks) {
+      const sid = track.scores[0][0];
+      expect(track.notices?.[sid]).toEqual(['Opuslin', 'Public Domain']);
+    }
+    for (const query of [
+      '克莱斯勒偶记',
+      'Kreisleriana',
+      'Äusserst bewegt',
+      'Sehr innig',
+      'Sehr aufgeregt',
+      'Sehr langsam',
+      'Sehr lebhaft',
+      'Sehr rasch',
+      'Schnell und spielend',
+    ]) {
+      expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-68fc9d11e69c');
+    }
+  });
+
+  it('indexes Wave 15 Schumann Davidsbündlertänze Op. 6 (18/18 complete in order)', () => {
+    const index = buildCatalogIndex();
+    const op6 = index.byId.get('schumann-96cd5845d330')!;
+    expect(op6.name).toBe('大卫同盟舞曲 · Op. 6');
+    expect(op6.tracks.map((t) => t.scores[0][0])).toEqual([
+      'schumann_op6_01_lebhaft',
+      'schumann_op6_02_innig',
+      'schumann_op6_03_mit_humor',
+      'schumann_op6_04_ungeduldig',
+      'schumann_op6_05_einfach',
+      'schumann_op6_06_sehr_rasch',
+      'schumann_op6_07_nicht_schnell',
+      'schumann_op6_08_frisch',
+      'schumann_op6_09_lebhaft',
+      'schumann_op6_10_balladenmaessig',
+      'schumann_op6_11_einfach',
+      'schumann_op6_12_mit_humor',
+      'schumann_op6_13_wild_und_lustig',
+      'schumann_op6_14_zart_und_singend',
+      'schumann_op6_15_frisch',
+      'schumann_op6_16_mit_gutem_humor',
+      'schumann_op6_17_wie_aus_der_ferne',
+      'schumann_op6_18_nicht_schnell',
+    ]);
+    for (const track of op6.tracks) {
+      const sid = track.scores[0][0];
+      expect(track.notices?.[sid]).toEqual(['Opuslin', 'Public Domain']);
+    }
+    for (const query of [
+      '大卫同盟舞曲',
+      'Davidsbündlertänze',
+      'Lebhaft',
+      'Balladenmässig',
+      'Wild und lustig',
+      'Zart und singend',
+      'Wie aus der Ferne',
+    ]) {
+      expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-96cd5845d330');
+    }
+  });
+
+  it('indexes Wave 16-17B Schumann Novelletten Op. 21 Nos. 1-7 (7/8 in order)', () => {
+    const index = buildCatalogIndex();
+    const op21 = index.byId.get('schumann-7638523b7bac')!;
+    expect(op21.name).toBe('新事曲 · Op. 21');
+    expect(op21.tracks.map((t) => t.scores[0][0])).toEqual([
+      'schumann_op21_01_markirt_und_kraeftig',
+      'schumann_op21_02_aeusserst_rasch',
+      'schumann_op21_03_leicht_und_mit_humor',
+      'schumann_op21_04_ballmaessig',
+      'schumann_op21_05_rauschend_und_festlich',
+      'schumann_op21_06_sehr_lebhaft',
+      'schumann_op21_07_aeusserst_rasch',
+    ]);
+    for (const track of op21.tracks) {
+      const sid = track.scores[0][0];
+      expect(track.notices?.[sid]).toEqual(['Opuslin', 'Public Domain']);
+    }
+    for (const query of [
+      '新事曲',
+      'Novelletten',
+      'Markirt und kräftig',
+      'Äusserst rasch und mit Bravour',
+      'Leicht und mit Humor',
+      'Ballmässig',
+      'Rauschend und festlich',
+      'Sehr lebhaft, mit vielem Humor',
+      'Äusserst rasch',
+    ]) {
+      expect(matchAlbums(index, query, '').map((a) => a.id)).toContain('schumann-7638523b7bac');
+    }
   });
 });
