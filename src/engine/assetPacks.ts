@@ -54,7 +54,16 @@ export interface PartProgress {
 
 export type AssetProgress = (loaded: number, total: number, parts?: PartProgress) => void;
 
+const MAX_CONCURRENT_NETWORK_FETCHES = 2;
+const NETWORK_RETRY_DELAYS_MS = [150, 450];
+const STREAM_PROGRESS_INTERVAL_MS = 80;
+
+type WireProgress = (loadedBytes: number, totalBytes: number) => void;
+
 const jobs = new Map<string, Promise<PartRead>>();
+const partProgressListeners = new Map<string, Set<WireProgress>>();
+let activeNetworkFetches = 0;
+const networkFetchQueue: Array<() => void> = [];
 let activeReads = 0;
 let cacheSource: CacheStorage | undefined;
 let cachePromise: Promise<Cache | undefined> | undefined;
@@ -287,6 +296,99 @@ async function evictOldestAssetPackEntries(cache: Cache, excludeUrl: string): Pr
 
 const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
+function isRetryableHttpStatus(status: number): boolean {
+  return status === 408 || status === 500 || status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 525);
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function withNetworkSlot<T>(task: () => Promise<T>): Promise<T> {
+  const run = () => {
+    activeNetworkFetches++;
+    return task().finally(() => {
+      activeNetworkFetches--;
+      networkFetchQueue.shift()?.();
+    });
+  };
+  if (activeNetworkFetches < MAX_CONCURRENT_NETWORK_FETCHES) {
+    return run();
+  }
+  return new Promise<void>((resolve) => {
+    networkFetchQueue.push(resolve);
+  }).then(run);
+}
+
+function subscribePartProgress(url: string, listener: WireProgress): () => void {
+  let set = partProgressListeners.get(url);
+  if (!set) {
+    set = new Set();
+    partProgressListeners.set(url, set);
+  }
+  set.add(listener);
+  return () => {
+    const cur = partProgressListeners.get(url);
+    if (!cur) return;
+    cur.delete(listener);
+    if (cur.size === 0) partProgressListeners.delete(url);
+  };
+}
+
+function notifyPartProgress(url: string, loadedBytes: number, totalBytes: number): void {
+  const set = partProgressListeners.get(url);
+  if (!set || set.size === 0) return;
+  for (const listener of set) {
+    try {
+      listener(loadedBytes, totalBytes);
+    } catch {
+      // Ignore subscriber errors during progress reporting.
+    }
+  }
+}
+
+async function readResponseBytes(response: Response, url?: string): Promise<Uint8Array<ArrayBuffer>> {
+  const hasListeners = Boolean(url && (partProgressListeners.get(url)?.size ?? 0) > 0);
+  if (!hasListeners || !response.body || typeof response.body.getReader !== 'function') {
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  const contentLength = Number(response.headers.get('content-length'));
+  const knownTotal = Number.isSafeInteger(contentLength) && contentLength > 0 ? contentLength : 0;
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  let lastEmitMs = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      chunks.push(value);
+      received += value.byteLength;
+      const now = performance.now();
+      if (now - lastEmitMs >= STREAM_PROGRESS_INTERVAL_MS) {
+        lastEmitMs = now;
+        notifyPartProgress(url!, received, knownTotal);
+      }
+    }
+  } catch (err) {
+    await reader.cancel().catch(() => {});
+    throw err;
+  } finally {
+    reader.releaseLock();
+  }
+  if (received > 0) {
+    notifyPartProgress(url!, received, knownTotal || received);
+  }
+  const out = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
 function validatePackResponse(response: Response): void {
   if (response.status === 429) {
     throw new AssetDownloadError('操作过于频繁，请在一分钟后重试。', { status: 429 });
@@ -296,9 +398,9 @@ function validatePackResponse(response: Response): void {
   }
 }
 
-async function verified(response: Response, digest: string): Promise<Uint8Array<ArrayBuffer>> {
+async function verified(response: Response, digest: string, url?: string): Promise<Uint8Array<ArrayBuffer>> {
   validatePackResponse(response);
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bytes = await readResponseBytes(response, url);
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   if (!hash.every((v, i) => v === parseInt(digest.slice(i * 2, i * 2 + 2), 16))) throw new LocalizedError("资源分块校验失败");
   return bytes;
@@ -337,6 +439,42 @@ async function putPackWithRetry(cache: Cache, url: string, bytes: Uint8Array<Arr
   }
 }
 
+async function fetchAndVerifyPart(
+  url: string,
+  digest: string,
+  background: boolean,
+  canWriteCache: boolean,
+): Promise<Uint8Array<ArrayBuffer>> {
+  return withNetworkSlot(async () => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await fetch(url, {
+          cache: canWriteCache ? 'no-store' : 'default',
+          priority: background ? 'low' : 'auto',
+        });
+        if (isRetryableHttpStatus(response.status) && attempt < NETWORK_RETRY_DELAYS_MS.length) {
+          void response.body?.cancel?.().catch(() => {});
+          await sleepMs(NETWORK_RETRY_DELAYS_MS[attempt]);
+          continue;
+        }
+        return await verified(response, digest, url);
+      } catch (error) {
+        if (error instanceof AssetDownloadError || error instanceof LocalizedError) {
+          throw error;
+        }
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          throw new AssetDownloadError("离线所需资源尚未下载完整，请联网继续。", { offline: true });
+        }
+        if (attempt < NETWORK_RETRY_DELAYS_MS.length) {
+          await sleepMs(NETWORK_RETRY_DELAYS_MS[attempt]);
+          continue;
+        }
+        throw error;
+      }
+    }
+  });
+}
+
 async function readPart(
   url: string,
   digest: string,
@@ -352,16 +490,7 @@ async function readPart(
       catch { await cache?.delete(url).catch(() => {}); }
     }
   }
-  const response = await fetch(url, {
-    cache: canWriteCache ? 'no-store' : 'default',
-    priority: background ? 'low' : 'auto',
-  }).catch(error => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      throw new AssetDownloadError("离线所需资源尚未下载完整，请联网继续。", { offline: true });
-    }
-    throw error;
-  });
-  const bytes = await verified(response, digest);
+  const bytes = await fetchAndVerifyPart(url, digest, background, canWriteCache);
   if (cache && Date.now() >= storageCooldownUntil) {
     await putPackWithRetry(cache, url, bytes);
   }
@@ -514,10 +643,27 @@ export async function unpackAsset(
   try {
     const output = new Uint8Array(pack.size);
     let loaded = 0;
+    let maxReportedLoaded = 0;
+    let lastStreamProgressMs = 0;
+    const inFlightEst = new Float64Array(pack.parts.length);
     let cached = 0;
     let fetched = 0;
     let next = 0;
     let failed = false;
+    const emitProgress = (force: boolean) => {
+      if (!progress || failed) return;
+      let est = loaded;
+      for (let i = 0; i < inFlightEst.length; i++) est += inFlightEst[i];
+      const clamped = Math.min(pack.size, Math.max(maxReportedLoaded, Math.floor(est)));
+      if (!force) {
+        if (clamped <= maxReportedLoaded) return;
+        const now = performance.now();
+        if (now - lastStreamProgressMs < STREAM_PROGRESS_INTERVAL_MS) return;
+        lastStreamProgressMs = now;
+      }
+      maxReportedLoaded = clamped;
+      progress(clamped, pack.size, { cached, fetched, total: pack.parts.length });
+    };
     async function read() {
       while (!failed && next < pack.parts.length) {
         signal?.throwIfAborted();
@@ -525,7 +671,27 @@ export async function unpackAsset(
         const digest = pack.parts[index];
         const offset = index * pack.chunkSize;
         const length = Math.min(pack.chunkSize, pack.size - offset);
-        let partResult = await readPart(path, digest, false);
+        const unsubProgress =
+          isDefaultReadPart && progress
+            ? subscribePartProgress(partUrl(path, digest), (wireLoaded, wireTotal) => {
+                if (failed || wireLoaded <= 0) return;
+                const frac =
+                  wireTotal > 0
+                    ? Math.min(0.95, wireLoaded / wireTotal)
+                    : Math.min(0.9, wireLoaded / Math.max(1, length));
+                const est = Math.min(Math.max(0, length - 1), Math.floor(frac * length));
+                if (est > inFlightEst[index]) {
+                  inFlightEst[index] = est;
+                  emitProgress(false);
+                }
+              })
+            : undefined;
+        let partResult: PartRead;
+        try {
+          partResult = await readPart(path, digest, false);
+        } finally {
+          unsubProgress?.();
+        }
         signal?.throwIfAborted();
         let raw: Uint8Array<ArrayBuffer>;
         try {
@@ -551,10 +717,11 @@ export async function unpackAsset(
             for (let i = lane; i < length; i += pack.stride) output[offset + i] = raw[src++];
         }
         if (failed) return;
+        inFlightEst[index] = 0;
         loaded += length;
         if (partResult.fromCache) cached++;
         else fetched++;
-        progress?.(loaded, pack.size, { cached, fetched, total: pack.parts.length });
+        emitProgress(true);
       }
     }
     try {

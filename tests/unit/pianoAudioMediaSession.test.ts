@@ -864,4 +864,27 @@ describe('StudioGrandPianoPlayer background / lock-screen playback resilience', 
     previewPlayer.dispose();
     expect(fakeDoc.listenerCount('visibilitychange')).toBe(0);
   });
+
+  it('prevents idle AudioContext suspension while holdAudioContextAwake is held and resumes idle suspend after release', () => {
+    vi.useFakeTimers();
+    const ctx = new MockAudioContext('running');
+    const player = new StudioGrandPianoPlayer();
+    (player as unknown as { ctx: AudioContext | null }).ctx = ctx as unknown as AudioContext;
+
+    const release = player.holdAudioContextAwake();
+    player.audioContext();
+    vi.advanceTimersByTime(60_000);
+    expect(ctx.suspend).not.toHaveBeenCalled();
+    expect(ctx.state).toBe('running');
+
+    release();
+    vi.advanceTimersByTime(24_999);
+    expect(ctx.suspend).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(ctx.suspend).toHaveBeenCalledTimes(1);
+    expect(ctx.state).toBe('suspended');
+
+    player.dispose();
+    vi.useRealTimers();
+  });
 });
