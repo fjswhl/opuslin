@@ -206,7 +206,7 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
       };
     };
 
-    for (const [prefix, r11Cb] of [['AbbeyV7_', 70], ['AbbeyV8_', 55]] as const) {
+    for (const [prefix, r11Cb] of [['AbbeyV7_', 70], ['AbbeyV8_', 55], ['AbbeyV9_', 45], ['AbbeyV10_', 50]] as const) {
       const inst7 = makeInst(`${prefix}7`);
       const inst11 = makeInst(`${prefix}11`);
       const bank = {

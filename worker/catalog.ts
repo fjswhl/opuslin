@@ -46,6 +46,7 @@ const ISOLATE_CACHE_MAX_BYTES = 4 * 1024 * 1024;
 const ISOLATE_CACHE_MAX_ENTRY_BYTES = 512 * 1024;
 const PRECOMPILED_CACHE_CONTROL = 'public, max-age=31536000, immutable, no-transform';
 const PRECOMPILED_EDGE_CACHE_MAX_BYTES = 2_000_000;
+const PRECOMPILED_BR_CACHE_QUERY = '?_br=1';
 const BINARY_SCORE_EXTENSIONS = new Set(['mxl', 'mid', 'midi', 'pdf', 'mscz']);
 
 const editorialRevision = (() => {
@@ -234,6 +235,7 @@ function notModifiedHeaders(source: Headers): Headers {
     'cdn-cache-control',
     'vary',
     'age',
+    'cf-cache-status',
     'x-content-type-options',
     'cross-origin-resource-policy',
   ]) {
@@ -241,6 +243,26 @@ function notModifiedHeaders(source: Headers): Headers {
     if (value !== null) out.set(name, value);
   }
   return out;
+}
+
+function buildPrecompiledBrotliHeaders(etag: string, source: Headers): Headers {
+  const headers = new Headers({
+    'content-type': 'application/json; charset=utf-8',
+    'content-encoding': 'br',
+    vary: 'Accept-Encoding',
+    etag,
+    'cache-control': PRECOMPILED_CACHE_CONTROL,
+    'content-security-policy': "sandbox; default-src 'none'",
+    'x-content-type-options': 'nosniff',
+    'cross-origin-resource-policy': 'same-origin',
+  });
+  const contentLength = source.get('content-length');
+  if (contentLength !== null) headers.set('content-length', contentLength);
+  const age = source.get('age');
+  if (age !== null) headers.set('age', age);
+  const cfCacheStatus = source.get('cf-cache-status');
+  if (cfCacheStatus !== null) headers.set('cf-cache-status', cfCacheStatus);
+  return headers;
 }
 
 const json = (body: unknown, isEditorial = false) => {
@@ -349,22 +371,20 @@ async function precompiledFile(
   }
   const object = await bucket.get(key);
   if (!object) return { response: missing(), cacheable: false };
+  // Store .br payloads in caches.default as neutral octet-stream without
+  // Content-Encoding so Cloudflare Edge Cache never strips `br` or weakens ETag
+  // on warm hits; client-facing .br headers and `encodeBody: 'manual'` are
+  // applied explicitly on every outgoing 200/304 response in `catalogApi`.
   const response = isBrotli
     ? new Response(object.body, {
         status: 200,
         headers: {
-          'content-type': 'application/json; charset=utf-8',
-          'content-encoding': 'br',
+          'content-type': 'application/octet-stream',
           'content-length': String(object.size),
-          vary: 'Accept-Encoding',
-          'content-security-policy': "sandbox; default-src 'none'",
-          'x-content-type-options': 'nosniff',
-          'cross-origin-resource-policy': 'same-origin',
           etag,
           'cache-control': PRECOMPILED_CACHE_CONTROL,
         },
-        encodeBody: 'manual',
-      } as ResponseInit)
+      })
     : new Response(object.body, {
         headers: {
           'content-type': 'application/octet-stream',
@@ -722,10 +742,10 @@ export async function catalogApi(
       });
     }
   }
-  const key =
-    precompiledArtifact?.ext === 'br'
-      ? new Request(cacheUrl, { headers: { 'accept-encoding': 'br' } })
-      : new Request(cacheUrl);
+  const isPrecompiledBrotli = precompiledArtifact?.ext === 'br';
+  const key = isPrecompiledBrotli
+    ? new Request(`${cacheUrl}${PRECOMPILED_BR_CACHE_QUERY}`)
+    : new Request(cacheUrl);
   let response = await caches.default.match(key);
   if (!response) {
     let cacheable = true;
@@ -784,6 +804,25 @@ export async function catalogApi(
   if (response.status === 304) {
     return response;
   }
+  if (isPrecompiledBrotli && response.status === 200) {
+    const headers = buildPrecompiledBrotliHeaders(precompiledArtifact.etag, response.headers);
+    if (matchesIfNoneMatch(ifNoneMatch, precompiledArtifact.etag)) {
+      await response.body?.cancel();
+      return new Response(null, { status: 304, headers: notModifiedHeaders(headers) });
+    }
+    if (request.method === 'HEAD') {
+      await response.body?.cancel();
+      return new Response(null, {
+        status: 200,
+        headers,
+      });
+    }
+    return new Response(response.body, {
+      status: 200,
+      headers,
+      encodeBody: 'manual',
+    } as ResponseInit);
+  }
   const etag = response.headers.get('etag');
   if (matchesIfNoneMatch(ifNoneMatch, etag)) {
     await response.body?.cancel();
@@ -795,19 +834,6 @@ export async function catalogApi(
       status: response.status,
       headers: response.headers,
     });
-  }
-  // Cache API hits do not preserve Cloudflare Workers' non-standard `encodeBody: 'manual'`
-  // flag, which would otherwise cause workerd to double-compress pre-encoded Brotli streams.
-  if (
-    precompiledArtifact?.ext === 'br' &&
-    response.status === 200 &&
-    response.headers.get('content-encoding') === 'br'
-  ) {
-    return new Response(response.body, {
-      status: response.status,
-      headers: response.headers,
-      encodeBody: 'manual',
-    } as ResponseInit);
   }
   return response;
 }

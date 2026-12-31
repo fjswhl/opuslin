@@ -1,18 +1,16 @@
 /**
  * OpuslinTempoCalibrator — Uncertainty-Aware Human Concert Tempo Calibrator.
  *
- * Runs a compact 5-model W8 heteroscedastic Residual MLP ensemble (~90 KB, loaded
- * exclusively inside the lazy performance worker = 0 bytes in PWA core bundle!)
- * on a 128-dim 100% BPM-blind musical fingerprint extracted from `features` ([N, 80])
- * and `barFeatures` ([M, 36]).
+ * Uses the zero-weight pure-TypeScript Heuristic Learning engine (`hlTempoCalibrator.ts`,
+ * certified Track 1 R12) on a 128-dim 100% BPM-blind musical fingerprint + biomechanical
+ * quantiles extracted from `features` ([N, 80]) and `barFeatures` ([M, 36]).
  *
  * Rescues mis-tagged open-source MusicXML scores (e.g. a Chopin Waltz tagged at
  * 110 BPM instead of concert ~165-180 BPM) while strictly preserving printed
  * metronome markings, multi-tempo movements, and slow/fast tempo directions.
  */
-import { base64ToBytes, layerNormSiluInPlace } from './mlpPrimitives';
+import { predictHlTempoFp128, predictHlTempoFull } from './hlTempoCalibrator';
 import { OPUSLIN_V4_BAR_FEATURE_DIM, OPUSLIN_V4_FEATURE_DIM } from './rubatoScoreFeatures';
-import { TEMPO_CALIBRATOR_B64, TEMPO_CALIBRATOR_MANIFEST } from './tempoCalibratorWeights';
 import type { ModelScore } from './types';
 
 const NOTE_MEAN_COLS: readonly number[] = Array.from({ length: 80 }, (_, i) => i).filter((i) => i !== 28);
@@ -23,83 +21,6 @@ const BAR_MEAN_COLS: readonly number[] = [
 ];
 const DUR_BIN_EDGES: readonly number[] = [0.18, 0.32, 0.60, 0.88, 1.30, 2.30, 3.60];
 export const TEMPO_FEAT_DIM = 128;
-
-interface W8Linear {
-  n: number;
-  k: number;
-  w: Int8Array;
-  s: Float32Array;
-  b: Float32Array;
-}
-interface LayerNormParams {
-  g: Float32Array;
-  b: Float32Array;
-}
-interface DecodedMember {
-  inProj: W8Linear;
-  ln1: LayerNormParams;
-  fc1: W8Linear;
-  ln2: LayerNormParams;
-  fc2: W8Linear;
-  ln3: LayerNormParams;
-  head: W8Linear;
-}
-interface DecodedEnsemble {
-  mean: Float32Array;
-  std: Float32Array;
-  sigmaScale: number;
-  members: DecodedMember[];
-}
-
-let cachedEnsemble: DecodedEnsemble | null = null;
-
-function getEnsemble(): DecodedEnsemble {
-  if (cachedEnsemble) return cachedEnsemble;
-  const raw = base64ToBytes(TEMPO_CALIBRATOR_B64);
-  const ab = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
-
-  const f32 = (off: number, len: number) => new Float32Array(ab, off, len);
-  const i8 = (off: number, len: number) => new Int8Array(ab, off, len);
-  const lin = (d: { n: number; k: number; w: number; s: number; b: number }): W8Linear => ({
-    n: d.n,
-    k: d.k,
-    w: i8(d.w, d.n * d.k),
-    s: f32(d.s, d.n),
-    b: f32(d.b, d.n),
-  });
-  const ln = (d: { g: number; b: number }, dim: number): LayerNormParams => ({
-    g: f32(d.g, dim),
-    b: f32(d.b, dim),
-  });
-
-  const m = TEMPO_CALIBRATOR_MANIFEST;
-  cachedEnsemble = {
-    mean: f32(m.mean_off, TEMPO_FEAT_DIM),
-    std: f32(m.std_off, TEMPO_FEAT_DIM),
-    sigmaScale: m.sigma_scale,
-    members: m.models.map((md) => ({
-      inProj: lin(md.in_proj),
-      ln1: ln(md.ln1, md.in_proj.n),
-      fc1: lin(md.fc1),
-      ln2: ln(md.ln2, md.fc1.n),
-      fc2: lin(md.fc2),
-      ln3: ln(md.ln3, md.fc2.n),
-      head: lin(md.head),
-    })),
-  };
-  return cachedEnsemble;
-}
-
-function matvecW8(l: W8Linear, x: Float32Array, out: Float32Array): void {
-  const { n, k, w, s, b } = l;
-  const inv127 = 1 / 127;
-  for (let o = 0; o < n; o++) {
-    let acc = 0;
-    const row = o * k;
-    for (let i = 0; i < k; i++) acc += w[row + i] * x[i];
-    out[o] = acc * inv127 * s[o] + b[o];
-  }
-}
 
 /**
  * Exact 1:1 TypeScript mirror of `train_tempo_calibrator.py:extract_tempo_fingerprint`.
@@ -186,56 +107,8 @@ export function predictConcertTempoFromFingerprint(fp: Float32Array): {
   predBpm: number;
   sigmaOct: number;
 } {
-  const ens = getEnsemble();
-  const xn = new Float32Array(TEMPO_FEAT_DIM);
-  for (let i = 0; i < TEMPO_FEAT_DIM; i++) {
-    xn[i] = (fp[i] - ens.mean[i]) / ens.std[i];
-  }
-
-  const K = ens.members.length;
-  const mus = new Float32Array(K);
-  let muMean = 0;
-  let varAl = 0;
-
-  const h1 = new Float32Array(64);
-  const hRes = new Float32Array(64);
-  const h2 = new Float32Array(48);
-  const headOut = new Float32Array(2);
-
-  for (let m = 0; m < K; m++) {
-    const net = ens.members[m];
-    matvecW8(net.inProj, xn, h1);
-    layerNormSiluInPlace(h1, net.ln1.g, net.ln1.b);
-
-    matvecW8(net.fc1, h1, hRes);
-    layerNormSiluInPlace(hRes, net.ln2.g, net.ln2.b);
-    for (let i = 0; i < 64; i++) hRes[i] += h1[i];
-
-    matvecW8(net.fc2, hRes, h2);
-    layerNormSiluInPlace(h2, net.ln3.g, net.ln3.b);
-
-    matvecW8(net.head, h2, headOut);
-    const mu = headOut[0];
-    const sig = 0.12 + 0.55 / (1 + Math.exp(-headOut[1]));
-    mus[m] = mu;
-    muMean += mu;
-    varAl += sig * sig;
-  }
-
-  muMean /= K;
-  varAl /= K;
-  let varEp = 0;
-  for (let m = 0; m < K; m++) {
-    const d = mus[m] - muMean;
-    varEp += d * d;
-  }
-  varEp /= K;
-  const sigmaOct = Math.sqrt(varEp + varAl) * ens.sigmaScale;
-  return {
-    muLog2: muMean,
-    predBpm: 100 * Math.pow(2, muMean),
-    sigmaOct,
-  };
+  const { muLog2, predBpm, sigmaOct } = predictHlTempoFp128(fp);
+  return { muLog2, predBpm, sigmaOct };
 }
 
 export interface TempoCalibrationResult {
@@ -345,7 +218,11 @@ export function calibrateConcertTempo(
   if (p10Bpm > 0 && p90Bpm / p10Bpm > 1.65) return noOp();
 
   const fp = extractTempoFingerprint(features80, n, barFeatures36, nBars);
-  const { muLog2, predBpm, sigmaOct } = predictConcertTempoFromFingerprint(fp);
+  const { muLog2, predBpm, sigmaOct } = predictHlTempoFull(fp, barFeatures36, {
+    features: features80,
+    nNotes: n,
+    nBars,
+  });
   const scoreLog2 = Math.log2(scoreMedBpm / 100);
   const diff = muLog2 - scoreLog2; // > 0 means score is slower than human concert tempo; < 0 means too fast
   const z = Math.abs(diff) / Math.max(0.14, sigmaOct);

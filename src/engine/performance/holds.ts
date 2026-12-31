@@ -1,7 +1,7 @@
 import type { Midi } from '@tonejs/midi';
 import type { SimpleNote } from '../arpeggio';
 import { scoreToPerformanceTime } from '../performanceClock';
-import type { PerformanceMarks } from './types';
+import type { Pedal, PerformanceMarks } from './types';
 
 // Indices refer to the unfolded attacks, before rolled chords or ornaments
 // change their order/count. Keep this sparse plan with saved studio sessions.
@@ -15,6 +15,8 @@ export interface WrittenHold {
 export const holdsByScore = new WeakMap<Midi, WrittenHold[]>();
 /** Tracks scores whose MusicXML `<metronome>` or LilyPond `\tempo` gave an explicit numeric BPM. */
 export const metronomeMidi = new WeakSet<Midi>();
+/** Tracks written sustain (CC64) and soft-pedal (CC67) marks parsed from LilyPond text/markup without mutating score MIDI. */
+export const writtenPedalsByScore = new WeakMap<Midi, Pedal[]>();
 
 export function indexHolds(score: Midi, marks?: PerformanceMarks) {
   const notes = score.tracks.flatMap(track => track.notes).sort((a, b) => a.ticks - b.ticks || a.midi - b.midi);

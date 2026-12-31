@@ -2,8 +2,8 @@ import type { Midi } from '@tonejs/midi';
 import type { RawArpeggioAnnotation } from '../arpeggio';
 import type { ScoreOrnament } from '../ornaments';
 import { velocityFeature } from './expression';
-import { metronomeMidi } from './holds';
-import type { Backend, InputNote, ModelScore, Performance, Progress, RenderRequest, PerformanceMarks, Update } from './types';
+import { metronomeMidi, writtenPedalsByScore } from './holds';
+import type { Backend, InputNote, ModelScore, Pedal, Performance, Progress, RenderRequest, PerformanceMarks, Update } from './types';
 
 const ORNAMENT_KIND_ID: Record<string, number> = {
   trill: 1,
@@ -120,31 +120,42 @@ export function modelScore(
     }
   }
   if (!notes.length) throw new Error('Empty piano score');
+  const trackPedals: Pedal[] = midi.tracks.flatMap((tr) => [
+    ...(tr.controlChanges[64] ?? []).map((cc) => ({
+      time: cc.time,
+      value: Math.round(cc.value * 127),
+      number: 64 as const,
+    })),
+    ...(tr.controlChanges[67] ?? []).map((cc) => ({
+      time: cc.time,
+      value: Math.round(cc.value * 127),
+      number: 67 as const,
+    })),
+  ]);
+  const markupPedals = writtenPedalsByScore.get(midi);
+  if (markupPedals?.length) {
+    const hasTrack64 = trackPedals.some((p) => p.number === 64);
+    const hasTrack67 = trackPedals.some((p) => p.number === 67);
+    for (const p of markupPedals) {
+      if ((p.number === 64 && !hasTrack64) || (p.number === 67 && !hasTrack67)) {
+        trackPedals.push(p);
+      }
+    }
+  }
+  trackPedals.sort((a, b) => a.time - b.time);
   return {
     notes,
     composer,
     hasMetronome: metronomeMidi.has(midi),
-    pedals: midi.tracks
-      .flatMap((tr) => [
-        ...(tr.controlChanges[64] ?? []).map((cc) => ({
-          time: cc.time,
-          value: Math.round(cc.value * 127),
-          number: 64 as const,
-        })),
-        ...(tr.controlChanges[67] ?? []).map((cc) => ({
-          time: cc.time,
-          value: Math.round(cc.value * 127),
-          number: 67 as const,
-        })),
-      ])
-      .sort((a, b) => a.time - b.time),
+    pedals: trackPedals,
   };
 }
 
 class BackendError extends Error {}
 
 export const WARM_IDLE_MS = 300_000;
-export const WEBGPU_STARTUP_WATCHDOG_MS = 3_500;
+export const WEBGPU_STARTUP_WATCHDOG_MS = 8_000;
+export const WEBGPU_DOWNLOAD_STALL_MS = 20_000;
 
 interface WarmSlot {
   worker: Worker;
@@ -228,12 +239,7 @@ export async function prewarmRubatoWorker() {
     const hasGpu = !webGpuDisabled && typeof navigator !== 'undefined' && 'gpu' in navigator && !!navigator.gpu;
     if (hasGpu && keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato_wg-'))) {
       targetBackend = 'WebGPU';
-    } else if (
-      keys.some((k) => {
-        const p = new URL(k.url).pathname;
-        return p.startsWith('/performance-packs/rubato-') || p.startsWith('/performance-packs/rubato_wg-');
-      })
-    ) {
+    } else if (keys.some((k) => new URL(k.url).pathname.startsWith('/performance-packs/rubato-'))) {
       targetBackend = 'WASM';
     }
   } catch {
@@ -476,6 +482,7 @@ export async function renderLocal(
       signal.addEventListener('abort', onCallerAbort, { once: true });
     }
     let watchdogDisarmed = false;
+    let downloadPhase = false;
     let lastLoadingBytes = -1;
     let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
     const clearWatchdog = () => {
@@ -488,24 +495,45 @@ export async function renderLocal(
       watchdogDisarmed = true;
       clearWatchdog();
     };
-    const armWatchdog = () => {
+    const armWatchdog = (timeoutMs = WEBGPU_STARTUP_WATCHDOG_MS, disableGpuOnTimeout = true) => {
       clearWatchdog();
       if (watchdogDisarmed || gpuAbort.signal.aborted) return;
       watchdogTimer = globalThis.setTimeout(() => {
         watchdogTimer = null;
         if (watchdogDisarmed || signal.aborted) return;
-        webGpuDisabled = true;
-        gpuAbort.abort(new BackendError(`WebGPU startup timed out after ${WEBGPU_STARTUP_WATCHDOG_MS}ms`));
-      }, WEBGPU_STARTUP_WATCHDOG_MS);
+        if (disableGpuOnTimeout) {
+          webGpuDisabled = true;
+        }
+        gpuAbort.abort(
+          new BackendError(
+            disableGpuOnTimeout
+              ? `WebGPU startup timed out after ${timeoutMs}ms`
+              : `WebGPU asset download stalled after ${timeoutMs}ms`,
+          ),
+        );
+      }, timeoutMs);
     };
     const gpuProgress: Progress = (done, total, loading) => {
       if (loading) {
-        if (done > lastLoadingBytes) {
+        if (total > 0 && done >= total) {
+          // Download finished: switch to GPU initialization / cold shader-compile watchdog.
+          downloadPhase = false;
           lastLoadingBytes = done;
-          armWatchdog();
+          armWatchdog(WEBGPU_STARTUP_WATCHDOG_MS, true);
+        } else if (!downloadPhase || done > lastLoadingBytes) {
+          // Active network download: allow generous stall window and never ban WebGPU on slow networks.
+          downloadPhase = true;
+          if (done > lastLoadingBytes) lastLoadingBytes = done;
+          armWatchdog(WEBGPU_DOWNLOAD_STALL_MS, false);
         }
-      } else if (done >= 2) {
-        disarmWatchdog();
+      } else {
+        downloadPhase = false;
+        if (done >= 2) {
+          disarmWatchdog();
+        } else if (done >= 1) {
+          // Refresh GPU watchdog after adapter/shader compile + TempoCalibrator finish.
+          armWatchdog(WEBGPU_STARTUP_WATCHDOG_MS, true);
+        }
       }
       progress(done, total, loading);
     };

@@ -316,13 +316,18 @@ function setAbbey5VelFilterRamp(iz: SmoothableZone, vStart: number, vEnd: number
 }
 
 function getAbbey5RangeIndex(name: string): number {
+  if (name.startsWith('AbbeyV10_')) {
+    const idx = Number(name.slice(9)) - 1;
+    return idx >= 0 && idx < AB5_BRIGHTNESS_CAL.length ? idx : -1;
+  }
   if (
     name.startsWith('AB5range') ||
     name.startsWith('AbbeyV4_') ||
     name.startsWith('AbbeyV5_') ||
     name.startsWith('AbbeyV6_') ||
     name.startsWith('AbbeyV7_') ||
-    name.startsWith('AbbeyV8_')
+    name.startsWith('AbbeyV8_') ||
+    name.startsWith('AbbeyV9_')
   ) {
     const idx = Number(name.slice(8)) - 1;
     return idx >= 0 && idx < AB5_BRIGHTNESS_CAL.length ? idx : -1;
@@ -331,20 +336,23 @@ function getAbbey5RangeIndex(name: string): number {
 }
 
 /**
- * Zero-clipping 32-bit-float headroom makeup for Abbey Steinway D v7/v8 (`AbbeyV7_1..11`, `AbbeyV8_1..11`):
- * stores all 110 PCM channels strictly unclipped (`peak = 0.880`, zero `tanh` clipping) and
- * executes all pan/boundary regulation via SF2 `initialAttenuation >= 0`; applying clean float
- * makeup here lifts `R1..R10` (`+1.8 dB`) and `R11` (`+5.5 dB` on v8 / `+7.0 dB` on v7) onto
- * the concert-grand loudness target with generous `fff` headroom and smooth boundary balance.
+ * Zero-clipping 32-bit-float headroom makeup for Abbey Steinway D v7/v8/v9/v10 (`AbbeyV7_1..11`,
+ * `AbbeyV8_1..11`, `AbbeyV9_1..11`, `AbbeyV10_1..11`): stores all 110 PCM channels strictly
+ * unclipped (`peak = 0.880`, zero `tanh` clipping) and executes all pan/boundary regulation via
+ * SF2 `initialAttenuation >= 0`; applying clean float makeup here lifts `R1..R10` (`+1.8 dB`) and
+ * `R11` (`+5.0 dB` on v10 / `+4.5 dB` on v9 / `+5.5 dB` on v8 / `+7.0 dB` on v7) onto the
+ * concert-grand loudness target with generous `fff` headroom and smooth boundary balance.
  */
 function applyAbbey7FloatHeadroomMakeup(inst: { name: string; zones: SmoothableZone[] }) {
   const isV7 = inst.name.startsWith('AbbeyV7_');
   const isV8 = inst.name.startsWith('AbbeyV8_');
-  if ((!isV7 && !isV8) || abbey7MakeupInsts.has(inst)) return;
-  const idx = Number(inst.name.slice(8)) - 1;
+  const isV9 = inst.name.startsWith('AbbeyV9_');
+  const isV10 = inst.name.startsWith('AbbeyV10_');
+  if ((!isV7 && !isV8 && !isV9 && !isV10) || abbey7MakeupInsts.has(inst)) return;
+  const idx = Number(inst.name.slice(isV10 ? 9 : 8)) - 1;
   if (idx < 0 || idx >= AB5_BRIGHTNESS_CAL.length) return;
   abbey7MakeupInsts.add(inst);
-  const makeupCb = idx === 10 ? (isV8 ? 55 : 70) : 18;
+  const makeupCb = idx === 10 ? (isV10 ? 50 : isV9 ? 45 : isV8 ? 55 : 70) : 18;
   for (const iz of inst.zones) {
     if (!iz.sample) continue;
     addGainCb(iz.generators, makeupCb);

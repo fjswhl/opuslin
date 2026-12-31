@@ -719,6 +719,91 @@ print(json.dumps(out))
     expect(perf.notes[5].d).toBeGreaterThanOrEqual(0.39);
   });
 
+  it('rolls lush multi-note notated arpeggios (Debussy Clair de lune style) across 260-380 ms, supports downward arpeggios, and honors written con sordina CC67', () => {
+    const spq = 0.90;
+    const mkNote = (p: number, q: number, len: number, extra?: Partial<InputNote>): InputNote => ({
+      p,
+      s: q * spq,
+      d: len * spq,
+      v: 58,
+      quarter: q,
+      length: len,
+      voice: p >= 77 ? 1 : 2,
+      divisions: 480,
+      bar: Math.floor(q / 4.5),
+      barStart: Math.floor(q / 4.5) * 4.5,
+      numerator: 9,
+      denominator: 8,
+      bpm: 66,
+      tempoStart: 0,
+      notation: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      slurBeam: [0, 0, 0, 0, 0, 0],
+      dynamic: -0.4,
+      dynamicStart: 0,
+      ...extra,
+    });
+    // 8-note upward Debussy harp chord at q=0 (like Clair de lune Bar 25.3, next chord at q=3.0)
+    // followed by a 4-note downward arpeggio at q=3.0 (`notation[5] = -1`) and final note at q=6.0
+    const pitchesUp = [64, 68, 70, 73, 76, 80, 85, 92];
+    const pitchesDown = [60, 65, 70, 77];
+    const notes: InputNote[] = [
+      ...pitchesUp.map((p) => mkNote(p, 0, 3.0, { arpeggio: true })),
+      ...pitchesDown.map((p) => mkNote(p, 3.0, 3.0, { notation: [0, 0, 0, 0, 0, -1, 0, 0, 0] })),
+      mkNote(61, 6.0, 3.0),
+    ];
+    const score: ModelScore = {
+      notes,
+      pedals: [{ time: 0, value: 127, number: 67 }], // explicit `con sordina`
+      composer: 'Claude Debussy',
+      hasMetronome: false,
+    };
+    const ext = extractOpuslinV12Features(score);
+    // `arpeggio: true` (without notation[5]) MUST populate col 68 (+1), and downward notation[5]=-1 MUST set col 68 (-1)!
+    expect(ext.features[0 * OPUSLIN_V12_FEATURE_DIM + 68]).toBe(1);
+    expect(ext.features[8 * OPUSLIN_V12_FEATURE_DIM + 68]).toBe(-1);
+
+    const pred12 = new Float32Array(notes.length * 12);
+    // Simulate weak V12 neural roll (`±0.4` -> only ~40 ms raw!) and low neural una corda (`0.20`)
+    for (let i = 0; i < 8; i++) {
+      pred12[i * 12 + 0] = -0.25; // soft ~56 vel
+      pred12[i * 12 + 3] = -0.4 + (i / 7) * 0.8;
+      pred12[i * 12 + 10] = 0.20;
+    }
+    for (let i = 8; i < 12; i++) {
+      pred12[i * 12 + 0] = -0.25;
+      pred12[i * 12 + 10] = 0.20;
+    }
+
+    const { performance: perf } = decodeOpuslinV12Performance(
+      score,
+      pred12,
+      ext.spans,
+      ext.features,
+      0,
+      ext.barFeatures,
+      ext.nBars,
+      12,
+      undefined,
+      ext.noteBarIdx,
+    );
+
+    // 1. 8-note upward Debussy arpeggio MUST roll lushly bottom-to-top across >= 260 ms (never 115 ms block chord!)
+    const upNotes = perf.notes.slice(0, 8);
+    const upSpan = upNotes[7].s - upNotes[0].s;
+    expect(upSpan).toBeGreaterThanOrEqual(0.26);
+    expect(upSpan).toBeLessThanOrEqual(0.46);
+    for (let j = 1; j < 8; j++) {
+      expect(upNotes[j].s - upNotes[j - 1].s).toBeGreaterThanOrEqual(0.020);
+    }
+    // 2. 4-note downward arpeggio MUST roll strictly top-to-bottom (`p=77` before `p=60`) across >= 110 ms!
+    const downNotes = perf.notes.slice(8, 12);
+    expect(downNotes[3].s).toBeLessThan(downNotes[0].s);
+    expect(downNotes[0].s - downNotes[3].s).toBeGreaterThanOrEqual(0.11);
+    // 3. Explicit written CC67 (`con sordina`) MUST engage una corda in output pedals!
+    const ucEvents = perf.pedals.filter((p) => p.number === 67 && p.value >= 58);
+    expect(ucEvents.length).toBeGreaterThanOrEqual(1);
+  });
+
   it.skipIf(!HAS_SMOKE_FIXTURES)('validates pack-v12-r2.mjs splitting & lossless stride-4 round-trip on smoke_rubato_v12_wg.bin', async () => {
     const packModUrl = pathToFileURL(resolve('scripts/pack-v12-r2.mjs')).href;
     const { packOrv12Binary, validateOrv12Binary } = (await import(/* @vite-ignore */ packModUrl)) as {
@@ -770,7 +855,7 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
     'matches TS CPU W8 reference engine bit-tightly (<= 1e-4) across all 13 OR12 outputs and runs end-to-end predict()',
     async () => {
       const { blob, input, refW8 } = loadSmokeParityFixture();
-      const engine = new RubatoCpuEngineV12(blob);
+      const engine = new RubatoCpuEngineV12(blob, { useLegacyNeuralCritic: true });
       const t0 = performance.now();
       const out = engine.runRawParity(input);
       const cpuMs = performance.now() - t0;
@@ -779,9 +864,12 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
       const worst = Math.max(...Object.values(diffs));
       console.info(`[OR12 CPU-W8 parity] worstMaxAbs=${worst.toExponential(3)} (${cpuMs.toFixed(1)} ms)`, diffs);
 
+      // Default engine uses zero-weight CPU HL Critic (`useLegacyNeuralCritic === false`)
+      const hlEngine = new RubatoCpuEngineV12(blob);
+      expect(hlEngine.useLegacyNeuralCritic).toBe(false);
       // End-to-end predict() smoke on a real 8-bar score with ornaments, graces, chords & pedals
       const score = makeRichScoreV12(8, 'Frédéric Chopin', 112, true);
-      const perf = await engine.predict(score, makeSeededNormal(), () => {}, {
+      const perf = await hlEngine.predict(score, makeSeededNormal(), () => {}, {
         styleId: 0,
         beatBestOf: 2,
         encLoops: 2,
@@ -961,11 +1049,12 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
             hasF16: Boolean(adapter?.features.has('shader-f16')),
           };
 
-          // 1. WebGPU f32 mode (strict mobile 16 KiB LDS path too!)
+          // 1. WebGPU f32 mode (strict mobile 16 KiB LDS path too! Legacy critic ONLY for frozen PyTorch parity)
           let lostF32 = false;
           const engF32 = await v12.RubatoWebGpuEngineV12.create(blob, () => { lostF32 = true; }, {
             forceF32: true,
             maxWorkgroupStorageBytes: 16384,
+            useLegacyNeuralCritic: true,
           });
           const t0 = performance.now();
           const outF32 = await engF32.runRawParity(parityInput);
@@ -974,25 +1063,37 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
           const f32Stats = engF32.getStats();
           engF32.dispose();
 
-          // 2. WebGPU shader-f16 mode + 3 consecutive piece switches (zero GPU leaks / errors!)
+          // 2. WebGPU shader-f16 mode (legacy critic ONLY for frozen PyTorch parity)
           let lostF16 = false;
-          const engF16 = await v12.RubatoWebGpuEngineV12.create(blob, () => { lostF16 = true; });
+          const engF16Legacy = await v12.RubatoWebGpuEngineV12.create(blob, () => { lostF16 = true; }, {
+            useLegacyNeuralCritic: true,
+          });
           const t1 = performance.now();
-          const outF16 = await engF16.runRawParity(parityInput);
+          const outF16 = await engF16Legacy.runRawParity(parityInput);
           const f16Ms = performance.now() - t1;
           const f16DiffsVsW8 = diffObj(outF16, j.w8);
           const f16DiffsVsSim = diffObj(outF16, j.w8_f16_sim);
+          const f16LegacyStats = engF16Legacy.getStats();
+          engF16Legacy.dispose();
+
+          // 3. Default production WebGPU engine (HL Critic on CPU, skips bc.* VRAM upload + 16x 6L Conformer passes!)
+          const engF16 = await v12.RubatoWebGpuEngineV12.create(blob, () => { lostF16 = true; });
           const f16Stats = engF16.getStats();
+          const outHlGpu = await engF16.runRawParity(parityInput);
+          const hlCriticScoresGpu = Array.from(outHlGpu.beatCriticScores16);
 
           const pieceSwitchResults: Array<{ notes: number; mgCount: number; ms: number; finite: boolean }> = [];
-          let seed = 12345;
-          const norm = () => {
-            seed = (seed + 0x6d2b79f5) | 0;
-            let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-            x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-            const u = ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-            return Math.sqrt(-2 * Math.log(Math.max(1e-12, 1 - u))) * Math.cos(2 * Math.PI * u);
+          const mkNorm = (initSeed: number) => {
+            let s = initSeed;
+            return () => {
+              s = (s + 0x6d2b79f5) | 0;
+              let x = Math.imul(s ^ (s >>> 15), 1 | s);
+              x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+              const u = ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+              return Math.sqrt(-2 * Math.log(Math.max(1e-12, 1 - u))) * Math.cos(2 * Math.PI * u);
+            };
           };
+          const norm = mkNorm(12345);
           for (let pi = 0; pi < pieces.length; pi++) {
             const tp0 = performance.now();
             const perf = await engF16.predict(pieces[pi], norm, () => {}, { styleId: pi, beatBestOf: 16 });
@@ -1003,6 +1104,23 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
               ms,
               finite: perf.notes.every((nt) => [nt.s, nt.d, nt.v].every(Number.isFinite)),
             });
+          }
+          // Verify WebGPU default predict() uses encLoops=2 (matches explicit encLoops:2 bit-for-bit)
+          const perfDef = await engF16.predict(pieces[2], mkNorm(777), () => {}, { styleId: 1, beatBestOf: 16 });
+          const tK2a = performance.now();
+          const perfK2 = await engF16.predict(pieces[2], mkNorm(777), () => {}, { styleId: 1, beatBestOf: 16, encLoops: 2 });
+          const k2Ms = performance.now() - tK2a;
+          const tK3a = performance.now();
+          await engF16.predict(pieces[2], mkNorm(777), () => {}, { styleId: 1, beatBestOf: 16, encLoops: 3 });
+          const k3Ms = performance.now() - tK3a;
+          let defVsK2MaxDiff = 0;
+          for (let i = 0; i < perfDef.notes.length; i++) {
+            defVsK2MaxDiff = Math.max(
+              defVsK2MaxDiff,
+              Math.abs(perfDef.notes[i].s - perfK2.notes[i].s),
+              Math.abs(perfDef.notes[i].d - perfK2.notes[i].d),
+              Math.abs(perfDef.notes[i].v - perfK2.notes[i].v),
+            );
           }
           engF16.dispose();
 
@@ -1015,9 +1133,14 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
             f32Diffs,
             f16Ms,
             f16Stats,
+            f16LegacyStats,
+            hlCriticScoresGpu,
             f16DiffsVsW8,
             f16DiffsVsSim,
             pieceSwitchResults,
+            defVsK2MaxDiff,
+            k2Ms,
+            k3Ms,
           };
         }, scoresForLeakTest);
 
@@ -1027,6 +1150,11 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
         expect(gpuReport.f32Stats.arenaBytes).toBeLessThanOrEqual(50 * 1024 * 1024);
         expect(gpuReport.f32Stats.useF16).toBe(false);
         expect(gpuReport.f16Stats.arenaBytes).toBeLessThanOrEqual(50 * 1024 * 1024);
+        expect(gpuReport.f16Stats.useLegacyNeuralCritic).toBe(false);
+        expect(gpuReport.f16Stats.skippedBeatCriticBytes).toBeGreaterThanOrEqual(1_000_000);
+        expect(gpuReport.f16Stats.weightsBytes).toBeLessThan(gpuReport.f16LegacyStats.weightsBytes - 1_000_000);
+        expect(gpuReport.hlCriticScoresGpu).toHaveLength(16);
+        expect(gpuReport.hlCriticScoresGpu.every(Number.isFinite)).toBe(true);
 
         const f32Worst = Math.max(...Object.values(gpuReport.f32Diffs));
         const f16WorstW8 = Math.max(...Object.values(gpuReport.f16DiffsVsW8));
@@ -1035,9 +1163,12 @@ describe('OpuslinRubato v12 (OR12) parity against frozen golden fixture', () => 
           `[OR12 WebGPU parity (${gpuReport.adapterInfo.vendor} ${gpuReport.adapterInfo.arch})] ` +
             `arena=${(gpuReport.f32Stats.arenaBytes / (1024 * 1024)).toFixed(2)} MiB | ` +
             `f32 worst=${f32Worst.toExponential(3)} (${gpuReport.f32Ms.toFixed(1)} ms) | ` +
-            `f16(useF16=${gpuReport.f16Stats.useF16}) worstVsW8=${f16WorstW8.toExponential(3)}, worstVsSim=${f16WorstSim.toExponential(3)} (${gpuReport.f16Ms.toFixed(1)} ms)`,
+            `f16(useF16=${gpuReport.f16Stats.useF16}) worstVsW8=${f16WorstW8.toExponential(3)}, worstVsSim=${f16WorstSim.toExponential(3)} (${gpuReport.f16Ms.toFixed(1)} ms) | ` +
+            `default==K2 diff=${gpuReport.defVsK2MaxDiff} (K2=${gpuReport.k2Ms.toFixed(1)}ms vs K3=${gpuReport.k3Ms.toFixed(1)}ms)`,
           { f32Diffs: gpuReport.f32Diffs, f16DiffsVsW8: gpuReport.f16DiffsVsW8, pieceSwitchResults: gpuReport.pieceSwitchResults },
         );
+
+        expect(gpuReport.defVsK2MaxDiff).toBe(0);
 
         for (const [k, d] of Object.entries(gpuReport.f32Diffs)) {
           expect(d, `WebGPU f32 ${k}=${d}`).toBeLessThanOrEqual(1e-4);

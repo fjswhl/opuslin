@@ -670,7 +670,7 @@ interface ScannedNote {
   slurContinue: boolean;
   slurStop: boolean;
   hasFermata: boolean;
-  hasArpeggiate: boolean;
+  hasArpeggiate: number; // 0 = none, +1 = up/default, -1 = down
   hasTenuto: boolean;
   hasAccent: boolean;
   hasStaccato: boolean;
@@ -705,7 +705,7 @@ function scanNoteElement(note: Element): ScannedNote {
   let slurContinue = false;
   let slurStop = false;
   let hasFermata = false;
-  let hasArpeggiate = false;
+  let hasArpeggiate = 0;
   let hasTenuto = false;
   let hasAccent = false;
   let hasStaccato = false;
@@ -798,7 +798,7 @@ function scanNoteElement(note: Element): ScannedNote {
               hasFermata = true;
               break;
             case 'arpeggiate':
-              hasArpeggiate = true;
+              hasArpeggiate = sub.getAttribute('direction')?.toLowerCase() === 'down' ? -1 : 1;
               break;
             case 'dynamics':
               if (!dynamicsEl) dynamicsEl = sub;
@@ -811,6 +811,7 @@ function scanNoteElement(note: Element): ScannedNote {
               for (let k = 0, aLen = aChildren.length; k < aLen; k++) {
                 switch (aChildren[k].tagName) {
                   case 'tenuto':
+                  case 'detached-legato':
                     hasTenuto = true;
                     break;
                   case 'accent':
@@ -1159,8 +1160,8 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
           }
           if (words) {
             const lowWords = words.toLowerCase();
-            if (/\buna\s+corda\b|\bcon\s+sordino\b/.test(lowWords)) softPedals.set(tick, 127);
-            else if (/\btre\s+corde\b|\btutte\s+le\s+corde\b|\bsenza\s+sordino\b/.test(lowWords)) softPedals.set(tick, 0);
+            if (/\buna\s+corda\b|\bcon\s+sordin[oa]\b|\bavec\s+sourdine\b/.test(lowWords)) softPedals.set(tick, 127);
+            else if (/\btre\s+corde\b|\btutte\s+le\s+corde\b|\bsenza\s+sordin[oa]\b|\bsans\s+sourdine\b/.test(lowWords)) softPedals.set(tick, 0);
           }
           const dynamic = child.querySelector('direction-type > dynamics')?.firstElementChild?.tagName;
           const wedge = child.querySelector('direction-type > wedge')?.getAttribute('type');
@@ -1396,12 +1397,12 @@ export async function parseMusicXmlFile(file: File): Promise<ImportedScoreData> 
                       Number(scanned.beamEnd),
                     ],
                     notation: [
-                      Number(scanned.hasTrillMark),
+                      Number(scanned.hasOrnamentSymbol),
                       Number(scanned.hasTenuto),
                       Number(scanned.hasAccent),
                       Number(scanned.hasStaccato),
                       Number(scanned.hasFermata),
-                      Number(scanned.hasArpeggiate),
+                      scanned.hasArpeggiate,
                       Number(scanned.hasStrongAccent),
                       Number(scanned.hasCue),
                       Number(scanned.hasSlash || isSlashedGrace),

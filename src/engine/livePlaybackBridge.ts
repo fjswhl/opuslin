@@ -151,6 +151,7 @@ async function loadAndPlayLivePiece(
     const pb = usePlaybackStore.getState();
     return pb.backend !== 'live' || pb.activePiece?.scoreId !== scoreId;
   };
+  const releaseAudioHold = pianoPlayer.holdAudioContextAwake?.();
 
   try {
     const studio = useStudioStore.getState;
@@ -345,6 +346,7 @@ async function loadAndPlayLivePiece(
       failLivePlayback();
     }
   } finally {
+    releaseAudioHold?.();
     if (pendingController === controller) {
       pendingController = null;
     }
@@ -395,7 +397,12 @@ export function ensureLivePlaybackBridge(): void {
       return useStudioStore.getState().pianoLoading;
     },
     retryTimbre() {
-      return useStudioStore.getState().retryTimbre();
+      const studio = useStudioStore.getState();
+      if (pianoPlayer.ready && studio.pianoReady) return Promise.resolve();
+      if (studio.pianoLoading) {
+        return ensureTimbreReady().then(() => {});
+      }
+      return studio.retryTimbre();
     },
     loadAndPlayPiece: loadAndPlayLivePiece,
     cancelPendingLoad() {
