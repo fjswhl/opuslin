@@ -1,6 +1,14 @@
 import { defineMessages } from '../define';
 
 export default defineMessages({
+  '3D 钢琴加载失败。': {
+    en: 'Couldn’t load the 3D piano.',
+    'zh-TW': '3D 鋼琴載入失敗。',
+    ja: '3D ピアノを読み込めませんでした。',
+    ko: '3D 피아노를 불러오지 못했어요.',
+    de: 'Das 3D-Klavier konnte nicht geladen werden.',
+    fr: 'Impossible de charger le piano 3D.',
+  },
   'AI 原版跨度': {
     en: 'AI spread',
     'zh-TW': 'AI 原版跨度',
@@ -329,6 +337,14 @@ export default defineMessages({
     de: 'Links blättern',
     fr: 'Tourner gauche',
   },
+  '全屏瀑布': {
+    en: 'Fullscreen waterfall',
+    'zh-TW': '全螢幕瀑布',
+    ja: '全画面ピアノロール',
+    ko: '전체 화면 피아노 롤',
+    de: 'Vollbild-Pianorolle',
+    fr: 'Plein écran (rouleau)',
+  },
   '全屏看谱': {
     en: 'Full screen',
     'zh-TW': '全螢幕看譜',
@@ -336,6 +352,14 @@ export default defineMessages({
     ko: '전체 화면',
     de: 'Vollbild',
     fr: 'Plein écran',
+  },
+  '全屏钢琴': {
+    en: 'Fullscreen piano',
+    'zh-TW': '全螢幕鋼琴',
+    ja: '全画面ピアノ',
+    ko: '전체 화면 피아노',
+    de: 'Vollbild-Klavier',
+    fr: 'Plein écran (piano)',
   },
   '再升将超出钢琴最高音 C8。': {
     en: 'Any higher would go above C8, the highest piano key.',
@@ -1904,6 +1928,14 @@ export default defineMessages({
     ko: '표현력 있는 연주 다시 시도',
     de: 'Ausdrucksvolles Spiel wiederholen',
     fr: 'Réessayer l\'interprétation expressive',
+  },
+  '钢琴瀑布加载失败。': {
+    en: 'Couldn’t load the piano waterfall.',
+    'zh-TW': '鋼琴瀑布載入失敗。',
+    ja: 'ピアノロールを読み込めませんでした。',
+    ko: '피아노 롤을 불러오지 못했어요.',
+    de: 'Die Pianorolle konnte nicht geladen werden.',
+    fr: 'Impossible de charger le rouleau de piano.',
   },
   '链接只包含公开作品和调性，不会改变对方的默认调性。': {
     en: 'The link contains only the public piece and key. The recipient’s preferences stay unchanged.',

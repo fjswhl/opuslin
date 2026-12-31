@@ -10,8 +10,8 @@ const grandPianoPreload = vi.fn(() => Promise.resolve(null));
 
 vi.mock('@/routes', () => {
   const PianoRoll = Object.assign(
-    ({ className }: { className?: string }) => (
-      <div data-testid="mock-piano-roll" className={className} />
+    ({ className, onSeek }: { className?: string; onSeek?: (t: number) => void }) => (
+      <div data-testid="mock-piano-roll" className={className} data-has-seek={Boolean(onSeek)} />
     ),
     { preload: () => pianoRollPreload() },
   );
@@ -222,6 +222,8 @@ describe('ScoreReaderShell', () => {
     expect(container.querySelector('.desk-reader')).toHaveAttribute('data-view', 'waterfall');
     expect(waterfallBtn).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('mock-piano-roll')).toHaveClass('desk-roll');
+    expect(screen.getByTestId('mock-piano-roll')).toHaveAttribute('data-has-seek', 'true');
+    expect(screen.getByRole('button', { name: '全屏瀑布' })).toBeInTheDocument();
     expect(screen.queryByTestId('score-panel')).not.toBeInTheDocument();
 
     fireEvent.pointerEnter(grandBtn);
@@ -231,6 +233,7 @@ describe('ScoreReaderShell', () => {
     expect(container.querySelector('.desk-reader')).toHaveAttribute('data-view', 'grand');
     expect(grandBtn).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('mock-grand-stage')).toHaveClass('desk-grand');
+    expect(screen.getByRole('button', { name: '全屏钢琴' })).toBeInTheDocument();
 
     // GrandPianoStage fallback returns to score view
     fireEvent.click(screen.getByRole('button', { name: 'fallback-to-score' }));

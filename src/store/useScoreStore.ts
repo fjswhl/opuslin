@@ -13,6 +13,29 @@ import type { Transposition } from '../engine/transpose';
 export type PlaybackMode = 'sequential' | 'shuffle' | 'repeat-one';
 export type StageView = 'score' | 'split' | 'waterfall' | 'grand';
 
+const STAGE_VIEW_KEY = 'opuslin.stageView';
+const VALID_STAGE_VIEWS: readonly StageView[] = ['score', 'waterfall', 'grand'];
+
+export function readStageView(): StageView {
+  try {
+    const saved = localStorage.getItem(STAGE_VIEW_KEY);
+    if (saved && (VALID_STAGE_VIEWS as readonly string[]).includes(saved)) {
+      return saved as StageView;
+    }
+  } catch {
+    /* Private browsing may disable localStorage. */
+  }
+  return 'score';
+}
+
+export function saveStageView(view: StageView): void {
+  try {
+    localStorage.setItem(STAGE_VIEW_KEY, view);
+  } catch {
+    /* Ignore storage quota / privacy errors. */
+  }
+}
+
 export interface QueueTrack {
   id: string;
   title: string;
@@ -153,9 +176,10 @@ export const useScoreStore = create<ScoreState>((set, get) => ({
   pipelineBusy: false,
   playOnReady: false,
   playbackMode: readPlaybackMode(),
-  stageView: 'score',
+  stageView: readStageView(),
 
   setStageView(view) {
+    saveStageView(view);
     set({ stageView: view });
   },
 

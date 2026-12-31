@@ -17,6 +17,7 @@ import {
   type PlaylistCandidate,
 } from '@/engine/playlist';
 import { albums } from '@/store/featured';
+import { readStageView, saveStageView } from '@/store/useScoreStore';
 import { isPlayer, publicRecord, readRecent, recordHref, recordRoute, saveRecent, seconds } from '@/store/listeningHistory';
 import {
   keyVersion,
@@ -187,6 +188,30 @@ describe('playlist', () => {
     expect(nextPlaybackMode('sequential')).toBe('shuffle');
     expect(nextPlaybackMode('shuffle')).toBe('repeat-one');
     expect(nextPlaybackMode('repeat-one')).toBe('sequential');
+  });
+
+  it('persists stageView in localStorage and falls back safely to score on invalid or blocked storage', () => {
+    installMemoryStorage();
+    expect(readStageView()).toBe('score');
+    saveStageView('waterfall');
+    expect(readStageView()).toBe('waterfall');
+    saveStageView('grand');
+    expect(readStageView()).toBe('grand');
+
+    localStorage.setItem('opuslin.stageView', 'invalid-view');
+    expect(readStageView()).toBe('score');
+
+    vi.stubGlobal('localStorage', {
+      getItem() {
+        throw new Error('blocked');
+      },
+      setItem() {
+        throw new Error('blocked');
+      },
+    });
+    expect(() => saveStageView('waterfall')).not.toThrow();
+    expect(readStageView()).toBe('score');
+    vi.unstubAllGlobals();
   });
 
   it('diversifies consecutive composers in shuffled playlists and deduplicates input IDs', () => {

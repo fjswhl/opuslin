@@ -66,6 +66,14 @@ export function ScoreReaderShell({
 
   useReaderTopOffset(reader, measureOffset && !expanded, measureDeps);
 
+  const expandLabel = expanded
+    ? t('退出全屏')
+    : stageView === 'waterfall'
+      ? t('全屏瀑布')
+      : stageView === 'grand'
+        ? t('全屏钢琴')
+        : t('全屏看谱');
+
   return (
     <div
       className="desk-reader"
@@ -148,8 +156,8 @@ export function ScoreReaderShell({
             ref={trigger}
             size="icon"
             variant="ghost"
-            aria-label={expanded ? t('退出全屏') : t('全屏看谱')}
-            title={expanded ? t('退出全屏') : t('全屏看谱')}
+            aria-label={expandLabel}
+            title={expandLabel}
             onClick={toggle}
           >
             {expanded ? <Shrink /> : <Expand />}
@@ -166,6 +174,7 @@ export function ScoreReaderShell({
                 clock={getTime}
                 playing={playing}
                 subscribe={subscribe}
+                onSeek={onSeek}
                 showCues={false}
                 className="desk-roll"
               />

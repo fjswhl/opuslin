@@ -33,6 +33,14 @@ export default defineMessages({
     de: 'New Yorker Steinway Model B Stereo-Flügel mit 7 Dynamikstufen, warm, rund und ausgeglichen',
     fr: 'Steinway Model B de New York stéréo à 7 couches de dynamique, chaleureux, doux et équilibré',
   },
+  '88 键': {
+    en: '88 keys',
+    'zh-TW': '88 鍵',
+    ja: '88鍵',
+    ko: '88건반',
+    de: '88 Tasten',
+    fr: '88 touches',
+  },
   'AKG C414 实录 8 力度层大三角，音准校准并搭配琴弦共鸣与音乐厅混响': {
     en: '8-layer Yamaha C5 grand (retuned) with sympathetic resonance and hall convolution',
     'zh-TW': 'AKG C414 實錄 8 力度層大三角，音準校準並搭配琴弦共鳴與音樂廳混響',
@@ -489,13 +497,13 @@ export default defineMessages({
     de: 'Klangeinstellungen',
     fr: 'Réglages sonores',
   },
-  '实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。': {
-    en: 'Live piano roll and keyboard. Wider, warmer notes indicate stronger dynamics. Notes fall in time with the performance.',
-    'zh-TW': '即時鋼琴捲簾與琴鍵：音符越寬、色調越暖，力度越強；下落速度隨演奏節拍變化。',
-    ja: 'リアルタイム・ピアノロールと鍵盤。音符の幅が広く暖色に近いほど打鍵が強く、落下速度は演奏テンポに連動します。',
-    ko: '실시간 피아노 롤과 건반: 음표가 넓고 색이 따뜻할수록 강약이 강하며, 낙하 속도는 연주 박자에 맞춰 변해요.',
-    de: 'Live-Pianorolle und Klaviatur: Breitere, wärmere Balken zeigen stärkere Dynamik; die Fallgeschwindigkeit folgt dem Spieltempo.',
-    fr: 'Rouleau de piano et clavier en direct : plus une note est large et chaude, plus la nuance est forte ; sa vitesse suit le tempo.',
+  '实时钢琴瀑布与琴键：音符光泽越亮，力度越强；下落速度随演奏节拍变化，可点击、拖拽或按左右方向键跳转。': {
+    en: 'Live piano waterfall and keyboard. Brighter glow indicates stronger dynamics. Notes fall in time with the performance; click, drag, or use Left and Right arrows to seek.',
+    'zh-TW': '即時鋼琴瀑布與琴鍵：音符光澤越亮，力度越強；下落速度隨演奏節拍變化，可點擊、拖曳或按左右方向鍵跳轉。',
+    ja: 'リアルタイム・ピアノロールと鍵盤。音符の光沢が明るいほど打鍵が強く、落下速度は演奏テンポに連動します。クリック、ドラッグ、または左右矢印キーでシークできます。',
+    ko: '실시간 피아노 롤과 건반. 음표 빛이 밝을수록 타건이 강하며, 낙하 속도는 연주 박자에 맞춰 변해요. 클릭, 드래그 또는 좌우 화살표 키로 탐색할 수 있어요.',
+    de: 'Live-Pianorolle und Klaviatur. Helleres Leuchten zeigt stärkere Dynamik; die Fallgeschwindigkeit folgt dem Spieltempo. Klicken, ziehen oder Pfeiltasten links/rechts zum Springen verwenden.',
+    fr: 'Rouleau de piano et clavier en direct. Plus la lueur est vive, plus la nuance est forte ; la vitesse suit le tempo. Cliquez, faites glisser ou utilisez les flèches gauche et droite pour naviguer.',
   },
   '导入本地音色': {
     en: 'Import a soundfont',
@@ -1025,6 +1033,14 @@ export default defineMessages({
     de: 'Hörhinweis',
     fr: 'Note d’écoute',
   },
+  '自适应': {
+    en: 'Fit',
+    'zh-TW': '自適應',
+    ja: '最適',
+    ko: '맞춤',
+    de: 'Passend',
+    fr: 'Ajusté',
+  },
   '视角预设': {
     en: 'Camera angle',
     'zh-TW': '視角預設',
@@ -1120,6 +1136,14 @@ export default defineMessages({
     ko: '피아노 음색',
     de: 'Klavierklang',
     fr: 'Son du piano',
+  },
+  '键盘音域': {
+    en: 'Keyboard range',
+    'zh-TW': '鍵盤音域',
+    ja: '鍵盤の音域',
+    ko: '건반 음역',
+    de: 'Klaviaturbereich',
+    fr: 'Étendue du clavier',
   },
   '随心漫游': {
     en: 'Shuffle library',
