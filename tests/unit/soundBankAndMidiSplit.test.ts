@@ -214,6 +214,7 @@ describe('smoothPianoSoundBank (velocity-layer timbre & loudness continuity)', (
       ['AbbeyV7_', 70],
       ['AbbeyV8_', 55],
       ['AbbeyV9_', 45],
+      ['AbbeyV10_', 50],
     ] as const) {
       const inst7 = makeInst(`${prefix}7`);
       const inst11 = makeInst(`${prefix}11`);
