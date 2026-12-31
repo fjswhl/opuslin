@@ -1,12 +1,14 @@
 import './pianoRoll.css';
 import { t } from '../i18n';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from './ui/button';
 import { pianoPlayer } from '../engine/instances';
 import { useStudioStore, fmtTime } from '../store/useStudioStore';
 import type { SimpleNote } from '../engine/arpeggio';
 import type { Midi } from '@tonejs/midi';
 import { drawRoll, prepareRoll, resetRollFx, type RollScene } from './pianoRollScene';
+import { LiveMidiInput, supportsWebMidi, type MidiInputStatus } from '../engine/scoreFollow/midiInput';
+import { WaterfallWaitController, type WaitHandFilter } from '../engine/waterfallWait';
 
 export interface PianoRollCanvasProps {
   /** Optional external MIDI source (defaults to active Studio score). */
@@ -19,6 +21,10 @@ export interface PianoRollCanvasProps {
   playing?: boolean;
   /** Optional clock subscription for immediate redraws on seek/pause. */
   subscribe?: (listener: () => void) => () => void;
+  /** Optional pause callback invoked by Wait Mode when playback reaches an unsatisfied onset. */
+  onPause?: (atSec?: number) => void;
+  /** Optional resume callback invoked by Wait Mode once all required chord pitches are played. */
+  onResume?: (atSec?: number) => void;
   /** Show arpeggio audition cue chips beneath the waterfall (Studio only). */
   showCues?: boolean;
   className?: string;
@@ -26,12 +32,24 @@ export interface PianoRollCanvasProps {
 
 const performanceTime = () => pianoPlayer.getCurrentTime();
 
+const defaultPause = (atSec?: number) => {
+  if (pianoPlayer.isPlaying) pianoPlayer.pause();
+  if (atSec !== undefined) pianoPlayer.seek(atSec);
+  useStudioStore.setState({ isPlaying: false });
+};
+
+const defaultResume = (atSec?: number) => {
+  useStudioStore.getState().playFrom(atSec ?? pianoPlayer.getCurrentTime());
+};
+
 export function PianoRollCanvas({
   midi: externalMidi,
   notes: externalNotes,
   clock = performanceTime,
   playing: externalPlaying,
   subscribe: externalSubscribe,
+  onPause: externalPause,
+  onResume: externalResume,
   showCues = true,
   className,
 }: PianoRollCanvasProps = {}) {
@@ -44,9 +62,25 @@ export function PianoRollCanvas({
   const usesExternalSource = externalMidi !== undefined || externalNotes !== undefined;
   const usesPianoClock = clock === performanceTime;
   const isPlaying = externalPlaying !== undefined ? externalPlaying : studioPlaying;
+  const pausePlayback = externalPause ?? (usesPianoClock ? defaultPause : undefined);
+  const resumePlayback = externalResume ?? (usesPianoClock ? defaultResume : undefined);
 
   const activeTake = takes.find((item) => item.id === activeTakeId) ?? takes[0] ?? null;
   const arpeggios = showCues && !usesExternalSource ? (activeTake?.arpeggios ?? []) : [];
+
+  const [waitEnabled, setWaitEnabled] = useState(false);
+  const [handFilter, setHandFilter] = useState<WaitHandFilter>('both');
+  const [midiStatus, setMidiStatus] = useState<MidiInputStatus>({ connected: false, deviceNames: [] });
+  const [midiConnecting, setMidiConnecting] = useState(false);
+  const [midiUnsupportedNotice, setMidiUnsupportedNotice] = useState(false);
+  const [midiError, setMidiError] = useState(false);
+  const [waitingLabel, setWaitingLabel] = useState('');
+
+  const waitControllerRef = useRef<WaterfallWaitController | null>(null);
+  if (!waitControllerRef.current) {
+    waitControllerRef.current = new WaterfallWaitController();
+  }
+  const selfPausingRef = useRef(false);
 
   const sourceRef = useRef({
     externalMidi,
@@ -54,9 +88,122 @@ export function PianoRollCanvas({
     usesExternalSource,
     clock,
     isPlaying,
+    waitEnabled,
+    handFilter,
+    pausePlayback,
+    resumePlayback,
   });
-  sourceRef.current = { externalMidi, externalNotes, usesExternalSource, clock, isPlaying };
+  sourceRef.current = {
+    externalMidi,
+    externalNotes,
+    usesExternalSource,
+    clock,
+    isPlaying,
+    waitEnabled,
+    handFilter,
+    pausePlayback,
+    resumePlayback,
+  };
   const wakeRef = useRef<(() => void) | null>(null);
+  const repaintRef = useRef<(() => void) | null>(null);
+
+  const syncWaitingLabel = useCallback(() => {
+    const next = waitControllerRef.current?.getWaitingLabel() ?? '';
+    setWaitingLabel((prev) => (prev === next ? prev : next));
+  }, []);
+
+  const handleToggleWait = useCallback(() => {
+    if (waitEnabled) {
+      setWaitEnabled(false);
+      setMidiError(false);
+      setMidiUnsupportedNotice(false);
+      setWaitingLabel('');
+      waitControllerRef.current?.reset();
+      repaintRef.current?.();
+      return;
+    }
+    if (!supportsWebMidi()) {
+      setMidiUnsupportedNotice(true);
+      setMidiError(false);
+      return;
+    }
+    setMidiUnsupportedNotice(false);
+    setMidiError(false);
+    setWaitEnabled(true);
+  }, [waitEnabled]);
+
+  const handleSelectHand = useCallback((next: WaitHandFilter) => {
+    setHandFilter(next);
+    const now = sourceRef.current.clock();
+    waitControllerRef.current?.setHandFilter(next, now);
+    syncWaitingLabel();
+    repaintRef.current?.();
+  }, [syncWaitingLabel]);
+
+  // Dynamically bind LiveMidiInput only while Wait Mode is active; release cleanly on disable/unmount.
+  useEffect(() => {
+    if (!waitEnabled) {
+      setMidiStatus({ connected: false, deviceNames: [] });
+      setMidiConnecting(false);
+      return;
+    }
+    if (!supportsWebMidi()) {
+      setWaitEnabled(false);
+      setMidiUnsupportedNotice(true);
+      return;
+    }
+
+    let cancelled = false;
+    const controller = waitControllerRef.current!;
+    controller.setHandFilter(sourceRef.current.handFilter, sourceRef.current.clock());
+    setMidiConnecting(true);
+    setMidiError(false);
+
+    const midiInput = new LiveMidiInput({
+      onNote: (input) => {
+        if (cancelled) return;
+        const result = controller.handleMidiNote(input);
+        if (result.resumedAt !== undefined) {
+          setWaitingLabel('');
+          sourceRef.current.resumePlayback?.(result.resumedAt);
+        } else if (controller.isWaiting) {
+          syncWaitingLabel();
+        }
+        if (result.dirty) {
+          repaintRef.current?.();
+        }
+      },
+      onStatus: (status) => {
+        if (cancelled) return;
+        setMidiStatus(status);
+      },
+    });
+
+    void midiInput
+      .start()
+      .then((status) => {
+        if (cancelled) {
+          midiInput.stop();
+          return;
+        }
+        setMidiConnecting(false);
+        setMidiStatus(status);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setMidiConnecting(false);
+        setMidiError(true);
+        setMidiStatus({ connected: false, deviceNames: [] });
+      });
+
+    return () => {
+      cancelled = true;
+      midiInput.stop();
+      controller.reset();
+      setWaitingLabel('');
+      repaintRef.current?.();
+    };
+  }, [waitEnabled, syncWaitingLabel]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -111,9 +258,40 @@ export function PianoRollCanvas({
         prevCount = notes.length;
         prevLast = notes.at(-1);
         resetRollFx(ctx);
+        const controller = waitControllerRef.current;
+        if (controller) {
+          controller.setBars(scene?.bars ?? [], sourceRef.current.clock());
+          if (sourceRef.current.waitEnabled) {
+            setWaitingLabel(controller.getWaitingLabel());
+          }
+        }
       }
 
-      const now = sourceRef.current.clock();
+      const rawNow = sourceRef.current.clock();
+      let now = rawNow;
+      const controller = waitControllerRef.current;
+      const waitActive = sourceRef.current.waitEnabled && Boolean(controller);
+
+      if (waitActive && controller && scene) {
+        if (sourceRef.current.isPlaying) {
+          const gate = controller.evaluatePlayback(rawNow);
+          if (gate) {
+            now = gate.time;
+            setWaitingLabel(controller.getWaitingLabel());
+            if (!selfPausingRef.current) {
+              selfPausingRef.current = true;
+              try {
+                sourceRef.current.pausePlayback?.(gate.time);
+              } finally {
+                selfPausingRef.current = false;
+              }
+            }
+          }
+        } else if (controller.isWaiting && controller.waitingGroup) {
+          now = controller.waitingGroup.time;
+        }
+      }
+
       const w = boxW;
       const h = boxH;
       const rawDpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1;
@@ -130,7 +308,12 @@ export function PianoRollCanvas({
 
       if (w && h && (force || resized || changed || now !== prevTime || prevReduced !== motion.matches || fxActive)) {
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        fxActive = drawRoll(ctx, w, h, scene, now, motion.matches);
+        if (waitActive && controller) {
+          const pulseMs = typeof performance !== 'undefined' ? performance.now() : 0;
+          fxActive = drawRoll(ctx, w, h, scene, now, motion.matches, controller.getLiveOverlay(pulseMs));
+        } else {
+          fxActive = drawRoll(ctx, w, h, scene, now, motion.matches);
+        }
         prevTime = now;
         prevReduced = motion.matches;
       }
@@ -151,6 +334,21 @@ export function PianoRollCanvas({
     }
 
     const triggerPaint = () => {
+      if (sourceRef.current.waitEnabled && !selfPausingRef.current) {
+        const controller = waitControllerRef.current;
+        if (controller) {
+          const clockNow = sourceRef.current.clock();
+          const waitingTime = controller.waitingGroup?.time;
+          const isExternalSeek =
+            !sourceRef.current.isPlaying
+              ? waitingTime === undefined || Math.abs(clockNow - waitingTime) > 0.02
+              : Number.isFinite(prevTime) && Math.abs(clockNow - prevTime) > 0.15;
+          if (isExternalSeek) {
+            controller.seek(clockNow);
+            setWaitingLabel('');
+          }
+        }
+      }
       if (!visible || (typeof document !== 'undefined' && document.hidden)) return;
       paint(true);
       if (canAnimate()) schedule();
@@ -226,12 +424,18 @@ export function PianoRollCanvas({
     wakeRef.current = () => {
       if (canAnimate()) schedule();
     };
+    repaintRef.current = () => {
+      if (!visible || (typeof document !== 'undefined' && document.hidden)) return;
+      paint(true);
+      if (canAnimate()) schedule();
+    };
 
     paint(true);
     if (canAnimate()) schedule();
 
     return () => {
       wakeRef.current = null;
+      repaintRef.current = null;
       if (raf) cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', onVisibility);
       io?.disconnect();
@@ -246,6 +450,8 @@ export function PianoRollCanvas({
     wakeRef.current?.();
   }, [isPlaying]);
 
+  const primaryDevice = midiStatus.deviceNames[0];
+
   return (
     <div className={className ? `roll-surface ${className}` : 'roll-surface'}>
       <div className="roll-stage">
@@ -258,7 +464,75 @@ export function PianoRollCanvas({
           aria-label={t('实时钢琴卷帘与琴键：音符越宽、色调越暖，力度越强；下落速度随演奏节拍变化。')}
           className="roll-canvas"
         />
+        {waitEnabled && waitingLabel && (
+          <div className="roll-wait-pill" role="status" aria-live="polite" data-testid="waterfall-wait-pill">
+            <span className="roll-wait-pill-dot" aria-hidden="true" />
+            <span>{t('等待 {0}', waitingLabel)}</span>
+          </div>
+        )}
       </div>
+      <div className="roll-wait-bar" data-wait-active={waitEnabled ? 'true' : 'false'}>
+        <div className="roll-wait-controls">
+          <Button
+            type="button"
+            variant="toggle"
+            size="xs"
+            className="roll-wait-toggle"
+            aria-pressed={waitEnabled}
+            onClick={handleToggleWait}
+          >
+            {t('等待模式')}
+          </Button>
+          {waitEnabled && (
+            <div className="seg seg-sm" role="group" aria-label={t('等待练习手部选择')}>
+              <button
+                type="button"
+                aria-pressed={handFilter === 'both'}
+                onClick={() => handleSelectHand('both')}
+              >
+                {t('双手')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={handFilter === 'right'}
+                onClick={() => handleSelectHand('right')}
+              >
+                {t('右手')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={handFilter === 'left'}
+                onClick={() => handleSelectHand('left')}
+              >
+                {t('左手')}
+              </button>
+            </div>
+          )}
+        </div>
+        {waitEnabled && (
+          <div className="roll-midi-status" role="status" aria-live="polite">
+            <span
+              className="roll-midi-dot"
+              data-connected={midiStatus.connected ? 'true' : 'false'}
+              aria-hidden="true"
+            />
+            <span>
+              {midiConnecting
+                ? t('正在连接 MIDI…')
+                : midiError
+                  ? t('MIDI 权限被拒绝或连接失败')
+                  : midiStatus.connected && primaryDevice
+                    ? `MIDI · ${primaryDevice}`
+                    : t('未检测到 MIDI 键盘')}
+            </span>
+          </div>
+        )}
+      </div>
+      {midiUnsupportedNotice && (
+        <div className="roll-midi-notice" role="status" aria-live="polite">
+          <span>{t('Web MIDI 需使用桌面端或 Android 版 Chrome，普通瀑布回放不受影响。')}</span>
+        </div>
+      )}
       <div className="roll-label">
         <span className="roll-hands">
           <span className="roll-hand">

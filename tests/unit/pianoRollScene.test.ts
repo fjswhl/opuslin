@@ -108,4 +108,36 @@ describe('pianoRollScene (Concert Lacquer & Ember)', () => {
     resetRollFx(ctx);
     expect(hasActiveRollFx(ctx)).toBe(false);
   });
+
+  it('renders live MIDI user presses, pulsing waiting targets, and wrong notes without breaking reduced motion', () => {
+    const midi = new Midi();
+    midi.header.setTempo(120);
+    const tr = midi.addTrack();
+    tr.addNote({ midi: 67, ticks: 0, durationTicks: 480, velocity: 0.9 });
+    const notes: SimpleNote[] = [
+      { p: 67, s: 1.0, d: 0.5, v: 100, scoreTime: 1.0 },
+      { p: 61, s: 1.0, d: 0.5, v: 90, scoreTime: 1.0 },
+    ];
+    const scene = prepareRoll(midi, notes);
+    const ctx = createMockCtx();
+
+    // Waiting targets trigger gentle pulse animation (returns true when not reduced)
+    const pulsing = drawRoll(ctx, 840, 380, scene, 1.0, false, {
+      userPressed: new Map([[60, 100], [66, 90]]),
+      waitingTargets: new Map([[67, 'right'], [61, 'left']]),
+      wrongPressed: new Set([66]),
+      handFilter: 'right',
+      pulseMs: 420,
+    });
+    expect(pulsing).toBe(true);
+    expect((ctx.stroke as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(0);
+
+    // Under reduced motion, waiting pulse does not keep rAF looping unnecessarily
+    const reducedResult = drawRoll(ctx, 840, 380, scene, 1.0, true, {
+      userPressed: new Map([[60, 100]]),
+      waitingTargets: new Map([[67, 'right']]),
+      pulseMs: 420,
+    });
+    expect(reducedResult).toBe(false);
+  });
 });

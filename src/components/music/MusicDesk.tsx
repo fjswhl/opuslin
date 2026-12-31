@@ -105,6 +105,30 @@ export function MusicDesk({
     },
     [recording],
   );
+  const pausePiano = useCallback(
+    (atSec?: number) => {
+      if (recording) {
+        usePlaybackStore.getState().pause();
+        if (atSec !== undefined) recording.seek(atSec);
+        return;
+      }
+      if (pianoPlayer.isPlaying) pianoPlayer.pause();
+      if (atSec !== undefined) pianoPlayer.seek(atSec);
+      useStudioStore.setState({ isPlaying: false });
+    },
+    [recording],
+  );
+  const resumePiano = useCallback(
+    (atSec?: number) => {
+      if (recording) {
+        if (atSec !== undefined) recording.seek(atSec);
+        usePlaybackStore.getState().play();
+        return;
+      }
+      useStudioStore.getState().playFrom(atSec ?? pianoPlayer.getCurrentTime());
+    },
+    [recording],
+  );
   const subscribePiano = useCallback(
     (listener: () => void) => (recording?.subscribe ? recording.subscribe(listener) : pianoPlayer.subscribeClock(listener)),
     [recording],
@@ -197,6 +221,8 @@ export function MusicDesk({
         getTime={getPianoTime}
         onSeek={seekPiano}
         playing={playing}
+        onPause={pausePiano}
+        onResume={resumePiano}
         subscribe={subscribePiano}
         midi={midi}
         notes={strikes}
