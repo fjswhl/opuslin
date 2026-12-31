@@ -649,9 +649,9 @@ export function App() {
   return <>
     {shell}
     {stand && <div className="stand-layer">
-      <ErrorBoundary level="stand" key={stand.mode + '/' + stand.id} onClose={closeStand}>
+      <ErrorBoundary level="stand" key={stand.mode + '/' + stand.id + (stand.setlistId ? ':' + stand.setlistId : '')} onClose={closeStand}>
         <Suspense fallback={<main id="stand-main" tabIndex={-1} className="stand-status"><h1>{t('谱架')}</h1>{sk('stand', '正在打开谱架…')}</main>}>
-          <Stand key={stand.mode + '/' + stand.id} request={stand} direct={page === 'stand'}
+          <Stand key={stand.mode + '/' + stand.id + (stand.setlistId ? ':' + stand.setlistId : '')} request={stand} direct={page === 'stand'}
             close={closeStand} listenFrom={listenFrom} />
         </Suspense>
       </ErrorBoundary>

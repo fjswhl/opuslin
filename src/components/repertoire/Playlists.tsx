@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { AlertCircle, ArrowUpRight, ChevronRight, ListMusic, LoaderCircle, Play, Shuffle } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, Check, ChevronRight, ListMusic, ListPlus, LoaderCircle, Play, Shuffle } from 'lucide-react';
 import { t, useLocale } from '../../i18n';
 import { composerHref, playlistHref } from '../../navigation';
+import { useSetlists, type SetlistItemRef } from '../../store/setlists';
 import { buildBreadcrumbLd, CANONICAL_ORIGIN, usePageSeo } from '../../lib/seo';
 import { Alert, AlertActions, AlertDescription } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -135,6 +136,8 @@ function PlaylistDetailView({
   const [playlist, setPlaylist] = useState<CuratedPlaylist | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [savedSetlistId, setSavedSetlistId] = useState<string | null>(null);
+  const setlistStorageError = useSetlists((s) => s.storageError);
   const {
     startingPlaylist: startingOther,
     startPlaylist: launchOther,
@@ -265,6 +268,20 @@ function PlaylistDetailView({
     if (built) openScore(built.startId, true, built.playback);
   }
 
+  function saveAsSetlist() {
+    if (!playlist || !playlist.tracks.length) return;
+    const items: SetlistItemRef[] = playlist.tracks.map((track) => ({
+      kind: 'score',
+      id: track.id,
+      title: track.titleZh || track.titleEn,
+      titleEn: track.titleEn || track.titleZh,
+      composer: track.composer,
+      seconds: track.seconds,
+    }));
+    const created = useSetlists.getState().clonePlaylist(title, items);
+    if (created) setSavedSetlistId(created.id);
+  }
+
   const headStyle = { '--playlist-accent': playlist.accent } as CSSProperties;
 
   return (
@@ -297,7 +314,25 @@ function PlaylistDetailView({
                 <Shuffle aria-hidden />
                 {t('随机播放')}
               </Button>
+              <Button variant="outline" onClick={saveAsSetlist} disabled={!playlist.tracks.length}>
+                {savedSetlistId ? <Check aria-hidden /> : <ListPlus aria-hidden />}
+                {savedSetlistId ? t('已存为曲单') : t('存为曲单')}
+              </Button>
+              {savedSetlistId && (
+                <Button asChild variant="secondary">
+                  <a href={`/records?setlist=${encodeURIComponent(savedSetlistId)}`}>
+                    {t('在我的音乐中打开')}
+                    <ArrowUpRight aria-hidden />
+                  </a>
+                </Button>
+              )}
             </div>
+            {setlistStorageError && (
+              <Alert variant="destructive" className="playlist-inline-alert mt-3">
+                <AlertCircle aria-hidden className="size-4 shrink-0" />
+                <AlertDescription>{t('无法保存曲单，请检查浏览器存储空间或隐私模式设置。')}</AlertDescription>
+              </Alert>
+            )}
           </div>
         </header>
 

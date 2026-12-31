@@ -1,0 +1,657 @@
+/* Custom setlists workspace, cards, reorderable rows, and add-to-setlist popover. */
+
+.favorite-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.setlist-trigger-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.setlist-trigger[data-in-setlist='true'] {
+  color: var(--red);
+}
+
+.setlist-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  width: min(300px, calc(100vw - 32px));
+  background: var(--card-bg);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: 0 12px 32px rgba(30, 28, 26, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.setlist-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.setlist-popover-head strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.setlist-popover-close {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+}
+
+.setlist-popover-alert {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.setlist-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 184px;
+  overflow-y: auto;
+}
+
+.setlist-popover-option {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  min-height: 38px;
+  border-radius: 9px;
+  font-size: 13.5px;
+}
+
+.setlist-popover-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--line-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--card-bg);
+}
+
+.setlist-popover-check[data-checked='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.setlist-popover-check svg {
+  width: 12px;
+  height: 12px;
+}
+
+.setlist-popover-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setlist-popover-count {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.setlist-popover-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.setlist-popover-form [data-slot='button'] {
+  border-radius: var(--pill);
+}
+
+/* ---------- Collection Banner Actions ---------- */
+.collection-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.collection-banner-actions [data-slot='button'] {
+  min-height: 44px;
+  border-radius: var(--pill);
+  padding-inline: 18px;
+}
+
+/* ---------- Setlists Workspace Card ---------- */
+.setlists-workspace {
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(18px, 2.4vw, 28px);
+  box-shadow: 0 2px 12px rgba(30, 28, 26, 0.03);
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.setlists-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.setlists-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.setlists-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.setlists-count {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.setlists-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.setlist-chip {
+  min-height: 36px;
+  border-radius: var(--pill);
+  padding-inline: 14px;
+  font-size: 13.5px;
+  font-weight: 550;
+  gap: 6px;
+}
+
+.setlist-chip-count {
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Inline Create / Rename Form ---------- */
+.setlist-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.setlist-inline-form input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.setlist-inline-form [data-slot='button'] {
+  border-radius: var(--pill);
+  min-height: 40px;
+}
+
+/* ---------- Empty Setlists Structured Card ---------- */
+.setlists-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px dashed var(--line-2);
+}
+
+.setlists-empty p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+  max-width: 56ch;
+}
+
+.setlists-empty [data-slot='button'] {
+  border-radius: var(--pill);
+  min-height: 42px;
+}
+
+/* ---------- All Works Overview Cards ---------- */
+.setlist-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+
+.setlist-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.setlist-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.setlist-card-title {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0;
+  height: auto;
+  min-height: 28px;
+  font: 700 17px/1.3 var(--book);
+  color: var(--ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.setlist-card-meta {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin-top: 3px;
+}
+
+.setlist-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.setlist-card-actions [data-slot='button'] {
+  border-radius: var(--pill);
+  min-height: 36px;
+  font-size: 12.5px;
+}
+
+/* ---------- Active Setlist Detail Panel ---------- */
+.setlist-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 18px;
+}
+
+.setlist-detail-copy {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.setlist-detail-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.setlist-detail-title-row h3 {
+  margin: 0;
+  font: 700 clamp(1.375rem, 1.1rem + 0.7vw, 1.625rem)/1.25 var(--book);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.setlist-detail-meta {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+.setlist-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.setlist-detail-actions [data-slot='button'] {
+  min-height: 42px;
+  border-radius: var(--pill);
+  padding-inline: 16px;
+}
+
+.setlist-confirm-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--red-soft);
+  border: 1px solid color-mix(in srgb, var(--red) 35%, transparent);
+  font-size: 13.5px;
+}
+
+.setlist-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setlist-confirm-actions [data-slot='button'] {
+  border-radius: var(--pill);
+  min-height: 36px;
+}
+
+/* ---------- Reorderable Program List ---------- */
+.setlist-program-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.setlist-program-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 6px;
+  border-radius: 10px;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.setlist-program-row + .setlist-program-row {
+  border-top: 1px solid var(--line);
+}
+
+.setlist-program-row[data-dragging='true'] {
+  opacity: 0.45;
+}
+
+.setlist-program-row[data-drop-target='true'] {
+  background: var(--bg);
+  box-shadow: inset 0 2px 0 var(--red);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .setlist-program-row:hover {
+    background: color-mix(in srgb, var(--bg) 75%, transparent);
+  }
+}
+
+.setlist-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.setlist-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 36px;
+  color: var(--ink-3);
+  cursor: grab;
+  flex: none;
+  opacity: 0.65;
+}
+
+.setlist-drag-handle:active {
+  cursor: grabbing;
+}
+
+.setlist-row-index {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  width: 24px;
+  flex: none;
+}
+
+.setlist-row-cover {
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  overflow: hidden;
+  flex: none;
+}
+
+.setlist-row-cover .jacket {
+  width: 44px;
+  height: 44px;
+}
+
+.setlist-row-open {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 2px 4px;
+  height: auto;
+  min-height: 40px;
+  min-width: 0;
+  flex: 1;
+  border-radius: 8px;
+}
+
+.setlist-row-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.setlist-row-title {
+  font: 700 15px/1.3 var(--book);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setlist-row-sub {
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+.setlist-row-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.setlist-row-duration {
+  font-size: 13px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.setlist-row-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.setlist-row-controls [data-slot='button'] {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  color: var(--ink-3);
+}
+
+.setlist-row-remove:hover {
+  color: var(--red);
+}
+
+/* ---------- Bottom Dashed Add Pieces CTA & Inline Picker ---------- */
+.setlist-add-dashed {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px dashed var(--line-2);
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.setlist-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.setlist-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.setlist-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+}
+
+.setlist-picker-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.setlist-picker-meta strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setlist-picker-meta small {
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setlist-picker-item [data-slot='button'] {
+  border-radius: var(--pill);
+  min-height: 34px;
+  flex: none;
+}
+
+.setlist-picker-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.setlist-picker-foot [data-slot='button'] {
+  border-radius: var(--pill);
+}
+
+.setlist-alert-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.setlist-alert-banner [data-slot='button'] {
+  border-radius: var(--pill);
+}
+
+/* ---------- Mobile Responsive ---------- */
+@media (max-width: 640px) {
+  .setlists-workspace {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .setlist-program-row {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 4px;
+  }
+
+  .setlist-row-main {
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+
+  .setlist-row-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 32px;
+  }
+
+  .setlist-detail-actions {
+    width: 100%;
+  }
+
+  .setlist-detail-actions [data-slot='button'] {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

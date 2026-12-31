@@ -4,6 +4,7 @@ import { albums } from './featured';
 import { isPlayer, readRecent, recordHref, recordRoute, seconds, type Bookmark } from './listeningHistory';
 import { editorHref, navigate, replaceUrl } from '../navigation';
 import type { ScorePreset } from '../engine/presets';
+import { watchSetlists } from './setlists';
 import { cachedAudio, getCachedIndex } from '../engine/audioCache';
 import { getSharedPlaybackRate, subscribePlaybackRate } from './playbackRate';
 import {
@@ -14,6 +15,17 @@ import {
   saveActivePosition,
   usePlaybackStore,
 } from './playbackStore';
+
+export {
+  SETLISTS_STORAGE_KEY,
+  readSetlists,
+  setlistScoreIds,
+  useSetlists,
+  watchSetlists,
+  type Setlist,
+  type SetlistItemKind,
+  type SetlistItemRef,
+} from './setlists';
 
 export { albums, seconds };
 export const daily = dailyFeaturedIndex;
@@ -38,8 +50,12 @@ export function watchFavorites() {
   const sync = (e: StorageEvent) => {
     if (e.key === savedKey || e.key === null) useRecords.setState({ favorites: readFavorites(), favoriteError: false });
   };
+  const stopSetlists = watchSetlists();
   window.addEventListener('storage', sync);
-  return () => window.removeEventListener('storage', sync);
+  return () => {
+    window.removeEventListener('storage', sync);
+    stopSetlists();
+  };
 }
 
 export function albumInfo(id: number) {

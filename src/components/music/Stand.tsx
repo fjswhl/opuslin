@@ -43,7 +43,8 @@ import { useStudioStore } from '../../store/useStudioStore';
 import { getCachedIndex } from '../../engine/audioCache';
 import { usePlaybackStore } from '../../store/playbackStore';
 import { albums } from '../../store/recordPlayer';
-import { standHref } from '../../navigation';
+import { setlistScoreIds, useSetlists } from '../../store/setlists';
+import { navigate, standHref } from '../../navigation';
 import { isChineseLocale, t, useLocale } from '../../i18n';
 import { tf } from './standFollowCopy';
 import { Button } from '../ui/button';
@@ -65,6 +66,7 @@ import {
   type StandBookmark,
   type StandPlaybackSnapshot,
   type StandRequest,
+  type StandSetlistProgram,
 } from './standBook';
 import { useSpaceShortcut } from '../../lib/spaceShortcut';
 import { useReaderFullscreen } from './useReaderFullscreen';
@@ -119,8 +121,69 @@ function useWakeLock() {
   }, []);
 }
 
+function useStandProgram(request: StandRequest): StandSetlistProgram | null {
+  const setlists = useSetlists((s) => s.setlists);
+  return useMemo(() => {
+    if (request.program && request.program.pieceIds.length > 0) {
+      return request.program;
+    }
+    if (!request.setlistId) return null;
+    const setlist = setlists.find((s) => s.id === request.setlistId);
+    if (!setlist) return null;
+    const pieceIds = setlistScoreIds(setlist);
+    if (!pieceIds.length) return null;
+    const index = pieceIds.indexOf(request.id);
+    if (index < 0) return null;
+    return {
+      setlistId: setlist.id,
+      setlistName: setlist.name,
+      pieceIds,
+      index,
+    };
+  }, [request.program, request.setlistId, request.id, setlists]);
+}
+
+function StandProgramNav({ program }: { program: StandSetlistProgram }) {
+  const { setlistId, setlistName, pieceIds, index } = program;
+  const hasPrev = index > 0;
+  const hasNext = index < pieceIds.length - 1;
+  const step = (delta: -1 | 1) => {
+    const targetId = pieceIds[index + delta];
+    if (!targetId) return;
+    navigate(standHref(targetId, 'score', setlistId), { replace: true });
+  };
+  return (
+    <div className="stand-program" role="group" aria-label={setlistName}>
+      <Button
+        size="icon"
+        variant="ghost"
+        disabled={!hasPrev}
+        aria-label={t('上一首曲目')}
+        title={t('上一首曲目')}
+        onClick={() => step(-1)}
+      >
+        <ChevronLeft aria-hidden />
+      </Button>
+      <span className="stand-program-pos whitespace-nowrap" title={setlistName}>
+        {t('第 {0} / {1} 首', index + 1, pieceIds.length)}
+      </span>
+      <Button
+        size="icon"
+        variant="ghost"
+        disabled={!hasNext}
+        aria-label={t('下一首曲目')}
+        title={t('下一首曲目')}
+        onClick={() => step(1)}
+      >
+        <ChevronRight aria-hidden />
+      </Button>
+    </div>
+  );
+}
+
 export default function Stand(props: Props) {
   const { request, direct, close } = props;
+  const program = useStandProgram(request);
   const root = useRef<HTMLDivElement>(null);
   const narrow = useSyncExternalStore(watchScoreWidth, compactScore);
   const [large, zoom] = useState(() => initialFlag('opuslin.stand.large', false));
@@ -186,7 +249,7 @@ export default function Stand(props: Props) {
       }
     }}>
     <a className="skip-link" href="#stand-main">{t('跳至主内容')}</a>
-    {book && !failed ? <Reader {...props} book={book} fail={fail} large={large} zoom={zoom}/> :
+    {book && !failed ? <Reader {...props} book={book} program={program} fail={fail} large={large} zoom={zoom}/> :
       <div className="stand-page stand-status-page">
         <header>
           <Button variant="ghost" size="icon" onClick={close} aria-label={t('退出谱架')} title={t('退出谱架')}>
@@ -196,8 +259,13 @@ export default function Stand(props: Props) {
             <img className="stand-signature" src="/icons/opuslin-signature.svg" alt=""/>
           </a>
           <div className="stand-title">
-            <h1>{t('谱架')}</h1>
+            <h1>{program ? program.setlistName : t('谱架')}</h1>
           </div>
+          {program && (
+            <div className="stand-controls">
+              <StandProgramNav program={program} />
+            </div>
+          )}
         </header>
         <main id="stand-main" tabIndex={-1} className="stand-status">
           {isEmptyStand ? (
@@ -293,12 +361,13 @@ type Measure = Book['score']['measures'][number];
 
 type ReaderProps = Props & {
   book: Book;
+  program: StandSetlistProgram | null;
   fail: () => void;
   large: boolean;
   zoom: (large: boolean) => void;
 };
 
-function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps) {
+function Reader({ request, book, program, direct, close, fail, large, zoom }: ReaderProps) {
   const { title, credit, rows, score, pausedBar } = book;
   const [half, split] = useState(() => initialFlag('opuslin.stand.half', true));
   const [picking, pick] = useState(false);
@@ -1071,6 +1140,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
         <p title={credit}>{credit}</p>
       </div>
       <div className="stand-controls">
+        {program && <StandProgramNav program={program} />}
         <div role="group" className="stand-switch" aria-label={t('翻谱方式')}>
           <Button variant="toggle" aria-pressed={!half} title={spread ? tf('一次翻两页') : undefined}
             onClick={() => {split(false); mark({bar:marker.bar, preview:false});}}>{spread ? tf('双页') : t('整页')}</Button>

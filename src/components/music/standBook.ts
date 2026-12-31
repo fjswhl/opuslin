@@ -16,7 +16,18 @@ import { loadPresetSource, useScoreStore } from '../../store/useScoreStore';
 import { useStudioStore } from '../../store/useStudioStore';
 import { fetchEarlySheet } from './earlySheet';
 
-export type StandRequest = { mode: StandMode; id: string };
+export interface StandSetlistProgram {
+  setlistId: string;
+  setlistName: string;
+  pieceIds: string[];
+  index: number;
+}
+export type StandRequest = {
+  mode: StandMode;
+  id: string;
+  setlistId?: string;
+  program?: StandSetlistProgram;
+};
 export type StandBookmark = { id: string; bar: number; label: string };
 type Timeline = ReturnType<typeof followTimeline>;
 type Measure = FollowScore['measures'][number];
