@@ -358,6 +358,54 @@ describe('useEditorialDiscovery hooks', () => {
     expect(result.current.totalSets).toBe(24);
   });
 
+  it('useFeaturedSets and useFeaturedGuides pass active locale as lang and refetch on locale switch', async () => {
+    setLocale('zh-CN');
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      const lang = new URL(url, 'https://opuslin.uk').searchParams.get('lang');
+      if (url.startsWith('/api/catalog/guides')) {
+        return Promise.resolve(
+          jsonResponse({
+            items: [{ ...SAMPLE_GUIDE, id: `guide-${lang}` }],
+            total: 20,
+            filteredTotal: 1,
+            source: 'd1',
+          }),
+        );
+      }
+      return Promise.resolve(
+        jsonResponse({
+          items: [{ ...SAMPLE_SET, id: `set-${lang}` }],
+          total: 24,
+          filteredTotal: 1,
+          source: 'd1',
+        }),
+      );
+    });
+    globalThis.fetch = fetchMock as typeof fetch;
+
+    const { result: setsRes } = renderHook(() => useFeaturedSets());
+    const { result: guidesRes } = renderHook(() => useFeaturedGuides());
+
+    await waitFor(() => {
+      expect(setsRes.current.sets[0].id).toBe('set-zh-CN');
+      expect(guidesRes.current.guides[0].id).toBe('guide-zh-CN');
+    });
+    expect(fetchMock).toHaveBeenCalledWith('/api/catalog/sets?featured=1&lang=zh-CN');
+    expect(fetchMock).toHaveBeenCalledWith('/api/catalog/guides?featured=1&lang=zh-CN');
+
+    act(() => {
+      setLocale('ja');
+    });
+    await waitFor(() => {
+      expect(setsRes.current.sets[0].id).toBe('set-ja');
+      expect(guidesRes.current.guides[0].id).toBe('guide-ja');
+    });
+    expect(fetchMock).toHaveBeenCalledWith('/api/catalog/sets?featured=1&lang=ja');
+    expect(fetchMock).toHaveBeenCalledWith('/api/catalog/guides?featured=1&lang=ja');
+    setLocale('zh-CN');
+  });
+
   it('useFeaturedSets silently keeps showcase snapshot when API fails', async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline')) as typeof fetch;
 
@@ -629,12 +677,12 @@ describe('Editorial discovery UI integration (DiscoverShowcase & Browse)', () =>
 
     globalThis.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = String(input);
-      if (url === '/api/catalog/sets?featured=1') {
+      if (url === '/api/catalog/sets?featured=1&lang=zh-CN') {
         return Promise.resolve(
           jsonResponse({ items: featuredSets, total: allSets.length, filteredTotal: featuredSets.length, source: 'd1' }),
         );
       }
-      if (url === '/api/catalog/guides?featured=1') {
+      if (url === '/api/catalog/guides?featured=1&lang=zh-CN') {
         return Promise.resolve(
           jsonResponse({ items: featuredGuides, total: allGuides.length, filteredTotal: featuredGuides.length, source: 'd1' }),
         );
@@ -671,22 +719,22 @@ describe('Editorial discovery UI integration (DiscoverShowcase & Browse)', () =>
 
     globalThis.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = String(input);
-      if (url === '/api/catalog/sets?featured=1') {
+      if (url === '/api/catalog/sets?featured=1&lang=zh-CN') {
         return Promise.resolve(
           jsonResponse({ items: featuredSets, total: allSets.length, filteredTotal: featuredSets.length, source: 'd1' }),
         );
       }
-      if (url === '/api/catalog/guides?featured=1') {
+      if (url === '/api/catalog/guides?featured=1&lang=zh-CN') {
         return Promise.resolve(
           jsonResponse({ items: featuredGuides, total: allGuides.length, filteredTotal: featuredGuides.length, source: 'd1' }),
         );
       }
-      if (url === '/api/catalog/sets') {
+      if (url === '/api/catalog/sets?lang=zh-CN') {
         return Promise.resolve(
           jsonResponse({ items: allSets, total: allSets.length, filteredTotal: allSets.length, source: 'd1' }),
         );
       }
-      if (url === '/api/catalog/guides') {
+      if (url === '/api/catalog/guides?lang=zh-CN') {
         if (failThemesOnce) {
           failThemesOnce = false;
           return Promise.reject(new Error('themes offline'));

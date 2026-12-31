@@ -14,6 +14,7 @@ import type {
   PlaylistTrack,
 } from '../catalog/playlistTypes';
 import seedPlaylistsJson from '../catalog/works/playlists.json';
+import type { Locale } from '../src/i18n/catalog';
 
 interface PlaylistSummaryRow {
   id: string;
@@ -76,6 +77,47 @@ function parseJson<T>(raw: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function stripPlaylistEntryDescription(entry: PlaylistI18nEntry | undefined): PlaylistI18nEntry | undefined {
+  if (!entry) return undefined;
+  const cleaned: PlaylistI18nEntry = {};
+  if (entry.title) cleaned.title = entry.title;
+  if (entry.tagline) cleaned.tagline = entry.tagline;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+}
+
+function projectPlaylistSummaryI18n(
+  i18n: Record<string, PlaylistI18nEntry> | undefined,
+  lang?: Locale,
+): Record<string, PlaylistI18nEntry> {
+  if (!i18n || lang === 'zh-CN') return {};
+  if (!lang) {
+    const out: Record<string, PlaylistI18nEntry> = {};
+    for (const [key, entry] of Object.entries(i18n)) {
+      const cleaned = stripPlaylistEntryDescription(entry);
+      if (cleaned) out[key] = cleaned;
+    }
+    return out;
+  }
+  const out: Record<string, PlaylistI18nEntry> = {};
+  const target = stripPlaylistEntryDescription(i18n[lang]);
+  if (target) out[lang] = target;
+  if (lang !== 'en') {
+    const missingField = !target?.title?.trim() || !target?.tagline?.trim();
+    if (missingField) {
+      const fallbackEn = stripPlaylistEntryDescription(i18n.en);
+      if (fallbackEn) out.en = fallbackEn;
+    }
+  }
+  return out;
+}
+
+function projectPlaylistSummary(summary: PlaylistSummary, lang?: Locale): PlaylistSummary {
+  return {
+    ...summary,
+    i18n: projectPlaylistSummaryI18n(summary.i18n, lang),
+  };
 }
 
 function rowToSummary(row: PlaylistSummaryRow): PlaylistSummary {
@@ -219,6 +261,7 @@ export interface PlaylistListQuery {
   featured?: boolean;
   category?: string;
   q?: string;
+  lang?: Locale;
 }
 
 export function isValidPlaylistCategory(value: string): value is PlaylistCategoryId | string {
@@ -234,7 +277,7 @@ export function querySeedPlaylistsList(query: PlaylistListQuery): PlaylistListRe
     return matchesPlaylistQuery(rec.summary, rec.description, rec.tracks, words);
   });
   return {
-    items: filtered.map((r) => r.summary),
+    items: filtered.map((r) => projectPlaylistSummary(r.summary, query.lang)),
     total: seedRecords.length,
     filteredTotal: filtered.length,
     categories: buildCategoryCounts(seedRecords.map((r) => r.summary)),
@@ -253,7 +296,7 @@ export function querySeedPlaylistDetail(id: string): PlaylistDetail | null {
     related: selectRelated(
       found.summary,
       seedRecords.map((r) => r.summary),
-    ),
+    ).map((rel) => projectPlaylistSummary(rel)),
   };
 }
 
@@ -398,7 +441,9 @@ export async function listPlaylistsFromD1(
       return querySeedPlaylistsList(query);
     }
 
-    const items = (itemsResult.results as PlaylistSummaryRow[]).map(rowToSummary);
+    const items = (itemsResult.results as PlaylistSummaryRow[]).map((row) =>
+      projectPlaylistSummary(rowToSummary(row), query.lang),
+    );
     const { categories, total } = buildCategoryCountsFromRows(
       categoriesResult.results as { category: string; count: number }[],
     );
@@ -470,9 +515,9 @@ export async function getPlaylistDetailFromD1(
   const summary = rowToSummary(row);
   const detail: PlaylistDetail = {
     ...summary,
-    description: row.description,
+    description: row.description ?? '',
     tracks: trackRows.map(rowToTrack),
-    related: siblingRows.map(rowToSummary),
+    related: siblingRows.map((sibling) => projectPlaylistSummary(rowToSummary(sibling))),
   };
   writePlaylistDetailCache(db, id, detail);
   return detail;

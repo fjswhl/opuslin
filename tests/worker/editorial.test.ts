@@ -565,6 +565,182 @@ describe('worker/editorial — Complete Sets & Listening Guides (SQLite D1 + see
     await ctx.flush();
   });
 
+  it('projects i18n by ?lang=, validates unsupported locales, preserves cross-locale search and detail descriptions, and enforces payload bounds', async () => {
+    const env = { CATALOG: catalogDb, BIG_FILES: bigFiles };
+    const ctx = createExecutionContext();
+
+    // 1. Playlists ?lang=en strips all i18n.*.description, includes only en, and stays within byte & isolate cache budgets
+    const plEnResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists?lang=en'),
+      env,
+      ctx,
+    );
+    expect(plEnResp.status).toBe(200);
+    const plEnText = await plEnResp.text();
+    const plEnUtf8Bytes = Buffer.byteLength(plEnText, 'utf8');
+    expect(plEnUtf8Bytes).toBeLessThan(80_000);
+    expect(plEnText.length * 2).toBeLessThan(150_000);
+    const plEnBody = JSON.parse(plEnText) as {
+      items: Array<{ id: string; i18n?: Record<string, { title?: string; tagline?: string; description?: string }> }>;
+    };
+    expect(plEnBody.items.length).toBeGreaterThan(0);
+    for (const item of plEnBody.items) {
+      expect(Object.keys(item.i18n ?? {})).toEqual(['en']);
+      expect(item.i18n?.en?.title).toBeTruthy();
+      expect(item.i18n?.en?.tagline).toBeTruthy();
+      expect(item.i18n?.en?.description).toBeUndefined();
+    }
+
+    // 2. Playlists without ?lang= keeps all 6 non-default locales for backward compatibility, still stripping i18n.*.description
+    const plAllResp = await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists'), env, ctx);
+    expect(plAllResp.status).toBe(200);
+    const plAllBody = (await plAllResp.json()) as {
+      items: Array<{ id: string; i18n?: Record<string, { title?: string; tagline?: string; description?: string }> }>;
+    };
+    for (const item of plAllBody.items) {
+      for (const locale of REQUIRED_LOCALES) {
+        expect(item.i18n?.[locale]?.title).toBeTruthy();
+        expect(item.i18n?.[locale]?.description).toBeUndefined();
+      }
+    }
+
+    // 3. ?lang=zh-CN returns i18n: {} on playlists, sets, and guides and cuts payload sizes significantly
+    const plZhResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists?lang=zh-CN'),
+      env,
+      ctx,
+    );
+    const plZhText = await plZhResp.text();
+    const plZhBody = JSON.parse(plZhText) as { items: Array<{ i18n?: Record<string, unknown> }> };
+    expect(plZhBody.items.every((item) => Object.keys(item.i18n ?? {}).length === 0)).toBe(true);
+    expect(Buffer.byteLength(plZhText, 'utf8')).toBeLessThan(70_000);
+
+    const setsFullText = await (
+      await catalogApi(new Request('https://opuslin.uk/api/catalog/sets'), env, ctx)
+    ).text();
+    const setsZhText = await (
+      await catalogApi(new Request('https://opuslin.uk/api/catalog/sets?lang=zh-CN'), env, ctx)
+    ).text();
+    const setsZhBody = JSON.parse(setsZhText) as CuratedSetListResponse;
+    expect(setsZhBody.items.every((item) => Object.keys(item.i18n ?? {}).length === 0)).toBe(true);
+    expect(Buffer.byteLength(setsZhText, 'utf8')).toBeLessThan(Buffer.byteLength(setsFullText, 'utf8') * 0.68);
+
+    const guidesFullText = await (
+      await catalogApi(new Request('https://opuslin.uk/api/catalog/guides'), env, ctx)
+    ).text();
+    const guidesZhText = await (
+      await catalogApi(new Request('https://opuslin.uk/api/catalog/guides?lang=zh-CN'), env, ctx)
+    ).text();
+    const guidesZhBody = JSON.parse(guidesZhText) as CuratedGuideListResponse;
+    expect(guidesZhBody.items.every((item) => Object.keys(item.i18n ?? {}).length === 0)).toBe(true);
+    expect(Buffer.byteLength(guidesZhText, 'utf8')).toBeLessThan(Buffer.byteLength(guidesFullText, 'utf8') * 0.35);
+
+    // 4. Unsupported ?lang= values return HTTP 400 with cache-control: no-store on all three list endpoints
+    for (const invalidUrl of [
+      'https://opuslin.uk/api/catalog/playlists?lang=xx',
+      'https://opuslin.uk/api/catalog/playlists?lang=',
+      'https://opuslin.uk/api/catalog/sets?lang=xx',
+      'https://opuslin.uk/api/catalog/guides?lang=xx',
+    ]) {
+      const badResp = await catalogApi(new Request(invalidUrl), env, ctx);
+      expect(badResp.status, invalidUrl).toBe(400);
+      expect(badResp.headers.get('cache-control'), invalidUrl).toBe('no-store');
+    }
+
+    // 5. Cross-locale search runs before projection: ?q=<en/ja term>&lang=zh-CN matches English/Japanese title/tagline/description
+    const searchEnWithZhLang = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/playlists?q=Nocturnes&lang=zh-CN'),
+      env,
+      ctx,
+    );
+    expect(searchEnWithZhLang.status).toBe(200);
+    const searchEnBody = (await searchEnWithZhLang.json()) as {
+      items: Array<{ id: string; i18n?: Record<string, unknown> }>;
+    };
+    expect(searchEnBody.items.some((p) => p.id === 'midnight-sleep')).toBe(true);
+    expect(searchEnBody.items.every((p) => Object.keys(p.i18n ?? {}).length === 0)).toBe(true);
+
+    // Also match Japanese translation text while projecting to zh-CN
+    const detailForJa = (await (
+      await catalogApi(new Request('https://opuslin.uk/api/catalog/playlists/midnight-sleep'), env, ctx)
+    ).json()) as {
+      id: string;
+      description: string;
+      i18n: Record<string, { title?: string; tagline?: string; description?: string }>;
+      related: Array<{ id: string; i18n?: Record<string, { title?: string; description?: string }> }>;
+    };
+    const jaToken = detailForJa.i18n.ja?.title?.split(/\s+/)[0] ?? '';
+    expect(jaToken).toBeTruthy();
+    const searchJaWithZhLang = await catalogApi(
+      new Request(`https://opuslin.uk/api/catalog/playlists?q=${encodeURIComponent(jaToken)}&lang=zh-CN`),
+      env,
+      ctx,
+    );
+    expect(searchJaWithZhLang.status).toBe(200);
+    const searchJaBody = (await searchJaWithZhLang.json()) as { items: Array<{ id: string }> };
+    expect(searchJaBody.items.some((p) => p.id === 'midnight-sleep')).toBe(true);
+
+    // 6. Detail endpoint preserves full description and i18n.*.description while stripping related i18n.*.description
+    expect(detailForJa.description).toBeTruthy();
+    for (const locale of REQUIRED_LOCALES) {
+      expect(detailForJa.i18n[locale]?.description).toBeTruthy();
+    }
+    expect(detailForJa.related.length).toBeGreaterThan(0);
+    for (const rel of detailForJa.related) {
+      for (const entry of Object.values(rel.i18n ?? {})) {
+        expect(entry.description).toBeUndefined();
+      }
+    }
+
+    // 7. Partial non-en locale includes en fallback only when a display field is missing
+    const partialDb = createCatalogD1();
+    partialDb.rawDb
+      .prepare(
+        `INSERT INTO catalog_sets (id, kind, album_id, composer, genre, featured, published, sort_order, title, en_title, caption, i18n, covers, volume_count, track_count, score_ids, da_capo)
+         VALUES ('partial-locale-set', 'album', 'alb-p', 'Bach', 'prelude', 0, 1, 999, '中文标题', 'English Title', '中文副标题', '{"en":{"title":"English Title","caption":"English Caption"},"ja":{"title":"日本語タイトル"}}', '[]', 1, 1, '["s1"]', 0)`,
+      )
+      .run();
+    const partialJaResp = await catalogApi(
+      new Request('https://opuslin.uk/api/catalog/sets?lang=ja'),
+      { CATALOG: partialDb, BIG_FILES: bigFiles },
+      ctx,
+    );
+    const partialJaBody = (await partialJaResp.json()) as CuratedSetListResponse;
+    const partialItem = partialJaBody.items.find((s) => s.id === 'partial-locale-set');
+    expect(partialItem?.i18n).toEqual({
+      ja: { title: '日本語タイトル' },
+      en: { title: 'English Title', caption: 'English Caption' },
+    });
+    const fullJaItem = partialJaBody.items.find((s) => s.id === 'chopin-nocturnes');
+    expect(Object.keys(fullJaItem?.i18n ?? {})).toEqual(['ja']);
+
+    // 8. listPlaylistsFromD1 omits `description` from SELECT both with and without q (FTS5 handles search)
+    const preparedSqls: string[] = [];
+    const spyingDb: D1Database = {
+      ...catalogDb,
+      prepare(sql: string) {
+        preparedSqls.push(sql);
+        return catalogDb.prepare(sql);
+      },
+      batch: catalogDb.batch.bind(catalogDb),
+      exec: catalogDb.exec.bind(catalogDb),
+      dump: catalogDb.dump.bind(catalogDb),
+      withSession: catalogDb.withSession.bind(catalogDb),
+    };
+    await listPlaylistsFromD1(spyingDb, { lang: 'en' });
+    const listSqlNoQ = preparedSqls.find((s) => s.includes('FROM catalog_playlists') && s.includes('ORDER BY'));
+    expect(listSqlNoQ).toBeTruthy();
+    expect(listSqlNoQ).not.toMatch(/\bdescription\b/i);
+
+    preparedSqls.length = 0;
+    await listPlaylistsFromD1(spyingDb, { q: 'Nocturne', lang: 'en' });
+    const listSqlWithQ = preparedSqls.find((s) => s.includes('catalog_playlist_search') && s.includes('ORDER BY'));
+    expect(listSqlWithQ).toBeTruthy();
+    expect(listSqlWithQ).not.toMatch(/\bdescription\b/i);
+
+    await ctx.flush();
+  });
+
   it('uses composite SQLite indexes and FTS5 virtual tables in EXPLAIN QUERY PLAN for filtered and search queries', () => {
     const explain = (sql: string, bindings: unknown[]) =>
       (

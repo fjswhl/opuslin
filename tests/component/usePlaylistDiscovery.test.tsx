@@ -68,6 +68,41 @@ describe('usePlaylistDiscovery hooks', () => {
     expect(result.current.playlists[0].id).toBe('live-featured');
   });
 
+  it('useFeaturedPlaylists passes active locale as lang and refetches when locale changes', async () => {
+    const { setLocale } = await import('@/i18n');
+    setLocale('zh-CN');
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      const lang = new URL(url, 'https://opuslin.uk').searchParams.get('lang');
+      return Promise.resolve(
+        jsonResponse({
+          items: [{ ...showcase.playlists[0], id: `featured-${lang}` }],
+          total: 64,
+          filteredTotal: 1,
+          categories: [{ id: 'essentials', count: 1 }],
+          uniqueTracks: 10,
+          source: 'd1',
+        }),
+      );
+    });
+    globalThis.fetch = fetchMock as typeof fetch;
+
+    const { result } = renderHook(() => useFeaturedPlaylists());
+    await waitFor(() => {
+      expect(result.current.playlists[0].id).toBe('featured-zh-CN');
+    });
+    expect(fetchMock).toHaveBeenCalledWith('/api/catalog/playlists?featured=1&lang=zh-CN');
+
+    act(() => {
+      setLocale('en');
+    });
+    await waitFor(() => {
+      expect(result.current.playlists[0].id).toBe('featured-en');
+    });
+    expect(fetchMock).toHaveBeenCalledWith('/api/catalog/playlists?featured=1&lang=en');
+    setLocale('zh-CN');
+  });
+
   it('useFeaturedPlaylists silently keeps offline showcase snapshot when API fails', async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('offline')) as typeof fetch;
 

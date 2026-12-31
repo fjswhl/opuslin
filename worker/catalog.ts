@@ -20,6 +20,7 @@ import {
 } from './playlists';
 import formats from '../catalog/formats.json';
 import { storageKey } from '../catalog/objects.mjs';
+import { isLocale } from '../src/i18n/catalog';
 import {
   PRECOMPILED_ROUTE_PREFIX,
   parsePrecompiledArtifactPath,
@@ -468,12 +469,17 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     if (category !== null && !isValidPlaylistCategory(category)) {
       return invalid();
     }
+    const lang = url.searchParams.get('lang');
+    if (lang !== null && !isLocale(lang)) {
+      return invalid();
+    }
     const q = url.searchParams.get('q')?.trim() ?? '';
     if (q.length > 100) return invalid();
     const payload = await listPlaylistsFromD1(env.CATALOG, {
       featured: featuredParam === '1',
       category: category ?? undefined,
       q: q || undefined,
+      lang: lang ?? undefined,
     });
     return json(payload, true);
   }
@@ -500,6 +506,10 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     if (composer !== null && (!composer || composer.length > 160)) {
       return invalid();
     }
+    const lang = url.searchParams.get('lang');
+    if (lang !== null && !isLocale(lang)) {
+      return invalid();
+    }
     const q = url.searchParams.get('q')?.trim() ?? '';
     if (q.length > 100) return invalid();
     const payload = await listSetsFromD1(env.CATALOG, {
@@ -508,6 +518,7 @@ async function readCatalog(url: URL, env: CatalogEnv) {
       kind: kind ?? undefined,
       composer: composer ?? undefined,
       q: q || undefined,
+      lang: lang ?? undefined,
     });
     return json(payload, true);
   }
@@ -526,12 +537,17 @@ async function readCatalog(url: URL, env: CatalogEnv) {
     if (composer !== null && (!composer || composer.length > 160)) {
       return invalid();
     }
+    const lang = url.searchParams.get('lang');
+    if (lang !== null && !isLocale(lang)) {
+      return invalid();
+    }
     const q = url.searchParams.get('q')?.trim() ?? '';
     if (q.length > 100) return invalid();
     const payload = await listGuidesFromD1(env.CATALOG, {
       featured: featuredParam === '1',
       composer: composer ?? undefined,
       q: q || undefined,
+      lang: lang ?? undefined,
     });
     return json(payload, true);
   }
@@ -626,11 +642,11 @@ export async function catalogApi(
     url.pathname === '/api/catalog/scores'
       ? ['composer', 'collection', 'after', 'limit', 'view', 'q', ...dimensions]
       : url.pathname === '/api/catalog/playlists'
-        ? ['featured', 'category', 'q']
+        ? ['featured', 'category', 'q', 'lang']
         : url.pathname === '/api/catalog/sets'
-          ? ['featured', 'genre', 'composer', 'kind', 'q']
+          ? ['featured', 'genre', 'composer', 'kind', 'q', 'lang']
           : url.pathname === '/api/catalog/guides'
-            ? ['featured', 'composer', 'q']
+            ? ['featured', 'composer', 'q', 'lang']
             : url.pathname === '/api/catalog/collections'
               ? ['composer', 'after']
               : url.pathname === '/api/catalog/composers'
@@ -674,6 +690,11 @@ export async function catalogApi(
         normalized.set(param, val ? catalogComposer(val) : val);
         continue;
       }
+      const trimmed = val.trim();
+      normalized.set(param, trimmed || val);
+      continue;
+    }
+    if (param === 'lang') {
       const trimmed = val.trim();
       normalized.set(param, trimmed || val);
       continue;

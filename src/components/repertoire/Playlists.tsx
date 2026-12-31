@@ -444,6 +444,7 @@ function PlaylistHubView({
           {
             category: category === 'all' ? undefined : category,
             q: search || undefined,
+            lang: locale,
           },
           abort.signal,
         ).then(
@@ -467,7 +468,7 @@ function PlaylistHubView({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [category, search, attempt]);
+  }, [category, search, locale, attempt]);
 
   function surpriseMe() {
     const pool = data?.items ?? [];

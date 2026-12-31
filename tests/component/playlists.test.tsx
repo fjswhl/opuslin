@@ -339,7 +339,7 @@ describe('Playlists alerts, post-load recovery, and category persistence', () =>
 
     const restoredMoodTab = await screen.findByRole('button', { name: /场景心境/ });
     expect(restoredMoodTab).toHaveAttribute('aria-pressed', 'true');
-    expect(fetchMock).toHaveBeenCalledWith('/api/catalog/playlists?category=mood');
+    expect(fetchMock).toHaveBeenCalledWith('/api/catalog/playlists?category=mood&lang=zh-CN');
     await waitFor(() => {
       expect(window.scrollTo).toHaveBeenCalledWith(0, 420);
     });
