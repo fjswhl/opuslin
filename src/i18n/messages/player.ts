@@ -378,12 +378,12 @@ export default defineMessages({
     fr: 'Retirer « {0} » des favoris',
   },
   '右手': {
-    en: 'Right hand',
+    en: 'RH',
     'zh-TW': '右手',
     ja: '右手',
     ko: '오른손',
-    de: 'Rechte Hand',
-    fr: 'Main droite',
+    de: 'RH',
+    fr: 'MD',
   },
   '向上旋转视角': {
     en: 'Orbit up',
@@ -530,12 +530,12 @@ export default defineMessages({
     fr: 'Outils',
   },
   '左手': {
-    en: 'Left hand',
+    en: 'LH',
     'zh-TW': '左手',
     ja: '左手',
     ko: '왼손',
-    de: 'Linke Hand',
-    fr: 'Main gauche',
+    de: 'LH',
+    fr: 'MG',
   },
   '已保存到这台设备': {
     en: 'Saved on this device',

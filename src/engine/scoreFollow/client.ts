@@ -94,6 +94,7 @@ export class ScoreFollowSession {
   async start(): Promise<void> { await this.bridge.start(); }
   async resumeAudio(): Promise<boolean> { return this.bridge.resumeAudio(); }
   updateLayout(layout: StandLayoutSnapshot): void { this.bridge.postMessage({ type: 'layout', layout }); }
+  setHandMode(handMode: HandPracticeMode): void { this.bridge.postMessage({ type: 'handMode', handMode }); }
   reanchor(measureNumber: number, opts?: { pass?: number; manual?: boolean }): void {
     this.bridge.postMessage({ type: 'reanchor', measureNumber, pass: opts?.pass, manual: opts?.manual });
   }

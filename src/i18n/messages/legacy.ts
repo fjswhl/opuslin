@@ -714,12 +714,12 @@ export default defineMessages({
     fr: 'Écoutez la mélodie chanter au-dessus de la main gauche qui la soutient.',
   },
   '呼吸': {
-    en: 'Timing',
+    en: 'Breath',
     'zh-TW': '呼吸',
-    ja: '呼吸・タイミング',
-    ko: '호흡',
-    de: 'Timing',
-    fr: 'Agogique',
+    ja: '間合い',
+    ko: '쉼',
+    de: 'Pause',
+    fr: 'Respiration',
   },
   '唱片续播': {
     en: 'Recent recording',

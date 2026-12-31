@@ -59,6 +59,7 @@ function createSyntheticBook(rowCount = 6): Book {
     pages: ['<svg></svg>'],
     anchor: 1,
     times: new Map(),
+    timeline: [],
     title: 'Test Prelude',
     credit: 'J. S. Bach',
     play: undefined,
@@ -453,7 +454,7 @@ describe('Stand Space page-turn shortcut', () => {
       />,
     );
     await waitFor(() => {
-      expect(view.container.querySelector('.stand-page')).not.toBeNull();
+      expect(view.container.querySelector('.stand-rack')).not.toBeNull();
     });
     return view;
   }

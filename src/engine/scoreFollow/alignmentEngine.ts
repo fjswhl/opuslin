@@ -760,6 +760,11 @@ export class ScoreAlignmentEngine {
     track.lastJumpKind = 'none';
   }
 
+  setHandMode(mode: HandPracticeMode): void {
+    this.handMode = mode;
+    this.activeHand = mode === 'both' ? 'both' : mode;
+  }
+
   reset(startEventIndex = 0): void {
     for (const tr of this.allTracks()) {
       this.resetTrackAt(tr, startEventIndex, false);

@@ -15,6 +15,7 @@ import {
   MicOff,
   Minimize,
   Music,
+  Music2,
   Pause,
   Play,
   Plus,
@@ -25,6 +26,20 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { atTime, followTimeline } from '../../engine/followScore';
+import { pianoPlayer } from '../../engine/instances';
+import {
+  buildMetronomeGrid,
+  buildPracticePlayback,
+  clampTempoPct,
+  extractPracticeTrack,
+  meterAtScoreTime,
+  PracticeMetronome,
+  resolveLoopSpan,
+  type CountInBars,
+  type CountInTick,
+  type LoopSpan,
+  type PracticePlayback,
+} from '../../engine/standPractice';
 import { LoadingStatus } from '../ui/loading-status';
 import { compactScore, watchScoreWidth } from '../../engine/sheetLayout';
 import type {
@@ -36,10 +51,10 @@ import type {
 import type {
   FollowEstimate,
   FollowInputSource,
+  HandPracticeMode,
   PageTurnDecision,
   StandLayoutSnapshot,
 } from '../../engine/scoreFollow/types';
-import { useStudioStore } from '../../store/useStudioStore';
 import { getCachedIndex } from '../../engine/audioCache';
 import { usePlaybackStore } from '../../store/playbackStore';
 import { albums } from '../../store/recordPlayer';
@@ -50,7 +65,6 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Slider } from '../ui/slider';
-import { PlaybackSpeedControl } from '../PlaybackSpeedControl';
 import { SystemImages } from '../FollowScorePanel';
 import {
   clampMeasureNumber,
@@ -66,6 +80,7 @@ import {
   type StandPlaybackSnapshot,
   type StandRequest,
 } from './standBook';
+import { StandPracticeBar } from './StandPracticeBar';
 import { useSpaceShortcut } from '../../lib/spaceShortcut';
 import { useReaderFullscreen } from './useReaderFullscreen';
 import './stand.css';
@@ -298,19 +313,83 @@ type ReaderProps = Props & {
   zoom: (large: boolean) => void;
 };
 
-function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps) {
+function Reader({ request, book, close, fail, large, zoom }: ReaderProps) {
   const { title, credit, rows, score, pausedBar } = book;
   const [half, split] = useState(() => initialFlag('opuslin.stand.half', true));
+  const [practiceOpen, setPracticeOpen] = useState(() => initialFlag('opuslin.stand.practice', true));
   const [picking, pick] = useState(false);
   const [reanchoring, setReanchoring] = useState(false);
   const [marker, mark] = useState({ bar: book.anchor, preview: false });
   const { expanded, toggle, trigger } = useReaderFullscreen();
   const rack = useRef<HTMLElement>(null);
   const [size, resize] = useState({ width: 0, height: 0 });
-  const ready = useStudioStore(s => request.mode !== 'track' || direct || s.pianoReady);
-  const playbackRate = usePlaybackStore((s) => s.playbackRate);
-  const setPlaybackRate = usePlaybackStore((s) => s.setPlaybackRate);
   const spread = !large && size.width > size.height * 1.42 && size.height >= 395;
+
+  // Inline practice state: in-place audition, tempo, A-B loop, metronome, count-in, and hands-separate
+  const practiceTimeline = useMemo(() => book.timeline ?? [], [book.timeline]);
+  const practiceTrack = useMemo(() => extractPracticeTrack(book.midi), [book.midi]);
+  const metronomeGrid = useMemo(() => buildMetronomeGrid(book.midi, practiceTimeline), [book.midi, practiceTimeline]);
+  const { minBar, maxBar } = useMemo(() => {
+    let min = score.measures[0]?.number ?? 1;
+    let max = min;
+    for (let i = 1; i < score.measures.length; i++) {
+      const n = score.measures[i].number;
+      if (n < min) min = n;
+      if (n > max) max = n;
+    }
+    return { minBar: min, maxBar: max };
+  }, [score.measures]);
+
+  const [tempoPct, setTempoPct] = useState(100);
+  const [handMode, setHandMode] = useState<HandPracticeMode>('both');
+  const [loopRange, setLoopRange] = useState<{ a: number; b: number } | null>(null);
+  const [loopPicking, setLoopPicking] = useState<'idle' | 'a' | 'b'>('idle');
+  const [loopPendingA, setLoopPendingA] = useState<number | null>(null);
+  const [loopBreath, setLoopBreath] = useState(false);
+  const [metronomeOn, setMetronomeOn] = useState(false);
+  const [metronomePulse, setMetronomePulse] = useState(false);
+  const [countInBars, setCountInBars] = useState<CountInBars>(0);
+  const [countInTick, setCountInTick] = useState<CountInTick | null>(null);
+  const [practicePlaying, setPracticePlaying] = useState(false);
+  const [audioBusy, setAudioBusy] = useState(false);
+  const [activePlayBar, setActivePlayBar] = useState<number | null>(null);
+  const [activePlayProgress, setActivePlayProgress] = useState(0);
+
+  const playback = useMemo(
+    () => buildPracticePlayback(practiceTrack, tempoPct, handMode),
+    [practiceTrack, tempoPct, handMode],
+  );
+  const loopSpan = useMemo(
+    () => (loopRange ? resolveLoopSpan(practiceTimeline, loopRange.a, loopRange.b, marker.bar) : null),
+    [practiceTimeline, loopRange, marker.bar],
+  );
+
+  const playbackRef = useRef<PracticePlayback>(playback);
+  playbackRef.current = playback;
+  const loopSpanRef = useRef<LoopSpan | null>(loopSpan);
+  loopSpanRef.current = loopSpan;
+  const loopBreathRef = useRef(loopBreath);
+  loopBreathRef.current = loopBreath;
+  const metronomeOnRef = useRef(metronomeOn);
+  metronomeOnRef.current = metronomeOn;
+  const countInBarsRef = useRef<CountInBars>(countInBars);
+  countInBarsRef.current = countInBars;
+  const practicePlayingRef = useRef(practicePlaying);
+  practicePlayingRef.current = practicePlaying;
+  const standOwnsAudioRef = useRef(false);
+  const rafRef = useRef<number | null>(null);
+  const breathTimerRef = useRef<number | null>(null);
+  const pulseTimerRef = useRef<number | null>(null);
+  const metronomeRef = useRef<PracticeMetronome | null>(null);
+  if (!metronomeRef.current) {
+    metronomeRef.current = new PracticeMetronome(() => {
+      try {
+        return pianoPlayer.audioContext();
+      } catch {
+        return null;
+      }
+    });
+  }
 
   // Inline playback state synchronized with book.playback and book.timeline
   const [playbackState, setPlaybackState] = useState<StandPlaybackSnapshot>(() =>
@@ -417,16 +496,54 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
     try {
       localStorage.setItem('opuslin.stand.half', String(half));
       localStorage.setItem('opuslin.stand.large', String(large));
+      localStorage.setItem('opuslin.stand.practice', String(practiceOpen));
       if (request.id) localStorage.setItem(positionKey(request.id), String(marker.bar));
     } catch { /* Reading also works when storage is disabled. */ }
-  }, [marker.bar, request.id, large, half]);
+  }, [marker.bar, request.id, large, half, practiceOpen]);
 
-  // Keep running worker synced with Stand layout changes
+  // Keep running worker synced with Stand layout & hand-mode changes
   useEffect(() => {
     sessionRef.current?.updateLayout(layoutSnapshot);
   }, [layoutSnapshot]);
 
-  // Clean up audio/MIDI session on unmount or book switch
+  useEffect(() => {
+    sessionRef.current?.setHandMode(handMode);
+  }, [handMode]);
+
+  const flashMetronomePulse = useCallback(() => {
+    setMetronomePulse(true);
+    if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+    pulseTimerRef.current = window.setTimeout(() => {
+      setMetronomePulse(false);
+      pulseTimerRef.current = null;
+    }, 110);
+  }, []);
+
+  const stopPracticePlayback = useCallback((keepStandaloneMetronome = false) => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (breathTimerRef.current !== null) {
+      window.clearTimeout(breathTimerRef.current);
+      breathTimerRef.current = null;
+    }
+    setCountInTick(null);
+    setPracticePlaying(false);
+    practicePlayingRef.current = false;
+    setActivePlayBar(null);
+    setActivePlayProgress(0);
+    if (standOwnsAudioRef.current) {
+      pianoPlayer.stop(false);
+      pianoPlayer.setPlaybackRate?.(usePlaybackStore.getState().playbackRate);
+      standOwnsAudioRef.current = false;
+    }
+    if (!keepStandaloneMetronome) {
+      metronomeRef.current?.stop();
+    }
+  }, []);
+
+  // Clean up audio/MIDI session and practice playback on unmount or book switch
   const stopFollow = useCallback(async () => {
     const sess = sessionRef.current;
     sessionRef.current = null;
@@ -443,12 +560,17 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
 
   useEffect(() => {
     return () => {
+      stopPracticePlayback(false);
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+        pulseTimerRef.current = null;
+      }
       const sess = sessionRef.current;
       sessionRef.current = null;
       followTimelineRef.current = null;
       if (sess) void sess.stop();
     };
-  }, [book]);
+  }, [book, stopPracticePlayback]);
 
   // Subscribe to inline playback controller and dispose cleanly on unmount / book switch
   useEffect(() => {
@@ -725,7 +847,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
         timeline: tl,
         layout: initialLayout,
         source: chosenSource,
-        handMode: 'both',
+        handMode,
         turnTiming: 'smart',
         startMeasure: startBar,
         ornaments: book.ornaments.length ? book.ornaments : undefined,
@@ -758,9 +880,38 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       };
       const sess = new ScoreFollowSession(sessionOptions);
       sessionRef.current = sess;
-      await sess.start();
-      if (sessionRef.current === sess) {
-        setFollowPhase('active');
+      const beginFollow = async () => {
+        await sess.start();
+        if (sessionRef.current === sess) {
+          setFollowPhase('active');
+        }
+      };
+      if (countInBarsRef.current > 0 && !practicePlayingRef.current) {
+        const startEntry = practiceTimeline.find(entry => entry.bar.number === startBar) ?? practiceTimeline[0];
+        const meter = meterAtScoreTime(book.midi, metronomeGrid, startEntry?.scoreStart ?? 0);
+        metronomeRef.current?.playCountIn(
+          countInBarsRef.current as 1 | 2,
+          meter.beatsPerBar,
+          meter.beatDurationSec,
+          playbackRef.current.tempoScale,
+          (tick) => {
+            setCountInTick(tick);
+            flashMetronomePulse();
+          },
+          () => {
+            setCountInTick(null);
+            if (sessionRef.current === sess) {
+              void beginFollow().catch((err) => {
+                if (sessionRef.current !== sess) return;
+                setFollowError(err instanceof Error ? err.message : tf('无法启动听音翻谱。'));
+                setFollowPhase('error');
+                sessionRef.current = null;
+              });
+            }
+          },
+        );
+      } else {
+        await beginFollow();
       }
     } catch (err) {
       const raw = err instanceof Error ? err.message : String(err);
@@ -791,12 +942,276 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
     }
   }
 
+  const ensurePracticeAudio = useCallback(async () => {
+    if (pianoPlayer.ready) return true;
+    setAudioBusy(true);
+    try {
+      await pianoPlayer.loadPreset('preview');
+      return pianoPlayer.ready;
+    } catch {
+      return false;
+    } finally {
+      setAudioBusy(false);
+    }
+  }, []);
+
+  const syncStandaloneMetronome = useCallback((enabled: boolean, scale: number, barNumber: number) => {
+    if (!enabled || practicePlayingRef.current) {
+      if (!practicePlayingRef.current) metronomeRef.current?.stop();
+      return;
+    }
+    const entry = practiceTimeline.find(item => item.bar.number === barNumber) ?? practiceTimeline[0];
+    const meter = meterAtScoreTime(book.midi, metronomeGrid, entry?.scoreStart ?? 0);
+    metronomeRef.current?.startStandalone(
+      meter.beatsPerBar,
+      meter.beatDurationSec,
+      scale,
+      () => flashMetronomePulse(),
+    );
+  }, [book.midi, practiceTimeline, metronomeGrid, flashMetronomePulse]);
+
+  const startPlaybackLoopMonitor = useCallback(() => {
+    if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+
+    const step = () => {
+      if (!practicePlayingRef.current) return;
+      const pb = playbackRef.current;
+      const playSec = pianoPlayer.getCurrentTime();
+      const scoreSec = pb.toScoreTime(playSec);
+      const activeLoop = loopSpanRef.current;
+
+      if (activeLoop && scoreSec >= activeLoop.endSec - 0.015) {
+        if (loopBreathRef.current) {
+          if (rafRef.current !== null) {
+            window.cancelAnimationFrame(rafRef.current);
+            rafRef.current = null;
+          }
+          pianoPlayer.pause();
+          metronomeRef.current?.stop();
+          const meter = meterAtScoreTime(book.midi, metronomeGrid, activeLoop.startSec);
+          const breathMs = Math.max(350, Math.min(900, Math.round(meter.beatDurationSec * pb.tempoScale * 1000)));
+          breathTimerRef.current = window.setTimeout(() => {
+            breathTimerRef.current = null;
+            if (!practicePlayingRef.current) return;
+            const curPb = playbackRef.current;
+            const target = loopSpanRef.current ?? activeLoop;
+            void pianoPlayer.play(curPb.toPlaybackTime(target.startSec), () => {
+              if (!loopSpanRef.current) stopPracticePlayback(false);
+            });
+            if (metronomeOnRef.current) {
+              metronomeRef.current?.startFollowingClock(
+                metronomeGrid,
+                () => pianoPlayer.getCurrentTime(),
+                () => playbackRef.current.tempoScale,
+                () => flashMetronomePulse(),
+              );
+            }
+            startPlaybackLoopMonitor();
+          }, breathMs);
+          return;
+        }
+        pianoPlayer.seek(pb.toPlaybackTime(activeLoop.startSec));
+        metronomeRef.current?.resetFollowCursor();
+      }
+
+      // Locate active bar in timeline for live highlight & auto-turn
+      const tl = practiceTimeline;
+      if (tl.length > 0) {
+        let lo = 0;
+        let hi = tl.length - 1;
+        while (lo < hi) {
+          const mid = (lo + hi + 1) >> 1;
+          if (tl[mid].scoreStart <= scoreSec + 0.01) lo = mid;
+          else hi = mid - 1;
+        }
+        const entry = tl[lo];
+        if (entry) {
+          const barNum = entry.bar.number;
+          const span = Math.max(0.05, entry.scoreEnd - entry.scoreStart);
+          const frac = Math.max(0, Math.min(1, (scoreSec - entry.scoreStart) / span));
+          setActivePlayBar(prev => (prev === barNum ? prev : barNum));
+          setActivePlayProgress(frac);
+
+          // Auto-turn page if playback advances onto a bar outside the visible spread
+          const snap = layoutRef.current;
+          const groupIdx = Math.floor(entry.bar.row / Math.max(1, snap.systemsPerGroup));
+          if (groupIdx !== snap.first && groupIdx !== snap.second) {
+            mark({ bar: barNum, preview: false });
+          }
+        }
+      }
+
+      rafRef.current = window.requestAnimationFrame(step);
+    };
+
+    rafRef.current = window.requestAnimationFrame(step);
+  }, [book.midi, practiceTimeline, metronomeGrid, flashMetronomePulse, stopPracticePlayback]);
+
+  const launchPracticeAudio = useCallback((scoreSec: number) => {
+    const pb = playbackRef.current;
+    if (!pb.notes.length) {
+      stopPracticePlayback(false);
+      return;
+    }
+    book.playback?.pause();
+    pianoPlayer.setPlaybackRate?.(1);
+    pianoPlayer.setTrack(pb.notes, pb.duration, pb.pedals);
+    standOwnsAudioRef.current = true;
+    practicePlayingRef.current = true;
+    setPracticePlaying(true);
+    setCountInTick(null);
+    void pianoPlayer.play(pb.toPlaybackTime(scoreSec), () => {
+      if (loopSpanRef.current && practicePlayingRef.current) {
+        const curPb = playbackRef.current;
+        pianoPlayer.seek(curPb.toPlaybackTime(loopSpanRef.current.startSec));
+        void pianoPlayer.play(curPb.toPlaybackTime(loopSpanRef.current.startSec));
+        return;
+      }
+      stopPracticePlayback(false);
+    });
+    if (metronomeOnRef.current) {
+      metronomeRef.current?.startFollowingClock(
+        metronomeGrid,
+        () => pianoPlayer.getCurrentTime(),
+        () => playbackRef.current.tempoScale,
+        () => flashMetronomePulse(),
+      );
+    }
+    startPlaybackLoopMonitor();
+  }, [book.playback, metronomeGrid, flashMetronomePulse, startPlaybackLoopMonitor, stopPracticePlayback]);
+
+  const startPracticeAtScoreSec = useCallback(async (scoreSec: number, allowCountIn = true) => {
+    stopPracticePlayback(false);
+    book.playback?.pause();
+    const ok = await ensurePracticeAudio();
+    if (!ok) return;
+    if (allowCountIn && countInBarsRef.current > 0) {
+      const meter = meterAtScoreTime(book.midi, metronomeGrid, scoreSec);
+      metronomeRef.current?.playCountIn(
+        countInBarsRef.current as 1 | 2,
+        meter.beatsPerBar,
+        meter.beatDurationSec,
+        playbackRef.current.tempoScale,
+        (tick) => {
+          setCountInTick(tick);
+          flashMetronomePulse();
+        },
+        () => {
+          setCountInTick(null);
+          launchPracticeAudio(scoreSec);
+        },
+      );
+      return;
+    }
+    launchPracticeAudio(scoreSec);
+  }, [book.midi, book.playback, metronomeGrid, ensurePracticeAudio, flashMetronomePulse, launchPracticeAudio, stopPracticePlayback]);
+
+  const togglePracticePlay = useCallback(() => {
+    if (practicePlayingRef.current || countInTick !== null) {
+      stopPracticePlayback(false);
+      return;
+    }
+    const targetSec = loopSpanRef.current
+      ? loopSpanRef.current.startSec
+      : (practiceTimeline.find(item => item.bar.number === marker.bar)?.scoreStart ?? 0);
+    if (loopSpanRef.current) {
+      mark({ bar: loopSpanRef.current.startBar, preview: false });
+    }
+    void startPracticeAtScoreSec(targetSec, true);
+  }, [practiceTimeline, countInTick, marker.bar, startPracticeAtScoreSec, stopPracticePlayback]);
+
+  const handleTempoChange = useCallback((nextRaw: number) => {
+    const nextPct = clampTempoPct(nextRaw);
+    const prevPb = playbackRef.current;
+    setTempoPct(nextPct);
+    const nextPb = buildPracticePlayback(practiceTrack, nextPct, handMode);
+    playbackRef.current = nextPb;
+    metronomeRef.current?.setTempoScale(nextPb.tempoScale);
+    if (practicePlayingRef.current && standOwnsAudioRef.current) {
+      const ratio = nextPb.tempoScale / prevPb.tempoScale;
+      pianoPlayer.hotReplaceNotes(
+        nextPb.notes,
+        nextPb.duration,
+        (sec) => sec * ratio,
+        undefined,
+        nextPb.pedals,
+      );
+    }
+  }, [practiceTrack, handMode]);
+
+  const handleHandModeChange = useCallback((nextMode: HandPracticeMode) => {
+    setHandMode(nextMode);
+    const nextPb = buildPracticePlayback(practiceTrack, tempoPct, nextMode);
+    playbackRef.current = nextPb;
+    if (practicePlayingRef.current && standOwnsAudioRef.current) {
+      pianoPlayer.hotReplaceNotes(
+        nextPb.notes,
+        nextPb.duration,
+        undefined,
+        undefined,
+        nextPb.pedals,
+      );
+    }
+  }, [practiceTrack, tempoPct]);
+
+  const handleToggleMetronome = useCallback(() => {
+    const next = !metronomeOnRef.current;
+    setMetronomeOn(next);
+    metronomeOnRef.current = next;
+    if (!next) {
+      metronomeRef.current?.stop();
+      return;
+    }
+    if (practicePlayingRef.current) {
+      metronomeRef.current?.startFollowingClock(
+        metronomeGrid,
+        () => pianoPlayer.getCurrentTime(),
+        () => playbackRef.current.tempoScale,
+        () => flashMetronomePulse(),
+      );
+    } else {
+      syncStandaloneMetronome(true, playbackRef.current.tempoScale, activePlayBar ?? marker.bar);
+    }
+  }, [activePlayBar, flashMetronomePulse, marker.bar, metronomeGrid, syncStandaloneMetronome]);
+
+  const handleCycleCountIn = useCallback(() => {
+    setCountInBars(prev => (prev === 0 ? 1 : prev === 1 ? 2 : 0));
+  }, []);
+
+  const handleSetLoopBars = useCallback((a: number, b: number) => {
+    const lo = Math.max(minBar, Math.min(maxBar, Math.min(a, b)));
+    const hi = Math.max(minBar, Math.min(maxBar, Math.max(a, b)));
+    setLoopRange({ a: lo, b: hi });
+    setLoopPicking('idle');
+    setLoopPendingA(null);
+  }, [minBar, maxBar]);
+
+  const handleClearLoop = useCallback(() => {
+    setLoopRange(null);
+    setLoopPicking('idle');
+    setLoopPendingA(null);
+  }, []);
+
+  const handleToggleLoopPick = useCallback(() => {
+    setFollowSettingsOpen(false);
+    setReanchoring(false);
+    pick(false);
+    if (loopPicking !== 'idle') {
+      setLoopPicking('idle');
+      setLoopPendingA(null);
+      return;
+    }
+    setLoopPendingA(null);
+    setLoopPicking('a');
+  }, [loopPicking]);
+
   async function togglePlayback() {
     if (!book.playback) return;
     if (playbackState.playing || playbackState.loading) {
       book.playback.pause();
       return;
     }
+    stopPracticePlayback(false);
     pick(false);
     setFollowSettingsOpen(false);
     if (followOn) await stopFollow();
@@ -810,25 +1225,60 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       setReanchoring(false);
       return;
     }
+    if (loopPicking === 'a') {
+      setLoopPendingA(measure.number);
+      setLoopPicking('b');
+      return;
+    }
+    if (loopPicking === 'b') {
+      const startA = loopPendingA ?? measure.number;
+      handleSetLoopBars(startA, measure.number);
+      setPracticeOpen(true);
+      return;
+    }
     const time = book.times.get(measure);
-    if (!time || !book.playback) return;
+    if (!time) return;
+    const usePracticeEngine =
+      practiceTrack.notes.length > 0 &&
+      (!book.playback ||
+        tempoPct !== 100 ||
+        handMode !== 'both' ||
+        loopRange !== null ||
+        countInBarsRef.current > 0 ||
+        metronomeOnRef.current);
+    if (!usePracticeEngine && !book.playback) return;
     pick(false);
     setFollowSettingsOpen(false);
     if (followOn) void stopFollow();
     manualTurnUntilRef.current = 0;
     leave(undefined);
     mark({ bar: measure.number, preview: false });
-    void book.playback.play(time.start);
+    if (usePracticeEngine) {
+      setPracticeOpen(true);
+      void startPracticeAtScoreSec(time.scoreStart, countInBarsRef.current > 0);
+    } else if (book.playback) {
+      stopPracticePlayback(false);
+      void book.playback.play(time.start);
+    }
   }
 
-  useSpaceShortcut(() => turn(1), { enabled: !followSettingsOpen && !navOpen });
+  useSpaceShortcut(
+    () => {
+      if (practicePlayingRef.current || countInTick !== null) {
+        stopPracticePlayback(false);
+        return;
+      }
+      turn(1);
+    },
+    { enabled: !followSettingsOpen && !navOpen },
+  );
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
       if (followSettingsOpen) return;
       if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
-        if (navOpen || picking || reanchoring) return;
+        if (navOpen || picking || reanchoring || loopPicking !== 'idle') return;
         e.preventDefault();
         if (!e.repeat) toggle();
         return;
@@ -846,6 +1296,12 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
           setReanchoring(false);
           return;
         }
+        if (loopPicking !== 'idle') {
+          e.preventDefault();
+          setLoopPicking('idle');
+          setLoopPendingA(null);
+          return;
+        }
         if (picking) {
           e.preventDefault();
           pick(false);
@@ -858,6 +1314,8 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
         if (e.repeat) return;
         setFollowSettingsOpen(false);
         pick(false);
+        setLoopPicking('idle');
+        setLoopPendingA(null);
         setReanchoring(false);
         setNavFocusMeasure(true);
         setNavOpen(true);
@@ -894,6 +1352,8 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
 
   const followHint = (() => {
     if (reanchoring) return tf('点选当前小节以纠偏');
+    if (loopPicking === 'a') return t('点选循环起点 A');
+    if (loopPicking === 'b' && loopPendingA !== null) return t('点选循环终点 B（起点第 {0} 小节）', loopPendingA);
     if (picking) return t('点选想听的小节');
     if (playbackState.error) return playbackState.error;
     if (playbackState.loading) return t('准备音色…');
@@ -919,7 +1379,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
     return preview ? (spread ? t('右页弹完，接左页') : t('下半页弹完，接上半页')) : t('点两侧翻谱，点中间全屏');
   })();
 
-  const barPickingActive = picking || reanchoring;
+  const barPickingActive = picking || reanchoring || loopPicking !== 'idle';
   const followActiveGroup =
     followPhase === 'active' && followEst && followEst.confidence >= 0.22
       ? Math.floor(followEst.rowIndex / Math.max(1, count))
@@ -982,9 +1442,53 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
               ? 0.72
               : 0;
 
+          const playMeasure = practicePlaying && activePlayBar !== null
+            ? measures.find(m => m.number === activePlayBar)
+            : undefined;
+          const loopMeasures = loopRange
+            ? measures.filter(m => m.number >= loopRange.a && m.number <= loopRange.b)
+            : [];
+
           return <div className="stand-system" key={line.index} data-row={line.index}
             data-following={isFollowedRow ? 'true' : undefined}
             style={{ width: lineWidth, height: lineWidth * line.ratio }}>
+            {loopMeasures.map(m => (
+              <span
+                key={`loop-${m.number}`}
+                className="stand-loop-bar"
+                data-bar={m.number}
+                data-start={m.number === loopRange!.a ? 'true' : undefined}
+                data-end={m.number === loopRange!.b ? 'true' : undefined}
+                aria-hidden="true"
+                style={{
+                  left: (m.left - row.left + 3) / width * 100 + '%',
+                  width: Math.max(0, (m.right - m.left) / width * 100) + '%',
+                }}
+              >
+                {m.number === loopRange!.a && <em className="stand-loop-tag stand-loop-tag-a">A</em>}
+                {m.number === loopRange!.b && <em className="stand-loop-tag stand-loop-tag-b">B</em>}
+              </span>
+            ))}
+            {playMeasure && (
+              <>
+                <span
+                  className="stand-play-bar"
+                  data-bar={playMeasure.number}
+                  aria-hidden="true"
+                  style={{
+                    left: (playMeasure.left - row.left + 3) / width * 100 + '%',
+                    width: Math.max(0, (playMeasure.right - playMeasure.left) / width * 100) + '%',
+                  }}
+                />
+                <span
+                  className="stand-playhead"
+                  aria-hidden="true"
+                  style={{
+                    left: ((playMeasure.left - row.left + 3) + activePlayProgress * (playMeasure.right - playMeasure.left)) / width * 100 + '%',
+                  }}
+                />
+              </>
+            )}
             {activeMeasure && <span
               className="stand-follow-bar"
               data-bar={activeMeasure.number}
@@ -1010,14 +1514,23 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
               <SystemImages row={row} page={book.pages[row.page]} pageBox={score.pages[row.page].box}
                 book fail={fail}/>
             </svg>
-            {!barPickingActive && !followOn && !playbackState.playing && currentPausedBar?.row === line.index && <span className="stand-cue" role="img"
+            {!barPickingActive && !followOn && !practicePlaying && !playbackState.playing && currentPausedBar?.row === line.index && <span className="stand-cue" role="img"
               data-bar={currentPausedBar.number} aria-label={t('暂停在第 {0} 小节', currentPausedBar.number)}
               title={t('暂停在第 {0} 小节', currentPausedBar.number)}
               style={{left: (currentPausedBar.left - row.left + 3) / width * 100 + '%'}}/>}
             {barPickingActive && measures.map((measure,i) => <Button variant="ghost" className="stand-pick" key={i}
+              data-loop-pending={loopPendingA === measure.number ? 'true' : undefined}
               style={{left: (measure.left-row.left+3)/width*100+'%', width:(measure.right-measure.left)/width*100+'%'}}
-              aria-label={reanchoring ? tf('定位到第 {0} 小节', measure.number) : t('从第 {0} 小节试听', measure.number)}
-              disabled={!reanchoring && !book.times.has(measure)} onClick={() => play(measure)}>
+              aria-label={
+                reanchoring
+                  ? tf('定位到第 {0} 小节', measure.number)
+                  : loopPicking === 'a'
+                    ? t('设为循环起点 A：第 {0} 小节', measure.number)
+                    : loopPicking === 'b'
+                      ? t('设为循环终点 B：第 {0} 小节', measure.number)
+                      : t('从第 {0} 小节试听', measure.number)
+              }
+              disabled={!reanchoring && loopPicking === 'idle' && !book.times.has(measure)} onClick={() => play(measure)}>
               <span>{measure.number}</span>
             </Button>)}
           </div>;
@@ -1049,18 +1562,8 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
 
   const pageFirstBar = groups[base]?.first ?? marker.bar;
   const pageLastBar = (groups[base + 1] ?? groups[base])?.last ?? pageFirstBar;
-  const { minBar, maxBar } = useMemo(() => {
-    let min = score.measures[0]?.number ?? 1;
-    let max = min;
-    for (let i = 1; i < score.measures.length; i++) {
-      const n = score.measures[i].number;
-      if (n < min) min = n;
-      if (n > max) max = n;
-    }
-    return { minBar: min, maxBar: max };
-  }, [score.measures]);
 
-  return <div className="stand-page" data-quiet={expanded} data-picking={barPickingActive} data-following={followPhase}>
+  return <div className="stand-page" data-quiet={expanded} data-practice={practiceOpen && !expanded ? 'true' : undefined} data-picking={barPickingActive} data-following={followPhase}>
     <header>
       <Button variant="ghost" size="icon" onClick={close} aria-label={t('退出谱架')} title={t('退出谱架')}>
         <ArrowLeft aria-hidden/>
@@ -1083,7 +1586,7 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
         </Button>
         <Button ref={trigger} size="icon" variant="ghost" className="stand-expand"
           aria-label={expanded ? t('退出全屏') : t('全屏看谱')} title={expanded ? t('退出全屏') : t('全屏看谱')}
-          onClick={() => { pick(false); setReanchoring(false); setFollowSettingsOpen(false); setNavOpen(false); toggle(); }}>
+          onClick={() => { pick(false); setLoopPicking('idle'); setLoopPendingA(null); setReanchoring(false); setFollowSettingsOpen(false); setNavOpen(false); toggle(); }}>
           {expanded ? <Minimize aria-hidden/> : <Maximize aria-hidden/>}
         </Button>
       </div>
@@ -1265,6 +1768,37 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
       </div>
     )}
 
+    {!expanded && practiceOpen && (
+      <StandPracticeBar
+        isPlaying={practicePlaying}
+        audioBusy={audioBusy}
+        disabled={!practiceTrack.notes.length}
+        currentBar={activePlayBar ?? marker.bar}
+        minBar={minBar}
+        maxBar={maxBar}
+        countInTick={countInTick}
+        tempoPct={tempoPct}
+        loopRange={loopRange}
+        loopPicking={loopPicking}
+        loopPendingA={loopPendingA}
+        loopBreath={loopBreath}
+        metronomeOn={metronomeOn}
+        metronomePulse={metronomePulse}
+        countInBars={countInBars}
+        handMode={handMode}
+        handsEstimated={practiceTrack.handsEstimated}
+        onTogglePlay={togglePracticePlay}
+        onTempoChange={handleTempoChange}
+        onToggleLoopPick={handleToggleLoopPick}
+        onSetLoopBars={handleSetLoopBars}
+        onClearLoop={handleClearLoop}
+        onToggleLoopBreath={() => setLoopBreath(v => !v)}
+        onToggleMetronome={handleToggleMetronome}
+        onCycleCountIn={handleCycleCountIn}
+        onHandModeChange={handleHandModeChange}
+      />
+    )}
+
     <footer>
       <Button variant="ghost" className="stand-back" disabled={atStart} onClick={() => turn(-1)}>
         <ChevronLeft aria-hidden/><span>{t('往前')}</span><span className="sr-only"> {t('往前翻')}</span>
@@ -1345,18 +1879,25 @@ function Reader({ request, book, direct, close, fail, large, zoom }: ReaderProps
             <SlidersHorizontal aria-hidden/>
           </Button>
         )}
-        <PlaybackSpeedControl
-          className="stand-speed"
-          rate={playbackRate}
-          onRateChange={setPlaybackRate}
-          align="end"
-        />
-        <Button variant="ghost" className="stand-listen" aria-pressed={picking || reanchoring}
-          title={reanchoring ? tf('取消定位') : ready ? t('选小节试听') : t('准备音色…')}
-          disabled={!reanchoring && (!ready || !book.times.size)}
+        <Button
+          variant="ghost"
+          className="stand-practice-toggle"
+          aria-pressed={practiceOpen}
+          title={practiceOpen ? t('收起练习栏') : t('展开练习栏')}
+          onClick={() => setPracticeOpen(v => !v)}
+        >
+          <Music2 aria-hidden />
+          <span>{t('练习栏')}</span>
+        </Button>
+        <Button variant="ghost" className="stand-listen" aria-pressed={picking || reanchoring || loopPicking !== 'idle'}
+          title={reanchoring ? tf('取消定位') : loopPicking !== 'idle' ? t('取消') : t('选小节试听')}
+          disabled={!reanchoring && loopPicking === 'idle' && !book.times.size}
           onClick={() => {
             if (reanchoring) {
               setReanchoring(false);
+            } else if (loopPicking !== 'idle') {
+              setLoopPicking('idle');
+              setLoopPendingA(null);
             } else {
               setNavOpen(false);
               setFollowSettingsOpen(false);
