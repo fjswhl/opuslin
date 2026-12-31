@@ -22,6 +22,7 @@ export interface KeyProps {
   startOpen: boolean;
   publishableKey: string | null;
   apply: (edition: Edition, choice: KeyChoice) => void;
+  ensureHydrated?: (signal?: AbortSignal) => Promise<Edition>;
 }
 type Controls = KeyProps & {
   title: string;

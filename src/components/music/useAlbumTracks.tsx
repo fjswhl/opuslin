@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { ArrowUpRight, ListMusic, SkipBack, SkipForward } from 'lucide-react';
+import { isCacheEligibleWithStoredPrefs } from '../../engine/audioCache';
 import { ensureShuffleOrder, resolveAdjacentTrack } from '../../engine/playlist';
 import { unlockPlayback } from '../../engine/playbackContext';
 import { t, useLocale } from '../../i18n';
-import type { PlaybackQueue } from '../../store/playbackStore';
+import {
+  queueFromAlbumPlayback,
+  usePlaybackStore,
+  type PlaybackQueue,
+} from '../../store/playbackStore';
+import { rememberedShift } from '../../store/scoreKeys';
 import { useScoreStore, type AlbumPlayback } from '../../store/useScoreStore';
 import { albumTitle, trackTitle, useScoreAlbum } from '../repertoire/albumLookup';
 import { Button } from '../ui/button';
@@ -142,7 +148,18 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
       if (busy || !ready || !nextId || nextId === id) return;
       unlockPlayback();
       focus.current = origin;
-      void useScoreStore.getState().selectPreset(nextId, true, buildNextQueue(nextId, opts));
+      const nextAlbumPlayback = buildNextQueue(nextId, opts);
+      const shift = rememberedShift('catalog:' + nextId);
+      const canStartCacheNow = isCacheEligibleWithStoredPrefs(nextId, {
+        semitones: shift.semitones,
+        hasArrangement: Boolean(shift.arrangement),
+      });
+      if (canStartCacheNow) {
+        usePlaybackStore.getState().playPiece(nextId, {
+          queue: queueFromAlbumPlayback(nextAlbumPlayback),
+        });
+      }
+      void useScoreStore.getState().selectPreset(nextId, !canStartCacheNow, nextAlbumPlayback);
     },
     [busy, ready, id, buildNextQueue],
   );
@@ -157,11 +174,21 @@ export function useAlbumTracks(id: string | undefined, ready: boolean, busy: boo
       automatic: true,
     });
     if (!step.nextId || step.nextId === id) return false;
-    void useScoreStore.getState().selectPreset(
-      step.nextId,
-      true,
-      buildNextQueue(step.nextId, { returning: step.returning, shuffleOrder: step.shuffleOrder }),
-    );
+    const nextAlbumPlayback = buildNextQueue(step.nextId, {
+      returning: step.returning,
+      shuffleOrder: step.shuffleOrder,
+    });
+    const shift = rememberedShift('catalog:' + step.nextId);
+    const canStartCacheNow = isCacheEligibleWithStoredPrefs(step.nextId, {
+      semitones: shift.semitones,
+      hasArrangement: Boolean(shift.arrangement),
+    });
+    if (canStartCacheNow) {
+      usePlaybackStore.getState().playPiece(step.nextId, {
+        queue: queueFromAlbumPlayback(nextAlbumPlayback),
+      });
+    }
+    void useScoreStore.getState().selectPreset(step.nextId, !canStartCacheNow, nextAlbumPlayback);
     return true;
   }, [album?.daCapo, buildNextQueue, id, ids, isPlaylist, playback?.daCapo, playback?.shuffleOrder, tracks.length]);
 
