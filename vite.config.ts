@@ -9,6 +9,7 @@ import { seoSitemaps } from './scripts/seo-sitemap.mjs';
 import { opuslinPwa } from './scripts/pwa-build.mjs';
 import { offlineDictionaries } from './scripts/offline-dictionaries.mjs';
 import { scoreTitles } from './scripts/score-titles.mjs';
+import { albumSearchIndex } from './scripts/album-search-index.mjs';
 import { lilypondWasm } from './scripts/lilypond-wasm.mjs';
 import { licenses } from './scripts/licenses.mjs';
 import { earlyHints } from './scripts/early-hints.ts';
@@ -243,7 +244,7 @@ function previewPlaylistsApi() {
 }
 
 export default defineConfig({
-  plugins: [spaRoutes(), previewPlaylistsApi(), i18nMessages(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), seoSitemaps(), scoreTitles(), offlineDictionaries(), opuslinPwa(), earlyHints()],
+  plugins: [spaRoutes(), previewPlaylistsApi(), i18nMessages(), react(), tailwindcss(), lilypondWasm(), licenses(), listeningPages(), seoSitemaps(), scoreTitles(), albumSearchIndex(), offlineDictionaries(), opuslinPwa(), earlyHints()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
