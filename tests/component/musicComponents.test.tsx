@@ -1,3 +1,4 @@
+import { Midi } from '@tonejs/midi';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,15 +22,47 @@ import { clearEditorialClientCache } from '@/components/repertoire/editorialCata
 import { setLocale } from '@/i18n';
 import { expectNoA11yViolations } from '../helpers/a11y';
 
-const openBookMock = vi.fn();
+const mockOpenBook = vi.fn();
+const openBookMock = mockOpenBook;
 vi.mock('@/components/music/standBook', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/components/music/standBook')>();
   return {
     ...actual,
-    openBook: (...args: unknown[]) => openBookMock(...args),
+    openBook: (...args: unknown[]) => mockOpenBook(...args),
   };
 });
 
+let latestFollowOptions: {
+  onUpdate?: (est: Record<string, unknown>, decision: { action: string }) => void;
+} | null = null;
+vi.mock('@/engine/scoreFollow/client', () => ({
+  ScoreFollowSession: class MockScoreFollowSession {
+    constructor(opts: typeof latestFollowOptions) {
+      latestFollowOptions = opts;
+    }
+    async start() {
+      latestFollowOptions?.onUpdate?.(
+        {
+          measureNumber: 1,
+          rowIndex: 0,
+          timelineIndex: 0,
+          confidence: 0.9,
+          listeningActive: true,
+          level: 0.5,
+          timeSec: 1.0,
+          barProgress: 0.4,
+        },
+        { action: 'none' },
+      );
+    }
+    async stop() {}
+    updateLayout() {}
+    reanchor() {}
+    async resumeAudio() {
+      return true;
+    }
+  },
+}));
 const mockLoadAlbumIndex = vi.fn();
 vi.mock('@/components/repertoire/albumIndex', () => ({
   loadAlbumIndex: () => mockLoadAlbumIndex(),
@@ -46,6 +79,11 @@ afterEach(() => {
   clearEditorialClientCache();
   mockLoadAlbumIndex.mockReset();
   mockPiecesFor.mockReset();
+  mockOpenBook.mockReset();
+  latestFollowOptions = null;
+  localStorage.removeItem('opuslin.stand.theme');
+  localStorage.removeItem('opuslin.stand.half');
+  localStorage.removeItem('opuslin.stand.large');
 });
 
 describe('KeySignature & KeyName', () => {
@@ -270,6 +308,183 @@ describe('RecordHeader IME composition gating', () => {
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(input).toHaveValue('');
     expect(setQuery).toHaveBeenLastCalledWith('');
+  });
+});
+
+function createMockStandBook() {
+  const row = { page: 0, left: 0, right: 100, top: 0, bottom: 20 };
+  const measure1 = { number: 1, row: 0, left: 4, right: 48, moment: 0, end: 1, anchors: [] };
+  const measure2 = { number: 2, row: 0, left: 48, right: 96, moment: 1, end: 2, anchors: [] };
+  const times = new Map([
+    [measure1, { bar: measure1, start: 0, end: 1, scoreStart: 0, scoreEnd: 1 }],
+    [measure2, { bar: measure2, start: 1, end: 2, scoreStart: 1, scoreEnd: 2 }],
+  ]);
+  const midi = new Midi();
+  const track = midi.addTrack();
+  track.addNote({ midi: 60, time: 0, duration: 2 });
+  return {
+    title: '月光',
+    credit: 'Claude Debussy · L. 75',
+    score: {
+      pages: [{ box: [0, 0, 100, 140] }],
+      rows: [row],
+      measures: [measure1, measure2],
+    },
+    rows: [{ row, index: 0, measures: [measure1, measure2], ratio: 0.22 }],
+    pages: ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"></svg>'],
+    anchor: 1,
+    times,
+    play: undefined,
+    midi,
+    ornaments: [],
+    rawAnnotations: [],
+    composer: 'Claude Debussy',
+    notes: [],
+    pausedBar: measure1,
+  };
+}
+
+describe('Stand appearance toggle & dark/sepia themes', () => {
+  const OriginalResizeObserver = globalThis.ResizeObserver;
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
+
+  afterEach(() => {
+    globalThis.ResizeObserver = OriginalResizeObserver;
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
+  });
+
+  function stubRackResizeObserver() {
+    URL.createObjectURL = vi.fn(() => 'blob:mock-score');
+    URL.revokeObjectURL = vi.fn();
+    globalThis.ResizeObserver = class MockResizeObserver {
+      private cb: ResizeObserverCallback;
+      constructor(cb: ResizeObserverCallback) {
+        this.cb = cb;
+      }
+      observe(target: Element) {
+        this.cb(
+          [{ target, contentRect: { width: 960, height: 640 } } as ResizeObserverEntry],
+          this as unknown as ResizeObserver,
+        );
+      }
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+
+  it('defaults to Paper mode, cycles Paper -> Dark -> Sepia -> Paper via button click and d/D keys, and persists to localStorage', async () => {
+    stubRackResizeObserver();
+    mockOpenBook.mockResolvedValue(createMockStandBook());
+    const user = userEvent.setup();
+
+    const { container } = render(
+      <Stand
+        request={{ mode: 'score', id: 'clair_de_lune' }}
+        direct
+        close={vi.fn()}
+        listenFrom={vi.fn()}
+      />,
+    );
+
+    const stand = container.querySelector('.stand');
+    expect(stand).toHaveAttribute('data-theme', 'paper');
+
+    const themeBtn = await screen.findByRole('button', { name: /谱面外观：纸张/ });
+    expect(themeBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Click cycles Paper -> Dark -> Sepia -> Paper
+    await user.click(themeBtn);
+    expect(stand).toHaveAttribute('data-theme', 'dark');
+    expect(themeBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(themeBtn).toHaveAttribute('aria-label', expect.stringContaining('深色'));
+    expect(localStorage.getItem('opuslin.stand.theme')).toBe('dark');
+
+    await user.click(themeBtn);
+    expect(stand).toHaveAttribute('data-theme', 'sepia');
+    expect(themeBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(themeBtn).toHaveAttribute('aria-label', expect.stringContaining('暖色'));
+    expect(localStorage.getItem('opuslin.stand.theme')).toBe('sepia');
+
+    await user.click(themeBtn);
+    expect(stand).toHaveAttribute('data-theme', 'paper');
+    expect(themeBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(localStorage.getItem('opuslin.stand.theme')).toBe('paper');
+
+    // Keyboard shortcut 'd' and 'D' cycle themes
+    fireEvent.keyDown(window, { key: 'd' });
+    expect(stand).toHaveAttribute('data-theme', 'dark');
+    expect(localStorage.getItem('opuslin.stand.theme')).toBe('dark');
+
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(stand).toHaveAttribute('data-theme', 'sepia');
+    expect(localStorage.getItem('opuslin.stand.theme')).toBe('sepia');
+  });
+
+  it('restores saved theme from localStorage and falls back to paper for invalid values', async () => {
+    stubRackResizeObserver();
+    mockOpenBook.mockResolvedValue(createMockStandBook());
+
+    localStorage.setItem('opuslin.stand.theme', 'sepia');
+    const { container, unmount } = render(
+      <Stand
+        request={{ mode: 'score', id: 'clair_de_lune' }}
+        direct
+        close={vi.fn()}
+        listenFrom={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('.stand')).toHaveAttribute('data-theme', 'sepia');
+    unmount();
+
+    localStorage.setItem('opuslin.stand.theme', 'neon-invalid');
+    const { container: fallbackContainer } = render(
+      <Stand
+        request={{ mode: 'score', id: 'clair_de_lune' }}
+        direct
+        close={vi.fn()}
+        listenFrom={vi.fn()}
+      />,
+    );
+    expect(fallbackContainer.querySelector('.stand')).toHaveAttribute('data-theme', 'paper');
+  });
+
+  it('keeps .stand-cue and .stand-follow-bar as direct uninverted siblings of <svg> inside .stand-system in dark mode', async () => {
+    stubRackResizeObserver();
+    mockOpenBook.mockResolvedValue(createMockStandBook());
+    localStorage.setItem('opuslin.stand.theme', 'dark');
+    const user = userEvent.setup();
+
+    const { container } = render(
+      <Stand
+        request={{ mode: 'score', id: 'clair_de_lune' }}
+        direct
+        close={vi.fn()}
+        listenFrom={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole('button', { name: /谱面外观：深色/ });
+
+    // Pause cue renders as a direct sibling of <svg> inside .stand-system (not nested inside <svg>)
+    const system = container.querySelector('.stand-system');
+    expect(system).not.toBeNull();
+    const svg = system!.querySelector(':scope > svg');
+    const cue = system!.querySelector(':scope > .stand-cue');
+    expect(svg).not.toBeNull();
+    expect(cue).not.toBeNull();
+    expect(svg!.contains(cue)).toBe(false);
+
+    // Start live score following and verify .stand-follow-bar is also an uninverted sibling of <svg>
+    const followBtn = screen.getByRole('button', { name: /自动翻谱/ });
+    await user.click(followBtn);
+
+    await waitFor(() => {
+      const followBar = container.querySelector('.stand-system > .stand-follow-bar');
+      expect(followBar).not.toBeNull();
+      expect(container.querySelector('.stand-system > svg')?.contains(followBar!)).toBe(false);
+    });
   });
 });
 

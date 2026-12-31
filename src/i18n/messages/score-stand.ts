@@ -1089,6 +1089,14 @@ export default defineMessages({
     de: 'Noch keine Lesezeichen',
     fr: 'Aucun signet',
   },
+  '暖色': {
+    en: 'Sepia',
+    'zh-TW': '暖色',
+    ja: 'セピア',
+    ko: '세피아',
+    de: 'Sepia',
+    fr: 'Sépia',
+  },
   '曲终': {
     en: 'Fine',
     'zh-TW': '曲終',
@@ -1272,6 +1280,14 @@ export default defineMessages({
     ko: '브라우저 컴파일 완료',
     de: 'Im Browser kompiliert',
     fr: 'Compilé dans le navigateur',
+  },
+  '深色': {
+    en: 'Dark',
+    'zh-TW': '深色',
+    ja: 'ダーク',
+    ko: '다크',
+    de: 'Dunkel',
+    fr: 'Sombre',
   },
   '添加音符': {
     en: 'Add note',
@@ -1529,6 +1545,14 @@ export default defineMessages({
     de: 'Stufen',
     fr: 'Degrés',
   },
+  '纸张': {
+    en: 'Paper',
+    'zh-TW': '紙張',
+    ja: 'ペーパー',
+    ko: '종이',
+    de: 'Papier',
+    fr: 'Papier',
+  },
   '纸张大小': {
     en: 'Paper size',
     'zh-TW': '紙張大小',
@@ -1704,6 +1728,14 @@ export default defineMessages({
     ko: '악보대에 아직 악보가 없습니다',
     de: 'Noch keine Partitur auf dem Notenpult',
     fr: 'Aucune partition sur le pupitre',
+  },
+  '谱面外观：{0}（按 D 切换）': {
+    en: 'Stand appearance: {0} (D)',
+    'zh-TW': '譜面外觀：{0}（按 D 切換）',
+    ja: '譜面の外観：{0}（D で切替）',
+    ko: '악보 화면 테마: {0} (D)',
+    de: 'Notenansicht: {0} (D)',
+    fr: 'Apparence du pupitre : {0} (D)',
   },
   '跟着谱子听': {
     en: 'Follow the score',

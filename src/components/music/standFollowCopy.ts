@@ -29,7 +29,11 @@ export type FollowCopyKey =
   | '单页'
   | '一次翻两页'
   | '交替单页预翻（先翻左页，再翻右页）'
-  | '已弹完';
+  | '已弹完'
+  | '纸张'
+  | '深色'
+  | '暖色'
+  | '谱面外观：{0}（按 D 切换）';
 
 export function tf(key: FollowCopyKey, ...values: (string | number)[]): string {
   return t(key, ...values);

@@ -189,7 +189,6 @@ export function attachLazySampleDeclick(bank: BasicSoundBank): void {
       };
       continue;
     }
-
     if (typeof sample.getAudioData === 'function') {
       const origGetAudioData = sample.getAudioData;
       lazyDeclickWrappedSamples.add(sample);
