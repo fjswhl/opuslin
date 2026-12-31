@@ -352,9 +352,12 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
     const emptyDb = createCatalogD1();
     emptyDb.rawDb.exec('DELETE FROM catalog_playlist_tracks; DELETE FROM catalog_playlists; DELETE FROM catalog_sets; DELETE FROM catalog_guides;');
 
-    expect((await listPlaylistsFromD1(emptyDb, {})).source).toBe('seed');
-    expect((await listSetsFromD1(emptyDb, {})).source).toBe('seed');
-    expect((await listGuidesFromD1(emptyDb, {})).source).toBe('seed');
+    const emptyPlaylists = await listPlaylistsFromD1(emptyDb, {});
+    const emptySets = await listSetsFromD1(emptyDb, {});
+    const emptyGuides = await listGuidesFromD1(emptyDb, {});
+    expect(emptyPlaylists).toMatchObject({ source: 'd1', total: 0, filteredTotal: 0, items: [] });
+    expect(emptySets).toMatchObject({ source: 'd1', total: 0, filteredTotal: 0, items: [] });
+    expect(emptyGuides).toMatchObject({ source: 'd1', total: 0, filteredTotal: 0, items: [] });
 
     emptyDb.rawDb
       .prepare(
@@ -376,9 +379,15 @@ describe('Edge, Worker, HTTP & CDN caching best practices (P0 & P1)', () => {
       .run();
 
     // Immediate next read (0ms elapsed!) MUST see live D1 data!
-    expect((await listPlaylistsFromD1(emptyDb, {})).source).toBe('d1');
-    expect((await listSetsFromD1(emptyDb, {})).source).toBe('d1');
-    expect((await listGuidesFromD1(emptyDb, {})).source).toBe('d1');
+    const livePlaylists = await listPlaylistsFromD1(emptyDb, {});
+    const liveSets = await listSetsFromD1(emptyDb, {});
+    const liveGuides = await listGuidesFromD1(emptyDb, {});
+    expect(livePlaylists.source).toBe('d1');
+    expect(livePlaylists.items.map((p) => p.id)).toEqual(['fresh-pl']);
+    expect(liveSets.source).toBe('d1');
+    expect(liveSets.items.map((s) => s.id)).toEqual(['fresh-set']);
+    expect(liveGuides.source).toBe('d1');
+    expect(liveGuides.items.map((g) => g.id)).toEqual(['fresh-guide']);
   });
 
   it('deduplicates duplicate query parameters, normalizes defaults/aliases, and shares host-agnostic isolate keys', async () => {

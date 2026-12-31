@@ -16,8 +16,6 @@ import type {
   EditorialSetI18nEntry,
   PlaylistCover,
 } from '../catalog/editorialTypes';
-import seedGuidesJson from '../catalog/works/guides.json';
-import seedSetsJson from '../catalog/works/sets.json';
 
 interface SetSummaryRow {
   id: string;
@@ -178,47 +176,6 @@ function rowToGuideItem(row: GuideRow): CuratedGuideItem {
   };
 }
 
-const seedSetRecords = (seedSetsJson as unknown as CuratedSetDetail[]).map((item, idx) => ({
-  summary: {
-    id: item.id,
-    kind: item.kind === 'album' ? 'album' : 'cycle',
-    albumId: item.albumId,
-    composer: item.composer,
-    genre: item.genre,
-    featured: Boolean(item.featured),
-    sortOrder: item.sortOrder ?? (idx + 1) * 10,
-    title: item.title,
-    enTitle: item.enTitle,
-    caption: item.caption,
-    i18n: item.i18n ?? {},
-    covers: item.covers,
-    volumeCount: item.volumeCount,
-    trackCount: item.trackCount,
-    ...(item.daCapo ? { daCapo: true } : {}),
-    updatedAt: 0,
-  } satisfies CuratedSetSummary,
-  scoreIds: item.scoreIds,
-}));
-
-const seedGuideRecords: CuratedGuideItem[] = (seedGuidesJson as unknown as CuratedGuideItem[]).map(
-  (item, idx) => ({
-    id: item.id,
-    scoreId: item.scoreId,
-    composer: item.composer,
-    albumId: item.albumId,
-    position: item.position,
-    featured: Boolean(item.featured),
-    sortOrder: item.sortOrder ?? (idx + 1) * 10,
-    pieceZh: item.pieceZh,
-    pieceEn: item.pieceEn,
-    title: item.title,
-    note: item.note,
-    i18n: item.i18n ?? {},
-    cover: item.cover,
-    updatedAt: 0,
-  }),
-);
-
 export interface SetListQuery {
   featured?: boolean;
   genre?: string;
@@ -233,7 +190,7 @@ export interface GuideListQuery {
   q?: string;
 }
 
-function filterSets(summaries: readonly CuratedSetSummary[], query: SetListQuery): CuratedSetSummary[] {
+export function filterSets(summaries: readonly CuratedSetSummary[], query: SetListQuery): CuratedSetSummary[] {
   const words = query.q ? tokenizeSearch(query.q) : [];
   return summaries.filter((summary) => {
     if (query.featured && !summary.featured) return false;
@@ -244,7 +201,7 @@ function filterSets(summaries: readonly CuratedSetSummary[], query: SetListQuery
   });
 }
 
-function filterGuides(items: readonly CuratedGuideItem[], query: GuideListQuery): CuratedGuideItem[] {
+export function filterGuides(items: readonly CuratedGuideItem[], query: GuideListQuery): CuratedGuideItem[] {
   const words = query.q ? tokenizeSearch(query.q) : [];
   return items.filter((item) => {
     if (query.featured && !item.featured) return false;
@@ -252,43 +209,6 @@ function filterGuides(items: readonly CuratedGuideItem[], query: GuideListQuery)
     return matchesGuideQuery(item, words);
   });
 }
-
-export function querySeedSetsList(query: SetListQuery): CuratedSetListResponse {
-  const summaries = seedSetRecords.map((r) => r.summary);
-  const filtered = filterSets(summaries, query);
-  return {
-    items: filtered,
-    total: summaries.length,
-    filteredTotal: filtered.length,
-    source: 'seed',
-  };
-}
-
-export function querySeedSetDetail(id: string): CuratedSetDetail | null {
-  const found = seedSetRecords.find((r) => r.summary.id === id);
-  if (!found) return null;
-  return {
-    ...found.summary,
-    scoreIds: [...found.scoreIds],
-  };
-}
-
-export function querySeedGuidesList(query: GuideListQuery): CuratedGuideListResponse {
-  const filtered = filterGuides(seedGuideRecords, query);
-  return {
-    items: filtered,
-    total: seedGuideRecords.length,
-    filteredTotal: filtered.length,
-    source: 'seed',
-  };
-}
-
-export const editorialSeedRevision = (() => {
-  const data = JSON.stringify([seedSetsJson, seedGuidesJson]);
-  let hash = 2166136261;
-  for (let i = 0; i < data.length; i++) hash = Math.imul(hash ^ data.charCodeAt(i), 16777619);
-  return (hash >>> 0).toString(36);
-})();
 
 const SET_SUMMARY_COLS =
   'id, kind, album_id, composer, genre, featured, published, sort_order, title, en_title, caption, i18n, covers, volume_count, track_count, da_capo, updated_at';
@@ -453,7 +373,12 @@ export async function listSetsFromD1(
 
     const meta = metaResult.results[0] as { total?: number; seeded?: number } | undefined;
     if (!meta?.seeded) {
-      return querySeedSetsList(query);
+      return {
+        items: [],
+        total: 0,
+        filteredTotal: 0,
+        source: 'd1',
+      };
     }
 
     const items = (itemsResult.results as SetSummaryRow[]).map(rowToSetSummary);
@@ -464,7 +389,12 @@ export async function listSetsFromD1(
       source: 'd1',
     };
   } catch {
-    return querySeedSetsList(query);
+    return {
+      items: [],
+      total: 0,
+      filteredTotal: 0,
+      source: 'd1',
+    };
   }
 }
 
@@ -474,25 +404,17 @@ export async function getSetDetailFromD1(
 ): Promise<CuratedSetDetail | null> {
   if (!EDITORIAL_ID_PATTERN.test(id)) return null;
   try {
-    const [detailResult, seededResult] = await db.batch([
-      db
-        .prepare(
-          `SELECT id, kind, album_id, composer, genre, featured, published, sort_order, title, en_title, caption, i18n, covers, volume_count, track_count, score_ids, da_capo, updated_at
-           FROM catalog_sets
-           WHERE id = ? AND published = 1`,
-        )
-        .bind(id),
-      db.prepare('SELECT EXISTS(SELECT 1 FROM catalog_sets) AS seeded'),
-    ]);
-
-    const row = detailResult.results[0] as SetDetailRow | undefined;
-    if (!row) {
-      const seededRow = seededResult.results[0] as { seeded?: number } | undefined;
-      return seededRow?.seeded ? null : querySeedSetDetail(id);
-    }
-    return rowToSetDetail(row);
+    const row = await db
+      .prepare(
+        `SELECT id, kind, album_id, composer, genre, featured, published, sort_order, title, en_title, caption, i18n, covers, volume_count, track_count, score_ids, da_capo, updated_at
+         FROM catalog_sets
+         WHERE id = ? AND published = 1`,
+      )
+      .bind(id)
+      .first<SetDetailRow>();
+    return row ? rowToSetDetail(row) : null;
   } catch {
-    return querySeedSetDetail(id);
+    return null;
   }
 }
 
@@ -513,7 +435,12 @@ export async function listGuidesFromD1(
 
     const meta = metaResult.results[0] as { total?: number; seeded?: number } | undefined;
     if (!meta?.seeded) {
-      return querySeedGuidesList(query);
+      return {
+        items: [],
+        total: 0,
+        filteredTotal: 0,
+        source: 'd1',
+      };
     }
 
     const items = (itemsResult.results as GuideRow[]).map(rowToGuideItem);
@@ -524,6 +451,11 @@ export async function listGuidesFromD1(
       source: 'd1',
     };
   } catch {
-    return querySeedGuidesList(query);
+    return {
+      items: [],
+      total: 0,
+      filteredTotal: 0,
+      source: 'd1',
+    };
   }
 }

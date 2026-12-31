@@ -17,16 +17,18 @@ import {
   EDITORIAL_ID_PATTERN,
   isValidEditorialGenre,
   isValidEditorialSetKind,
-  querySeedGuidesList,
-  querySeedSetDetail,
-  querySeedSetsList,
 } from './worker/editorial.ts';
 import {
   isValidPlaylistCategory,
   PLAYLIST_ID_PATTERN,
-  querySeedPlaylistDetail,
-  querySeedPlaylistsList,
 } from './worker/playlists.ts';
+import {
+  queryPreviewGuidesList,
+  queryPreviewPlaylistDetail,
+  queryPreviewPlaylistsList,
+  queryPreviewSetDetail,
+  queryPreviewSetsList,
+} from './scripts/editorial-seed-preview.ts';
 
 // Support History API routes containing dots (e.g. /composers/C.%20P.%20E.%20Bach)
 // in Vite dev and preview servers without intercepting static pages or missing assets.
@@ -115,7 +117,7 @@ function previewPlaylistsApi() {
       }
       sendJson(
         200,
-        querySeedPlaylistsList({
+        queryPreviewPlaylistsList({
           featured: featuredParam === '1',
           category: category ?? undefined,
           q: q || undefined,
@@ -131,7 +133,7 @@ function previewPlaylistsApi() {
         res.end('Not found');
         return;
       }
-      const detail = querySeedPlaylistDetail(id);
+      const detail = queryPreviewPlaylistDetail(id);
       if (!detail) {
         res.statusCode = 404;
         res.end('Not found');
@@ -174,7 +176,7 @@ function previewPlaylistsApi() {
       }
       sendJson(
         200,
-        querySeedSetsList({
+        queryPreviewSetsList({
           featured: featuredParam === '1',
           genre: genre ?? undefined,
           kind: kind ?? undefined,
@@ -192,7 +194,7 @@ function previewPlaylistsApi() {
         res.end('Not found');
         return;
       }
-      const detail = querySeedSetDetail(id);
+      const detail = queryPreviewSetDetail(id);
       if (!detail) {
         res.statusCode = 404;
         res.end('Not found');
@@ -222,7 +224,7 @@ function previewPlaylistsApi() {
     }
     sendJson(
       200,
-      querySeedGuidesList({
+      queryPreviewGuidesList({
         featured: featuredParam === '1',
         composer: composer ?? undefined,
         q: q || undefined,

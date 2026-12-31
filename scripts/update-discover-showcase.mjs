@@ -5,6 +5,7 @@ import { periods } from '../catalog/classification.ts';
 import { chineseComposerNames, publicComposer } from '../catalog/composers.ts';
 import { CURATED_PLAYLISTS } from '../catalog/curatedPlaylists.ts';
 import { albums as recordings } from '../src/store/featured.ts';
+import { writeEditorialRevision } from './editorial-revision.mjs';
 import { loadAllLocaleDictionaries } from './i18n-loader.mjs';
 
 const albums = JSON.parse(readFileSync('catalog/works/albums.json', 'utf8'));
@@ -351,6 +352,7 @@ const resolvedPlaylists = CURATED_PLAYLISTS.map((spec, playlistIndex) => {
 
 const playlistsOutput = JSON.stringify(resolvedPlaylists) + '\n';
 writeFileSync('catalog/works/playlists.json', playlistsOutput);
+const editorialRev = writeEditorialRevision();
 
 const featuredPlaylists = resolvedPlaylists
   .filter((p) => p.featured)
@@ -375,7 +377,7 @@ const showcase = {
 const output = JSON.stringify(showcase) + '\n';
 writeFileSync('catalog/works/discover-showcase.json', output);
 console.log(
-  `Wrote catalog/works/playlists.json (${Buffer.byteLength(playlistsOutput)} bytes, ${resolvedPlaylists.length} playlists)`,
+  `Wrote catalog/works/playlists.json (${Buffer.byteLength(playlistsOutput)} bytes, ${resolvedPlaylists.length} playlists, editorialRevision=${editorialRev})`,
 );
 console.log(
   `Wrote catalog/works/discover-showcase.json (${Buffer.byteLength(output)} bytes)`,

@@ -133,4 +133,25 @@ describe('worker/seo route builders', () => {
       expect(meta.image, path).toBe('https://opuslin.uk/social/opuslin.jpg');
     }
   });
+
+  it('resolves /playlists/:id from D1 and falls back to noindex when D1 is absent or throws', async () => {
+    const db = createCatalogD1();
+    const seeded = await resolveRouteSeo('/playlists/classical-essentials', 'en', db);
+    expect(seeded.ogType).toBe('music.playlist');
+    expect(seeded.robots).toBeUndefined();
+    expect(seeded.canonicalPath).toBe('/playlists/classical-essentials');
+
+    const withoutDb = await resolveRouteSeo('/playlists/classical-essentials', 'en');
+    expect(withoutDb.robots).toBe('noindex, follow');
+    expect(withoutDb.ogType).toBe('website');
+
+    const failingDb = {
+      prepare() {
+        throw new Error('D1 unavailable');
+      },
+    } as unknown as D1Database;
+    const onThrow = await resolveRouteSeo('/playlists/classical-essentials', 'en', failingDb);
+    expect(onThrow.robots).toBe('noindex, follow');
+    expect(onThrow.ogType).toBe('website');
+  });
 });

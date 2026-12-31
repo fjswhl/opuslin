@@ -7,6 +7,7 @@ import type { AccountEnv } from './auth';
 import { publicLimit } from './limits';
 import { maintainLibrary } from './library';
 import { applySeoToHtml, resolveRouteSeo, type RouteSeoMeta } from './seo';
+import { knownPlaylistIds } from '../catalog/editorialRevision';
 import { isAppRoute, isSharedStudioRoute } from '../src/appRoutes';
 
 interface Env extends AccountEnv, PulseEnv {
@@ -353,7 +354,14 @@ export default {
       } else {
         headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
         headers.set('Cache-Control', 'no-cache');
-        if (seoMeta.robots) {
+        const headPlaylistMatch =
+          request.method === 'HEAD'
+            ? /^\/playlists\/([a-z0-9-]{1,64})$/.exec(seoMeta.canonicalPath)
+            : null;
+        const suppressHeadNoindex = Boolean(
+          headPlaylistMatch && knownPlaylistIds.has(headPlaylistMatch[1]),
+        );
+        if (seoMeta.robots && !suppressHeadNoindex) {
           headers.set('X-Robots-Tag', seoMeta.robots);
         }
         // RFC 9110 §9.3.2: HEAD on D1-backed SEO routes skips D1 lookups, so
